@@ -111,6 +111,27 @@ it("keeps the mounted sheet and private filter when a response opens and closes 
   expect(screen.getByRole("searchbox", { name: "Buscar en textos largos" })).toHaveValue("private visit");
   await waitFor(() => expect(row).toHaveFocus());
 });
+// The tab «Fotos» opens its viewer with when the response arrived, in the grey line of the size and in the zone of the profile.
+it("says when the response arrived under a photo of the tab Fotos", async () => {
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:visit-photo");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  setup();
+  server.use(
+    http.get("/api/forms/records/:id", ({ params }) => {
+      const detail = { ...responseDetailFixture(String(params.id)), submittedAtUtc: "2026-11-09T17:00:00Z" };
+      detail.values.push({ fieldId: "0199a0c0-0000-7000-8000-000000000099", key: "photo", type: "photo", label: "Foto de la visita", value: [{ fileId: String(params.id), name: "Visita.jpg", contentType: "image/jpeg", size: 88064, hasThumbnail: true }] });
+      detail.entry = responseEntryFixture(detail.values, detail.versionId, detail.versionNumber);
+      return HttpResponse.json(detail);
+    }),
+    http.get("/api/forms/records/:recordId/files/:fileId/:kind", () => new HttpResponse(new Uint8Array([1, 2, 3]), { headers: { "content-type": "image/jpeg" } })),
+  );
+  renderRouteWithProviders(path + "/" + responseRecordId + "?tab=photos");
+  const panel = await screen.findByRole("region", { name: "Detalle de la respuesta" });
+  await userEvent.click(await within(panel).findByRole("button", { name: /Visita\.jpg/ }));
+
+  const dialog = await screen.findByRole("dialog", { name: "Fotos de la respuesta" });
+  expect(within(dialog).getByText("86 KB · 09/11/2026, 14:00")).toBeInTheDocument();
+});
 // Whoever only completes forms sees where their response stands (CW6-C): the state, the reason and the PDF, without the
 // activity, their own name nor who decided.
 it("shows whoever only completes forms where their response stands without the activity", async () => {

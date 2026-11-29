@@ -233,6 +233,7 @@ export function FormResponsesPage() {
           cell={row.cells.find(cell => cell.fieldId === column.fieldId)!}
           actor={scope.user!.id} recordId={row.id} label={column.label}
           viewerFiles={row.cells.filter(cell => cell.type === "photo").flatMap(cell => responseFiles(cell))}
+          date={formatDateTimeInZone(row.submittedAtUtc, i18n.language, scope.user?.timeZoneId)}
           onForbidden={deny} onError={onFileError} detailLink={recordPath(row.id)} onOpenDetail={() => rememberSheet(row.id)}
         />,
     })),

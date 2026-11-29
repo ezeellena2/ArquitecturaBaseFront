@@ -148,6 +148,8 @@ for (const language of ["es", "en"] as const)
       await thumbnail.click();
       const viewer = page.getByRole("dialog", { name: en ? "Response photos" : "Fotos de la respuesta", exact: true });
       await expect(viewer.getByRole("img", { name: "entrega.jpg", exact: true })).toBeVisible();
+      // The viewer says when the response arrived in the grey line of the size, as in the chat of WhatsApp.
+      await expect(viewer.getByText(/^\d[\d.,]* KB · \d{2}\/\d{2}\/\d{4}, /)).toBeVisible();
       await viewer.press("Escape");
       await expect(thumbnail).toBeFocused();
       await panel.getByRole("tab", { name: en ? "Activity" : "Actividad", exact: true }).click();
@@ -283,6 +285,7 @@ test("sheet photo opens the shared viewer with every photo and restores focus", 
   await expect(
     dialog.getByRole("img", { name: "entrega.jpg", exact: true }),
   ).toBeVisible();
+  await expect(dialog.getByText(/^\d[\d.,]* KB · \d{2}\/\d{2}\/\d{4}, /)).toBeVisible();
   await dialog.press("ArrowRight");
   await expect(
     dialog.getByRole("img", { name: "detalle.jpg", exact: true }),

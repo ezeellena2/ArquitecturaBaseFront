@@ -1,20 +1,23 @@
 import { Fragment, useId, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
+import { formatDateTimeInZone } from "@/shared/lib/dateTime";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import type { ResponseDetail } from "../api/responses";
 import { readingChoiceData, readingChoices, readingDatumText } from "../responseReading";
 import { ResponseValue } from "./ResponseValue";
 
-export function ResponseAssistance({ record, actor, busy, onForbidden, onError }: {
- record: ResponseDetail; actor: string; busy: boolean; onForbidden: () => void; onError: (error: unknown) => void;
+export function ResponseAssistance({ record, actor, timeZoneId, busy, onForbidden, onError }: {
+ record: ResponseDetail; actor: string; timeZoneId?: string; busy: boolean; onForbidden: () => void; onError: (error: unknown) => void;
 }) {
  const { t, i18n } = useTranslation("forms"); const [expanded, setExpanded] = useState(false); const contentId = useId();
  const assistance = record.assistance;
  // DOC5-A: the document of «Documentos recibidos» it came from and who passed it to the form, with the way to it; the server names it only
  // to whoever sees the inbox.
  const origin = record.origin; const document = origin?.document;
+ // The viewer of a proposed photo says when the response arrived, as the other viewers of the response.
+ const date = formatDateTimeInZone(record.submittedAtUtc, i18n.language, timeZoneId);
  if (!assistance && record.chain.length === 0 && !document) return null;
  return <section className="mt-4 space-y-3 border-t border-[var(--color-border)] pt-4" aria-label={t("detail.assistance.origin")}>
   <h3 className="text-sm font-semibold">{t("detail.assistance.origin")}</h3>
@@ -41,7 +44,7 @@ export function ResponseAssistance({ record, actor, busy, onForbidden, onError }
       <dd className={muted ? "min-w-0 break-words text-[var(--color-content-muted)]" : "min-w-0"}>{value}</dd></div>;
      return <Fragment key={item.proposed.fieldId}>
       {row("value", <><span>{item.proposed.label}</span><Badge variant="outline">{t(!item.included ? "detail.assistance.excluded" : item.changed ? "detail.assistance.changed" : "detail.assistance.included")}</Badge></>,
-       <ResponseValue cell={{ ...item.proposed, state: item.proposed.value === null ? "Unanswered" : "Answered" }} actor={actor} recordId={record.id} label={item.proposed.label} detail detailLink="" onForbidden={onForbidden} onError={onError}/>)}
+       <ResponseValue cell={{ ...item.proposed, state: item.proposed.value === null ? "Unanswered" : "Answered" }} actor={actor} recordId={record.id} label={item.proposed.label} date={date} detail detailLink="" onForbidden={onForbidden} onError={onError}/>)}
       {details.length ? row("detail", item.proposed.label + " · " + t("responses.optionDetail"), details.join(", "), true) : null}
       {readingChoiceData(item.proposed.label, chosen).map(datum => row(datum.key, datum.label, readingDatumText(chosen, datum.fieldId, i18n.language, t("responses.yes"), t("responses.no")), true))}
      </Fragment>;
