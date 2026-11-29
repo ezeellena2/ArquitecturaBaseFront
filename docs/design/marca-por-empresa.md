@@ -105,6 +105,6 @@ paleta inicial. Logo en color con fondo transparente y la letra Nunito Sans.
 | Filas alternadas | `#F7F9F2` |
 | Acento del menú | `#47700C` |
 
-Piezas propias: línea de la barra `#9CC525`, líneas del menú `#DCE3D2`, líneas `#D9DFD0`, borde de los campos `#AEB8A2`,
+Piezas propias: línea de la barra `#9CC525`, líneas del menú `#DCE3D2`, líneas `#D9DFD0`, borde de los campos `#87927B` (3:1 sobre su fondo),
 texto del menú `#2F3A26` y renglón del menú bajo el mouse `#E7ECDF`. Con un menú claro, las líneas y el texto automáticos
 salen casi invisibles: estas piezas los fijan. Los íconos siguen siendo los de línea de la app.
