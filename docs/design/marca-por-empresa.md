@@ -90,3 +90,21 @@ Elegida por el titular en el tablero «MC3-D · Las flechas al lado de Inicio».
 contra el borde derecho del menú («Contraer el menú»); contraído, debajo del ícono de Inicio («Expandir el menú»). Se ven
 con o sin panel abierto y reemplazan a la flecha redonda del borde del menú; la del panel sigue cerrando sólo el panel. En
 el teléfono no cambia nada.
+
+## Marca NexoByte en dev (NB1-C, 2026-11-29)
+
+Elegida por el titular en el lienzo [Apariencia NexoByte](https://claude.ai/artifact/5PpSiRTUzcVjCsf2yQzSEu), entre grafito y
+lima (A), verde NexoByte (B) y clara con línea verde (C). Es sólo un dato de la instalación de dev: no cambia el código ni la
+paleta inicial. Logo en color con fondo transparente y la letra Nunito Sans.
+
+| Color | Valor |
+|---|---|
+| Botones y enlaces | `#557F10` |
+| Menú lateral | `#F3F5EF` |
+| Encabezados de secciones y tablas | `#EEF3E2` |
+| Filas alternadas | `#F7F9F2` |
+| Acento del menú | `#47700C` |
+
+Piezas propias: línea de la barra `#9CC525`, líneas del menú `#DCE3D2`, líneas `#D9DFD0`, borde de los campos `#AEB8A2`,
+texto del menú `#2F3A26` y renglón del menú bajo el mouse `#E7ECDF`. Con un menú claro, las líneas y el texto automáticos
+salen casi invisibles: estas piezas los fijan. Los íconos siguen siendo los de línea de la app.
