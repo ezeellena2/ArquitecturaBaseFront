@@ -21,14 +21,15 @@ elegido. SO4, el pedido desde el asistente, espera la primera etapa del motor de
 ## La sección
 
 - **Menú:** «Soporte» va al pie del menú, antes de Administración y debajo de su línea, con un ícono de ayuda (un círculo
-  con un signo de pregunta). Aparece sólo con el módulo instalado (`installedFeatures` trae `support`) y con el permiso
+  con un signo de pregunta). Aparece sólo con el módulo prendido (`installedFeatures` trae `helpdesk`) y con el permiso
   de pedir ayuda. Las migas dicen «Inicio / Soporte».
 - **Dirección:** `/soporte?search=&type=&state=&scope=&sort=&page=&pageSize=`, con los nombres del backend. Lo que va por
   omisión no va en la dirección: «Míos», el orden por «Enviado», el más reciente primero (`-createdAtUtc`), y la página 1.
   Cambiar la búsqueda, un filtro o el orden vuelve a la página 1; «Limpiar todo» conserva el orden. Como
   `features/users` (`usePagination`, `useFilters`).
-- **Permisos:** dos, que nombra el ADR del módulo: pedir ayuda (enviar pedidos y ver los propios) y ver los pedidos de
-  la empresa. Sin el primero, «Soporte» no está en el menú y la dirección muestra la falta de permiso.
+- **Permisos:** dos, del [ADR 0036](../../../ArquitecturaBase/docs/decisions/0036-soporte-como-modulo-opcional.md):
+  `helpdesk.request` (pedir ayuda: enviar pedidos y ver los propios) y `helpdesk.readall` (ver los pedidos de la
+  empresa). Sin el primero, «Soporte» no está en el menú y la dirección muestra la falta de permiso.
 - **La banda:** «Soporte» y, a la derecha, «Nuevo pedido».
 
 ## Mis pedidos (SO1)
