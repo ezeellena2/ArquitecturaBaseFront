@@ -773,6 +773,7 @@ Información del negocio, y el [diseño](ubicacion-por-lugar.md) queda como ante
 | --- | --- | --- |
 | Gestión de usuarios, Filtros, Reglas de filtrado | `/usuarios`, `/roles`, `UsersFilterBar` | Implementado |
 | Consumo (CO1-B, lienzo aparte) | `/configuracion/consumo`, `features/usage` | Implementado; falta pasarlo al lienzo |
+| Soporte · SO1, SO2, SO3 y SO5, en el lienzo aparte «Soporte» | `/soporte` y el diálogo «Nuevo pedido» | [Elegidos y registrados](soporte.md) el 2026-11-29, sin programar: los programa el bot de desarrollo. Falta pasarlos al lienzo del sistema visual |
 | Formularios | `FormField`, diálogos | Falta auditar campos fuera de `FormField` |
 | Avisos | Toaster y estados comunes | Adopción parcial; el tipo de cada aviso, [AV1-A implementado](#avisos-según-el-tipo--2026-11-08) |
 | Anatomía; Encabezados, íconos y color; Las mismas piezas | `index.css`, `shared/ui`, 17 íconos | Implementado; biblioteca pendiente |
