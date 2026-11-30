@@ -152,8 +152,24 @@ La base se revisó en Windows con el Chromium instalado por la versión de Playw
 Un cambio de navegador o plataforma puede requerir una nueva revisión de la rasterización de fuentes.
 
 Una diferencia falla con `npm run test:visual`. Para una decisión visual autorizada, revisar el resultado
-y recién después ejecutar `npm run test:visual:update`; no actualizar capturas para esconder una falla.
+y recién después actualizar las referencias; no actualizar capturas para esconder una falla.
 `test-results/visual` conserva diagnóstico y trazas de fallos, sin entrar en Git.
+
+### Actualizar las referencias
+
+`npm run test:visual:update` crea las referencias que faltan y rehace sólo las que fallan. Un cambio que mueve
+menos del 0,2 % de los píxeles (`maxDiffPixelRatio`), como un ícono del menú, pasa contra la referencia vieja y
+nunca se rehace: que la escena pase no prueba que su referencia muestre el cambio. Después de un cambio visual:
+
+1. Regenerar con `npx playwright test <specs> --update-snapshots=all` todas las escenas que muestran el cambio:
+   las de la pantalla, las de los consumidores de una pieza de `shared/ui` y, si cambió el caparazón
+   (`src/layouts`), todas las que lo muestran.
+2. `=all` también reescribe capturas que no cambiaron, con ruido de unos píxeles. Si son muchas, copiar aparte
+   lo que deja una corrida y correr otra vez las mismas specs: si las dos dibujan una captura igual y distinta
+   de HEAD, cambió; si una de las dos dibuja HEAD, es ruido. Un corrimiento de color que no se ve, y que
+   Playwright no cuenta, tampoco se guarda.
+3. Mirar cada PNG que queda, devolver el resto a HEAD y correr esas specs sin `--update-snapshots` antes de
+   commitear.
 
 ## Alcance del cierre
 

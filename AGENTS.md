@@ -4,7 +4,7 @@ La guía canónica de arquitectura, flujo de trabajo y convenciones está en [`d
 
 Para cualquier trabajo visual, de UX o de nuevas pantallas, leé además `docs/design/visual-baseline.md`. Ese documento es el contrato visual versionado compartido por Codex y Claude; el Artifact externo queda registrado allí como procedencia, no como única fuente.
 
-El [estándar aplicado](docs/guides/estandar-visual.md) fija composiciones, variantes y controles. `npm run lint` verifica sus límites automáticamente; un cambio visual también ejecuta `npm run test:visual` y revisa sus capturas. Usá el catálogo local como referencia de los componentes reales.
+El [estándar aplicado](docs/guides/estandar-visual.md) fija composiciones, variantes y controles. `npm run lint` verifica sus límites automáticamente; un cambio visual también ejecuta `npm run test:visual` y revisa sus capturas. Que una escena pase no prueba que su referencia muestre el cambio: se regeneran con `--update-snapshots=all` todas las que lo muestran ([cómo](docs/guides/estandar-visual.md#actualizar-las-referencias)). Usá el catálogo local como referencia de los componentes reales.
 
 El diseño actual de ArquitecturaBase se conserva: Public Sans, densidad, navegación y formas aprobadas. El usuario eligió el 2026-10-02 únicamente los colores Campo en lugar de Jade, sin cambiar componentes ni medidas. Ajustar una pantalla significa componer y mejorar esas mismas piezas, en todas las áreas; una referencia de Multitenant no autoriza copiar su tema ni rediseñar el caparazón. Formularios, filtros, tablas, íconos, modales, campos, desplegables y tooltips nuevos siguen la biblioteca común.
 

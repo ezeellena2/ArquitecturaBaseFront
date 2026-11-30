@@ -39,7 +39,7 @@ Vite queda en `http://localhost:5173` (sin Aspire no hay certificado, así que e
 | `npm run test` | Vitest, una corrida (`npm run test:watch` para el modo watch) |
 | `npm run test:design` | solo los tests de arquitectura visual |
 | `npm run test:visual` | Playwright: capturas, medidas, scroll y teclado; levanta y detiene Vite |
-| `npm run test:visual:update` | actualiza capturas después de revisar una decisión visual autorizada |
+| `npm run test:visual:update` | rehace sólo las capturas que fallan, después de revisar una decisión visual autorizada ([cuándo no alcanza](docs/guides/estandar-visual.md#actualizar-las-referencias)) |
 | `npm run catalog` | catálogo de componentes reales y pantallas con datos ficticios en el puerto 5178 |
 | `npm run preview` | sirve el `dist/` ya compilado |
 
