@@ -51,6 +51,12 @@ El tablero dice cómo se comporta la pantalla. Muestra, cuando corresponda:
 Es la lista del “Criterio de finalización de una pantalla”: si el tablero la cubre, cerrar es implementar, no
 rediseñar. Al terminar, la pantalla suma su fila al “Mapa Artifact → proyecto” y se actualiza la revisión del encabezado.
 
+Un plan, un ticket o una subtarea que programa una pantalla la ancla a su tablero elegido y al documento de `docs/design`
+que lo registra («queda igual al tablero X»), y enumera su estructura: columnas, orden y qué va en cada celda. Una lista
+de atributos sueltos («filas de 44 px, estado como punto») se puede cumplir entera y dar una pantalla que no se parece al
+dibujo (2026-09-22). Al cerrar, la pantalla se compara con el tablero elemento por elemento
+([revisión del cambio](../../../ArquitecturaBase/docs/guides/validar-un-cambio.md#antes-de-cerrar-lo-que-más-se-repite-en-las-revisiones)).
+
 ## Lista de chequeo de diseño
 
 Todo tablero, toda pantalla y todo diálogo nuevo pasan esta lista antes de mostrarse para elegir y otra vez antes de
@@ -334,6 +340,9 @@ Complementa las [premisas](../guides/premisas-de-desarrollo.md#filtros-y-búsque
   ([FO1-A](#los-filtros-de-opciones-en-toda-la-app--2026-11-03)).
 - Filtros activos como chips removibles y una única acción “Limpiar todo”. Sin coincidencias, el vacío dice cuántos
   filtros hay y permite limpiarlos. Cambiar el orden también vuelve a la página 1.
+- **La cantidad, al pie** (PL1-A, 2026-11-02): cuántos resultados hay lo dice la paginación, y la barra no lo repite
+  («5 respuestas»). Lo que espera una acción, como lo que falta aprobar, va en su propia solapa con la cantidad
+  («Por aprobar (N)»), no en una banda arriba del listado.
 - **Toda columna con un dato ordena** ([OT1-C, 2026-11-22](#ordenar-por-columnas--2026-11-22)), desde su encabezado y desde
   «Ordenar por», último en la barra. La flecha marca la columna; lo vacío va al final y un estado sigue el orden del circuito.
   Una tabla paginada ordena en la base; una entera, en el navegador con la misma pieza.
@@ -505,6 +514,9 @@ filtros, a quién o a qué archivo van en `DataList`, como los datos de un regis
   columnas, sin desplazar de costado.
 - **Lo elegido en otra página, primero en la lista** (LR3-A). En una lista paginada para elegir, la tarjeta elegida que
   no está en la página va arriba de las demás, marcada como elegida; nunca un renglón «Elegido: …».
+- **Lo que se consulta poco, detrás de un botón** ([HI1-A, 2026-11-02](formularios-whatsapp.md#los-historiales-de-reglas-y-sugerencias-hi1-a--2026-11-02)).
+  Un historial o unos ejemplos no ocupan una columna fija ni se muestran vacíos: van detrás de un botón en el encabezado
+  de su sección, apagado con su motivo si no hay nada («Todavía no hay revisiones.»).
 - Siguen como están la línea secundaria en gris debajo de un título (fecha · quién) y el resumen de una línea en la banda
   de una zona plegada (ZP1-A), que dice lo configurado sin abrirla.
 
@@ -1529,6 +1541,9 @@ visuales que escribían el formato viejo a mano pasaron al nuevo.
 WhatsApp queda como la dibuja el selector de fecha de WhatsApp («22 Nov. 2026» en el formulario, «Nov 22 2026» en su
 resumen). El formato lo pone Meta y no se elige; no se cambia por un texto con números ni se deja el calendario. Lo que la
 app muestra de esa fecha sigue con números.
+
+Antes de usar en la app un control de un tercero que muestra una fecha o un número (un selector, una librería), se
+comprueba que se le puede fijar el formato; si no se puede, no se usa para mostrársela a una persona (2026-11-22).
 
 ## Nada debajo de otro dato — 2026-11-22
 

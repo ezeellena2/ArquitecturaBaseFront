@@ -151,6 +151,11 @@ subrayado, con `appearance="public"`, en «Ingresar con» del acceso desde el 20
 - TypeScript estricto: sin `any` ni `@ts-ignore`; tipos con `import type` (`verbatimModuleSyntax`).
 - i18next en español rioplatense con voseo e inglés, en el namespace del módulo (`useTranslation("<módulo>")`);
   `parity.test.ts` exige ambos. A `common.json` sube lo de más de un módulo.
+- **Una clave de otro namespace se pide en `useTranslation`** (`useTranslation(["forms", "formEntries"])`, 2026-11-05).
+  i18next carga cada namespace a pedido, pero los tests unitarios tienen todos cargados: un componente que usa
+  `t("formEntries:…")` declarando sólo `forms` pasa sus tests y, en la app, muestra la clave cruda cuando se abre desde
+  una pantalla que no cargó ese namespace. Lo detecta una escena visual con el texto, abierta desde cada pantalla de
+  entrada.
 - **Idioma en dos niveles.** Sin sesión, `PublicPresentationDefaults` (en `AuthLayout`) aplica el idioma general salvo una
   elección guardada con `changePublicLanguage` en `arquitecturabase.public-language` (no decide la cuenta anterior). Con sesión,
   `useLanguagePreference().change` lo guarda en el perfil y, si falla, vuelve atrás y avisa. Si difieren, gana la cuenta

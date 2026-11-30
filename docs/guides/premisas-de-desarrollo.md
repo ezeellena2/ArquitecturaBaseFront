@@ -83,8 +83,8 @@ cabecera clara. No acumular opciones y explicaciones de temas independientes en 
 
 ## Filtros y búsqueda
 
-- Envolver los controles en `FilterBar`, separado de la tabla. Compone buscador, filtros principales,
-  filtros secundarios y el resumen de resultados; deja que los controles pasen a otra línea en móvil.
+- Envolver los controles en `FilterBar`, separado de la tabla. Compone buscador, filtros principales y
+  filtros secundarios; deja que los controles pasen a otra línea en móvil.
 - Usar `SearchInput` para búsqueda con espera. Todo filtro de opciones es un desplegable simple (abajo),
   también las pocas opciones excluyentes y frecuentes que iban en un segmentado (2026-11-22). Los filtros
   menos usados van en “Más filtros” o en «Filtros»; lo aplicado se muestra y se puede quitar individualmente.
@@ -108,7 +108,8 @@ cabecera clara. No acumular opciones y explicaciones de temas independientes en 
 - Ningún filtro dice la cantidad de cada opción (decisión del usuario, 2026-11-22). Hasta entonces la
   decían los segmentados de pocas opciones fijas («Activos (8) · Dados de baja (2)»), contada por el
   backend; pasaron a la pieza, con el botón de la barra y sin cantidades.
-- Mostrar cuántos resultados hay y una acción para limpiar cuando hay filtros activos. Distinguir
+- Cuántos resultados hay lo dice la paginación, al pie, y la barra no lo repite (PL1-A, 2026-11-02); con filtros
+  activos, una acción para limpiarlos. Distinguir
   “todavía no hay datos” de “ninguno coincide”: el primero ofrece crear cuando hay permiso; el segundo,
   limpiar los filtros. Conservar la composición de `UsersFilterBar` como referencia y usar
   los controles genéricos ya compartidos (`Picker` con el botón de la barra, `FilterChip` y `FilterBar`);
@@ -245,6 +246,9 @@ shared/ui/assistant y sus tokens; los demás campos conservan las reglas siguien
 
 - Un formulario corto sobre un listado usa `Dialog`; uno largo o con muchas secciones usa su
   propia ruta. No meter un editor extenso en un modal ni crear un modal con posición y overlay propios.
+- Una tarea secundaria de una pantalla (los campos o las opciones de un catálogo, un mapeo dentro de una regla, elegir
+  proyecto y tipo) va en un diálogo que abre un botón, y la pantalla muestra su resumen en una línea; no se despliega
+  entera en la pantalla (2026-11-12).
 - Componer `DialogContent`, `DialogHeader`, `DialogTitle`, `DialogDescription` cuando aporte contexto
   y `DialogFooter`. El pie tiene Cancelar y la acción concreta. Conservar navegación por teclado,
   cierre y tamaño adaptable; el contenido extenso debe poder desplazarse sin ocultar sus acciones.
