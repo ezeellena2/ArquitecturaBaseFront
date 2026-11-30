@@ -5,7 +5,9 @@ Es el detalle de la guía [`src/features/whatsapp/AGENTS.md`](../../src/features
 ## Rutas
 
 `/whatsapp/chat` (`whatsapp.read`) reúne la bandeja y la conversación: historial, respuesta de texto, envío de formularios, revisión de sugerencias del asistente, respuestas de formularios y audios recibidos, y lo que hace el agente de «Asistente» (AS4): «Necesita una persona» y el porqué de cada respuesta. Promueve el chat elegido de `design-lab/whatsapp-chat` sin importar el laboratorio. Una instalación comparte un número: no hay claves ni configuración por operador.
+
 `/whatsapp/asistente` (`whatsapp.configureassistant`) es «Asistente» del panel de WhatsApp: el agente principal de los casos del asistente ([tableros AS1-A a AS5](../design/asistente-casos.md)), con Perfil, Conocimiento, Casos y Límites en un solo guardado, y Probar al costado.
+
 `/configuracion/whatsapp` (`settings.manage`) es Configuración › WhatsApp (RC3-A, 2026-11-22): el tiempo para contestar un formulario, los países que reciben códigos y la retención de los mensajes, guardados juntos como Configuración general. El menú la muestra sólo con el módulo instalado (`installedFeatures` trae `whatsapp`).
 
 ## Página del chat
