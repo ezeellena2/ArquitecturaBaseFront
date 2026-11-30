@@ -30,7 +30,7 @@ export function formatFormReplyValue(answer: FormReplyDisplayValue, language: st
   }
 }
 
-/** An item of a block in one line: its answers in the order of the questions, without the unanswered ones («GLIFOSATO 64% · 200 · Sí»). */
+/** An item of a block in one line: its answers in the order of the questions, without the unanswered ones («LAVANDINA 5 L · 200 · Sí»). */
 export function formatFormReplyItem(answers: readonly FormReplyDisplayValue[], language: string,
   labels: { readonly missing: string; readonly yes: string; readonly no: string }): string {
   return answers.filter(answer => answer.value !== null)

@@ -170,7 +170,7 @@ function EntryBlock({ entry, group, questions, draft, onChange, errors, disabled
 
 /**
  * LD1-A (2026-11-07): a question that chooses first by a field is two lists, the field's («Rubro») and its own, which waits for the
- * value and brings only its options («75 opciones de Herbicidas»). Another value clears the option; when only one value is left it
+ * value and brings only its options («75 opciones de Limpieza»). Another value clears the option; when only one value is left it
  * comes chosen. In the table each list is a column of its own; elsewhere the pair goes side by side or, in one column, stacked.
  */
 function EntryGroupedCatalog({ entry, question, draft, onChange, item, id, invalid, describedBy, disabled, answers, waitingFor, answerTitle, chosen, onChoose,
@@ -250,7 +250,7 @@ function EntryQuestionControl({ entry, question, draft, onChange, error, disable
   const choose = (option?: { id: string; label: string }) => onChange(changed({ choices: { [question.fieldId]: option ? [{ id: option.id, title: option.label, description: null }] : [] } }));
   const blocked = disabled || question.catalog?.issue != null;
   const message = error ?? question.help ?? undefined;
-  // How many answers a question takes goes in its label, «Fotos del lote hasta 3», «Proveedores hasta 2», never in a line
+  // How many answers a question takes goes in its label, «Fotos del equipo hasta 3», «Proveedores hasta 2», never in a line
   // under its control; the formats and size of the files go in the (i) next to it and describe its button (2026-10-31).
   const limit = isFile(question) ? question.files?.maxFiles : question.type === "multiChoice" ? question.selection?.maxSelected ?? (question.catalog ? 1 : 20) : undefined;
   const help = isFile(question) ? t(question.type === "photo" ? "files.photoHint" : "files.documentHint", { size: entry.maxFileSizeMiB }) : undefined;

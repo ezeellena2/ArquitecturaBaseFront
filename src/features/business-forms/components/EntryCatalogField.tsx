@@ -22,7 +22,7 @@ interface Props {
   answers?: Readonly<Record<string, string>>;
   /** The label of the question it still waits for: the list stays off and says it in its field. */
   waitingFor?: string;
-  /** The titles of the answers it depends on, which the count of the list names («4 opciones de El Ombú»). */
+  /** The titles of the answers it depends on, which the count of the list names («4 opciones de Almacén La Esquina»). */
   answerTitle?: string;
   /** LD1-A: the value chosen first in the field the question chooses first by; the list brings only its options. */
   group?: FormEntryGroup;
@@ -85,7 +85,7 @@ export function EntryCatalogField({ entry, question, chosen, onChange, id, label
     placeholder: waitingFor ? t("catalog.dependsOn", { label: waitingFor }) : t("page.choose"),
     options: typing ? [] : list.items.map(toOption), selectedOptions: chosen.map(toOption), onOpenChange: setOpen,
     search: list.search, onSearchChange: list.setSearch, total: list.total,
-    // The count names the answer the list depends on (CW7): «4 opciones de El Ombú».
+    // The count names the answer the list depends on (CW7): «4 opciones de Almacén La Esquina».
     countText: answerTitle && list.total !== undefined ? t("catalog.countOf", { count: list.total, answer: answerTitle }) : undefined,
     loading: typing || list.options.isPending, failed: list.options.isError, onRetry: () => void list.options.refetch(),
     onLoadMore: list.options.hasNextPage ? () => void list.options.fetchNextPage() : undefined, loadingMore: list.options.isFetchingNextPage,

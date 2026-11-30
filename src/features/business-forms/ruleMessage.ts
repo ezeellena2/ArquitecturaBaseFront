@@ -94,7 +94,7 @@ export const hasUnavailableResults = (template: string, results: readonly RuleMe
 
 /**
  * The message as it arrives, with the examples of the PDF preview (FormPdfPreviewIssuer): the data are the samples. The block
- * of rows arrives as the notice brings it (RG5-A): an example item, «1. GLIFOSATO 64% · 12.500,5 · Sí», on a new line unless
+ * of rows arrives as the notice brings it (RG5-A): an example item, «1. LAVANDINA 5 L · 12.500,5 · Sí», on a new line unless
  * the message starts there or a line break comes before.
  */
 export function ruleMessagePreview(template: string, questions: readonly RuleMessageQuestion[], choices: Choices, culture: FormCulture, original: FormCulture, prefix: string, t: Translate,

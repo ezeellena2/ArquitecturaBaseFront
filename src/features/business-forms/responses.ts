@@ -301,7 +301,7 @@ export interface ConditionQuestionSummary { readonly key: string; readonly quest
 /** The conditions with a value on questions of a block of rows, which one same item meets (RG5-A). */
 export interface ConditionBlockSummary { readonly key: string; readonly block: string; readonly questions: ConditionQuestionSummary[] }
 /**
- * The conditions of a rule as it reads (board TL2-A): «Hectáreas aplicadas desde 50», with the question, the words and the
+ * The conditions of a rule as it reads (board TL2-A): «Cantidad desde 50», with the question, the words and the
  * values apart, so the summary can mark the question and the value. Several values of one choice read «Visita o Llamada».
  * The conditions with a value on questions of a block read in one line, in the place of the first of them (RG5-A): presence
  * looks at the whole response, so it stays apart.

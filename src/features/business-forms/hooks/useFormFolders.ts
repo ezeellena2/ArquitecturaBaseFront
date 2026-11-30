@@ -69,7 +69,7 @@ export function useListingFolders(listing: FolderListing) {
 }
 export type ListingFolders = ReturnType<typeof useListingFolders>;
 
-/// The empty listing inside a folder (CP4): «No hay catálogos en «Siembra y cosecha»», or, with a search or a filter, «No hay
+/// The empty listing inside a folder (CP4): «No hay catálogos en «Mantenimiento y obras»», or, with a search or a filter, «No hay
 /// coincidencias en «Facturación»» with «Buscar en todas», which keeps what was written. Null in «Todas».
 export function useFolderEmpty(folders: ListingFolders, items: "forms" | "catalogs", hasFilters: boolean) {
   const { t } = useTranslation("formFolders");

@@ -38,7 +38,7 @@ export type SortValue = string | number | boolean | null | undefined;
 
 const collators = new Map<string, Intl.Collator>();
 
-/// Sin mayúsculas ni tildes y con los números por su valor («Lote 2» antes que «Lote 10»), con la región del idioma.
+/// Sin mayúsculas ni tildes y con los números por su valor («Sucursal 2» antes que «Sucursal 10»), con la región del idioma.
 function collator(language: string): Intl.Collator {
   const locale = numberLocale(language);
   let found = collators.get(locale);

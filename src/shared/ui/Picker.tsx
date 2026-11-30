@@ -67,8 +67,8 @@ interface PickerBase {
   onSearchChange?: (search: string) => void;
   /** How many options the server has for that search. */
   total?: number;
-  /** What the count says instead of «38 opciones», in the owner's words, also in a short list: the answer the list depends on («4 opciones de El
-   * Ombú», CW7) or that the list was cut. */
+  /** What the count says instead of «38 opciones», in the owner's words, also in a short list: the answer the list depends on («4 opciones de
+   * Almacén La Esquina», CW7) or that the list was cut. */
   countText?: string;
   loading?: boolean;
   failed?: boolean;
@@ -140,7 +140,7 @@ function nextTabbable(from: HTMLElement | null): HTMLElement | null {
  * where marking does not close. With more than ten options, or when the server searches, the search goes on top, inside the
  * list, with the focus on it and how many there are under it. On the phone the list takes the screen.
  *
- * The button is named by the label and what is chosen («Roles Encargado de campo, User»), and opens a `listbox` that the
+ * The button is named by the label and what is chosen («Roles Encargado de sucursal, User»), and opens a `listbox` that the
  * arrows walk with `aria-activedescendant`: Enter chooses (choosing several, it marks and stays), Escape closes and gives
  * the focus back to the button, and Tab closes and goes on to the next field. Without a search, a letter goes to the first
  * option that starts with it.

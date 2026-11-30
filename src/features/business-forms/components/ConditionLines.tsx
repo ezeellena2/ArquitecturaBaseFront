@@ -4,7 +4,7 @@ import { ruleConditionSummaries, type ConditionQuestionSummary, type ResponseCol
 /**
  * The conditions of a rule or a suggestion as their step reads them (board LR1-A): one per line, with «Si» and «y» in grey at
  * its start, the question and the value in bold and the words that join them in grey. The conditions of a block of rows read
- * together (RG5-A): «Si algún ítem de Artículos con Artículo es GLIFOSATO 64% y Cantidad desde 100».
+ * together (RG5-A): «Si algún ítem de Artículos con Artículo es LAVANDINA 5 L y Cantidad desde 100».
  */
 export function ConditionLines({ conditions, columns }: { conditions: readonly ResponseCondition[]; columns: readonly ResponseColumn[] }) {
   const { t, i18n } = useTranslation("forms");
