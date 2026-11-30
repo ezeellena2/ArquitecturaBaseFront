@@ -40,7 +40,7 @@ describe("the issuance of a response", () => {
   });
 
   it("gives the summary of «¿La emito?» only for the issuance that waits for it", () => {
-    const confirmation = { runId: id(2), document: { es: "Factura C", en: "Invoice C" }, receiver: "Agro del Sur S.A.", total: "605500" };
+    const confirmation = { runId: id(2), document: { es: "Factura C", en: "Invoice C" }, receiver: "Comercial del Sur S.A.", total: "605500" };
     expect(responseIssuance(flow([action(2, { state: "Uncertain", reasonCode: awaitingConfirmationCode })], { confirmation })).confirmation).toEqual(confirmation);
     expect(responseIssuance(flow([action(2, { state: "Running" })], { confirmation })).confirmation).toBeNull();
     expect(responseIssuance(flow([action(3, { state: "Uncertain", reasonCode: awaitingConfirmationCode })], { confirmation })).confirmation).toBeNull();

@@ -100,7 +100,7 @@ describe("the block of rows as a datum", () => {
     { fieldId: quantity, type: "decimal", label: { es: "Cantidad", en: "Quantity" }, repeated: true },
     { fieldId: good, type: "boolean", label: { es: "¿Llegó en buen estado?", en: "Arrived in good condition?" }, repeated: true },
   ];
-  const rowChoices = { [article]: [{ id: "0199a0c0-0000-7000-8000-000000000101", label: "GLIFOSATO 64%" }] };
+  const rowChoices = { [article]: [{ id: "0199a0c0-0000-7000-8000-000000000101", label: "LAVANDINA 5 L" }] };
   const preview = (template: string, culture: "es" | "en" = "es") => ruleMessagePreview(template, rows, rowChoices, culture, "es", "REC", i18n.getFixedT(culture, "forms"));
 
   it("is offered, and its questions are not", () => {
@@ -108,8 +108,8 @@ describe("the block of rows as a datum", () => {
   });
 
   it.each([
-    ["es", "1. GLIFOSATO 64% · 12.500,5 · Sí"],
-    ["en", "1. GLIFOSATO 64% · 12,500.5 · Yes"],
+    ["es", "1. LAVANDINA 5 L · 12.500,5 · Sí"],
+    ["en", "1. LAVANDINA 5 L · 12,500.5 · Yes"],
   ] as const)("arrives in %s with an example item on its own line, with the example of each of its questions", async (culture, item) => {
     await i18n.loadLanguages(culture);
     const segments = preview(`Llegó: {${block}}`, culture);
@@ -119,7 +119,7 @@ describe("the block of rows as a datum", () => {
 
   it("starts its item on a new line unless the message starts there or a line break comes before", () => {
     const text = (template: string) => preview(template).map(segment => segment.text).join("");
-    expect(text(`{${block}}`)).toBe("1. GLIFOSATO 64% · 12.500,5 · Sí");
-    expect(text(`Llegó:\n{${block}}\nGracias`)).toBe("Llegó:\n1. GLIFOSATO 64% · 12.500,5 · Sí\nGracias");
+    expect(text(`{${block}}`)).toBe("1. LAVANDINA 5 L · 12.500,5 · Sí");
+    expect(text(`Llegó:\n{${block}}\nGracias`)).toBe("Llegó:\n1. LAVANDINA 5 L · 12.500,5 · Sí\nGracias");
   });
 });

@@ -26,12 +26,12 @@ const entry = { definitionId: id(100), versionId: id(101), versionNumber: 3, pre
   maxFileSizeMiB: 10, questions: [concept, since, kind, article, items, product, quantity, photos] } satisfies FormEntry;
 const draft: EntryDraft = { values: {}, choices: { [id(1)]: [{ id: id(50), title: "Productos", description: null }] }, files: {} };
 
-const herbicide = choice(60, "2 4 D 100%", [field(90, "Tipo", "Agroquímicos", "filter"), field(91, "Rubro", "Herbicidas")]);
+const alcohol = choice(60, "Alcohol 70%", [field(90, "Tipo", "Consumibles", "filter"), field(91, "Rubro", "Limpieza")]);
 const values = [
   { fieldId: id(1), key: "concept", type: "choice" as const, label: "Concepto", value: choice(50, "Productos") },
   { fieldId: id(2), key: "since", type: "date" as const, label: "Período desde", value: null },
-  { fieldId: id(3), key: "kind", type: "choice" as const, label: "Tipo de artículo", value: choice(61, "Agroquímicos") },
-  { fieldId: id(4), key: "article", type: "choice" as const, label: "Artículo", value: herbicide },
+  { fieldId: id(3), key: "kind", type: "choice" as const, label: "Tipo de artículo", value: choice(61, "Consumibles") },
+  { fieldId: id(4), key: "article", type: "choice" as const, label: "Artículo", value: alcohol },
 ];
 const fields = (all: readonly ReadingField[]) => all.map(item => item.kind === "question" ? item.question.label : item.datum.label);
 
@@ -48,9 +48,9 @@ describe("the reading of a response with the shape of its form (VF1-A)", () => {
 
   it("adds a column per datum of the options chosen in the block, without the one chosen first", () => {
     const rows: ResponseItemValues[] = [
-      { values: [{ fieldId: id(6), key: "product", type: "choice", label: "Producto", value: choice(60, "2 4 D 100%", [field(92, "Tipo", "Agroquímicos"), field(91, "Rubro", "Herbicidas")]) },
+      { values: [{ fieldId: id(6), key: "product", type: "choice", label: "Producto", value: choice(60, "Alcohol 70%", [field(92, "Tipo", "Consumibles"), field(91, "Rubro", "Limpieza")]) },
         { fieldId: id(7), key: "quantity", type: "decimal", label: "Cantidad", value: "2" }] },
-      { values: [{ fieldId: id(6), key: "product", type: "choice", label: "Producto", value: choice(62, "RIMON", [field(91, "Rubro", "Insecticidas"), field(93, "Marca", "Adama")]) },
+      { values: [{ fieldId: id(6), key: "product", type: "choice", label: "Producto", value: choice(62, "Perfume 100 ml", [field(91, "Rubro", "Perfumería"), field(93, "Marca", "Marca Demo")]) },
         { fieldId: id(7), key: "quantity", type: "decimal", label: "Cantidad", value: null }] },
     ];
 
@@ -70,13 +70,13 @@ describe("the reading of a response with the shape of its form (VF1-A)", () => {
       choice(71, "Caja", [{ fieldId: id(94), label: "Precio", type: "decimal", role: "data", value: "20" }])];
 
     expect(readingDatumText(priced, id(94), "es", "Sí", "No")).toBe("1.500,5, 20");
-    expect(readingDatumText([herbicide], id(91), "es", "Sí", "No")).toBe("Herbicidas");
-    expect(readingDatumText([herbicide], id(99), "es", "Sí", "No")).toBe("");
+    expect(readingDatumText([alcohol], id(91), "es", "Sí", "No")).toBe("Limpieza");
+    expect(readingDatumText([alcohol], id(99), "es", "Sí", "No")).toBe("");
   });
 
   it("reads the field chosen first (LD1-A) from the option as it was saved, or from the draft without it", () => {
-    expect(readingGroupText(product, [choice(60, "2 4 D 100%", [field(91, "Rubro", "Herbicidas")])], undefined, "es", "Sí", "No")).toBe("Herbicidas");
-    expect(readingGroupText(product, [choice(60, "2 4 D 100%")], { id: "x", text: "Fungicidas" }, "es", "Sí", "No")).toBe("Fungicidas");
+    expect(readingGroupText(product, [choice(60, "Alcohol 70%", [field(91, "Rubro", "Limpieza")])], undefined, "es", "Sí", "No")).toBe("Limpieza");
+    expect(readingGroupText(product, [choice(60, "Alcohol 70%")], { id: "x", text: "Ferretería" }, "es", "Sí", "No")).toBe("Ferretería");
     expect(readingGroupText(product, [], undefined, "es", "Sí", "No")).toBe("");
   });
 });

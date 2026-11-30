@@ -31,10 +31,10 @@ const ids = (rows: readonly Row[]) => rows.map(row => row.id);
 
 describe("sortRows, the order of a whole list in the browser", () => {
   const rows: Row[] = [
-    { id: "a", name: "Lote 10", count: 3 },
+    { id: "a", name: "Sucursal 10", count: 3 },
     { id: "b", name: null, count: null },
     { id: "c", name: "álamo", count: 3 },
-    { id: "d", name: "Lote 2", count: 12 },
+    { id: "d", name: "Sucursal 2", count: 12 },
     { id: "e", name: "", count: undefined },
     { id: "f", name: "Árbol", count: 1 },
   ];

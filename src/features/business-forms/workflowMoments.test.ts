@@ -110,7 +110,7 @@ it("keeps a second matching approval rule failure even when the first request op
 });
 
 it("tells how the replaced version had ended, who corrected it and that it waits for approval again (CW10-A)", () => {
-  const response = { ...record(), correction: { previousRecordId: "previous", atUtc: time("05"), by: { userId: "ana", displayName: "Ana Pérez" }, reason: "Lote equivocado",
+  const response = { ...record(), correction: { previousRecordId: "previous", atUtc: time("05"), by: { userId: "ana", displayName: "Ana Pérez" }, reason: "Sucursal equivocada",
     previousState: "Approved" as const, previousDecidedAtUtc: time("02"), previousDecidedBy: { userId: "laura", displayName: "Laura Ríos" }, previousPdfAtUtc: time("02") } };
   const workflow = { ...responseWorkflowFixture(response.id), recordState: "PendingApproval" as const, task: task(), actions: [] };
 

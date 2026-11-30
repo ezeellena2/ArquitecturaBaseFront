@@ -63,7 +63,7 @@ describe("«Completar con …» (CA1)", () => {
   });
   it("sends the tax id as typed and reads what the registry knows, or why it could not", async () => {
     const bodies: unknown[] = [];
-    const found = { text: "Agro del Sur S.A.", fields: [{ fieldId, value: "30500010912" }, { fieldId: option, value: option }], failureCode: null, failureMessage: null };
+    const found = { text: "Comercial del Sur S.A.", fields: [{ fieldId, value: "30500010912" }, { fieldId: option, value: option }], failureCode: null, failureMessage: null };
     server.use(http.post("/api/forms/catalogs/" + id + "/lookup", async ({ request }) => { bodies.push(await request.json()); return HttpResponse.json(found); }));
     expect(await lookupCatalogParty(id, "30-50001091-2")).toEqual(found);
     expect(bodies).toEqual([{ taxId: "30-50001091-2" }]);

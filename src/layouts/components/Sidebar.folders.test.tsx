@@ -23,10 +23,10 @@ const south: FolderMenuGroup = { id: "south", label: "Sur", revision: 1, links: 
 const delivery: FolderMenuSection = { id: "delivery", label: "Repartos", icon: "truck", revision: 1, catalogCount: 0,
   links: [{ id: route, label: "Hoja de ruta", to: `/formularios/${route}/respuestas` }], groups: [north] };
 const purchases: FolderMenuSection = { id: "purchases", label: "Compras", icon: "package", revision: 1, catalogCount: 0, links: [], groups: [] };
-const sowing: FolderMenuSection = { id: "sowing", label: "Siembra", icon: "leaf", revision: 1, catalogCount: 1234, links: [], groups: [south] };
+const maintenance: FolderMenuSection = { id: "maintenance", label: "Mantenimiento", icon: "leaf", revision: 1, catalogCount: 1234, links: [], groups: [south] };
 // Whoever only loads gets the folders with something to open; whoever administers, every folder, also the empty ones (CM1).
 const loads: FolderMenuContent = { canManage: false, menus: [delivery] };
-const manages: FolderMenuContent = { canManage: true, menus: [purchases, { ...delivery, groups: [north, south] }, sowing] };
+const manages: FolderMenuContent = { canManage: true, menus: [purchases, { ...delivery, groups: [north, south] }, maintenance] };
 const administers = ["formrecords.read", "formtemplates.read", "formtemplates.manage"];
 
 type Actor = (action: FolderMenuAction, returnFocus: RefObject<HTMLElement | null>) => void;
@@ -62,7 +62,7 @@ describe("the folders are menus of the side menu (CM1 to CM6)", () => {
     const nav = await mainMenu();
     await within(nav).findByRole("button", { name: "Administración" });
     expect([...nav.querySelectorAll("a, button")].map(element => element.textContent).filter(Boolean))
-      .toEqual(["Inicio", "Gestión de formularios", "WhatsApp", "Compras", "Repartos", "Siembra", "Nueva carpeta", "Administración"]);
+      .toEqual(["Inicio", "Gestión de formularios", "WhatsApp", "Compras", "Repartos", "Mantenimiento", "Nueva carpeta", "Administración"]);
     // The line of always separates them from WhatsApp and from Administración.
     const section = within(nav).getByRole("button", { name: "Compras" }).closest(".border-t");
     expect(section).toContainElement(within(nav).getByRole("button", { name: "Nueva carpeta" }));
@@ -80,9 +80,9 @@ describe("the folders are menus of the side menu (CM1 to CM6)", () => {
     expect(within(panel).getByRole("button", { name: "Agregar formularios" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Nueva carpeta" })).toBeInTheDocument();
     // Without a form, neither its own nor in its groups, it leads to its catalogs instead of saying it is empty.
-    await user().click(screen.getByRole("button", { name: "Siembra" }));
-    panel = screen.getByRole("navigation", { name: "Siembra" });
-    expect(within(panel).getByRole("link", { name: "Ver sus 1.234 catálogos" })).toHaveAttribute("href", "/catalogos?carpeta=sowing");
+    await user().click(screen.getByRole("button", { name: "Mantenimiento" }));
+    panel = screen.getByRole("navigation", { name: "Mantenimiento" });
+    expect(within(panel).getByRole("link", { name: "Ver sus 1.234 catálogos" })).toHaveAttribute("href", "/catalogos?carpeta=maintenance");
     expect(within(panel).queryByText(/Todavía no hay formularios/)).not.toBeInTheDocument();
     // An empty subfolder has its ⋮ and its own «Agregar formularios» inside its group.
     const group = within(panel).getByRole("button", { name: "Sur" });
@@ -187,7 +187,7 @@ describe("the folders are menus of the side menu (CM1 to CM6)", () => {
     // «Nueva carpeta» goes after the folders, and choosing a form closes the drawer.
     const nav = await mainMenu();
     const names = [...nav.querySelectorAll("a, button")].map(element => element.textContent);
-    expect(names.indexOf("Nueva carpeta")).toBeGreaterThan(names.indexOf("Siembra"));
+    expect(names.indexOf("Nueva carpeta")).toBeGreaterThan(names.indexOf("Mantenimiento"));
     await actor.click(within(list).getByRole("link", { name: "Hoja de ruta" }));
     expect(onCloseMobile).toHaveBeenCalled();
   });

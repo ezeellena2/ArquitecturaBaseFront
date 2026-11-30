@@ -41,8 +41,8 @@ it("shows an omitted multi answer as unanswered without converting it to an empt
 });
 describe("an item of a block in the reply", () => {
   it("reads in one line, in the order of its questions, without the unanswered ones", () => {
-    expect(formatFormReplyItem([{ type: "choice", value: "GLIFOSATO 64%" }, { type: "decimal", value: "200" },
-      { type: "shortText", value: null }, { type: "boolean", value: true }], "es", es)).toBe("GLIFOSATO 64% · 200 · Sí");
+    expect(formatFormReplyItem([{ type: "choice", value: "LAVANDINA 5 L" }, { type: "decimal", value: "200" },
+      { type: "shortText", value: null }, { type: "boolean", value: true }], "es", es)).toBe("LAVANDINA 5 L · 200 · Sí");
     expect(formatFormReplyItem([{ type: "decimal", value: "1500.5" }, { type: "boolean", value: false }], "en", en)).toBe("1,500.5 · No");
   });
 });

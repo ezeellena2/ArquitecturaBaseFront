@@ -1395,20 +1395,20 @@ it("names a catalog option in its chip and in its closed combo", async () => {
   const sheet = responseSheetFixture();
   const article = sheet.columns.find(column => column.type === "choice")!;
   article.label = "Artículo"; article.options = [];
-  const glyphosate = "01990000-0000-7000-8000-000000000932";
+  const bleach = "01990000-0000-7000-8000-000000000932";
   server.use(http.post("/api/forms/definitions/:id/records/search", () => HttpResponse.json(sheet)),
     http.post("/api/forms/definitions/:id/records/filter-counts/search", () => HttpResponse.json({
-      items: [{ id: glyphosate, label: "Glifosato 48%", count: 3 }], page: 1, pageSize: 20, totalCount: 1, totalPages: 1, hasPrevious: false, hasNext: false,
+      items: [{ id: bleach, label: "Lavandina 2 L", count: 3 }], page: 1, pageSize: 20, totalCount: 1, totalPages: 1, hasPrevious: false, hasNext: false,
     })));
   renderRouteWithProviders("/formularios/" + responseFormId + "/respuestas");
   await screen.findByRole("table");
   const dialog = await openFilters("Artículo");
   await openFacet(dialog, "Artículo");
-  await userEvent.click(await screen.findByRole("option", { name: "Glifosato 48%" }));
-  expect(await screen.findByText("Artículo: Glifosato 48%", { exact: true })).toBeInTheDocument();
+  await userEvent.click(await screen.findByRole("option", { name: "Lavandina 2 L" }));
+  expect(await screen.findByText("Artículo: Lavandina 2 L", { exact: true })).toBeInTheDocument();
   await userEvent.keyboard("{Escape}");
   const reopened = await openFilters("Artículo con filtro");
-  expect(within(reopened).getByRole("button", { name: "Artículo Glifosato 48%" })).toBeInTheDocument();
+  expect(within(reopened).getByRole("button", { name: "Artículo Lavandina 2 L" })).toBeInTheDocument();
 });
 
 // The subcolumn of a question of one option orders like any column (OT1-C), in FormResponsesPage.sort.test.tsx.

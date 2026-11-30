@@ -58,9 +58,9 @@ describe("calculations, conditions and bound questions in the editor of a questi
   // «Mínimo», «Máximo» and the files of a bound question say why they are off too (premise 5.4), like «Largo máximo».
   it("gives the reason on the range of choices and on the files of a bound question", async () => {
     const reason = "La necesita el estándar de la biblioteca: no se cambia.";
-    const crops: DraftQuestion = { localId: "field-crops", fieldId: "field-crops", replacesFieldId: null, type: "multiChoice", label: { es: "Cultivos" }, help: null, required: false,
-      selection: { minSelected: 0, maxSelected: 2 }, options: [{ localId: "soy", choiceId: "soy", label: { es: "Soja" } }, { localId: "corn", choiceId: "corn", label: { es: "Maíz" } }] };
-    await mount(crops, { bound: true });
+    const services: DraftQuestion = { localId: "field-services", fieldId: "field-services", replacesFieldId: null, type: "multiChoice", label: { es: "Servicios" }, help: null, required: false,
+      selection: { minSelected: 0, maxSelected: 2 }, options: [{ localId: "install", choiceId: "install", label: { es: "Instalación" } }, { localId: "repair", choiceId: "repair", label: { es: "Reparación" } }] };
+    await mount(services, { bound: true });
     for (const name of ["Mínimo", "Máximo"]) {
       const field = screen.getByRole("spinbutton", { name: new RegExp("^" + name) });
       expect(field).toBeDisabled();

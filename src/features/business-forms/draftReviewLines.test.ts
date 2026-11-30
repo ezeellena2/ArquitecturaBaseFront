@@ -8,12 +8,12 @@ const catalog = "01990000-0000-7000-8000-000000000091";
 const definition: FormDefinitionSnapshot = { offerWhen: null, id: "form", name: { es: "Recepción de insumos" }, prefix: "INS", prefixLocked: false, revision: 2,
   draft: { format: 1, culture: "es", submitLabel: { es: "Enviar" }, fields: [
     { fieldId: "item", key: "item", type: "choice", label: { es: "Artículo" }, help: null, required: true,
-      source: { catalog, match: [{ fieldId: "category", value: "agro" }, { fieldId: "zone", personAttributeId: "assigned" }], presentation: null } },
+      source: { catalog, match: [{ fieldId: "category", value: "retail" }, { fieldId: "zone", personAttributeId: "assigned" }], presentation: null } },
     { fieldId: "amount", key: "amount", type: "decimal", label: { es: "Cantidad", en: "Quantity" }, help: null, required: false },
     { fieldId: "unit", key: "unit", type: "choice", label: { es: "Unidad", en: "Unit" }, help: null, required: true,
       options: [{ choiceId: "liters", label: { es: "Litros", en: "Liters" } }, { choiceId: "kilos", label: { es: "Kilos", en: "Kilograms" } }] },
     { fieldId: "variety", key: "variety", type: "multiChoice", label: { es: "Variedad" }, help: null, required: true, selection: { minSelected: 1, maxSelected: 2 },
-      options: [{ choiceId: "soy", label: { es: "Soja" } }, { choiceId: "corn", label: { es: "Maíz" } }] },
+      options: [{ choiceId: "install", label: { es: "Instalación" } }, { choiceId: "repair", label: { es: "Reparación" } }] },
     { fieldId: "photo", key: "photo", type: "photo", label: { es: "Foto del remito" }, help: null, required: true, files: { minFiles: 1, maxFiles: 3, photoSource: "cameraOrGallery" } },
     { fieldId: "notes", key: "notes", type: "longText", label: { es: "Observaciones" }, help: null, required: false, maxLength: 600 },
   ] },
@@ -38,12 +38,12 @@ describe("draftReviewLines", () => {
 
   it("lists only the catalog filters and the presentation that changed, each with the field that names it", () => {
     const mine = editing(question => question.fieldId === "item" && question.type === "choice" && question.source ? { ...question, source: { ...question.source,
-      match: [{ fieldId: "category", value: "herbicides" }, { fieldId: "zone", personAttributeId: "assigned" }],
+      match: [{ fieldId: "category", value: "cleaning" }, { fieldId: "zone", personAttributeId: "assigned" }],
       presentation: { title: ["code", "text"], description: ["detail"] } } } : question);
     expect(lines(mine)).toEqual([
       { key: "filter:category", label: { kind: "field", catalogId: catalog, fieldId: "category" },
-        before: { kind: "condition", catalogId: catalog, condition: { fieldId: "category", value: "agro" } },
-        after: { kind: "condition", catalogId: catalog, condition: { fieldId: "category", value: "herbicides" } } },
+        before: { kind: "condition", catalogId: catalog, condition: { fieldId: "category", value: "retail" } },
+        after: { kind: "condition", catalogId: catalog, condition: { fieldId: "category", value: "cleaning" } } },
       { key: "presentation", label: { kind: "key", key: "catalogs.presentation.title" },
         before: { kind: "key", key: "catalogQuestion.presentation.inherit" }, after: { kind: "key", key: "catalogQuestion.presentation.own" } },
       { key: "presentation.title", label: { kind: "key", key: "catalogQuestion.review.heading" }, before: { kind: "none" },
@@ -106,8 +106,8 @@ describe("draftReviewLines", () => {
       { key: "en", label: { kind: "culture", culture: "en" }, before: null, after: { kind: "text", text: "Tons" } },
     ]);
     const single = editing(question => question.fieldId === "variety" && question.type === "multiChoice" && !question.source
-      ? { ...question, options: [...question.options, { localId: "wheat", choiceId: null, label: { es: "Trigo" } }] } : question);
-    expect(lines(single, definition, "option")).toEqual([{ key: "value", before: { kind: "missing", key: "removed" }, after: { kind: "text", text: "Trigo" } }]);
+      ? { ...question, options: [...question.options, { localId: "removal", choiceId: null, label: { es: "Retiro" } }] } : question);
+    expect(lines(single, definition, "option")).toEqual([{ key: "value", before: { kind: "missing", key: "removed" }, after: { kind: "text", text: "Retiro" } }]);
   });
 
   it("reads the minimum and maximum of a multiple choice and of the photos apart, and where the photo comes from", () => {

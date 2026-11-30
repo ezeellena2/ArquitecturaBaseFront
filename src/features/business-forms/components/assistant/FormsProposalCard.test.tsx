@@ -19,7 +19,7 @@ const proposalId = "01990000-0000-7000-8000-000000000052";
 const createdId = "01990000-0000-7000-8000-000000000053";
 const form = { culture: "es", name: "Control de carga", prefix: "CCC", submitLabel: "Enviar", questions: [
   { label: "Patente", type: "shortText", required: true, options: [], catalog: null },
-  { label: "Campo", type: "catalog", required: false, options: [], catalog: { id: "01990000-0000-7000-8000-000000000031", name: "Campos" } },
+  { label: "Cliente", type: "catalog", required: false, options: [], catalog: { id: "01990000-0000-7000-8000-000000000031", name: "Clientes" } },
 ] };
 const catalog = { culture: "es", name: "Transportistas", description: "Empresas que traen la carga", valueType: "text", code: "CUIT", option: "Razón social",
   fields: [{ name: "Teléfono", type: "text" }] };
@@ -27,7 +27,7 @@ const catalog = { culture: "es", name: "Transportistas", description: "Empresas 
 const catalogTarget = "01990000-0000-7000-8000-000000000061";
 const code = { target: "code", field: null, key: null, letter: "A", header: "CUIT" };
 const option = { target: "option", field: null, key: null, letter: "B", header: "Razón social" };
-const sample = [["20-11111111-1", "Transportes Sur", "Granos"], ["20-22222222-2", "Logística Pampa", "Hacienda"], ["20-33333333-3", "Fletes del Oeste", "Granos"]];
+const sample = [["20-11111111-1", "Transportes Sur", "Fletes"], ["20-22222222-2", "Logística Pampa", "Mensajería"], ["20-33333333-3", "Fletes del Oeste", "Fletes"]];
 const sheet = { fileName: "contratistas.xlsx", sheetName: "Hoja1", rowCount: 86, hasHeaders: true,
   columns: [code, option, { target: "field", field: "Rubro", key: null, letter: "C", header: "Rubro" }], sample };
 const mapped = { ...catalog, name: "Contratistas", fields: [{ name: "Rubro", type: "text" }], spreadsheet: sheet };
@@ -71,8 +71,8 @@ it("shows a form proposal with its questions in a table and creates its draft on
   expect(datum(card, "Prefijo")).toBe("CCC");
   const rows = within(within(card).getByRole("region", { name: "Preguntas" })).getAllByRole("row");
   expect(rows.map(cells)).toEqual([["N.º", "Pregunta", "Tipo", "Opciones", "Obligatoria"],
-    ["1", "Patente", "Texto corto", "—", "Sí"], ["2", "Campo", "Elegir de un catálogo", "Campos", "No"]]);
-  expect(within(rows[2]).getByRole("link", { name: "Campos" })).toHaveAttribute("href", "/catalogos/01990000-0000-7000-8000-000000000031");
+    ["1", "Patente", "Texto corto", "—", "Sí"], ["2", "Cliente", "Elegir de un catálogo", "Clientes", "No"]]);
+  expect(within(rows[2]).getByRole("link", { name: "Clientes" })).toHaveAttribute("href", "/catalogos/01990000-0000-7000-8000-000000000031");
   expect(within(card).queryByText(/2 preguntas/)).not.toBeInTheDocument();
   await userEvent.click(within(card).getByRole("button", { name: "Crear borrador" }));
   expect(await screen.findByText("Editor")).toBeInTheDocument();
@@ -146,7 +146,7 @@ it("shows a catalog with its spreadsheet: its data, a sample that names each col
   expect(within(card).queryByText("Código", { selector: "dt" })).not.toBeInTheDocument();
   const rows = within(within(card).getByRole("table")).getAllByRole("row");
   expect(rows.slice(0, 2).map(cells)).toEqual([["Código", "Opción", "Rubro"], ["A · CUIT", "B · Razón social", "C · Rubro"]]);
-  expect(cells(rows[3])).toEqual(["20-22222222-2", "Logística Pampa", "Hacienda"]);
+  expect(cells(rows[3])).toEqual(["20-22222222-2", "Logística Pampa", "Mensajería"]);
   expect(rows).toHaveLength(5);
   expect(within(card).getByText("Primeras 3 de 86 filas")).toHaveClass("assistant-proposal-foot");
   await userEvent.click(within(card).getByRole("button", { name: "Crear catálogo" }));

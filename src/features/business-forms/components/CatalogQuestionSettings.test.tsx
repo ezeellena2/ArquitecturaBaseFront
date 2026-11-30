@@ -558,7 +558,7 @@ it("adds a filter by another answer and lets choose only an earlier single choic
     : { ...detail(maximumCatalog, "Manual"), name: { es: "Proveedores", en: "Suppliers" }, itemsCount: 200, fields: [filterField(zone, "zone", "Zona", "catalog", 1), filterField(category, "category", "Rubro", "text", 2)] })));
   const answers = { current: "Proveedor", choices: (sourceCatalogId: string | null) => [
     { id: "q-zone", number: "1", label: "Zona", catalog: zones, reason: sourceCatalogId === zones ? null : "otherCatalog" as const },
-    { id: "q-seed", number: "2", label: "Semilla", catalog: maximumCatalog, reason: "otherCatalog" as const },
+    { id: "q-screws", number: "2", label: "Tornillos", catalog: maximumCatalog, reason: "otherCatalog" as const },
     { id: "q-product", number: "4", label: "Producto", catalog: zones, reason: "later" as const }] };
   server.use(http.get("/api/forms/recipient-samples", () => HttpResponse.json(page([]))));
   const onSourceChange = vi.fn();
@@ -580,9 +580,9 @@ it("adds a filter by another answer and lets choose only an earlier single choic
   const zoneOption = await within(list).findByRole("option", { name: "Zona (pregunta 1)" });
   await waitFor(() => expect(zoneOption).toHaveAccessibleDescription("Elige de Zonas"));
   expect(zoneOption).not.toHaveAttribute("aria-disabled");
-  const seed = within(list).getByRole("option", { name: "Semilla (pregunta 2)" });
-  expect(seed).toHaveAttribute("aria-disabled", "true");
-  await waitFor(() => expect(seed).toHaveAccessibleDescription("Elige de Proveedores: otro catálogo"));
+  const screws = within(list).getByRole("option", { name: "Tornillos (pregunta 2)" });
+  expect(screws).toHaveAttribute("aria-disabled", "true");
+  await waitFor(() => expect(screws).toHaveAccessibleDescription("Elige de Proveedores: otro catálogo"));
   expect(within(list).getByRole("option", { name: "Producto (pregunta 4)" })).toHaveAccessibleDescription("Va después de Proveedor");
   await userEvent.click(zoneOption);
   expect(chosen).toHaveBeenLastCalledWith({ catalog: maximumCatalog, match: [{ fieldId: zone, questionId: "q-zone" }] });

@@ -8,14 +8,14 @@ it("shows the block with an item per line, and says it has no answer without ite
   renderWithProviders(<FormReplyValues rows={[
     { id: "supplier", label: "Proveedor", answer: { type: "shortText", value: "Proveedor del norte" } },
     { id: "items", label: "Artículos", answer: { type: "group", value: [
-      [{ type: "choice", value: "GLIFOSATO 64%" }, { type: "decimal", value: "200" }, { type: "boolean", value: true }],
-      [{ type: "choice", value: "UREA GRANULADA" }, { type: "decimal", value: null }, { type: "boolean", value: false }],
+      [{ type: "choice", value: "LAVANDINA 5 L" }, { type: "decimal", value: "200" }, { type: "boolean", value: true }],
+      [{ type: "choice", value: "RESMA A4 75 G" }, { type: "decimal", value: null }, { type: "boolean", value: false }],
     ] } },
     { id: "empty", label: "Devoluciones", answer: { type: "group", value: [] } },
   ]}/>);
 
   const answers = within(screen.getByRole("group", { name: "Respuestas del formulario" }));
   const items = within(answers.getByRole("list", { name: "Artículos" })).getAllByRole("listitem");
-  expect(items.map(item => item.textContent)).toEqual(["1. GLIFOSATO 64% · 200 · Sí", "2. UREA GRANULADA · No"]);
+  expect(items.map(item => item.textContent)).toEqual(["1. LAVANDINA 5 L · 200 · Sí", "2. RESMA A4 75 G · No"]);
   expect(answers.getByText("Devoluciones").closest("div")).toHaveTextContent("Sin respuesta");
 });

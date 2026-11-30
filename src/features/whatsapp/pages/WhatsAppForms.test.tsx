@@ -689,12 +689,12 @@ it("shows that it checks a frozen form send from beside the composer until the l
 
 // CW7: a form with a list that depends on another answer is loaded in the app, so its option is off and says why (MA1-A).
 it("shows a form whose list depends on another answer off, with the question that depends", async () => {
- options[0] = { ...options[0], dependentQuestion: { es: "Lote", en: "Lot" } };
+ options[0] = { ...options[0], dependentQuestion: { es: "Sucursal", en: "Branch" } };
  const dialog = await openDialog();
  const list = await openForms(dialog);
  const option = await within(list).findByRole("option", { name: "Registrar visita" });
  expect(option).toHaveAttribute("aria-disabled", "true");
- expect(option).toHaveAccessibleDescription("«Lote» depende de otra respuesta: se carga desde la app");
+ expect(option).toHaveAccessibleDescription("«Sucursal» depende de otra respuesta: se carga desde la app");
  expect(within(list).queryByText(/^Versión 1 ·/)).not.toBeInTheDocument();
  await userEvent.click(option);
  expect(screen.getByRole("listbox", { name: "Formulario" })).toBeInTheDocument();

@@ -481,7 +481,7 @@ describe("business information editor", { timeout: 15_000 }, () => {
     server.use(http.put("/api/ai/business-information", async ({ request }) => {
       writes.push(await request.json() as BusinessSaveRequest);
       const details = emptyBusinessDetails("UTC");
-      current = { ...current, services: "Semillas", revision: 2, details: { ...details, openingHours: { ...details.openingHours,
+      current = { ...current, services: "Envíos", revision: 2, details: { ...details, openingHours: { ...details.openingHours,
         days: details.openingHours.days.map(day => day.weekday === 0 ? { ...day, status: "open" as const, periods: [{ start: "09:00", end: "18:00", nextDay: false }] } : day) } } };
       return HttpResponse.json({ code: "Ai.BusinessInformation.RevisionConflict" }, { status: 409 });
     }));
@@ -496,7 +496,7 @@ describe("business information editor", { timeout: 15_000 }, () => {
     const table = await within(review).findByRole("table");
     expect(within(table).getAllByRole("columnheader").map(header => header.textContent)).toEqual(["Qué cambió", "Dato", "Guardado actualmente", "Tu borrador"]);
     const services = within(table).getByRole("rowheader", { name: "Productos y servicios" }).closest("tr")!;
-    expect(within(services).getAllByRole("cell").map(cell => cell.textContent)).toEqual(["Semillas", "Sin información"]);
+    expect(within(services).getAllByRole("cell").map(cell => cell.textContent)).toEqual(["Envíos", "Sin información"]);
     expect(within(table).getByRole("rowheader", { name: "Horario de atención" })).toBeInTheDocument();
     const monday = within(table).getByRole("rowheader", { name: "Lunes" }).closest("tr")!;
     expect(within(monday).getAllByRole("cell").map(cell => cell.textContent)).toEqual(["Abierto 09:00–18:00", "Cerrado"]);

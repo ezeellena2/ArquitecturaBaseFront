@@ -68,13 +68,13 @@ describe("the activity, row by row (VF2-A)", () => {
   });
 
   it("splits the approval into its request and its decision, with who decided and the state once", () => {
-    const task: NonNullable<ResponseWorkflow["task"]> = { id: id(3), roleId: id(4), roleName: "Agrónomo", requestedAtUtc: at("02"), state: "Approved", revision: 2,
+    const task: NonNullable<ResponseWorkflow["task"]> = { id: id(3), roleId: id(4), roleName: "Supervisor", requestedAtUtc: at("02"), state: "Approved", revision: 2,
       decidedAtUtc: at("05"), decidedBy: { userId: id(9), displayName: "Marcos Gil" }, reason: null };
     const bands = workflowActivity(responseDetailFixture(), flow({ recordState: "Approved", task }), es);
 
     expect(bands.map(item => item.title)).toEqual(["Al recibirla", "Aprobación"]);
     expect(band(bands, "Aprobación").rows.map(cells)).toEqual([
-      ["17/10/2026", "12:02", "Se pidió aprobación", "—", "—", "Rol Agrónomo", "—"],
+      ["17/10/2026", "12:02", "Se pidió aprobación", "—", "—", "Rol Supervisor", "—"],
       ["17/10/2026", "12:05", "Se aprobó", "Marcos Gil", "App", "—", "Aprobada"]]);
     expect(band(bands, "Aprobación").rows.map(item => item.tone)).toEqual([null, "success"]);
     const open = workflowActivity(responseDetailFixture(), flow({ recordState: "PendingApproval", task: { ...task, state: "Open", decidedAtUtc: null, decidedBy: null } }), es);
@@ -82,7 +82,7 @@ describe("the activity, row by row (VF2-A)", () => {
   });
 
   it("keeps the whole reason of a rejection, a correction and a void in «Detalle»", () => {
-    const reason = "Falta la dosis aplicada en el lote 4.\nRevisá la receta.";
+    const reason = "Falta la cantidad entregada en la sucursal 4.\nRevisá el remito.";
     const task: NonNullable<ResponseWorkflow["task"]> = { id: id(3), roleId: id(4), roleName: null, requestedAtUtc: at("02"), state: "Rejected", revision: 2,
       decidedAtUtc: at("05"), decidedBy: { userId: id(9), displayName: "Marcos Gil" }, reason };
     const rejected = workflowActivity(responseDetailFixture(), flow({ recordState: "Rejected", task }), es);
@@ -151,10 +151,10 @@ describe("the activity, row by row (VF2-A)", () => {
   it("says the role of a notice in «Detalle» of each person, unless what happened to their send says more", () => {
     const marcos = recipient("Marcos Gil", { deliveredAtUtc: at("02") });
     const juan = recipient("Juan Paz", { state: "Failed", reason: "No tiene el WhatsApp vinculado.", canRetry: true });
-    const notice = action({ kind: "NotifyRole", roleName: "Agrónomo", recipients: [marcos, juan] });
+    const notice = action({ kind: "NotifyRole", roleName: "Supervisor", recipients: [marcos, juan] });
     const rows = workflowActivity(responseDetailFixture(), flow({ actions: [notice] }), es)[0].rows.filter(item => item.key.startsWith("recipient:"));
 
-    expect(rows.map(cells).map(row => row[5])).toEqual(["Rol Agrónomo", "No tiene el WhatsApp vinculado."]);
+    expect(rows.map(cells).map(row => row[5])).toEqual(["Rol Supervisor", "No tiene el WhatsApp vinculado."]);
   });
 
   it("keeps an unconfirmed notice with Consultar, Resolver envío on its person and the human review as a row of its own", () => {

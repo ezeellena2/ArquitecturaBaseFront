@@ -45,11 +45,11 @@ function record(): ResponseDetail {
   return { ...responseDetailFixture(), values: [
     { fieldId: id(1), key: "concept", type: "choice", label: "Concepto", value: choice(50, "Productos") },
     { fieldId: id(2), key: "since", type: "date", label: "Período desde", value: null },
-    { fieldId: id(3), key: "kind", type: "choice", label: "Tipo de artículo", value: choice(61, "Agroquímicos") },
-    { fieldId: id(4), key: "article", type: "choice", label: "Artículo", value: choice(60, "2 4 D 100%", [field(90, "Tipo", "Agroquímicos", "filter"), field(91, "Rubro", "Herbicidas")]) },
+    { fieldId: id(3), key: "kind", type: "choice", label: "Tipo de artículo", value: choice(61, "Consumibles") },
+    { fieldId: id(4), key: "article", type: "choice", label: "Artículo", value: choice(60, "Alcohol 70%", [field(90, "Tipo", "Consumibles", "filter"), field(91, "Rubro", "Limpieza")]) },
     { fieldId: id(5), key: "items", type: "group", label: "Artículos", value: [
-      item(choice(60, "2 4 D 100%", [field(92, "Tipo", "Agroquímicos"), field(91, "Rubro", "Herbicidas")]), "2"),
-      item(choice(62, "RIMON", [field(92, "Tipo", "Agroquímicos"), field(91, "Rubro", "Insecticidas")]), "1500.5")] },
+      item(choice(60, "Alcohol 70%", [field(92, "Tipo", "Consumibles"), field(91, "Rubro", "Limpieza")]), "2"),
+      item(choice(62, "Perfume 100 ml", [field(92, "Tipo", "Consumibles"), field(91, "Rubro", "Perfumería")]), "1500.5")] },
     { fieldId: id(8), key: "total", type: "decimal", label: "Total", value: "1502.5" },
     { fieldId: id(9), key: "place", type: "location", label: "Ubicación de entrega", value: { latitude: -31.5, longitude: -61.25, accuracyMeters: 15 } },
   ] as never };
@@ -63,7 +63,7 @@ it("reads each question in its control with what was answered, and leaves out wh
   expect(screen.getByRole("textbox", { name: "Concepto" })).toHaveValue("Productos");
   expect(screen.getByRole("textbox", { name: "Concepto" })).toHaveAttribute("readonly");
   expect(screen.queryByText("Período desde")).toBeNull();
-  expect(screen.getByRole("textbox", { name: "Tipo de artículo" })).toHaveValue("Agroquímicos");
+  expect(screen.getByRole("textbox", { name: "Tipo de artículo" })).toHaveValue("Consumibles");
   expect(screen.getByRole("textbox", { name: "Total" })).toHaveValue("1.502,5");
 });
 
@@ -119,8 +119,8 @@ it("says when the response arrived under the photo of a question, in the zone of
 it("puts each datum of the option chosen in a field of its own, never under its value", () => {
   render("page");
 
-  expect(screen.getByRole("textbox", { name: "Artículo" })).toHaveValue("2 4 D 100%");
-  expect(screen.getByRole("textbox", { name: "Artículo · Rubro" })).toHaveValue("Herbicidas");
+  expect(screen.getByRole("textbox", { name: "Artículo" })).toHaveValue("Alcohol 70%");
+  expect(screen.getByRole("textbox", { name: "Artículo · Rubro" })).toHaveValue("Limpieza");
   // «Tipo» is the answer «Tipo de artículo» (CW7): it is not repeated.
   expect(screen.queryByRole("textbox", { name: "Artículo · Tipo" })).toBeNull();
 });
@@ -140,7 +140,7 @@ it("reads the block as the table of the load, with a column per datum and nothin
   expect(within(block).getAllByRole("columnheader").map(header => header.textContent)).toEqual(["Ítem", "Rubro", "Producto", "Producto · Tipo", "Cantidad"]);
   const rows = within(block).getAllByRole("row").slice(1);
   expect(rows.map(row => within(row).getAllByRole("textbox").map(box => (box as HTMLInputElement).value)))
-    .toEqual([["Herbicidas", "2 4 D 100%", "Agroquímicos", "2"], ["Insecticidas", "RIMON", "Agroquímicos", "1.500,5"]]);
+    .toEqual([["Limpieza", "Alcohol 70%", "Consumibles", "2"], ["Perfumería", "Perfume 100 ml", "Consumibles", "1.500,5"]]);
   expect(within(block).queryByRole("button")).toBeNull();
   expect(screen.queryByRole("button", { name: "Agregar ítem" })).toBeNull();
 });
@@ -149,7 +149,7 @@ it("reads the block in boxes in the panel, each datum with its name", () => {
   render("panel");
 
   const second = screen.getByRole("region", { name: "Ítem 2" });
-  expect(within(second).getByRole("textbox", { name: "Rubro" })).toHaveValue("Insecticidas");
-  expect(within(second).getByRole("textbox", { name: "Producto · Tipo" })).toHaveValue("Agroquímicos");
+  expect(within(second).getByRole("textbox", { name: "Rubro" })).toHaveValue("Perfumería");
+  expect(within(second).getByRole("textbox", { name: "Producto · Tipo" })).toHaveValue("Consumibles");
   expect(within(second).queryByRole("button")).toBeNull();
 });

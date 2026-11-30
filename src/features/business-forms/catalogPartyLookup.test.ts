@@ -27,11 +27,11 @@ describe("what the registry answered", () => {
     expect(catalogLookupFailure("Arca.Connection.NotConnected")).toBe("other");
   });
   it("fills the text in the language being edited and each active field it knows, with the option texts of a catalog field", () => {
-    const result = { text: "Agro del Sur S.A.", failureCode: null, failureMessage: null, fields: [
+    const result = { text: "Comercial del Sur S.A.", failureCode: null, failureMessage: null, fields: [
       { fieldId: taxId.id!.toUpperCase(), value: "30500010912" }, { fieldId: condition.id!, value: option }, { fieldId: address.id!, value: "Ruta 5 km 3, Junín" },
       { fieldId: limit.id!, value: "1500.5" }, { fieldId: retired.id!, value: "x" }, { fieldId: "01990000-0000-7000-8000-000000000999", value: "y" }] };
     const filled = withCatalogLookup({ ...item, label: { es: null, en: "Old" } }, result, fields, "es", "es", { [option]: { es: "Responsable inscripto", en: "Registered taxpayer" } });
-    expect(filled.label).toEqual({ es: "Agro del Sur S.A.", en: "Old" });
+    expect(filled.label).toEqual({ es: "Comercial del Sur S.A.", en: "Old" });
     expect(filled.fields).toEqual({ [taxId.id!]: "30500010912", [condition.id!]: option, [address.id!]: "Ruta 5 km 3, Junín", [limit.id!]: "1.500,5" });
     expect(filled.fieldTexts).toEqual({ [condition.id!]: { es: "Responsable inscripto", en: "Registered taxpayer" } });
     expect(filled.localId).toBe("new");
@@ -39,11 +39,11 @@ describe("what the registry answered", () => {
   // The whole name goes in a field of its own: the option text takes its first 30 characters, as the backend does with the
   // customer it adds when issuing, so the editor never marks it long.
   it("takes the first 30 characters of a longer name as the option text, without a trailing space", () => {
-    const name = "Cooperativa Agropecuaria del Sur Limitada";
+    const name = "Cooperativa Telefónica del Sudoeste Limitada";
     const filled = withCatalogLookup(item, { text: name, failureCode: null, failureMessage: null, fields: [] }, fields, "es", "es");
-    expect(filled.label.es).toBe("Cooperativa Agropecuaria del S");
-    const spaced = withCatalogLookup(item, { text: "Agropecuaria del Sur Sociedad Anónima", failureCode: null, failureMessage: null, fields: [] }, fields, "es", "es");
-    expect(spaced.label.es).toBe("Agropecuaria del Sur Sociedad");
+    expect(filled.label.es).toBe("Cooperativa Telefónica del Sud");
+    const spaced = withCatalogLookup(item, { text: "Constructora del Sur Sociedad Anónima", failureCode: null, failureMessage: null, fields: [] }, fields, "es", "es");
+    expect(spaced.label.es).toBe("Constructora del Sur Sociedad");
   });
   it("keeps the text when the registry gives none, and drops a previous option's texts it cannot name", () => {
     const before = { ...item, label: { es: "Escrito", en: null }, fieldTexts: { [condition.id!]: { es: "Monotributo" } } };

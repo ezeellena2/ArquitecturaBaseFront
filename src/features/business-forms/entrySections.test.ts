@@ -9,14 +9,14 @@ function question(n: number, type: FormEntryQuestion["type"], section?: string):
   return { fieldId: id(n), type, label: type + n, help: null, required: false, maxLength: null, options: null, selection: null,
     files: type === "photo" ? { minFiles: 0, maxFiles: 3, photoSource: "cameraOrGallery" } : null, catalog: null, ...(section ? { section } : {}) };
 }
-const form = (...questions: FormEntryQuestion[]): FormEntry => ({ definitionId: id(90), versionId: id(91), versionNumber: 1, prefix: "APL", name: "Aplicación",
+const form = (...questions: FormEntryQuestion[]): FormEntry => ({ definitionId: id(90), versionId: id(91), versionNumber: 1, prefix: "VIS", name: "Visita",
   culture: "es", submitLabel: "Enviar", maxFileSizeMiB: 25, questions });
 const zones = (entry: FormEntry) => entryZones(entry).map(zone => [zone.title ?? zone.key, zone.questions.map(item => item.label)]);
 
 describe("the zones of the loading page with section titles", () => {
   it("opens a zone per title and leaves the files at the end", () => {
-    expect(zones(form(question(1, "shortText", "Lote"), question(2, "decimal"), question(3, "photo"), question(4, "shortText", "Productos"), question(5, "decimal"))))
-      .toEqual([["Lote", ["shortText1", "decimal2"]], ["Productos", ["shortText4", "decimal5"]], ["files", ["photo3"]]]);
+    expect(zones(form(question(1, "shortText", "Cliente"), question(2, "decimal"), question(3, "photo"), question(4, "shortText", "Productos"), question(5, "decimal"))))
+      .toEqual([["Cliente", ["shortText1", "decimal2"]], ["Productos", ["shortText4", "decimal5"]], ["files", ["photo3"]]]);
   });
   it("keeps what comes before the first title in «Datos»", () => {
     expect(zones(form(question(1, "shortText"), question(2, "decimal", "Productos")))).toEqual([["data", ["shortText1"]], ["Productos", ["decimal2"]]]);
@@ -26,7 +26,7 @@ describe("the zones of the loading page with section titles", () => {
     expect(zones(form(question(1, "shortText"), question(2, "photo")))).toEqual([["data", ["shortText1"]], ["files", ["photo2"]]]);
   });
   it("names each title's zone by its first question, so folding it survives a new render", () => {
-    const [first] = entryZones(form(question(7, "shortText", "Lote")));
+    const [first] = entryZones(form(question(7, "shortText", "Cliente")));
     expect(first!.key).toBe("section:" + id(7));
   });
 });

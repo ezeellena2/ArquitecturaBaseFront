@@ -102,37 +102,37 @@ describe("Autocomplete", () => {
 
 describe("Autocomplete with descriptions, states and multiple choice", () => {
   it("shows each option's description and keeps the list open with a state when nothing matches", async () => {
-    const { rerender } = render(<Autocomplete aria-label="Lote" value="" onValueChange={() => {}} header="3 opciones"
-      options={[{ id: "7", label: "Lote 7 · 48 ha", description: "Soja 1ª · La Esperanza" }]} onSelect={() => {}} />);
-    await userEvent.click(screen.getByRole("combobox", { name: "Lote" }));
-    expect(screen.getByRole("option", { name: /Lote 7 · 48 ha/ })).toHaveTextContent("Soja 1ª · La Esperanza");
+    const { rerender } = render(<Autocomplete aria-label="Sucursal" value="" onValueChange={() => {}} header="3 opciones"
+      options={[{ id: "7", label: "Sucursal 7 · Planta baja", description: "Zona Norte · Kiosco Central" }]} onSelect={() => {}} />);
+    await userEvent.click(screen.getByRole("combobox", { name: "Sucursal" }));
+    expect(screen.getByRole("option", { name: /Sucursal 7 · Planta baja/ })).toHaveTextContent("Zona Norte · Kiosco Central");
     expect(screen.getByRole("listbox")).toHaveTextContent("3 opciones");
-    rerender(<Autocomplete aria-label="Lote" value="89" onValueChange={() => {}} options={[]} status="Ninguna opción coincide con «89»." onSelect={() => {}} />);
+    rerender(<Autocomplete aria-label="Sucursal" value="89" onValueChange={() => {}} options={[]} status="Ninguna opción coincide con «89»." onSelect={() => {}} />);
     expect(screen.getByRole("listbox")).toHaveTextContent("Ninguna opción coincide con «89».");
   });
   it("toggles options of a multiple choice without closing and ignores the disabled ones", async () => {
     const select = vi.fn();
-    render(<Autocomplete aria-label="Coadyuvantes" value="" onValueChange={() => {}} multiple onSelect={select}
-      options={[{ id: "oil", label: "Aceite metilado", selected: true }, { id: "ph", label: "Corrector de pH", disabled: true }, { id: "drift", label: "Antideriva" }]} />);
-    await userEvent.click(screen.getByRole("combobox", { name: "Coadyuvantes" }));
+    render(<Autocomplete aria-label="Extras" value="" onValueChange={() => {}} multiple onSelect={select}
+      options={[{ id: "gift", label: "Envoltorio de regalo", selected: true }, { id: "install", label: "Instalación", disabled: true }, { id: "warranty", label: "Garantía extendida" }]} />);
+    await userEvent.click(screen.getByRole("combobox", { name: "Extras" }));
     expect(screen.getByRole("listbox")).toHaveAttribute("aria-multiselectable", "true");
-    expect(screen.getByRole("option", { name: "Aceite metilado" })).toHaveAttribute("aria-selected", "true");
-    await userEvent.click(screen.getByRole("option", { name: "Antideriva" }));
-    await userEvent.click(screen.getByRole("option", { name: "Corrector de pH" }));
+    expect(screen.getByRole("option", { name: "Envoltorio de regalo" })).toHaveAttribute("aria-selected", "true");
+    await userEvent.click(screen.getByRole("option", { name: "Garantía extendida" }));
+    await userEvent.click(screen.getByRole("option", { name: "Instalación" }));
     expect(select).toHaveBeenCalledTimes(1);
-    expect(select).toHaveBeenCalledWith("drift");
+    expect(select).toHaveBeenCalledWith("warranty");
     expect(screen.getByRole("listbox")).toBeInTheDocument();
   });
   // A filter's combo (board PL2-A): the open list marks the chosen one with its check, apart from the one the arrows are on.
   it("marks the chosen option of a single choice apart from the active one", async () => {
-    render(<Autocomplete aria-label="Artículo" value="Glifosato 48%" onValueChange={() => {}} onSelect={() => {}} dropdown
-      options={[{ id: "all", label: "Todas", selected: false }, { id: "atrazine", label: "Atrazina 50%", selected: false, separated: true }, { id: "glyphosate", label: "Glifosato 48%", selected: true }]} />);
+    render(<Autocomplete aria-label="Artículo" value="Lavandina 2 L" onValueChange={() => {}} onSelect={() => {}} dropdown
+      options={[{ id: "all", label: "Todas", selected: false }, { id: "detergent", label: "Detergente 750 ml", selected: false, separated: true }, { id: "bleach", label: "Lavandina 2 L", selected: true }]} />);
     await userEvent.click(screen.getByRole("combobox", { name: "Artículo" }));
     expect(screen.getByRole("listbox")).not.toHaveAttribute("aria-multiselectable");
-    expect(screen.getByRole("option", { name: "Glifosato 48%" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("option", { name: "Lavandina 2 L" })).toHaveAttribute("aria-selected", "true");
     await userEvent.keyboard("{ArrowDown}");
     expect(screen.getByRole("option", { name: "Todas" })).toHaveAttribute("data-active");
     expect(screen.getByRole("option", { name: "Todas" })).toHaveAttribute("aria-selected", "false");
-    expect(screen.getByRole("option", { name: "Glifosato 48%" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("option", { name: "Lavandina 2 L" })).toHaveAttribute("aria-selected", "true");
   });
 });

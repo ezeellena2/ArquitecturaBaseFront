@@ -275,9 +275,9 @@ describe("DataTable", () => {
   });
 
   it("aligns a column of numbers to the right, its sortable header included", () => {
-    const measured: Column<Row & { hectares: string }>[] = [...columns, { id: "hectares", header: "Hectáreas", numeric: true, sortable: true, sortKind: "number", cell: (row) => row.hectares }];
-    renderWithProviders(<DataTable columns={measured} rows={[{ ...rows[0]!, hectares: "12,5" }]} rowKey={(row) => row.id} onSortChange={vi.fn()} />);
-    expect(screen.getByRole("columnheader", { name: "Hectáreas" })).toHaveClass("text-right");
+    const measured: Column<Row & { meters: string }>[] = [...columns, { id: "meters", header: "Metros", numeric: true, sortable: true, sortKind: "number", cell: (row) => row.meters }];
+    renderWithProviders(<DataTable columns={measured} rows={[{ ...rows[0]!, meters: "12,5" }]} rowKey={(row) => row.id} onSortChange={vi.fn()} />);
+    expect(screen.getByRole("columnheader", { name: "Metros" })).toHaveClass("text-right");
     expect(screen.getByRole("cell", { name: "12,5" })).toHaveClass("text-right");
     expect(screen.getByRole("columnheader", { name: "Email" })).not.toHaveClass("text-right");
     expect(screen.getByRole("cell", { name: "ana@example.com" })).not.toHaveClass("text-right");

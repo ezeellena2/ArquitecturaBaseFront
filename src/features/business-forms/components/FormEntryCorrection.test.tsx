@@ -32,7 +32,7 @@ const correction: FormEntryCorrection = {
     ] },
   recordId: responseRecordId, number: "TEST-000002",
   answers: [{ fieldId: id(30), value: "12.5", choiceIds: null, options: null }],
-  files: [{ fileId: id(70), fieldId: id(32), name: "lote.jpg", contentType: "image/jpeg", size: 2048, hasThumbnail: true }],
+  files: [{ fileId: id(70), fieldId: id(32), name: "equipo.jpg", contentType: "image/jpeg", size: 2048, hasThumbnail: true }],
 };
 // The detail of any response, also of the correction once saved.
 const detail = (recordId: string, canAmend: boolean): ResponseDetail =>
@@ -96,7 +96,7 @@ describe("correcting a response in the quick view (VF1-A, decision 5)", () => {
     expect(screen.queryByRole("region", { name: "Detalle de la respuesta" })).not.toBeInTheDocument();
     const value = await within(panel).findByLabelText(/^Importe/);
     expect(value).toHaveValue("12,5");
-    expect(within(panel).getByText("lote.jpg")).toBeInTheDocument();
+    expect(within(panel).getByText("equipo.jpg")).toBeInTheDocument();
     expect(within(panel).queryByText(/^Antes:/)).not.toBeInTheDocument();
 
     await user.clear(value);
@@ -306,24 +306,24 @@ describe("correcting a response in the full page (VF1-A, decision 5)", () => {
 
 describe("the version a response is corrected with (VF1-A, decision 6)", () => {
   const notes: FormEntryQuestion = { ...amount, fieldId: id(31), type: "longText", label: "Observaciones", required: false, maxLength: 600 };
-  const recipe: FormEntryQuestion = { ...amount, fieldId: id(36), type: "document", label: "Receta agronómica", required: false, files: { minFiles: 0, maxFiles: 1, photoSource: null } };
+  const purchaseOrder: FormEntryQuestion = { ...amount, fieldId: id(36), type: "document", label: "Orden de compra", required: false, files: { minFiles: 0, maxFiles: 1, photoSource: null } };
   const active = (questions: FormEntryQuestion[]): FormEntryCorrection =>
     ({ ...correction, entry: { ...correction.entry, versionId: id(403), versionNumber: 3, questions }, files: [] });
 
   it("says on top that it is corrected with the active version and what answered starts empty", async () => {
-    setup({ open: () => HttpResponse.json(active([amount, recipe])) });
+    setup({ open: () => HttpResponse.json(active([amount, purchaseOrder])) });
     const user = userEvent.setup({ delay: null });
     await correctInFull(user);
-    expect(await screen.findByText("Se corrige con la versión 3 del formulario, la activa: «Receta agronómica» arranca vacía.")).toBeInTheDocument();
+    expect(await screen.findByText("Se corrige con la versión 3 del formulario, la activa: «Orden de compra» arranca vacía.")).toBeInTheDocument();
   });
 
   it("names several questions as a list, and only the version when everything comes along", async () => {
-    let questions = [amount, notes, recipe];
+    let questions = [amount, notes, purchaseOrder];
     setup({ open: () => HttpResponse.json(active(questions)) });
     const user = userEvent.setup({ delay: null });
     await correctInFull(user);
     // «Observaciones» was answered in version 2 and its answer does not come along; «Detalle opcional» was left empty.
-    expect(await screen.findByText("Se corrige con la versión 3 del formulario, la activa: «Observaciones» y «Receta agronómica» arrancan vacías.")).toBeInTheDocument();
+    expect(await screen.findByText("Se corrige con la versión 3 del formulario, la activa: «Observaciones» y «Orden de compra» arrancan vacías.")).toBeInTheDocument();
 
     questions = [amount];
     await user.click(screen.getByRole("button", { name: "Cancelar" }));

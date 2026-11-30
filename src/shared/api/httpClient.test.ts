@@ -344,10 +344,10 @@ it("uploads a multipart with progress through the same session, language, renewa
   vi.stubGlobal("XMLHttpRequest", FakeXhr);
   configureHttpClient({ getAccessToken: () => sent.length === 0 ? "old" : "fresh", getLanguage: () => "en", renewSession: async () => "fresh" });
   try {
-    FakeXhr.responses = [{ status: 401, body: "" }, { status: 200, body: JSON.stringify({ number: "LLU-000322" }) }];
+    FakeXhr.responses = [{ status: 401, body: "" }, { status: 200, body: JSON.stringify({ number: "LEC-000322" }) }];
     const body = new FormData(); body.append("requestId", "r");
     const progress: number[] = [];
-    await expect(api.upload("/api/forms/entries/f", body, fraction => progress.push(fraction))).resolves.toEqual({ number: "LLU-000322" });
+    await expect(api.upload("/api/forms/entries/f", body, fraction => progress.push(fraction))).resolves.toEqual({ number: "LEC-000322" });
     expect(sent.map(request => request.headers.authorization)).toEqual(["Bearer old", "Bearer fresh"]);
     expect(sent.every(request => request.headers["accept-language"] === "en" && request.body === body && !("content-type" in request.headers))).toBe(true);
     expect(progress).toEqual([0.64, 0.64]);

@@ -17,7 +17,7 @@ vi.mock("@/shared/ui/notifications", async () => ({ ...await vi.importActual<typ
 const id = (value: number) => "0199a0c0-0000-7000-8000-" + String(value).padStart(12, "0");
 const formId = id(601), recordId = id(651);
 const fields = { supplier: id(611), block: id(612), article: id(613), quantity: id(614), unit: id(615), state: id(616) };
-const articles = [{ id: id(621), title: "GLIFOSATO 64%", description: null }, { id: id(622), title: "ATRAZINA 50%", description: null }];
+const articles = [{ id: id(621), title: "LAVANDINA 5 L", description: null }, { id: id(622), title: "DETERGENTE 750 ML", description: null }];
 const liters = id(631);
 
 // Synthetic behavior DTO; the bodies exported by the backend qualify the contract in entriesRowsHttpContract.
@@ -34,7 +34,7 @@ const entry: FormEntry = { definitionId: formId, versionId: id(602), versionNumb
   ] };
 const saved = { recordId: id(641), number: "INS-000005", state: "Received", submittedAtUtc: "2026-11-07T13:05:00Z" };
 const correction: FormEntryCorrection = { entry, recordId, number: "INS-000005", files: [], answers: [
-  { fieldId: fields.supplier, value: "Agro Norte", choiceIds: null, options: null },
+  { fieldId: fields.supplier, value: "Proveedor Norte", choiceIds: null, options: null },
   { fieldId: fields.block, value: null, choiceIds: null, options: null, rows: [
     [{ fieldId: fields.article, value: articles[1].id, choiceIds: null, options: [articles[1]] }, { fieldId: fields.quantity, value: "100", choiceIds: null, options: null }],
     [{ fieldId: fields.article, value: articles[0].id, choiceIds: null, options: [articles[0]] }, { fieldId: fields.quantity, value: "200.5", choiceIds: null, options: null },
@@ -115,7 +115,7 @@ describe("loading the items of a block from the page (RG2-A)", () => {
     const { sends } = setup();
     const user = userEvent.setup({ delay: null });
     renderRouteWithProviders("/formularios/" + formId + "/cargar");
-    await user.type(await screen.findByLabelText(/^Proveedor/), "Agro Norte");
+    await user.type(await screen.findByLabelText(/^Proveedor/), "Proveedor Norte");
 
     await user.click(screen.getByRole("button", { name: "Enviar" }));
 
@@ -129,13 +129,13 @@ describe("loading the items of a block from the page (RG2-A)", () => {
     const { sends } = setup();
     const user = userEvent.setup({ delay: null });
     renderRouteWithProviders("/formularios/" + formId + "/cargar");
-    await user.type(await screen.findByLabelText(/^Proveedor/), "Agro Norte");
-    await choose(user, 1, "GLIFOSATO");
+    await user.type(await screen.findByLabelText(/^Proveedor/), "Proveedor Norte");
+    await choose(user, 1, "LAVANDINA");
     await user.type(screen.getByRole("textbox", { name: "Ítem 1 · Cantidad" }), "200,5");
     await pick(user, "Ítem 1 · Unidad Elegí una opción", "Litros");
     await pick(user, "Ítem 1 · ¿Llegó en buen estado? Elegí una opción", "Sí");
     await user.click(screen.getByRole("button", { name: "Agregar ítem" }));
-    await choose(user, 2, "ATRAZINA");
+    await choose(user, 2, "DETERGENTE");
     await user.type(screen.getByRole("textbox", { name: "Ítem 2 · Cantidad" }), "100");
     await user.click(screen.getByRole("button", { name: "Subir el ítem 2" }));
 
@@ -143,7 +143,7 @@ describe("loading the items of a block from the page (RG2-A)", () => {
 
     expect(await screen.findByRole("heading", { name: "INS-000005", level: 1 })).toBeVisible();
     expect(answers(sends[0]!)).toEqual([
-      { fieldId: fields.supplier, value: "Agro Norte" },
+      { fieldId: fields.supplier, value: "Proveedor Norte" },
       { fieldId: fields.block, rows: [
         [{ fieldId: fields.article, value: articles[1].id }, { fieldId: fields.quantity, value: "100" }],
         [{ fieldId: fields.article, value: articles[0].id }, { fieldId: fields.quantity, value: "200.5" }, { fieldId: fields.unit, value: liters }, { fieldId: fields.state, value: "true" }],
@@ -151,7 +151,7 @@ describe("loading the items of a block from the page (RG2-A)", () => {
     ]);
     // «Enviada» reads the block as the sheet does: how many items and the first answer of each.
     const sent = screen.getByText("Artículos").closest("div")!;
-    expect(within(sent).getByRole("definition")).toHaveTextContent("2 · ATRAZINA 50%, GLIFOSATO 64%");
+    expect(within(sent).getByRole("definition")).toHaveTextContent("2 · DETERGENTE 750 ML, LAVANDINA 5 L");
     expect(screen.queryByText("Cantidad")).not.toBeInTheDocument();
   });
 
@@ -160,20 +160,20 @@ describe("loading the items of a block from the page (RG2-A)", () => {
       errors: { [`answers.${fields.block}.1.${fields.article}`]: ["La opción ya no está disponible."] } }, { status: 400 })]);
     const user = userEvent.setup({ delay: null });
     renderRouteWithProviders("/formularios/" + formId + "/cargar");
-    await user.type(await screen.findByLabelText(/^Proveedor/), "Agro Norte");
-    await choose(user, 1, "GLIFOSATO");
+    await user.type(await screen.findByLabelText(/^Proveedor/), "Proveedor Norte");
+    await choose(user, 1, "LAVANDINA");
     await user.type(screen.getByRole("textbox", { name: "Ítem 1 · Cantidad" }), "1");
     await user.click(screen.getByRole("button", { name: "Agregar ítem" }));
-    await choose(user, 2, "ATRAZINA");
+    await choose(user, 2, "DETERGENTE");
     await user.type(screen.getByRole("textbox", { name: "Ítem 2 · Cantidad" }), "2");
 
     await user.click(screen.getByRole("button", { name: "Enviar" }));
 
-    expect(await within(table()).findByText("Artículo: «ATRAZINA 50%» ya no está disponible. Elegí otro.")).toBeVisible();
+    expect(await within(table()).findByText("Artículo: «DETERGENTE 750 ML» ya no está disponible. Elegí otro.")).toBeVisible();
     expect(notify).toHaveBeenCalledWith(expect.objectContaining({ kind: "error", message: "No se guardó", description: "Revisá «Artículos · Ítem 2 · Artículo»." }));
     await waitFor(() => expect(article(2)).toHaveFocus());
     // Another option in that cell is a new send: its error no longer applies.
-    await choose(user, 2, "GLIFOSATO");
+    await choose(user, 2, "LAVANDINA");
     expect(within(table()).queryByText(/ya no está disponible/)).not.toBeInTheDocument();
   });
 
@@ -181,15 +181,15 @@ describe("loading the items of a block from the page (RG2-A)", () => {
     const { sends } = setup();
     const user = userEvent.setup({ delay: null });
     renderRouteWithProviders("/formularios/" + formId + "/cargar");
-    await user.type(await screen.findByLabelText(/^Proveedor/), "Agro Norte");
-    await choose(user, 1, "GLIFOSATO");
+    await user.type(await screen.findByLabelText(/^Proveedor/), "Proveedor Norte");
+    await choose(user, 1, "LAVANDINA");
     await user.type(screen.getByRole("textbox", { name: "Ítem 1 · Cantidad" }), "200");
     await user.click(screen.getByRole("checkbox", { name: "Mantener las respuestas para la siguiente" }));
     await user.click(screen.getByRole("button", { name: "Enviar" }));
     await waitFor(() => expect(notify).toHaveBeenCalledWith(expect.objectContaining({ kind: "success", message: "Se guardó INS-000005" })));
 
     expect(screen.getByRole("textbox", { name: "Ítem 1 · Cantidad" })).toHaveValue("200");
-    expect(article(1)).toHaveAccessibleName("Ítem 1 · Artículo GLIFOSATO 64%");
+    expect(article(1)).toHaveAccessibleName("Ítem 1 · Artículo LAVANDINA 5 L");
     expect(sends).toHaveLength(1);
   });
 
@@ -228,7 +228,7 @@ describe("loading the items of a block from the page (RG2-A)", () => {
     renderInRouterWithProviders(<Correction layout="page" formId={formId} record={{ id: recordId, number: "INS-000005", name: entry.name, values: [], entry: { entry, answers: [], files: [] } }}
       onClose={vi.fn()} onViewCurrent={vi.fn()} onUnavailable={vi.fn()} onSaved={vi.fn()}/>);
 
-    expect(await screen.findByRole("button", { name: "Ítem 1 · Artículo ATRAZINA 50%" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Ítem 1 · Artículo DETERGENTE 750 ML" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Ítem 2 · Cantidad" })).toHaveValue("200,5");
     expect(screen.getByRole("button", { name: "Ítem 2 · Unidad Litros" })).toBeInTheDocument();
     await user.clear(screen.getByRole("textbox", { name: "Ítem 1 · Cantidad" }));
@@ -238,7 +238,7 @@ describe("loading the items of a block from the page (RG2-A)", () => {
 
     await waitFor(() => expect(sends).toHaveLength(1));
     expect(answers(sends[0]!)).toEqual([
-      { fieldId: fields.supplier, value: "Agro Norte" },
+      { fieldId: fields.supplier, value: "Proveedor Norte" },
       { fieldId: fields.block, rows: [
         [{ fieldId: fields.article, value: articles[1].id }, { fieldId: fields.quantity, value: "120" }],
         [{ fieldId: fields.article, value: articles[0].id }, { fieldId: fields.quantity, value: "200.5" }, { fieldId: fields.unit, value: liters }, { fieldId: fields.state, value: "true" }],

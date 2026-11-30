@@ -90,10 +90,10 @@ it.each(["es", "en"] as const)("puts the details of the options chosen in a row 
 
 it("puts the detail of the option chosen in a row of its own, without the catalog under the answer", async () => {
   await act(async () => { renderWithProviders(<FormReplyValues rows={[
-    { id: "article", label: "Artículo", answer: { type: "choice", value: "2 4 D 100%", catalogName: "Productos", detail: "Bidón de 20 litros" } },
+    { id: "article", label: "Artículo", answer: { type: "choice", value: "Alcohol 70%", catalogName: "Productos", detail: "Bidón de 20 litros" } },
   ]}/>); });
 
-  expect(screen.getByText("2 4 D 100%").closest("dd")).toHaveTextContent(/^2 4 D 100%$/);
+  expect(screen.getByText("Alcohol 70%").closest("dd")).toHaveTextContent(/^Alcohol 70%$/);
   expect(screen.queryByText("Productos")).not.toBeInTheDocument();
   expect(screen.getByText("Artículo · Detalle", { exact: true }).nextElementSibling).toHaveTextContent(/^Bidón de 20 litros$/);
 });

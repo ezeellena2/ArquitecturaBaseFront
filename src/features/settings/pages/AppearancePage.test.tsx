@@ -218,15 +218,15 @@ describe("AppearancePage", () => {
   it("saves the name and the sender, and the email preview follows the draft", async () => {
     renderRouteWithProviders("/configuracion/apariencia");
     const name = await screen.findByRole("textbox", { name: "Nombre de la aplicación" });
-    await userEvent.clear(name); await userEvent.type(name, "Campo");
+    await userEvent.clear(name); await userEvent.type(name, "Demo");
     const sender = screen.getByRole("textbox", { name: /Nombre del remitente/ });
-    await userEvent.clear(sender); await userEvent.type(sender, "Campo Avisos");
+    await userEvent.clear(sender); await userEvent.type(sender, "Demo Avisos");
     const preview = screen.getByText("Así llega").parentElement!;
-    expect(within(preview).getByText("123456 es tu código de acceso a Campo")).toBeInTheDocument();
-    expect(within(preview).getByText("Campo Avisos")).toBeInTheDocument();
+    expect(within(preview).getByText("123456 es tu código de acceso a Demo")).toBeInTheDocument();
+    expect(within(preview).getByText("Demo Avisos")).toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: /Logo de los correos/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
-    await waitFor(() => expect(writes).toEqual([{ expectedRevision: 7, branding: { appName: "Campo", emailSenderName: "Campo Avisos" } }]));
+    await waitFor(() => expect(writes).toEqual([{ expectedRevision: 7, branding: { appName: "Demo", emailSenderName: "Demo Avisos" } }]));
   });
 
   it("marks an empty name in its box without sending", async () => {

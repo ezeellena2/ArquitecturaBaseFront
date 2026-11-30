@@ -30,9 +30,9 @@ it("marks the pinned cells, which carry the line between columns as the table sc
 });
 
 it("aligns a column of numbers to the right, header included", async () => {
-  await act(async () => { renderWithProviders(<WideTable label="Lotes"><TableHeader><TableRow><WideTableHead scope="col">Lote</WideTableHead><WideTableHead numeric scope="col">Hectáreas</WideTableHead></TableRow></TableHeader><TableBody><TableRow><WideTableCell>Lote 4</WideTableCell><WideTableCell numeric>12,5</WideTableCell></TableRow></TableBody></WideTable>); });
-  expect(screen.getByRole("columnheader", { name: "Hectáreas" })).toHaveClass("text-right");
+  await act(async () => { renderWithProviders(<WideTable label="Sucursales"><TableHeader><TableRow><WideTableHead scope="col">Sucursal</WideTableHead><WideTableHead numeric scope="col">Metros</WideTableHead></TableRow></TableHeader><TableBody><TableRow><WideTableCell>Sucursal 4</WideTableCell><WideTableCell numeric>12,5</WideTableCell></TableRow></TableBody></WideTable>); });
+  expect(screen.getByRole("columnheader", { name: "Metros" })).toHaveClass("text-right");
   expect(screen.getByRole("cell", { name: "12,5" })).toHaveClass("text-right");
-  expect(screen.getByRole("columnheader", { name: "Lote" })).not.toHaveClass("text-right");
-  expect(screen.getByRole("cell", { name: "Lote 4" })).not.toHaveClass("text-right");
+  expect(screen.getByRole("columnheader", { name: "Sucursal" })).not.toHaveClass("text-right");
+  expect(screen.getByRole("cell", { name: "Sucursal 4" })).not.toHaveClass("text-right");
 });

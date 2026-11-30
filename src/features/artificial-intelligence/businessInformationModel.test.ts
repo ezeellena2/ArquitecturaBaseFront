@@ -32,14 +32,14 @@ describe("business information review", () => {
   const hours = (days: Record<number, { status: "open" | "closed"; periods?: { start: string; end: string }[] }>, exceptions: { date: string; status: "closed" }[] = []) => ({ ...details.openingHours, exceptions: exceptions.map(item => ({ ...item, periods: [] })),
     days: details.openingHours.days.map(day => days[day.weekday] ? { weekday: day.weekday, status: days[day.weekday]!.status, periods: (days[day.weekday]!.periods ?? []).map(period => ({ ...period, nextDay: false })) } : day) });
   it("lists only the days, dates and answers that changed, each named once, and a text field as one value", () => {
-    const current: BusinessInformation = { ...initial, services: "Semillas.", details: { ...details,
+    const current: BusinessInformation = { ...initial, services: "Envíos.", details: { ...details,
       openingHours: hours({ 0: { status: "open", periods: [{ start: "09:00", end: "18:00" }] }, 1: { status: "open", periods: [{ start: "09:00", end: "18:00" }] }, 5: { status: "open", periods: [{ start: "09:00", end: "13:00" }] } }, [{ date: "2026-12-24", status: "closed" }]),
       faq: [{ id: "delivery", question: "¿Hacen envíos o entregas?", answer: "Sí, a todo el país." }, { id: "payment", question: "¿Qué medios de pago aceptan?", answer: "" }] } };
-    const mine: BusinessInformation = { ...initial, services: "Semillas. Asesoramiento.", details: { ...details,
+    const mine: BusinessInformation = { ...initial, services: "Envíos. Asesoramiento.", details: { ...details,
       openingHours: hours({ 0: { status: "open", periods: [{ start: "08:00", end: "17:00" }] }, 1: { status: "open", periods: [{ start: "09:00", end: "18:00" }] }, 5: { status: "closed" } }),
       faq: [{ id: "delivery", question: "¿Hacen envíos o entregas?", answer: "Sí, a todo el país, en 72 horas." }, { id: "payment", question: "¿Qué medios de pago aceptan?", answer: "Efectivo, débito y crédito." }] } };
     expect(businessReviewGroups(current, mine, text)).toEqual([
-      { field: "services", lines: [{ key: "value", before: "Semillas.", after: "Semillas. Asesoramiento." }] },
+      { field: "services", lines: [{ key: "value", before: "Envíos.", after: "Envíos. Asesoramiento." }] },
       { field: "details.openingHours", lines: [
         { key: "day:0", label: "days.monday", before: "open 09:00–18:00", after: "open 08:00–17:00" },
         { key: "day:5", label: "days.saturday", before: "open 09:00–13:00", after: "closed" },

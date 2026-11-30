@@ -3,11 +3,11 @@ import { expect, it } from "vitest";
 import { DataList } from "./DataList";
 
 it("reads each datum with its value as a term and its definition, in order", () => {
-  const { container } = render(<DataList items={[{ label: "Cliente", value: "Pérez Hnos." }, { label: "Producto", value: <strong>Fertilizante</strong> }]} />);
+  const { container } = render(<DataList items={[{ label: "Cliente", value: "Pérez Hnos." }, { label: "Producto", value: <strong>Pintura</strong> }]} />);
   expect(container.querySelector("dl")).not.toBeNull();
   expect(Array.from(container.querySelectorAll("dt"), term => term.textContent)).toEqual(["Cliente", "Producto"]);
-  expect(Array.from(container.querySelectorAll("dd"), value => value.textContent)).toEqual(["Pérez Hnos.", "Fertilizante"]);
-  expect(screen.getByText("Fertilizante").tagName).toBe("STRONG");
+  expect(Array.from(container.querySelectorAll("dd"), value => value.textContent)).toEqual(["Pérez Hnos.", "Pintura"]);
+  expect(screen.getByText("Pintura").tagName).toBe("STRONG");
 });
 
 // TC5-A (2026-11-25): the list is the box and each row, the datum next to its value; `index.css` draws the box, the tinted

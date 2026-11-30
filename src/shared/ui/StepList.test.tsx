@@ -5,7 +5,7 @@ import { StepList } from "./StepList";
 
 const steps = [
   { key: "when", icon: <CheckIcon />, content: "Se aprueba una respuesta" },
-  { key: "if", icon: <SlidersIcon />, content: "Si Lote es Norte" },
+  { key: "if", icon: <SlidersIcon />, content: "Si Sucursal es Norte" },
   { key: "do", icon: <CheckIcon />, content: "Armar el PDF" },
 ];
 
@@ -13,7 +13,7 @@ it("reads each step in order as an item of an ordered list, with its text", () =
   render(<StepList steps={steps} />);
   const items = within(screen.getByRole("list")).getAllByRole("listitem");
   expect(screen.getByRole("list").tagName).toBe("OL");
-  expect(items.map(item => item.textContent)).toEqual(["Se aprueba una respuesta", "Si Lote es Norte", "Armar el PDF"]);
+  expect(items.map(item => item.textContent)).toEqual(["Se aprueba una respuesta", "Si Sucursal es Norte", "Armar el PDF"]);
 });
 
 it("keeps the icons out of what is read and joins each step to the next with a line", () => {

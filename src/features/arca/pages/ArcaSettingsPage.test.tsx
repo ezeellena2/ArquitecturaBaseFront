@@ -41,7 +41,7 @@ beforeEach(() => {
     http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions })),
     http.get("/api/arca/connection", () => HttpResponse.json(current)),
     http.get("/api/arca/registry/company", () => HttpResponse.json(current.lastTestPassed
-      ? { legalName: "Campo SA", vatCondition: "RegisteredTaxpayer", fiscalAddress: "Ruta 9 km 400, Marcos Juárez, CORDOBA" }
+      ? { legalName: "Ejemplo SA", vatCondition: "RegisteredTaxpayer", fiscalAddress: "Ruta 9 km 400, Marcos Juárez, CORDOBA" }
       : { legalName: null, vatCondition: null, fiscalAddress: null })),
     http.get("/api/arca/invoicing/settings", () => HttpResponse.json(current.status === "Active"
       ? { pointOfSale: 5, grossIncomeNumber: null, activityStartOn: null, revision: 1 }
@@ -254,7 +254,7 @@ describe("ARCA settings", () => {
     renderRouteWithProviders("/configuracion/arca");
 
     for (const title of ["Empresa", "Servicios", "Certificado", "Facturación · Punto de venta"]) expect(await screen.findByRole("heading", { name: title })).toBeInTheDocument();
-    expect(await screen.findByText("Campo SA")).toBeInTheDocument();
+    expect(await screen.findByText("Ejemplo SA")).toBeInTheDocument();
     expect(screen.getByText("20-00000006-0")).toBeInTheDocument();
     // Probada en otra visita: sin el detalle por servicio, que vive en la prueba de esta visita.
     expect(screen.queryByText("Sin probar")).not.toBeInTheDocument();

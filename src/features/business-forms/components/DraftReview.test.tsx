@@ -98,10 +98,10 @@ it("names a changed catalog filter by its field and reads each version's value a
   const field = { id: "01990000-0000-7000-8000-000000000101", key: "category", name: { es: "Rubro" }, type: "text" as const, sourceCatalogId: null, required: false, unique: false,
     min: null, max: null, maxLength: null, role: "filter" as const, position: 0, isActive: true, valuesCount: 2, usedBy: [] };
   const current: FormDefinitionSnapshot = { ...definition, draft: { ...definition.draft, fields: [{ fieldId: "catalog-field", key: "field_catalog", type: "choice", label: { es: "Artículo" }, help: null, required: true,
-    source: { catalog: "01990000-0000-7000-8000-000000000091", match: [{ fieldId: field.id, value: "Agroquímicos" }] } }] } };
+    source: { catalog: "01990000-0000-7000-8000-000000000091", match: [{ fieldId: field.id, value: "Consumibles" }] } }] } };
   const opened = openDraftSession({ actorId: "actor", editorId: "editor" }, current).value;
   const mine = { ...opened, draft: { ...opened.draft, fields: opened.draft.fields.map(question => question.type === "choice" && question.source
-    ? { ...question, source: { ...question.source, match: [{ fieldId: field.id, value: "Herbicidas" }] } } : question) } };
+    ? { ...question, source: { ...question.source, match: [{ fieldId: field.id, value: "Limpieza" }] } } : question) } };
   server.use(http.get("/api/forms/catalogs/:id", ({ params }) => HttpResponse.json({ id: params.id, key: String(params.id).replaceAll("-", ""), name: { es: "Artículos" }, description: { es: "Insumos" },
     kind: "Manual", valueType: "Text", revision: 1, isActive: true, itemsCount: 0, usageCount: null, originalCulture: "es", unavailableReasonCode: null, filters: null, proposal: null,
     fields: [field], presentation: null, presentationCheck: { cultures: [{ culture: "es", titleTooLongCount: 0, titleExamples: [], descriptionTooLongCount: 0, descriptionExamples: [] }] } })));
@@ -109,7 +109,7 @@ it("names a changed catalog filter by its field and reads each version's value a
   const dialog = screen.getByRole("dialog");
   expect(within(dialog).getByRole("rowheader", { name: "Artículo" })).toBeInTheDocument();
   const filter = (await within(dialog).findByRole("rowheader", { name: "Rubro" })).closest("tr")!;
-  expect(within(filter).getAllByRole("cell").map(cell => cell.textContent)).toEqual(["Agroquímicos", "Herbicidas"]);
+  expect(within(filter).getAllByRole("cell").map(cell => cell.textContent)).toEqual(["Consumibles", "Limpieza"]);
   expect(dialog).not.toHaveTextContent("Rubro:");
 });
 

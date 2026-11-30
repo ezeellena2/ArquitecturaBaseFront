@@ -388,7 +388,7 @@ it("says Reintentando… while it reads again a history that failed after being 
 // Board VF2-A: in the full page, from 640 px, a table with a datum per column; the moments are rows that separate, each PDF and each
 // person of a notice is a row, and their actions are icons.
 it("reads the full page in a table, a datum per column, with the moments as rows that separate", async () => {
-  const task: NonNullable<ResponseWorkflow["task"]> = { id: id(3), roleId: id(4), roleName: "Agrónomo", requestedAtUtc: instant("03"), state: "Approved", revision: 2, decidedAtUtc: instant("04"), decidedBy: { userId: id(9), displayName: "Marcos" }, reason: null };
+  const task: NonNullable<ResponseWorkflow["task"]> = { id: id(3), roleId: id(4), roleName: "Supervisor", requestedAtUtc: instant("03"), state: "Approved", revision: 2, decidedAtUtc: instant("04"), decidedBy: { userId: id(9), displayName: "Marcos" }, reason: null };
   const pdf = action({ id: id(5), kind: "GeneratePdf", event: "Approved", completedAtUtc: instant("05") });
   const notice = action({ id: id(6), event: "Approved", order: 1, completedAtUtc: instant("06"), recipients: [{ user: { userId: id(8), displayName: "Ana" }, channelId: "phone", state: "Accepted", reasonCode: null, reason: null, canReview: false, canRetry: false, deliveredAtUtc: instant("07"), readAtUtc: instant("08"), review: null }] });
   showActivity({ ...responseWorkflowFixture(), recordState: "Approved", task, actions: [action({ id: id(7), kind: "RequestApproval" }), pdf, notice],
@@ -406,7 +406,7 @@ it("reads the full page in a table, a datum per column, with the moments as rows
   expect(within(cellUnder(table, rows[0], "Acciones")).getByRole("button", { name: "Abrir Visita-TEST.pdf" })).toBeInTheDocument();
   const decision = within(within(table).getByRole("rowgroup", { name: "Aprobación" })).getAllByRole("row").slice(1);
   expect(decision.map(read)).toEqual([
-    ["17/10/2026", "12:00", "Se pidió aprobación", "—", "—", "Rol Agrónomo", "—"],
+    ["17/10/2026", "12:00", "Se pidió aprobación", "—", "—", "Rol Supervisor", "—"],
     ["17/10/2026", "12:00", "Se aprobó", "Marcos", "App", "—", "Aprobada"]]);
   expect(screen.queryByRole("listitem", { name: "Al recibirla" })).not.toBeInTheDocument();
 });
@@ -430,7 +430,7 @@ it("reads each row as a box in the quick view and on a phone, with what happened
 });
 
 it("tells who rejected it and the whole reason in «Detalle», without repeating the state", async () => {
-  const task: NonNullable<ResponseWorkflow["task"]> = { id: id(3), roleId: id(4), roleName: "Agrónomo", requestedAtUtc: instant("03"), state: "Rejected", revision: 2, decidedAtUtc: instant("04"), decidedBy: { userId: id(9), displayName: "Luz" }, reason: "La dosis no coincide con la receta." };
+  const task: NonNullable<ResponseWorkflow["task"]> = { id: id(3), roleId: id(4), roleName: "Supervisor", requestedAtUtc: instant("03"), state: "Rejected", revision: 2, decidedAtUtc: instant("04"), decidedBy: { userId: id(9), displayName: "Luz" }, reason: "La dosis no coincide con la receta." };
   showActivity({ ...responseWorkflowFixture(), recordState: "Rejected", task, actions: [] });
   const approval = await screen.findByRole("listitem", { name: "Aprobación" });
   const rejected = boxes(approval).find(item => within(item).getByRole("heading").textContent === "Se rechazó")!;

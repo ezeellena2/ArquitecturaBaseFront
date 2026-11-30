@@ -24,7 +24,7 @@ it("shows the block as its amount of items and their first values, without sorti
     { fieldId: itemId, type: "choice", label: "Artículo", introducedInVersion: 1, options: [] },
     { fieldId: quantityId, type: "decimal", label: "Cantidad", introducedInVersion: 1, options: [] }] }];
   sheet.records.items = sheet.records.items.map((row, index) => ({ ...row, cells: [...row.cells, index === 0
-    ? { fieldId: blockId, type: "group", state: "Answered", value: [item("GLIFOSATO 64%", "200"), item(null, "7"), item("UREA GRANULADA", "1")] }
+    ? { fieldId: blockId, type: "group", state: "Answered", value: [item("LAVANDINA 5 L", "200"), item(null, "7"), item("RESMA A4 75 G", "1")] }
     : { fieldId: blockId, type: "group", state: "Unanswered", value: [] }] }));
   server.use(http.get("/api/forms/approvals", () => HttpResponse.json({ items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0, hasPrevious: false, hasNext: false })),
     http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["formrecords.read"] })),
@@ -43,7 +43,7 @@ it("shows the block as its amount of items and their first values, without sorti
   const block = cellUnder(table, rows[1], "Artículos");
   expect(block).toHaveTextContent(/^3 ítems$/);
   expect(within(block).getByRole("link", { name: "3 ítems" })).toBeVisible();
-  expect(rows[1]).not.toHaveTextContent("GLIFOSATO");
+  expect(rows[1]).not.toHaveTextContent("LAVANDINA");
   expect(cellUnder(table, rows[2], "Artículos")).toHaveTextContent(/^Sin respuesta$/);
   // Without a corrected response on the page there is no column for it.
   expect(within(table).queryByRole("columnheader", { name: "Corregida" })).not.toBeInTheDocument();
@@ -73,10 +73,10 @@ it("puts «Corregida» in its own column instead of next to the number (UD4)", a
 
 it("names a question added in a later version without «(desde vN)», which «Columnas» keeps (UD4)", async () => {
   const sheet = responseSheetFixture();
-  sheet.columns = [...sheet.columns, { fieldId: quantityId, type: "decimal", label: "Hectáreas", introducedInVersion: 2, options: [] }];
+  sheet.columns = [...sheet.columns, { fieldId: quantityId, type: "decimal", label: "Metros", introducedInVersion: 2, options: [] }];
   sheet.records.items = sheet.records.items.map(row => ({ ...row, cells: [...row.cells, cell(quantityId, "decimal", "Answered", "10")] }));
   serveSheet(sheet);
   renderRouteWithProviders("/formularios/" + responseFormId + "/respuestas");
-  expect(await screen.findByRole("columnheader", { name: "Hectáreas" }, { timeout: 10_000 })).toBeVisible();
+  expect(await screen.findByRole("columnheader", { name: "Metros" }, { timeout: 10_000 })).toBeVisible();
   expect(within(screen.getByRole("table")).queryByText(/\(desde v2\)/)).not.toBeInTheDocument();
 });

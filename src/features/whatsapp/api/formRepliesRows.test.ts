@@ -6,7 +6,7 @@ const id = (n: number) => '01990000-0000-7000-8000-' + String(n).padStart(12, '0
 const answer = (n: number, type: string, label: string, value: unknown) => ({ fieldId: id(n), key: 'field_' + n, type, label, value });
 const completed = (block: unknown) => ({ state: 'Completed', definitionId: id(90), versionId: id(91), versionNumber: 1, name: 'Recepción',
   recordId: id(92), number: 'REC-000001', values: [answer(1, 'shortText', 'Proveedor', 'Proveedor del norte'), block] });
-const item = (quantity: string | null) => ({ values: [answer(3, 'choice', 'Artículo', { choiceId: id(20), label: 'GLIFOSATO 64%' }),
+const item = (quantity: string | null) => ({ values: [answer(3, 'choice', 'Artículo', { choiceId: id(20), label: 'LAVANDINA 5 L' }),
   answer(4, 'decimal', 'Cantidad', quantity), answer(5, 'boolean', '¿Llegó bien?', true)] });
 
 describe('a reply with a block of rows', () => {

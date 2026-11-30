@@ -7,7 +7,7 @@ const columns = { identity: [{ key: "change", header: "Qué cambió" }], label: 
 describe("ComparisonTable", () => {
   it("names each datum once and puts both versions in their own column, under what changed", () => {
     render(<ComparisonTable columns={columns} groups={[{ key: "item", identity: ["Artículo"], lines: [
-      { key: "category", label: "Rubro", before: "Agroquímicos", after: "Herbicidas" },
+      { key: "category", label: "Rubro", before: "Consumibles", after: "Limpieza" },
       { key: "presentation", label: "En WhatsApp", before: "Como en el catálogo", after: "Propio de esta pregunta" },
     ] }]} />);
     const table = screen.getByRole("table");
@@ -15,7 +15,7 @@ describe("ComparisonTable", () => {
     const question = within(table).getByRole("rowheader", { name: "Artículo" });
     expect(question).toHaveAttribute("rowspan", "2");
     const rows = within(table).getAllByRole("row").slice(1);
-    expect(rows.map(row => within(row).getAllByRole("cell").map(cell => cell.textContent))).toEqual([["Agroquímicos", "Herbicidas"], ["Como en el catálogo", "Propio de esta pregunta"]]);
+    expect(rows.map(row => within(row).getAllByRole("cell").map(cell => cell.textContent))).toEqual([["Consumibles", "Limpieza"], ["Como en el catálogo", "Propio de esta pregunta"]]);
     expect(within(rows[1]!).getByRole("rowheader", { name: "En WhatsApp" })).toBeInTheDocument();
   });
 
@@ -34,7 +34,7 @@ describe("ComparisonTable", () => {
   it("keeps every identity column, a row number to the right, and the note under the last value of the second version", () => {
     render(<ComparisonTable columns={{ identity: [{ key: "row", header: "Fila", numeric: true }, { key: "code", header: "Código" }], label: "Columna", before: "Antes", after: "Después" }}
       groups={[{ key: "4", identity: ["4", "ART-0012"], mobileTitle: "ART-0012 · fila 4", note: "No se puede conservar.", lines: [
-        { key: "category", label: "Rubro", before: "Herbicidas", after: "Agroquímicos" },
+        { key: "category", label: "Rubro", before: "Limpieza", after: "Consumibles" },
         { key: "unit", label: "Unidad", before: "Litros", after: "Kilos" },
       ] }]} />);
     const [row, code] = screen.getAllByRole("columnheader");
@@ -46,7 +46,7 @@ describe("ComparisonTable", () => {
     expect(screen.getByRole("cell", { name: "ART-0012" })).toHaveAttribute("rowspan", "2");
     const rows = screen.getAllByRole("row");
     expect(within(rows.at(-1)!).getAllByRole("cell").at(-1)).toHaveTextContent("KilosNo se puede conservar.");
-    expect(within(rows[1]!).getAllByRole("cell").at(-1)).toHaveTextContent(/^Agroquímicos$/);
+    expect(within(rows[1]!).getAllByRole("cell").at(-1)).toHaveTextContent(/^Consumibles$/);
   });
 
   it("groups the lines of each change in a row group, so a reader hears what changed before every value", () => {

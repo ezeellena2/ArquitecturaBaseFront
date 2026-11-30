@@ -10,15 +10,15 @@ import { FormEntryForm } from "./FormEntryForm";
 vi.setConfig({ testTimeout: 15_000 });
 
 const id = (value: number) => "0199b0c0-0000-7000-8000-" + String(value).padStart(12, "0");
-const fields = { crop: id(11), pests: id(12), sown: id(13) };
+const fields = { service: id(11), faults: id(12), solved: id(13) };
 // Synthetic behavior DTO; the bodies the backend exports qualify the contract in entriesHttpContract.
-const entry = readFormEntry({ definitionId: id(1), versionId: id(2), versionNumber: 1, prefix: "SIE", name: "Siembra", culture: "es", submitLabel: "Enviar", maxFileSizeMiB: 25,
+const entry = readFormEntry({ definitionId: id(1), versionId: id(2), versionNumber: 1, prefix: "VIS", name: "Visita", culture: "es", submitLabel: "Enviar", maxFileSizeMiB: 25,
   questions: [
-    { fieldId: fields.crop, type: "choice", label: "Cultivo", help: "El de la campaña.", required: true, maxLength: null,
-      options: [{ id: id(21), label: "Soja" }, { id: id(22), label: "Maíz" }], selection: null, files: null, catalog: null },
-    { fieldId: fields.pests, type: "multiChoice", label: "Plagas", help: null, required: false, maxLength: null,
-      options: [{ id: id(31), label: "Chinche" }, { id: id(32), label: "Oruga" }, { id: id(33), label: "Trips" }], selection: { minSelected: 0, maxSelected: 2 }, files: null, catalog: null },
-    { fieldId: fields.sown, type: "boolean", label: "¿Se sembró?", help: null, required: false, maxLength: null, options: null, selection: null, files: null, catalog: null },
+    { fieldId: fields.service, type: "choice", label: "Servicio", help: "El del contrato.", required: true, maxLength: null,
+      options: [{ id: id(21), label: "Instalación" }, { id: id(22), label: "Reparación" }], selection: null, files: null, catalog: null },
+    { fieldId: fields.faults, type: "multiChoice", label: "Fallas", help: null, required: false, maxLength: null,
+      options: [{ id: id(31), label: "Abollado" }, { id: id(32), label: "Rayado" }, { id: id(33), label: "Roto" }], selection: { minSelected: 0, maxSelected: 2 }, files: null, catalog: null },
+    { fieldId: fields.solved, type: "boolean", label: "¿Se resolvió?", help: null, required: false, maxLength: null, options: null, selection: null, files: null, catalog: null },
   ] });
 
 function Harness({ errors = {}, disabled, onChange }: { errors?: Record<string, string>; disabled?: boolean; onChange?: (draft: EntryDraft) => void }) {
@@ -43,36 +43,36 @@ it("chooses one of a few own options in the piece to choose, with «Sin respuest
   const onChange = vi.fn();
   await act(async () => { renderWithProviders(<Harness onChange={onChange}/>); });
   expect(screen.queryByRole("radio")).not.toBeInTheDocument();
-  const crop = screen.getByRole("button", { name: "Cultivo Elegí una opción" });
-  expect(crop).toHaveAccessibleDescription("El de la campaña.");
+  const service = screen.getByRole("button", { name: "Servicio Elegí una opción" });
+  expect(service).toHaveAccessibleDescription("El del contrato.");
 
-  const list = await openList("Cultivo Elegí una opción");
-  expect(within(list).getAllByRole("option").map(option => option.textContent)).toEqual(["Sin respuesta", "Soja", "Maíz"]);
-  await userEvent.click(within(list).getByRole("option", { name: "Maíz" }));
-  expect(crop).toHaveAccessibleName("Cultivo Maíz");
-  expect(crop).toHaveFocus();
-  expect(shown().choices[fields.crop]).toEqual([{ id: id(22), title: "Maíz", description: null }]);
+  const list = await openList("Servicio Elegí una opción");
+  expect(within(list).getAllByRole("option").map(option => option.textContent)).toEqual(["Sin respuesta", "Instalación", "Reparación"]);
+  await userEvent.click(within(list).getByRole("option", { name: "Reparación" }));
+  expect(service).toHaveAccessibleName("Servicio Reparación");
+  expect(service).toHaveFocus();
+  expect(shown().choices[fields.service]).toEqual([{ id: id(22), title: "Reparación", description: null }]);
 
-  await userEvent.click(within(await openList("Cultivo Maíz")).getByRole("option", { name: "Maíz" }));
+  await userEvent.click(within(await openList("Servicio Reparación")).getByRole("option", { name: "Reparación" }));
   expect(onChange).toHaveBeenCalledTimes(1);
-  await userEvent.click(within(await openList("Cultivo Maíz")).getByRole("option", { name: "Sin respuesta" }));
-  expect(crop).toHaveAccessibleName("Cultivo Elegí una opción");
-  expect(shown().choices[fields.crop]).toEqual([]);
+  await userEvent.click(within(await openList("Servicio Reparación")).getByRole("option", { name: "Sin respuesta" }));
+  expect(service).toHaveAccessibleName("Servicio Elegí una opción");
+  expect(shown().choices[fields.service]).toEqual([]);
 });
 
 // The «Sí | No» starts with nothing chosen, as the segmented did.
 it("starts a yes or no with nothing chosen and chooses it in the piece to choose", async () => {
   const onChange = vi.fn();
   await act(async () => { renderWithProviders(<Harness onChange={onChange}/>); });
-  const sown = screen.getByRole("button", { name: "¿Se sembró? Elegí una opción" });
+  const solved = screen.getByRole("button", { name: "¿Se resolvió? Elegí una opción" });
 
-  const list = await openList("¿Se sembró? Elegí una opción");
+  const list = await openList("¿Se resolvió? Elegí una opción");
   expect(within(list).getAllByRole("option").map(option => [option.textContent, option.getAttribute("aria-selected")])).toEqual([["Sí", "false"], ["No", "false"]]);
   await userEvent.click(within(list).getByRole("option", { name: "No" }));
-  expect(sown).toHaveAccessibleName("¿Se sembró? No");
-  expect(shown().values[fields.sown]).toBe("false");
+  expect(solved).toHaveAccessibleName("¿Se resolvió? No");
+  expect(shown().values[fields.solved]).toBe("false");
 
-  await userEvent.click(within(await openList("¿Se sembró? No")).getByRole("option", { name: "No" }));
+  await userEvent.click(within(await openList("¿Se resolvió? No")).getByRole("option", { name: "No" }));
   expect(onChange).toHaveBeenCalledTimes(1);
 });
 
@@ -81,28 +81,28 @@ it("chooses several own options in the piece to choose, up to the limit of the q
   await act(async () => { renderWithProviders(<Harness/>); });
   expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   expect(screen.getByText("hasta 2")).toBeVisible();
-  const pests = screen.getByRole("button", { name: "Plagas Elegí una opción" });
+  const faults = screen.getByRole("button", { name: "Fallas Elegí una opción" });
 
-  const list = await openList("Plagas Elegí una opción");
+  const list = await openList("Fallas Elegí una opción");
   expect(list).toHaveAttribute("aria-multiselectable", "true");
-  expect(within(list).getAllByRole("option").map(option => option.textContent)).toEqual(["Chinche", "Oruga", "Trips"]);
+  expect(within(list).getAllByRole("option").map(option => option.textContent)).toEqual(["Abollado", "Rayado", "Roto"]);
   expect(screen.getByText("Hasta 2")).toBeVisible();
-  await userEvent.click(within(list).getByRole("option", { name: "Trips" }));
-  await userEvent.click(within(list).getByRole("option", { name: "Chinche" }));
+  await userEvent.click(within(list).getByRole("option", { name: "Roto" }));
+  await userEvent.click(within(list).getByRole("option", { name: "Abollado" }));
   expect(screen.getByText("Elegiste 2 de 2")).toBeVisible();
-  expect(within(list).getByRole("option", { name: "Oruga" })).toHaveAttribute("aria-disabled", "true");
+  expect(within(list).getByRole("option", { name: "Rayado" })).toHaveAttribute("aria-disabled", "true");
   await userEvent.keyboard("{Escape}");
 
-  expect(pests).toHaveAccessibleName("Plagas Chinche, Trips");
-  expect(shown().choices[fields.pests]).toEqual([{ id: id(33), title: "Trips", description: null }, { id: id(31), title: "Chinche", description: null }]);
+  expect(faults).toHaveAccessibleName("Fallas Abollado, Roto");
+  expect(shown().choices[fields.faults]).toEqual([{ id: id(33), title: "Roto", description: null }, { id: id(31), title: "Abollado", description: null }]);
 });
 
 // The page takes the focus to the first question with a problem by its id (`entryQuestionId`): the button of the piece.
 it("marks each question with a problem on its button, which keeps the id the focus goes to, and turns them off while sending", async () => {
-  const errors = { [fields.crop]: "Elegí una opción.", [fields.pests]: "Elegí hasta 2.", [fields.sown]: "Completá esta respuesta." };
+  const errors = { [fields.service]: "Elegí una opción.", [fields.faults]: "Elegí hasta 2.", [fields.solved]: "Completá esta respuesta." };
   let view!: ReturnType<typeof renderWithProviders>;
   await act(async () => { view = renderWithProviders(<Harness errors={errors}/>); });
-  for (const [fieldId, name] of [[fields.crop, "Cultivo Elegí una opción"], [fields.pests, "Plagas Elegí una opción"], [fields.sown, "¿Se sembró? Elegí una opción"]]) {
+  for (const [fieldId, name] of [[fields.service, "Servicio Elegí una opción"], [fields.faults, "Fallas Elegí una opción"], [fields.solved, "¿Se resolvió? Elegí una opción"]]) {
     const button = screen.getByRole("button", { name });
     expect(button).toHaveAttribute("id", entryQuestionId(fieldId));
     expect(button).toHaveAttribute("aria-invalid", "true");
@@ -111,5 +111,5 @@ it("marks each question with a problem on its button, which keeps the id the foc
   view.unmount();
 
   await act(async () => { renderWithProviders(<Harness disabled/>); });
-  for (const name of ["Cultivo Elegí una opción", "Plagas Elegí una opción", "¿Se sembró? Elegí una opción"]) expect(screen.getByRole("button", { name })).toBeDisabled();
+  for (const name of ["Servicio Elegí una opción", "Fallas Elegí una opción", "¿Se resolvió? Elegí una opción"]) expect(screen.getByRole("button", { name })).toBeDisabled();
 });

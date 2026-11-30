@@ -8,7 +8,7 @@ import { createFolder, deleteFolder, fetchFolderForms, fetchFolderTree, fetchFor
 const billing = "0199a0c0-0000-7000-8000-0000000000f1";
 const delivery = "0199a0c0-0000-7000-8000-0000000000f2";
 const north = "0199a0c0-0000-7000-8000-0000000000f3";
-const sowing = "0199a0c0-0000-7000-8000-0000000000f5";
+const maintenance = "0199a0c0-0000-7000-8000-0000000000f5";
 const form = "0199a0c0-0000-7000-8000-0000000000a1";
 function syntheticFolder(id: string, parentId: string | null, name: string, icon: string | null = parentId === null ? "folder" : null) {
   return { id, parentId, name, revision: 1, icon };
@@ -80,7 +80,7 @@ describe("folder contracts (CM1 a CM6)", () => {
   it("reads the menu, with every folder and its catalogs for whoever administers and nothing empty for anyone else", () => {
     expect(readFormMenu(syntheticMenu())).toEqual(syntheticMenu());
     expect(readFormMenu({ canManage: false, menus: [] }).menus).toEqual([]);
-    const empty = { folderId: sowing, name: "Siembra", icon: "leaf", revision: 1, catalogCount: 3, forms: [], groups: [{ folderId: north, name: "Norte", revision: 1, forms: [] }] };
+    const empty = { folderId: maintenance, name: "Mantenimiento", icon: "leaf", revision: 1, catalogCount: 3, forms: [], groups: [{ folderId: north, name: "Norte", revision: 1, forms: [] }] };
     expect(readFormMenu({ canManage: true, menus: [empty] }).menus[0]).toEqual(empty);
     rejects(() => readFormMenu({ canManage: false, menus: [empty] }));
     rejects(() => readFormMenu({ canManage: false, menus: [{ ...empty, catalogCount: 0, groups: [] }] }));

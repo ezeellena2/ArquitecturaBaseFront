@@ -9,7 +9,7 @@ import { ItemCards, ItemTable, type ItemTableColumn } from "./ItemTable";
 interface Item { key: string; values: Record<string, string> }
 const columns: ItemTableColumn[] = [{ key: "article", label: "Artículo", required: true }, { key: "quantity", label: "Cantidad", required: true, numeric: true }];
 const item = (key: string, article: string, quantity: string): Item => ({ key, values: { article, quantity } });
-const three = [item("a", "Glifosato 64%", "200"), item("b", "Atrazina 50%", "100"), item("c", "Urea granulada", "5000")];
+const three = [item("a", "Lavandina 5 L", "200"), item("b", "Detergente 750 ml", "100"), item("c", "Resma A4 75 g", "5000")];
 
 // The owner keeps the items: a new one comes empty at the end, and each item keeps its key when it moves.
 function Block({ initial, min = 1, max = 3, errors = {}, cards = false, disabled = false }: {
@@ -70,14 +70,14 @@ describe("the table of items", () => {
 
     await user.click(screen.getByRole("button", { name: "Subir el ítem 2" }));
 
-    expect(articles()).toEqual(["Atrazina 50%", "Glifosato 64%", "Urea granulada"]);
+    expect(articles()).toEqual(["Detergente 750 ml", "Lavandina 5 L", "Resma A4 75 g"]);
     // At the top its arrow up turns off, so the focus stays on its other arrow.
     expect(screen.getByRole("button", { name: "Bajar el ítem 1" })).toHaveFocus();
     expect(screen.getByRole("status")).toHaveTextContent("Ahora es el ítem 1 de 3.");
 
     await user.click(screen.getByRole("button", { name: "Bajar el ítem 1" }));
 
-    expect(articles()).toEqual(["Glifosato 64%", "Atrazina 50%", "Urea granulada"]);
+    expect(articles()).toEqual(["Lavandina 5 L", "Detergente 750 ml", "Resma A4 75 g"]);
     expect(screen.getByRole("button", { name: "Bajar el ítem 2" })).toHaveFocus();
   });
 
@@ -87,7 +87,7 @@ describe("the table of items", () => {
 
     await user.click(screen.getByRole("button", { name: "Quitar el ítem 1" }));
 
-    expect(articles()).toEqual(["Atrazina 50%"]);
+    expect(articles()).toEqual(["Detergente 750 ml"]);
     expect(screen.getByRole("button", { name: "Agregar ítem" })).toHaveFocus();
     expect(screen.getByRole("button", { name: "Quitar el ítem 1" })).toHaveAttribute("aria-disabled", "true");
     await user.hover(screen.getByRole("button", { name: "Quitar el ítem 1" }).parentElement!);
@@ -103,7 +103,7 @@ describe("the table of items", () => {
     expect(screen.getByRole("textbox", { name: "Ítem 1 · Cantidad" })).not.toHaveAttribute("aria-invalid");
     const lines = bodyRows()[2]!;
     expect(within(lines).getAllByRole("alert").map(line => line.textContent)).toEqual(["Artículo: elegí una opción.", "Cantidad: completá esta respuesta."]);
-    expect(articles()).toEqual(["Glifosato 64%", "Atrazina 50%", "Urea granulada"]);
+    expect(articles()).toEqual(["Lavandina 5 L", "Detergente 750 ml", "Resma A4 75 g"]);
   });
 
   it("turns everything off while its owner works, without a reason", () => {
@@ -135,7 +135,7 @@ describe("the items in boxes", () => {
 
     await user.click(screen.getByRole("button", { name: "Bajar el ítem 1" }));
 
-    expect(within(screen.getByRole("region", { name: "Ítem 2" })).getByRole("textbox", { name: "Artículo" })).toHaveValue("Glifosato 64%");
+    expect(within(screen.getByRole("region", { name: "Ítem 2" })).getByRole("textbox", { name: "Artículo" })).toHaveValue("Lavandina 5 L");
     expect(screen.getByRole("button", { name: "Subir el ítem 2" })).toHaveFocus();
 
     await user.click(screen.getByRole("button", { name: "Quitar el ítem 2" }));
@@ -167,14 +167,14 @@ describe("the items only to read", () => {
     expect(within(screen.getByRole("region", { name: "Artículos" })).getAllByRole("columnheader").map(header => header.textContent))
       .toEqual(["Ítem", "Artículo *", "Cantidad *"]);
     expect(bodyRows().map(row => within(row).getAllByRole("cell").map(cell => cell.textContent))).toEqual([
-      ["1", "Glifosato 64%", "200"], ["2", "Atrazina 50%", "100"], ["3", "Urea granulada", "5000"]]);
+      ["1", "Lavandina 5 L", "200"], ["2", "Detergente 750 ml", "100"], ["3", "Resma A4 75 g", "5000"]]);
     expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("draws each box with its number and nothing in its band", () => {
     renderWithProviders(<ItemCards {...list}>{entry => entry.values.article}</ItemCards>);
 
-    expect(screen.getAllByRole("region", { name: /^Ítem/ }).map(box => box.textContent)).toEqual(["Ítem 1Glifosato 64%", "Ítem 2Atrazina 50%", "Ítem 3Urea granulada"]);
+    expect(screen.getAllByRole("region", { name: /^Ítem/ }).map(box => box.textContent)).toEqual(["Ítem 1Lavandina 5 L", "Ítem 2Detergente 750 ml", "Ítem 3Resma A4 75 g"]);
     expect(screen.queryByRole("button")).toBeNull();
   });
 });

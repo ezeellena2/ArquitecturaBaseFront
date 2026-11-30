@@ -9,16 +9,16 @@ import { renderWithProviders } from "@/test/utils/renderWithProviders";
 
 const roles: PickerOption[] = [
   { id: "admin", label: "Admin" },
-  { id: "agronomist", label: "Agrónomo" },
+  { id: "administrative", label: "Administrativo" },
   { id: "no-chats", label: "Asistente sin chats", description: "Configura el asistente de WhatsApp sin ver los chats." },
-  { id: "field", label: "Encargado de campo", description: "Carga los formularios desde el campo." },
+  { id: "branch", label: "Encargado de sucursal", description: "Carga los formularios desde la sucursal." },
   { id: "help", label: "Mesa de ayuda", description: "Da de alta y edita cuentas, sin tocar los roles." },
   { id: "user", label: "User" },
 ];
 
 // Twelve: more than ten, so the list brings its search.
-const places: PickerOption[] = ["DON PEDRO", "EL OMBÚ", "EL TALA", "LA CELINA", "LA ESPERANZA", "LOS ÁLAMOS", "SAN JOSÉ", "SANTA ANA",
-  "SANTA ROSA", "TRES ARROYOS", "VILLA ELISA", "ZAPALLAR"].map(label => ({ id: label.toLowerCase(), label }));
+const places: PickerOption[] = ["BARRIO NORTE", "BELGRANO", "BOEDO", "CABALLITO", "COLEGIALES", "CONSTITUCIÓN", "FLORES", "LINIERS",
+  "MONSERRAT", "PALERMO", "RECOLETA", "VILLA URQUIZA"].map(label => ({ id: label.toLowerCase(), label }));
 
 function Roles({ initial = [], max, disabled = false }: { initial?: string[]; max?: number; disabled?: boolean }) {
   const [value, setValue] = useState<string[]>(initial);
@@ -31,18 +31,18 @@ function Roles({ initial = [], max, disabled = false }: { initial?: string[]; ma
 function Place({ initial = null, options = places, first }: { initial?: string | null; options?: PickerOption[]; first?: PickerOption }) {
   const [value, setValue] = useState<string | null>(initial);
   return <>
-    <FormField label="Campo asignado"><Picker label="Campo asignado" options={options} value={value} onChange={setValue} placeholder="Sin campo asignado" first={first}/></FormField>
+    <FormField label="Sucursal asignada"><Picker label="Sucursal asignada" options={options} value={value} onChange={setValue} placeholder="Sin sucursal asignada" first={first}/></FormField>
     <button type="button">Después</button>
   </>;
 }
 
 // A choice that its owner asks to confirm before applying it, as the catalog of a question does.
 function AskedPlace() {
-  const [value, setValue] = useState<string | null>("el tala");
+  const [value, setValue] = useState<string | null>("boedo");
   const [asked, setAsked] = useState<string | null>(null);
   return <>
-    <FormField label="Campo asignado"><Picker label="Campo asignado" options={places} value={value} onChange={setAsked}/></FormField>
-    <ConfirmDialog open={asked !== null} onOpenChange={open => { if (!open) setAsked(null); }} title="¿Cambiar el campo?" confirmLabel="Cambiar"
+    <FormField label="Sucursal asignada"><Picker label="Sucursal asignada" options={places} value={value} onChange={setAsked}/></FormField>
+    <ConfirmDialog open={asked !== null} onOpenChange={open => { if (!open) setAsked(null); }} title="¿Cambiar la sucursal?" confirmLabel="Cambiar"
       onConfirm={() => { setValue(asked); setAsked(null); }}/>
   </>;
 }
@@ -50,13 +50,13 @@ function AskedPlace() {
 async function cancelsTheConfirmation() {
   renderWithProviders(<AskedPlace/>);
   const user = userEvent.setup();
-  await user.click(screen.getByRole("button", { name: "Campo asignado EL TALA" }));
-  await user.click(await screen.findByRole("option", { name: "EL OMBÚ" }));
-  await screen.findByRole("dialog", { name: "¿Cambiar el campo?" });
+  await user.click(screen.getByRole("button", { name: "Sucursal asignada BOEDO" }));
+  await user.click(await screen.findByRole("option", { name: "BELGRANO" }));
+  await screen.findByRole("dialog", { name: "¿Cambiar la sucursal?" });
   await user.keyboard("{Escape}");
-  await waitFor(() => expect(screen.queryByRole("dialog", { name: "¿Cambiar el campo?" })).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "¿Cambiar la sucursal?" })).not.toBeInTheDocument());
   // The list was closed and the focus back on its button before the owner asked: the confirmation gives it back there.
-  await waitFor(() => expect(screen.getByRole("button", { name: "Campo asignado EL TALA" })).toHaveFocus());
+  await waitFor(() => expect(screen.getByRole("button", { name: "Sucursal asignada BOEDO" })).toHaveFocus());
 }
 
 // A choice that shows a field with the focus on it, as «Pegar desde Excel» shows its grid (IM3-A).
@@ -93,9 +93,9 @@ const closed = () => waitFor(() => expect(screen.queryByRole("listbox")).not.toB
 
 describe("Picker", () => {
   it("says the chosen option in the closed field, with the label in its name", async () => {
-    await act(async () => { renderWithProviders(<Place initial="la esperanza"/>); });
+    await act(async () => { renderWithProviders(<Place initial="colegiales"/>); });
 
-    const trigger = screen.getByRole("button", { name: "Campo asignado LA ESPERANZA" });
+    const trigger = screen.getByRole("button", { name: "Sucursal asignada COLEGIALES" });
     expect(trigger).toHaveAttribute("aria-haspopup", "listbox");
     expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
@@ -107,36 +107,36 @@ describe("Picker", () => {
   });
 
   it("says several chosen options in the order of the list, separated by commas", async () => {
-    await act(async () => { renderWithProviders(<Roles initial={["user", "field"]}/>); });
+    await act(async () => { renderWithProviders(<Roles initial={["user", "branch"]}/>); });
 
-    expect(screen.getByRole("button", { name: "Roles Encargado de campo, User" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Roles Encargado de sucursal, User" })).toBeInTheDocument();
   });
 
   it("opens with Enter on the chosen one and gives the focus back when Escape closes it", async () => {
-    renderWithProviders(<Place options={places.slice(0, 5)} initial="el tala"/>);
-    const { user, list } = await openList(/^Campo asignado/);
+    renderWithProviders(<Place options={places.slice(0, 5)} initial="boedo"/>);
+    const { user, list } = await openList(/^Sucursal asignada/);
 
-    expect(list).toHaveAccessibleName("Campo asignado");
+    expect(list).toHaveAccessibleName("Sucursal asignada");
     expect(list).toHaveFocus();
-    const chosen = within(list).getByRole("option", { name: "EL TALA" });
+    const chosen = within(list).getByRole("option", { name: "BOEDO" });
     expect(chosen).toHaveAttribute("aria-selected", "true");
     expect(list).toHaveAttribute("aria-activedescendant", chosen.id);
 
     await user.keyboard("{Escape}");
     await closed();
-    await waitFor(() => expect(screen.getByRole("button", { name: "Campo asignado EL TALA" })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Sucursal asignada BOEDO" })).toHaveFocus());
   });
 
   it("chooses one with the arrows and Enter, and closes", async () => {
-    renderWithProviders(<Place options={places.slice(0, 5)} initial="el tala"/>);
-    const { user, list } = await openList(/^Campo asignado/);
+    renderWithProviders(<Place options={places.slice(0, 5)} initial="boedo"/>);
+    const { user, list } = await openList(/^Sucursal asignada/);
 
     await user.keyboard("{ArrowDown}");
-    expect(list).toHaveAttribute("aria-activedescendant", within(list).getByRole("option", { name: "LA CELINA" }).id);
+    expect(list).toHaveAttribute("aria-activedescendant", within(list).getByRole("option", { name: "CABALLITO" }).id);
     await user.keyboard("{Enter}");
 
     await closed();
-    expect(screen.getByRole("button", { name: "Campo asignado LA CELINA" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sucursal asignada CABALLITO" })).toBeInTheDocument();
   });
 
   it("opens with the down arrow on the closed field", async () => {
@@ -171,7 +171,7 @@ describe("Picker", () => {
     renderWithProviders(<Roles/>);
     const { list } = await openList(/^Roles/);
 
-    expect(within(list).getByRole("option", { name: "Encargado de campo" })).toHaveAccessibleDescription("Carga los formularios desde el campo.");
+    expect(within(list).getByRole("option", { name: "Encargado de sucursal" })).toHaveAccessibleDescription("Carga los formularios desde la sucursal.");
   });
 
   it("closes with Tab and goes on to the next field", async () => {
@@ -195,27 +195,27 @@ describe("Picker", () => {
 
   it("brings its search with more than ten options, with the focus on it, and finds without accents", async () => {
     renderWithProviders(<Place/>);
-    const { user, list } = await openList(/^Campo asignado/);
+    const { user, list } = await openList(/^Sucursal asignada/);
 
-    expect(screen.getByRole("combobox", { name: "Buscar en Campo asignado" })).toHaveFocus();
+    expect(screen.getByRole("combobox", { name: "Buscar en Sucursal asignada" })).toHaveFocus();
     expect(screen.getByText("12 opciones")).toBeInTheDocument();
-    await user.keyboard("alamos");
+    await user.keyboard("constitucion");
 
-    expect(within(list).getAllByRole("option").map(option => option.textContent)).toEqual(["LOS ÁLAMOS"]);
+    expect(within(list).getAllByRole("option").map(option => option.textContent)).toEqual(["CONSTITUCIÓN"]);
     expect(screen.getByText("1 de 12")).toBeInTheDocument();
     await user.keyboard("{Enter}");
     await closed();
-    expect(screen.getByRole("button", { name: "Campo asignado LOS ÁLAMOS" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sucursal asignada CONSTITUCIÓN" })).toBeInTheDocument();
   });
 
   it("takes the focus to the search when it arrives after the list opened", async () => {
     const view = renderWithProviders(<Place options={places.slice(0, 3)}/>);
-    const { list } = await openList(/^Campo asignado/);
+    const { list } = await openList(/^Sucursal asignada/);
     expect(list).toHaveFocus();
 
     view.rerender(<Place options={places}/>);
 
-    expect(screen.getByRole("combobox", { name: "Buscar en Campo asignado" })).toHaveFocus();
+    expect(screen.getByRole("combobox", { name: "Buscar en Sucursal asignada" })).toHaveFocus();
   });
 
   it("puts first the names that start with the search, and last what only the grey line answers", async () => {
@@ -223,7 +223,7 @@ describe("Picker", () => {
       { id: "monterrey", label: "Monterrey", description: "hora central" }, { id: "montevideo", label: "Montevideo", description: "hora de Uruguay" },
       ...places.slice(0, 8)];
     renderWithProviders(<Place options={zones}/>);
-    const { user, list } = await openList(/^Campo asignado/);
+    const { user, list } = await openList(/^Sucursal asignada/);
 
     await user.keyboard("mont");
 
@@ -231,21 +231,21 @@ describe("Picker", () => {
   });
 
   it("puts the first option apart and leaves it out while searching", async () => {
-    renderWithProviders(<Place first={{ id: "", label: "Sin campo asignado" }} initial=""/>);
-    const { user, list } = await openList(/^Campo asignado/);
+    renderWithProviders(<Place first={{ id: "", label: "Sin sucursal asignada" }} initial=""/>);
+    const { user, list } = await openList(/^Sucursal asignada/);
 
     const options = within(list).getAllByRole("option");
-    expect(options[0]).toHaveAccessibleName("Sin campo asignado");
+    expect(options[0]).toHaveAccessibleName("Sin sucursal asignada");
     expect(options[0]).toHaveAttribute("aria-selected", "true");
-    expect(options[1]).toHaveAccessibleName("DON PEDRO");
-    await user.keyboard("pedro");
+    expect(options[1]).toHaveAccessibleName("BARRIO NORTE");
+    await user.keyboard("norte");
 
-    expect(within(list).queryByRole("option", { name: "Sin campo asignado" })).not.toBeInTheDocument();
+    expect(within(list).queryByRole("option", { name: "Sin sucursal asignada" })).not.toBeInTheDocument();
   });
 
   it("does not choose an option that is off and says its reason", async () => {
     renderWithProviders(<Place options={[{ id: "a", label: "Alta" }, { id: "b", label: "Baja", disabledReason: "Ya está dada de baja." }]}/>);
-    const { user, list } = await openList(/^Campo asignado/);
+    const { user, list } = await openList(/^Sucursal asignada/);
 
     const off = within(list).getByRole("option", { name: "Baja" });
     expect(off).toHaveAttribute("aria-disabled", "true");
@@ -310,15 +310,15 @@ describe("Picker", () => {
   });
 
   it("says the count in the words of its owner, which name the answer the list depends on", async () => {
-    const view = renderWithProviders(<FormField label="Lote"><Picker label="Lote" options={places.slice(0, 2)} total={2} countText="2 opciones de El Ombú" value={null}
+    const view = renderWithProviders(<FormField label="Sucursal"><Picker label="Sucursal" options={places.slice(0, 2)} total={2} countText="2 opciones de Almacén La Esquina" value={null}
       onChange={vi.fn()} search="" onSearchChange={vi.fn()}/></FormField>);
-    await openList(/^Lote/);
+    await openList(/^Sucursal/);
 
-    expect(screen.getByRole("status")).toHaveTextContent(/^2 opciones de El Ombú$/);
+    expect(screen.getByRole("status")).toHaveTextContent(/^2 opciones de Almacén La Esquina$/);
 
-    view.rerender(<FormField label="Lote"><Picker label="Lote" options={[]} total={2} countText="2 opciones de El Ombú" value={null} onChange={vi.fn()} search=""
+    view.rerender(<FormField label="Sucursal"><Picker label="Sucursal" options={[]} total={2} countText="2 opciones de Almacén La Esquina" value={null} onChange={vi.fn()} search=""
       onSearchChange={vi.fn()} loading/></FormField>);
-    expect(screen.queryByText("2 opciones de El Ombú")).not.toBeInTheDocument();
+    expect(screen.queryByText("2 opciones de Almacén La Esquina")).not.toBeInTheDocument();
   });
 
   it("says the words of its owner also in a short list without its search, such as one the server cut", async () => {
@@ -331,11 +331,11 @@ describe("Picker", () => {
   });
 
   it("is named by the label of its field when that label says more than the name, such as the mark of a datum", () => {
-    renderWithProviders(<FormField label={<>Lote <span>Revisá</span></>}>
-      <Picker id="lote" label="Lote" labelledBy="lote-label" options={places.slice(0, 2)} value={places[0].id} onChange={vi.fn()}/>
+    renderWithProviders(<FormField label={<>Sucursal <span>Revisá</span></>}>
+      <Picker id="sucursal" label="Sucursal" labelledBy="sucursal-label" options={places.slice(0, 2)} value={places[0].id} onChange={vi.fn()}/>
     </FormField>);
 
-    expect(screen.getByRole("button", { name: `Lote Revisá ${places[0].label}` })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: `Sucursal Revisá ${places[0].label}` })).toBeInTheDocument();
   });
 
   it("does not count the options of the server when there are none, under the first option: the list already says so", async () => {
@@ -366,15 +366,15 @@ describe("Picker", () => {
   });
 
   it("puts first the chosen ones that came from another page", async () => {
-    renderWithProviders(<FormField label="Campos"><Picker label="Campos" multiple options={places.slice(0, 3)} selectedOptions={[{ id: "zapallar", label: "ZAPALLAR" }]} value={["zapallar"]}
+    renderWithProviders(<FormField label="Sucursales"><Picker label="Sucursales" multiple options={places.slice(0, 3)} selectedOptions={[{ id: "villa urquiza", label: "VILLA URQUIZA" }]} value={["villa urquiza"]}
       onChange={vi.fn()} search="" onSearchChange={vi.fn()} total={12}/></FormField>);
 
-    expect(screen.getByRole("button", { name: "Campos ZAPALLAR" })).toBeInTheDocument();
-    const { list } = await openList(/^Campos/);
+    expect(screen.getByRole("button", { name: "Sucursales VILLA URQUIZA" })).toBeInTheDocument();
+    const { list } = await openList(/^Sucursales/);
     const options = within(list).getAllByRole("option");
-    expect(options[0]).toHaveAccessibleName("ZAPALLAR");
+    expect(options[0]).toHaveAccessibleName("VILLA URQUIZA");
     expect(options[0]).toHaveAttribute("aria-selected", "true");
-    expect(options[1]).toHaveAccessibleName("DON PEDRO");
+    expect(options[1]).toHaveAccessibleName("BARRIO NORTE");
   });
 
   it("says up to how many and turns the rest off once they are reached", async () => {
@@ -386,7 +386,7 @@ describe("Picker", () => {
 
     expect(screen.getByText("Elegiste 2 de 2")).toBeInTheDocument();
     expect(within(list).getByRole("option", { name: "User" })).toHaveAttribute("aria-disabled", "true");
-    expect(within(list).getByRole("option", { name: "Agrónomo" })).toHaveAttribute("aria-selected", "true");
+    expect(within(list).getByRole("option", { name: "Administrativo" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("does not open while it is off", async () => {
@@ -465,7 +465,7 @@ describe("Picker", () => {
   });
 
   it("does not repeat on top of the list what the button of a bar already says", async () => {
-    renderWithProviders(<Picker label="Columnas" trigger="button" triggerLabel="Columnas" multiple options={[{ id: "lote", label: "Lote" }]} value={[]}
+    renderWithProviders(<Picker label="Columnas" trigger="button" triggerLabel="Columnas" multiple options={[{ id: "sucursal", label: "Sucursal" }]} value={[]}
       onChange={vi.fn()}/>);
 
     const { list } = await openList(/^Columnas$/);
@@ -518,13 +518,13 @@ describe("Picker", () => {
       renderWithProviders(<Place/>);
       const user = userEvent.setup();
 
-      await user.click(screen.getByRole("button", { name: /^Campo asignado/ }));
-      const dialog = await screen.findByRole("dialog", { name: "Campo asignado" });
-      expect(within(dialog).getByRole("combobox", { name: "Buscar en Campo asignado" })).toHaveFocus();
-      await user.click(within(dialog).getByRole("option", { name: "EL OMBÚ" }));
+      await user.click(screen.getByRole("button", { name: /^Sucursal asignada/ }));
+      const dialog = await screen.findByRole("dialog", { name: "Sucursal asignada" });
+      expect(within(dialog).getByRole("combobox", { name: "Buscar en Sucursal asignada" })).toHaveFocus();
+      await user.click(within(dialog).getByRole("option", { name: "BELGRANO" }));
 
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-      await waitFor(() => expect(screen.getByRole("button", { name: "Campo asignado EL OMBÚ" })).toHaveFocus());
+      await waitFor(() => expect(screen.getByRole("button", { name: "Sucursal asignada BELGRANO" })).toHaveFocus());
     });
 
     it("gives the focus back to its button when a confirmation that its choice opens is cancelled", cancelsTheConfirmation);

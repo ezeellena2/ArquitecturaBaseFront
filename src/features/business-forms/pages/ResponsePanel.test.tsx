@@ -136,11 +136,11 @@ it("says when the response arrived under a photo of the tab Fotos", async () => 
 // activity, their own name nor who decided.
 it("shows whoever only completes forms where their response stands without the activity", async () => {
   const { tasks } = setup(["formrecords.create"], true, true);
-  Object.assign(tasks[0], { state: "Rejected", decidedAtUtc: "2026-10-17T13:00:00Z", decidedBy: { userId: currentUser.id, displayName: "Luz" }, reason: "La dosis es para otro cultivo." });
+  Object.assign(tasks[0], { state: "Rejected", decidedAtUtc: "2026-10-17T13:00:00Z", decidedBy: { userId: currentUser.id, displayName: "Luz" }, reason: "La cantidad es de otro pedido." });
   renderRouteWithProviders(path);
   await userEvent.click(await screen.findByRole("link", { name: "TEST-000002" }));
   const panel = await screen.findByRole("region", { name: "Detalle de la respuesta" });
-  expect(await within(panel).findByText("La dosis es para otro cultivo.")).toBeVisible();
+  expect(await within(panel).findByText("La cantidad es de otro pedido.")).toBeVisible();
   expect(within(panel).getByText("Por WhatsApp", { exact: true })).toBeVisible();
   expect(within(panel).queryByText(/Supervisión|Luz/)).not.toBeInTheDocument();
   expect(within(panel).queryByRole("tab", { name: "Actividad" })).not.toBeInTheDocument();

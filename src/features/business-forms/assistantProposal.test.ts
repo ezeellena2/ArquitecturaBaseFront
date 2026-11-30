@@ -8,7 +8,7 @@ const formContent = { culture: "es", name: "Control de carga", prefix: "CCC", su
   { label: "Kilos", type: "number", required: false, options: [], catalog: null },
   { label: "Turno", type: "choice", required: true, options: ["Mañana", "Tarde"], catalog: null },
   { label: "Controles", type: "multiChoice", required: false, options: ["Lona", "Precinto"], catalog: null },
-  { label: "Campo", type: "catalog", required: true, options: [], catalog: { id: catalogId, name: "Campos" } },
+  { label: "Cliente", type: "catalog", required: true, options: [], catalog: { id: catalogId, name: "Clientes" } },
   { label: "Foto del remito", type: "photo", required: true, options: [], catalog: null },
   { label: "¿Llegó sana?", type: "yesNo", required: false, options: [], catalog: null },
 ] };
@@ -19,7 +19,7 @@ const code = { target: "code", field: null, key: null, letter: "A", header: "CUI
 const option = { target: "option", field: null, key: null, letter: "B", header: "Razón social" };
 const sheet = { fileName: "contratistas.xlsx", sheetName: "Hoja1", rowCount: 86, hasHeaders: true,
   columns: [code, option, { target: "field", field: "Rubro", key: null, letter: "C", header: "Rubro" }],
-  sample: [["20-11111111-1", "Transportes Sur", "Granos"], ["20-22222222-2", "Logística Pampa", "Hacienda"], ["20-33333333-3", "Fletes del Oeste", "Granos"]] };
+  sample: [["20-11111111-1", "Transportes Sur", "Fletes"], ["20-22222222-2", "Logística Pampa", "Mensajería"], ["20-33333333-3", "Fletes del Oeste", "Fletes"]] };
 const mappedContent = { ...catalogContent, fields: [{ name: "Rubro", type: "text" }], spreadsheet: sheet };
 const importContent = { catalog: { id: catalogId, name: "Contratistas", valueType: "text" },
   spreadsheet: { ...sheet, columns: [code, option, { target: "field", field: "Rubro", key: "rubro", letter: "C", header: "Rubro" }] } };

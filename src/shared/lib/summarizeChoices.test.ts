@@ -6,11 +6,11 @@ describe("summarizeChoices", () => {
   const more = (count: number) => `y ${count} más`;
 
   it("names all the chosen ones when they fit", () => {
-    expect(summarizeChoices(["Soja 1ª", "Maíz"], fits, more)).toEqual({ names: "Soja 1ª, Maíz", more: null });
+    expect(summarizeChoices(["Instalación", "Retiro"], fits, more)).toEqual({ names: "Instalación, Retiro", more: null });
   });
 
   it("names as many as fit and says how many more", () => {
-    expect(summarizeChoices(["Soja 1ª", "Maíz 2ª", "Trigo"], fits, more)).toEqual({ names: "Soja 1ª", more: "y 2 más" });
+    expect(summarizeChoices(["Instalación", "Reparación", "Retiro"], fits, more)).toEqual({ names: "Instalación", more: "y 2 más" });
   });
 
   it("keeps the first name even when it does not fit", () => {

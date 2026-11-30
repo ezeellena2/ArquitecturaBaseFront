@@ -131,9 +131,9 @@ it("describes the applied values without exposing option IDs", () => {
 // PL2-A: the column of a catalog question has no options, so its chip, like «Cargó», uses the name remembered when it was chosen.
 it("describes a catalog option and the person with the names remembered when they were chosen", () => {
   const column: ResponseColumn = { fieldId: "article", type: "choice", label: "Artículo", options: [], introducedInVersion: 1 };
-  const query = { page: 1, pageSize: 20, conditions: [{ fieldId: "article", operator: "in", values: ["glyphosate"] }], actorIds: ["ana"], versionIds: ["v3"] };
-  expect(responseFilterLabels(query, [column], key => key, "es", "UTC", [{ id: "v3", number: 3 }], { glyphosate: "Glifosato 48%", ana: "Ana Pérez" })).toEqual([
-    { key: "article", label: "Artículo: Glifosato 48%" },
+  const query = { page: 1, pageSize: 20, conditions: [{ fieldId: "article", operator: "in", values: ["bleach"] }], actorIds: ["ana"], versionIds: ["v3"] };
+  expect(responseFilterLabels(query, [column], key => key, "es", "UTC", [{ id: "v3", number: 3 }], { bleach: "Lavandina 2 L", ana: "Ana Pérez" })).toEqual([
+    { key: "article", label: "Artículo: Lavandina 2 L" },
     { key: "actor", label: "responses.actor: Ana Pérez" },
     { key: "version", label: "responses.version: 3" },
   ]);
@@ -261,7 +261,7 @@ it("keeps option arrays out of file readers and formats multi-choice filter labe
   expect(responseFilterLabels(query, [column], key => key, "es")[0].label).not.toMatch(/noise|cold/);
 });
 
-// TL2-A: a rule reads «Hectáreas aplicadas desde 50», with the question and the value apart so each can be bold.
+// TL2-A: a rule reads «Cantidad desde 50», with the question and the value apart so each can be bold.
 it("splits a rule condition into its question, its words and its values", () => {
   const columns: ResponseColumn[] = [
     { fieldId: "mode", type: "choice", label: "Mode", options: [{ id: "visit", label: "Visit" }, { id: "call", label: "Call" }], introducedInVersion: 1 },
@@ -291,9 +291,9 @@ describe("a block of rows", () => {
   const answered = (fieldId: string, value: string): ResponseCell => ({ fieldId, type: "shortText", state: "Answered", value });
   it("counts its items, also those that left a question unanswered (UD4)", () => {
     const cell: ResponseCell = { fieldId: "block", type: "group", state: "Answered", value: [
-      { cells: [answered("item", "GLIFOSATO 64%"), answered("quantity", "200")] },
+      { cells: [answered("item", "LAVANDINA 5 L"), answered("quantity", "200")] },
       { cells: [{ fieldId: "item", type: "shortText", state: "Unanswered", value: null }, answered("quantity", "7")] },
-      { cells: [{ fieldId: "old", type: "shortText", state: "NotAsked", value: null }, answered("item", "UREA GRANULADA")] },
+      { cells: [{ fieldId: "old", type: "shortText", state: "NotAsked", value: null }, answered("item", "RESMA A4 75 G")] },
     ] };
 
     expect(responseRowsSummary(cell)).toEqual({ count: 3 });
@@ -316,20 +316,20 @@ describe("the conditions of a block of rows in a rule", () => {
   const columns: ResponseColumn[] = [
     { fieldId: "remito", type: "shortText", label: "Remito", introducedInVersion: 1, options: [] },
     { fieldId: "items", type: "group", label: "Artículos", introducedInVersion: 1, options: [], questions: [
-      { fieldId: "article", type: "choice", label: "Artículo", introducedInVersion: 1, options: [{ id: "glifo", label: "GLIFOSATO 64%" }] },
+      { fieldId: "article", type: "choice", label: "Artículo", introducedInVersion: 1, options: [{ id: "bleach5", label: "LAVANDINA 5 L" }] },
       { fieldId: "quantity", type: "decimal", label: "Cantidad", introducedInVersion: 1, options: [] },
       { fieldId: "notes", type: "longText", label: "Observaciones", introducedInVersion: 1, options: [] },
     ] },
   ];
   const t = (key: string) => key;
-  const article = { key: "article", question: "Artículo", clauses: [{ words: "rules.conditionWords.in", values: "GLIFOSATO 64%" }] };
+  const article = { key: "article", question: "Artículo", clauses: [{ words: "rules.conditionWords.in", values: "LAVANDINA 5 L" }] };
   it("read in one line under the block, since one same item meets them", () => {
-    expect(ruleConditionSummaries([{ fieldId: "article", operator: "in", values: ["glifo"] }], columns, t, "es"))
+    expect(ruleConditionSummaries([{ fieldId: "article", operator: "in", values: ["bleach5"] }], columns, t, "es"))
       .toEqual([{ key: "items", block: "Artículos", questions: [article] }]);
   });
   it("keep that line in the place of the first one, apart from the others, and leave presence apart since it looks at the whole response", () => {
     expect(ruleConditionSummaries([
-      { fieldId: "article", operator: "in", values: ["glifo"] },
+      { fieldId: "article", operator: "in", values: ["bleach5"] },
       { fieldId: "remito", operator: "contains", values: ["0003"] },
       { fieldId: "quantity", operator: "gte", values: ["100"] },
       { fieldId: "notes", operator: "answered", values: [] },

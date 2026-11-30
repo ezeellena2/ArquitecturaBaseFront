@@ -19,9 +19,9 @@ const failures: ResponseColumn = { fieldId: "01990000-0000-7000-8000-00000000091
   introducedInVersion: 1, options: [{ id: "01990000-0000-7000-8000-000000000911", label: "Frío" }, { id: "01990000-0000-7000-8000-000000000912", label: "Ruido" }] };
 // A catalog question: its column has no options, they come from the server.
 const article: ResponseColumn = { fieldId: "01990000-0000-7000-8000-000000000930", type: "choice", label: "Artículo", introducedInVersion: 1, options: [] };
-const atrazine = "01990000-0000-7000-8000-000000000931", glyphosate = "01990000-0000-7000-8000-000000000932";
+const detergent = "01990000-0000-7000-8000-000000000931", bleach = "01990000-0000-7000-8000-000000000932";
 const delivered: ResponseColumn = { fieldId: "01990000-0000-7000-8000-000000000940", type: "boolean", label: "¿Llegó completo?", introducedInVersion: 1, options: [] };
-const dose: ResponseColumn = { fieldId: "01990000-0000-7000-8000-000000000920", type: "decimal", label: "Dosis", introducedInVersion: 1, options: [] };
+const quantity: ResponseColumn = { fieldId: "01990000-0000-7000-8000-000000000920", type: "decimal", label: "Cantidad", introducedInVersion: 1, options: [] };
 const photo: ResponseColumn = { fieldId: "01990000-0000-7000-8000-000000000950", type: "photo", label: "Foto del remito", introducedInVersion: 1, options: [] };
 const ana = "01990000-0000-7000-8000-0000000009a1", version3 = "01990000-0000-7000-8000-0000000009b3";
 function setup({ gate, permissions = ["formrecords.read"] }: { gate?: Promise<void>; permissions?: string[] } = {}) {
@@ -35,7 +35,7 @@ function setup({ gate, permissions = ["formrecords.read"] }: { gate?: Promise<vo
       const all = body.dimension === "actor" ? [{ id: ana, label: "Ana Pérez", count: 2 }]
         : body.dimension === "version" ? [{ id: version3, label: "3", count: 2 }]
           : body.fieldId === failures.fieldId ? failures.options.map(option => ({ ...option, count: option.label === "Ruido" ? 0 : 2 }))
-            : body.fieldId === article.fieldId ? [{ id: atrazine, label: "Atrazina 50%", count: 1 }, { id: glyphosate, label: "Glifosato 48%", count: 3 }]
+            : body.fieldId === article.fieldId ? [{ id: detergent, label: "Detergente 750 ml", count: 1 }, { id: bleach, label: "Lavandina 2 L", count: 3 }]
               : body.fieldId === delivered.fieldId ? [{ id: "true", label: "true", count: 1 }, { id: "false", label: "false", count: 1 }] : [];
       const items = all.filter(item => !body.search || item.label.toLowerCase().includes(body.search.toLowerCase()));
       return HttpResponse.json({ items, page: 1, pageSize: 20, totalCount: items.length, totalPages: items.length ? 1 : 0, hasPrevious: false, hasNext: false });
@@ -45,7 +45,7 @@ function setup({ gate, permissions = ["formrecords.read"] }: { gate?: Promise<vo
 }
 const selected: ResponseQuery = { page: 3, pageSize: 20, state: "Approved", search: "visit" };
 const menu = (query: ResponseQuery, apply = vi.fn(), names: Record<string, string> = {}) => renderWithProviders(<ResponseFiltersMenu formId={responseFormId} query={query}
-  columns={[failures, article, delivered, dose, photo]} zone="UTC" names={names} onApply={apply}/>);
+  columns={[failures, article, delivered, quantity, photo]} zone="UTC" names={names} onApply={apply}/>);
 const open = async () => { await userEvent.click(screen.getByRole("button", { name: /^Filtros/ })); return within(await screen.findByRole("dialog", { name: "Filtros" })); };
 // The filter of a question is the only piece to choose (DS1-A): its button says the filter and what is chosen, and its list
 // opens with the keyboard, like the other Radix lists in the tests.
@@ -64,7 +64,7 @@ it("lists what can be filtered and starts with Recibida, without Apply, Cancelar
   setup();
   menu(selected);
   const panel = await open();
-  expect(panel.getAllByRole("button").filter(button => button.closest("ul")).map(button => button.textContent)).toEqual(["Recibida", "Fallas", "Artículo", "¿Llegó completo?", "Dosis", "Cargó", "Versión del formulario"]);
+  expect(panel.getAllByRole("button").filter(button => button.closest("ul")).map(button => button.textContent)).toEqual(["Recibida", "Fallas", "Artículo", "¿Llegó completo?", "Cantidad", "Cargó", "Versión del formulario"]);
   expect(panel.getByRole("region", { name: "Recibida" })).toBeInTheDocument();
   expect(panel.queryByRole("button", { name: /^(Aplicar|Cancelar|Ver \d+ respuestas?)$/ })).not.toBeInTheDocument();
   expect(panel.queryByText("Contando…")).not.toBeInTheDocument();
@@ -75,7 +75,7 @@ it("leaves Cargó out for whoever only completes forms and does not count by per
   const counts = setup({ permissions: ["formrecords.create"] });
   menu(selected);
   const panel = await open();
-  expect(panel.getAllByRole("button").filter(button => button.closest("ul")).map(button => button.textContent)).toEqual(["Recibida", "Fallas", "Artículo", "¿Llegó completo?", "Dosis", "Versión del formulario"]);
+  expect(panel.getAllByRole("button").filter(button => button.closest("ul")).map(button => button.textContent)).toEqual(["Recibida", "Fallas", "Artículo", "¿Llegó completo?", "Cantidad", "Versión del formulario"]);
   await userEvent.click(panel.getByRole("button", { name: "Versión del formulario" }));
   expect(await (await openCombo(panel, "Versión del formulario")).findByRole("option", { name: "Versión 3" })).toBeVisible();
   expect(counts).not.toContainEqual(expect.objectContaining({ dimension: "actor" }));
@@ -108,14 +108,14 @@ it("applies the option chosen in a question's combo at once, without counts nor 
 it("names the chosen catalog option in its closed combo and remembers the name of another one", async () => {
   setup();
   const apply = vi.fn();
-  menu({ ...selected, conditions: [{ fieldId: article.fieldId, operator: "in", values: [glyphosate] }] }, apply, { [glyphosate]: "Glifosato 48%" });
+  menu({ ...selected, conditions: [{ fieldId: article.fieldId, operator: "in", values: [bleach] }] }, apply, { [bleach]: "Lavandina 2 L" });
   const panel = await open();
   await userEvent.click(panel.getByRole("button", { name: "Artículo con filtro" }));
-  expect(filterButton(panel, "Artículo")).toHaveAccessibleName("Artículo Glifosato 48%");
+  expect(filterButton(panel, "Artículo")).toHaveAccessibleName("Artículo Lavandina 2 L");
   const list = await openCombo(panel, "Artículo");
-  expect(await list.findByRole("option", { name: "Glifosato 48%" })).toHaveAttribute("aria-selected", "true");
-  await userEvent.click(list.getByRole("option", { name: "Atrazina 50%" }));
-  expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ conditions: [{ fieldId: article.fieldId, operator: "in", values: [atrazine] }] }), [], { [atrazine]: "Atrazina 50%" });
+  expect(await list.findByRole("option", { name: "Lavandina 2 L" })).toHaveAttribute("aria-selected", "true");
+  await userEvent.click(list.getByRole("option", { name: "Detergente 750 ml" }));
+  expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ conditions: [{ fieldId: article.fieldId, operator: "in", values: [detergent] }] }), [], { [detergent]: "Detergente 750 ml" });
 });
 
 it("takes the filter away with Todas", async () => {
@@ -136,8 +136,8 @@ it("searches the options in the list's search when they are many and says Buscan
   let release!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });
   const counts = setup({ gate });
-  const articles = [...Array.from({ length: 11 }, (_, index) => ({ id: `01990000-0000-7000-8000-0000000011${String(index).padStart(2, "0")}`, label: `Atrazina ${index + 1}`, count: 1 })),
-    { id: glyphosate, label: "Glifosato 48%", count: 3 }];
+  const articles = [...Array.from({ length: 11 }, (_, index) => ({ id: `01990000-0000-7000-8000-0000000011${String(index).padStart(2, "0")}`, label: `Detergente ${index + 1}`, count: 1 })),
+    { id: bleach, label: "Lavandina 2 L", count: 3 }];
   server.use(http.post("/api/forms/definitions/:id/records/filter-counts/search", async ({ request }) => {
     const body = await request.json() as { fieldId?: string; search?: string };
     counts.push(body);
@@ -149,15 +149,15 @@ it("searches the options in the list's search when they are many and says Buscan
   const panel = await open();
   await userEvent.click(panel.getByRole("button", { name: "Artículo" }));
   const list = await openCombo(panel, "Artículo");
-  await list.findByRole("option", { name: "Atrazina 1" });
+  await list.findByRole("option", { name: "Detergente 1" });
   expect(await screen.findByText("12 opciones")).toBeInTheDocument();
-  await userEvent.type(await screen.findByRole("combobox", { name: "Buscar en Artículo" }), "gli");
+  await userEvent.type(await screen.findByRole("combobox", { name: "Buscar en Artículo" }), "lav");
   expect(await screen.findByRole("status", { name: "Buscando…" })).toBeInTheDocument();
-  expect(screen.queryByRole("option", { name: "Atrazina 1" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("option", { name: "Detergente 1" })).not.toBeInTheDocument();
   await act(async () => release());
-  expect(await screen.findByRole("option", { name: "Glifosato 48%" })).toBeInTheDocument();
+  expect(await screen.findByRole("option", { name: "Lavandina 2 L" })).toBeInTheDocument();
   expect(screen.queryByRole("option", { name: "Todas" })).not.toBeInTheDocument();
-  expect(counts).toContainEqual(expect.objectContaining({ fieldId: article.fieldId, search: "gli" }));
+  expect(counts).toContainEqual(expect.objectContaining({ fieldId: article.fieldId, search: "lav" }));
 });
 
 it("shows the first 20 options and brings the rest with «Mostrar … más», keeping the focus in the combo", async () => {
@@ -224,7 +224,7 @@ it("does not offer Respuesta in any question", async () => {
   setup();
   menu(selected);
   const panel = await open();
-  for (const name of ["Fallas", "Dosis"]) {
+  for (const name of ["Fallas", "Cantidad"]) {
     await userEvent.click(panel.getByRole("button", { name }));
     expect(within(panel.getByRole("region", { name })).queryByText("Respuesta")).not.toBeInTheDocument();
   }
@@ -245,13 +245,13 @@ it("applies a typed number only when it is valid", async () => {
   const apply = vi.fn();
   menu(selected, apply);
   const panel = await open();
-  await userEvent.click(panel.getByRole("button", { name: "Dosis" }));
+  await userEvent.click(panel.getByRole("button", { name: "Cantidad" }));
   await userEvent.type(panel.getByLabelText("Desde"), "12,5x");
   expect(await panel.findByText("Ingresá un número con coma o punto decimal.")).toBeVisible();
   await new Promise(resolve => setTimeout(resolve, 500));
   expect(apply).not.toHaveBeenCalled();
   await userEvent.type(panel.getByLabelText("Desde"), "{Backspace}");
-  await waitFor(() => expect(apply).toHaveBeenCalledWith(expect.objectContaining({ conditions: [{ fieldId: dose.fieldId, operator: "gte", values: ["12.5"] }] }), []));
+  await waitFor(() => expect(apply).toHaveBeenCalledWith(expect.objectContaining({ conditions: [{ fieldId: quantity.fieldId, operator: "gte", values: ["12.5"] }] }), []));
   expect(apply).toHaveBeenCalledOnce();
 });
 
@@ -278,7 +278,7 @@ it("on the phone shows the list first, then the combo with a way back, and Listo
   await userEvent.click(panel.getByRole("button", { name: "Fallas" }));
   expect(panel.getByRole("button", { name: "Fallas Todas" })).toBeInTheDocument();
   await userEvent.click(panel.getByRole("button", { name: "Volver a los filtros" }));
-  expect(panel.getByRole("button", { name: "Dosis" })).toBeInTheDocument();
+  expect(panel.getByRole("button", { name: "Cantidad" })).toBeInTheDocument();
   await userEvent.click(panel.getByRole("button", { name: "Listo" }));
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "Filtros" })).not.toBeInTheDocument());
 });

@@ -84,7 +84,7 @@ describe("«Completar con …» in the options of a catalog a registry completes
     return { user, dialog: within(dialog), taxId: within(dialog).getByRole("textbox", { name: "CUIT" }) };
   }
   it("checks the tax id before asking, and then fills the text, the condition and the address, which can still change", async () => {
-    const answer = { text: "Agro del Sur S.A.", fields: [{ fieldId: taxField, value: "30500010912" }, { fieldId: conditionField, value: registered }, { fieldId: addressField, value: "Ruta 5 km 3, Junín" }], failureCode: null, failureMessage: null };
+    const answer = { text: "Comercial del Sur S.A.", fields: [{ fieldId: taxField, value: "30500010912" }, { fieldId: conditionField, value: registered }, { fieldId: addressField, value: "Ruta 5 km 3, Junín" }], failureCode: null, failureMessage: null };
     const { user, dialog, taxId } = await addCustomer([answer]);
     const complete = await dialog.findByRole("button", { name: "Completar con ARCA" });
     await user.type(taxId, "30-50001091-3");
@@ -98,7 +98,7 @@ describe("«Completar con …» in the options of a catalog a registry completes
     expect(lookups).toEqual([]);
     await user.type(taxId, "30-50001091-2");
     await user.click(complete);
-    await waitFor(() => expect(dialog.getByRole("textbox", { name: "Texto" })).toHaveValue("Agro del Sur S.A."));
+    await waitFor(() => expect(dialog.getByRole("textbox", { name: "Texto" })).toHaveValue("Comercial del Sur S.A."));
     expect(lookups).toEqual([{ taxId: "30-50001091-2" }]);
     expect(taxId).toHaveValue("30500010912");
     expect(dialog.getByRole("textbox", { name: "Domicilio" })).toHaveValue("Ruta 5 km 3, Junín");
