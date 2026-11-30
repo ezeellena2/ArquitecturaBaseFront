@@ -5,8 +5,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 // without golden: the captures go to test-results to compare them with the boards «DS1-A · Un botón que abre la lista; el
 // buscador, adentro» and «DS2-A · Los nombres y «y 2 más» si no entran».
 const copy = {
-  es: { title: "Elegir de una lista", roles: "Roles", place: "Campo asignado", timeZone: "Zona horaria", value: "Valor", role: "Rol", close: "Cerrar la lista" },
-  en: { title: "Choosing from a list", roles: "Roles", place: "Assigned field", timeZone: "Time zone", value: "Value", role: "Role", close: "Close the list" },
+  es: { title: "Elegir de una lista", roles: "Roles", place: "Sucursal asignada", timeZone: "Zona horaria", value: "Valor", role: "Rol", close: "Cerrar la lista" },
+  en: { title: "Choosing from a list", roles: "Roles", place: "Assigned branch", timeZone: "Time zone", value: "Value", role: "Role", close: "Close the list" },
 } as const;
 type Lang = keyof typeof copy;
 
@@ -43,7 +43,7 @@ for (const lang of ["es", "en"] as const) {
     await page.keyboard.press("Escape");
     await expect(field(region, text.roles)).toBeFocused();
 
-    // Campo asignado: the search on top with the focus, how many there are and «Sin campo asignado» apart.
+    // Sucursal asignada: the search on top with the focus, how many there are and «Sin sucursal asignada» apart.
     await field(region, text.place).press("Enter");
     await expect(page.getByRole("combobox")).toBeFocused();
     await page.screenshot({ path: `test-results/pickers-place-${lang}-1440.png` });

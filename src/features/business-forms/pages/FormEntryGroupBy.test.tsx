@@ -15,8 +15,8 @@ vi.mock("react-oidc-context", async () => ({ ...await vi.importActual<typeof imp
 const id = (value: number) => "0199a0c0-0000-7000-8000-" + String(value).padStart(12, "0");
 const formId = id(701), recordId = id(751);
 const fields = { block: id(712), article: id(713), quantity: id(714), category: id(715) };
-const herbicides = [{ id: id(721), title: "2,4-D 100 %", description: null }, { id: id(722), title: "Glifosato 66,2 %", description: null }];
-const groups = [{ id: "Herbicidas", text: "Herbicidas" }, { id: "Insecticidas", text: "Insecticidas" }];
+const cleaning = [{ id: id(721), title: "Detergente 750 ml", description: null }, { id: id(722), title: "Lavandina 5 L", description: null }];
+const groups = [{ id: "Limpieza", text: "Limpieza" }, { id: "Perfumería", text: "Perfumería" }];
 const article = (repeated: boolean): FormEntryQuestion => ({ fieldId: fields.article, type: "choice", label: "Artículo", help: null, required: true, maxLength: null,
   options: null, selection: null, files: null, catalog: { onlyOption: null, issue: null, missingData: null, groupBy: { fieldId: fields.category, name: "Rubro" } },
   ...repeated ? { repeated: true as const } : {} });
@@ -37,9 +37,9 @@ function setup(entry: FormEntry, correction?: FormEntryCorrection) {
     http.get("/api/forms/entries/:formId/versions/:versionId/questions/:fieldId/groups", () => HttpResponse.json({ groups })),
     http.get("/api/forms/entries/:formId/records/:recordId/versions/:versionId/questions/:fieldId/groups", () => HttpResponse.json({ groups })),
     http.get("/api/forms/entries/:formId/records/:recordId/versions/:versionId/questions/:fieldId/options", () =>
-      HttpResponse.json({ items: herbicides, page: 1, pageSize: 50, totalCount: 2, totalPages: 1, hasPrevious: false, hasNext: false })),
+      HttpResponse.json({ items: cleaning, page: 1, pageSize: 50, totalCount: 2, totalPages: 1, hasPrevious: false, hasNext: false })),
     http.get("/api/forms/entries/:formId/versions/:versionId/questions/:fieldId/options", () =>
-      HttpResponse.json({ items: herbicides, page: 1, pageSize: 50, totalCount: 2, totalPages: 1, hasPrevious: false, hasNext: false })),
+      HttpResponse.json({ items: cleaning, page: 1, pageSize: 50, totalCount: 2, totalPages: 1, hasPrevious: false, hasNext: false })),
   );
 }
 
@@ -58,7 +58,7 @@ describe("choosing first by a field while loading (LD1-A)", () => {
     const trigger = screen.getByRole("button", { name: "Ítem 1 · Rubro Elegí una opción" });
     await act(async () => { trigger.focus(); });
     await user.keyboard("{Enter}");
-    await user.click(await within(await screen.findByRole("listbox", { name: "Ítem 1 · Rubro" })).findByRole("option", { name: "Herbicidas" }));
+    await user.click(await within(await screen.findByRole("listbox", { name: "Ítem 1 · Rubro" })).findByRole("option", { name: "Limpieza" }));
     await waitFor(() => expect(first).toBeEnabled());
     expect(second).toBeDisabled();
     expect(second).toHaveAccessibleName("Ítem 2 · Artículo Elegí primero «Rubro»");
@@ -66,10 +66,10 @@ describe("choosing first by a field while loading (LD1-A)", () => {
 
   it("starts a correction with the value of the saved option", async () => {
     setup(loose, { entry: loose, recordId, number: "PED-000003", files: [], answers: [
-      { fieldId: fields.article, value: herbicides[1].id, choiceIds: null, options: [herbicides[1]], group: { id: "Herbicidas", text: "Herbicidas" } }] });
+      { fieldId: fields.article, value: cleaning[1].id, choiceIds: null, options: [cleaning[1]], group: { id: "Limpieza", text: "Limpieza" } }] });
     renderInRouterWithProviders(<Correction layout="page" formId={formId} record={{ id: recordId, number: "PED-000003", name: loose.name, values: [], entry: { entry: loose, answers: [], files: [] } }}
       onClose={vi.fn()} onViewCurrent={vi.fn()} onUnavailable={vi.fn()} onSaved={vi.fn()}/>);
-    expect(await screen.findByRole("button", { name: "Rubro Herbicidas" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Artículo Glifosato 66,2 %" })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: "Rubro Limpieza" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Artículo Lavandina 5 L" })).toBeEnabled();
   });
 });

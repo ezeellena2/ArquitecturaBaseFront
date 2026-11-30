@@ -20,7 +20,7 @@ const noPageScroll = async (page: Page, width: number) => expect(await page.eval
 
 for (const language of ["es", "en"] as const) for (const width of [1440, 390, 320]) {
   test("RG2-A the items on the page " + language + " " + width, async ({ page }) => {
-    await open(page, language, width, "/formularios/" + formEntryFixtureIds.sowing + "/cargar", "entries-rows");
+    await open(page, language, width, "/formularios/" + formEntryFixtureIds.visit + "/cargar", "entries-rows");
     await expect(page.getByRole("heading", { name: text(language, "Nueva respuesta", "New response"), level: 1 })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await closeMenu(page, language, width);

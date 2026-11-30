@@ -7,7 +7,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 const texts = {
   es: {
     forms: "Formularios", catalogs: "Catálogos", crumbs: "Migas de pan", mainMenu: "Navegación principal", drawer: "Menú de navegación", collapse: "Contraer menú",
-    billing: "Facturación", delivery: "Repartos", north: "Norte", south: "Sur", northIn: "Norte, en Repartos", southIn: "Sur, en Repartos", sowing: "Siembra y cosecha", control: "Control de carga",
+    billing: "Facturación", delivery: "Repartos", north: "Norte", south: "Sur", northIn: "Norte, en Repartos", southIn: "Sur, en Repartos", maintenance: "Mantenimiento y obras", control: "Control de carga",
     whatsapp: "WhatsApp", administration: "Administración", newFolder: "Nueva carpeta", name: "Nombre", icon: "Ícono", create: "Crear", purchases: "Compras",
     empty: "Todavía no hay formularios en «Compras»", addForms: "Agregar formularios", formsOf: "Formularios de «Compras»", formsField: "Formularios", foldersField: "Carpetas", draft: "Borrador",
     actions: (name: string) => `Acciones de «${name}»`, move: /^Mover a…/, moveReason: "Tiene subcarpetas: no puede ir adentro de otra.", addFormsItem: "Agregar formularios…",
@@ -16,7 +16,7 @@ const texts = {
   },
   en: {
     forms: "Forms", catalogs: "Catalogs", crumbs: "Breadcrumb", mainMenu: "Main navigation", drawer: "Navigation menu", collapse: "Collapse menu",
-    billing: "Billing", delivery: "Deliveries", north: "North", south: "South", northIn: "North, in Deliveries", southIn: "South, in Deliveries", sowing: "Sowing and harvest", control: "Load check",
+    billing: "Billing", delivery: "Deliveries", north: "North", south: "South", northIn: "North, in Deliveries", southIn: "South, in Deliveries", maintenance: "Maintenance and works", control: "Load check",
     whatsapp: "WhatsApp", administration: "Administration", newFolder: "New folder", name: "Name", icon: "Icon", create: "Create", purchases: "Purchases",
     empty: "There are no forms in “Purchases” yet", addForms: "Add forms", formsOf: "Forms of “Purchases”", formsField: "Forms", foldersField: "Folders", draft: "Draft",
     actions: (name: string) => `Actions of “${name}”`, move: /^Move to…/, moveReason: "It has subfolders: it can't go inside another one.", addFormsItem: "Add forms…",
@@ -80,7 +80,7 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
     await open(page, "/perfil", "responses-folders", language, current => current.getByRole("button", { name: mobile ? text.drawer : text.delivery, exact: true }));
     const { menu, folder } = await openFolder(page, text, mobile, text.delivery);
     const names = await menu.locator("a, button").evaluateAll(elements => elements.map(element => element.textContent?.trim() ?? ""));
-    const order = [text.whatsapp, text.billing, text.delivery, text.sowing, text.newFolder, text.administration].map(name => names.indexOf(name));
+    const order = [text.whatsapp, text.billing, text.delivery, text.maintenance, text.newFolder, text.administration].map(name => names.indexOf(name));
     expect(order.every((position, index) => position >= 0 && (index === 0 || position > order[index - 1]))).toBe(true);
     await folder.getByRole("button", { name: text.north, exact: true }).click();
     await folder.getByRole("link", { name: text.control, exact: true }).click();
@@ -204,7 +204,7 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
     await expect(menu.getByRole("button", { name: text.newFolder, exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: text.actions(text.delivery), exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: text.addForms, exact: true })).toHaveCount(0);
-    await expect(menu.getByRole("button", { name: text.sowing, exact: true })).toHaveCount(0);
+    await expect(menu.getByRole("button", { name: text.maintenance, exact: true })).toHaveCount(0);
     await noSideScroll(page, width);
     await shot(page, "loads");
   });
@@ -228,9 +228,9 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
     await expect(folder.getByRole("button", { name: text.addForms, exact: true })).toHaveCount(2);
     await noSideScroll(page, width);
     await shot(page, "empty-subfolder");
-    const sowing = mobile ? folder : (await openFolder(page, text, false, text.sowing)).folder;
-    if (mobile) await sowing.getByRole("button", { name: text.sowing, exact: true }).click();
-    await expect(sowing.getByRole("link", { name: text.catalogsLink, exact: true })).toBeVisible();
+    const maintenance = mobile ? folder : (await openFolder(page, text, false, text.maintenance)).folder;
+    if (mobile) await maintenance.getByRole("button", { name: text.maintenance, exact: true }).click();
+    await expect(maintenance.getByRole("link", { name: text.catalogsLink, exact: true })).toBeVisible();
     await noSideScroll(page, width);
     await shot(page, "catalogs-only");
   });

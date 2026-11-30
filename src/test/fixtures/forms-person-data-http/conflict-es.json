@@ -1,1 +1,1 @@
-{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflicto","status":409,"detail":"Otra persona cambió estos datos. Volvé a cargarlos.","traceId":"00-73c26b0072f08a5eb3cfc253ce407a9c-d6978dd46073a2a8-01","code":"Forms.PersonData.RevisionConflict"}
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflicto","status":409,"detail":"Otra persona cambió estos datos. Volvé a cargarlos.","traceId":"00-838157ab69b300ec23b1da632c96251d-5fc4ff1bb86b4a94-01","code":"Forms.PersonData.RevisionConflict"}

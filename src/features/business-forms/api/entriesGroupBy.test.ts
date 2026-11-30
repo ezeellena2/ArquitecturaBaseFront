@@ -17,15 +17,15 @@ describe("choosing first by a field in the entry contract", () => {
   });
 
   it("reads the values in their order, with a null id for the options without one", () => {
-    const body = { groups: [{ id: "Herbicidas", text: "Herbicidas" }, { id: id(30), text: "Centro" }, { id: null, text: "Sin rubro" }] };
+    const body = { groups: [{ id: "Limpieza", text: "Limpieza" }, { id: id(30), text: "Centro" }, { id: null, text: "Sin rubro" }] };
     expect(readFormEntryGroups(body)).toEqual(body);
     expect(() => readFormEntryGroups({ groups: [{ id: "", text: "Vacío" }] })).toThrow();
-    expect(() => readFormEntryGroups({ groups: [{ id: "Herbicidas", text: "Herbicidas", count: 75 }] })).toThrow();
+    expect(() => readFormEntryGroups({ groups: [{ id: "Limpieza", text: "Limpieza", count: 75 }] })).toThrow();
   });
 
   it("reads the value of the saved option in a correction", () => {
-    const answer = { fieldId: id(1), value: id(20), choiceIds: null, options: [{ id: id(20), title: "2,4-D 100 %", description: null }],
-      group: { id: "Herbicidas", text: "Herbicidas" } };
+    const answer = { fieldId: id(1), value: id(20), choiceIds: null, options: [{ id: id(20), title: "Detergente 750 ml", description: null }],
+      group: { id: "Limpieza", text: "Limpieza" } };
     const body = { entry: { ...base, questions: [article({ groupBy })] }, recordId: id(950), number: "INS-000005", files: [], answers: [answer] };
     expect(readFormEntryCorrection(body)).toEqual(body);
     expect(() => readFormEntryCorrection({ ...body, answers: [{ ...answer, group: null }] })).toThrow();

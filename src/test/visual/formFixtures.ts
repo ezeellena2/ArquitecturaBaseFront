@@ -159,7 +159,7 @@ export function createFormFixtureStore(culture: FormCulture = "es", scenario = "
       { fieldId: guid(181), key: key(guid(181)), type: "group", label: { es: "Artículos", en: "Items" }, help: null, required: true,
         rows: { minRows: scenario === "forms-publication-rows-minimum" ? 15 : 1, maxRows: 20 } },
       { fieldId: guid(182), key: key(guid(182)), type: "choice", label: { es: "Artículo", en: "Item" }, help: null, required: true, repeated: true,
-        options: [{ choiceId: guid(185), label: { es: "Urea granulada", en: "Granular urea" } }, { choiceId: guid(186), label: { es: "Glifosato 64%", en: "Glyphosate 64%" } }] },
+        options: [{ choiceId: guid(185), label: { es: "Resma A4 75 g", en: "A4 paper ream 75 g" } }, { choiceId: guid(186), label: { es: "Lavandina 5 L", en: "Bleach 5 L" } }] },
       { fieldId: guid(183), key: key(guid(183)), type: "decimal", label: { es: "Cantidad", en: "Quantity" }, help: null, required: true, repeated: true },
       { fieldId: guid(184), key: key(guid(184)), type: "longText", label: { es: "Observaciones", en: "Notes" }, help: null, required: false, maxLength: 600, repeated: true },
       date!] } });

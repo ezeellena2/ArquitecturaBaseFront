@@ -34,9 +34,9 @@ export function createRuleVisualFixtures(culture: FormCulture, definition: () =>
     const index = fields.findIndex(field => field.type === "group");
     const [block, article, quantity] = [fields[index].fieldId!, fields[index + 1].fieldId!, fields[index + 2].fieldId!];
     const articleField = fields[index + 1];
-    const glyphosate = articleField.type === "choice" && !articleField.source ? articleField.options[1].choiceId! : "";
+    const bleach = articleField.type === "choice" && !articleField.source ? articleField.options[1].choiceId! : "";
     revisions.push({ id: "01990000-0000-7000-8000-000000000601", definitionId: form.id, revision: 1, originalCulture: culture, createdAtUtc: atUtc, author, rules: [
-      { id: "01990000-0000-7000-8000-000000000611", event: "Received", conditions: [{ fieldId: article, operator: "in", values: [glyphosate] }, { fieldId: quantity, operator: "gte", values: ["100"] }], actions: [
+      { id: "01990000-0000-7000-8000-000000000611", event: "Received", conditions: [{ fieldId: article, operator: "in", values: [bleach] }, { fieldId: quantity, operator: "gte", values: ["100"] }], actions: [
         { id: "01990000-0000-7000-8000-000000000621", kind: "NotifyRole", roleId: author.userId, includePdf: false, text: { es: `Revisá lo que llegó en la visita {número}: {${block}}`, en: `Check what arrived in visit {number}: {${block}}` } }] },
     ] });
   }

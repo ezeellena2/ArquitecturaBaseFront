@@ -11,7 +11,7 @@ for (const language of ["es", "en"] as const)
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/src/test/visual/index.html?screen=${root}&scenario=responses-rows&lang=${language}`);
       await expect(page.getByRole("link", { name: en ? /^\d+ items?$/ : /^\d+ ítems?$/ }).first()).toBeAttached();
-      await expect(page.getByText("GLIFOSATO 64%, ATRAZINA 50%, UREA GRANULADA")).toHaveCount(0);
+      await expect(page.getByText("LAVANDINA 5 L, DETERGENTE 750 ML, RESMA A4 75 G")).toHaveCount(0);
       await page.evaluate(() => document.fonts.ready);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       await expect(page).toHaveScreenshot(`responses-rows-sheet-${language}-${width}.png`, { fullPage: true });

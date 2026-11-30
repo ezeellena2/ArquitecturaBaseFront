@@ -51,7 +51,7 @@ export function CatalogItemTable() {
   ];
   const rows = (...values: [string, string, string, string, string?][]) => values.map(([article, quantity, unit, state, notes], index) =>
     ({ key: "item-" + index, values: { article, quantity, unit, state, ...notes ? { notes } : {} } }));
-  const remito = rows(["GLIFOSATO 64%", "200", "liters", "true"], ["ATRAZINA 50%", "", "liters", "true"], ["UREA GRANULADA - 46-00-00", "5000", "", "false", es ? "3 bolsas rotas en la descarga" : "3 bags torn while unloading"]);
+  const remito = rows(["LAVANDINA 5 L", "200", "liters", "true"], ["DETERGENTE 750 ML", "", "liters", "true"], ["RESMA A4 75 G - CAJA X 10", "5000", "", "false", es ? "3 cajas rotas en la descarga" : "3 boxes torn while unloading"]);
   const empty = useItems([], 0, 10), full = useItems(remito.slice(0, 2), 1, 2), errors = useItems(remito, 1, 20), cards = useItems(remito.slice(0, 2), 1, 20);
   const problems: Record<string, Record<string, string>> = { "item-1": { quantity: text.required }, "item-2": { unit: text.option } };
 

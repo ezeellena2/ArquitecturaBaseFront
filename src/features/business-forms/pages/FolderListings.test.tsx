@@ -49,7 +49,7 @@ describe("Catálogos with the «Carpeta» filter", () => {
     asUser(["formcatalogs.read"]);
     const requests = catalogRequests();
     let router!: ReturnType<typeof renderRouteWithProviders>["router"];
-    await act(async () => { router = renderRouteWithProviders("/catalogos?page=3&pageSize=20&search=urea&state=Inactive").router; });
+    await act(async () => { router = renderRouteWithProviders("/catalogos?page=3&pageSize=20&search=resma&state=Inactive").router; });
     // The listing goes the whole width: no panel of folders beside it.
     expect(screen.queryByRole("region", { name: "Carpetas" })).not.toBeInTheDocument();
     const list = await openFolderFilter("Carpeta Todas las carpetas");
@@ -63,7 +63,7 @@ describe("Catálogos with the «Carpeta» filter", () => {
     await userEvent.click(within(list).getByRole("option", { name: "Norte, en Repartos" }));
     await waitFor(() => expect(search(router).get("carpeta")).toBe(north));
     expect(search(router).get("page")).toBeNull();
-    expect(search(router).get("search")).toBe("urea");
+    expect(search(router).get("search")).toBe("resma");
     expect(search(router).get("state")).toBe("Inactive");
     await waitFor(() => expect(requests.at(-1)?.get("folderId")).toBe(north));
     expect(await screen.findByRole("button", { name: "Carpeta Norte" })).toBeInTheDocument();
@@ -88,12 +88,12 @@ describe("Catálogos with the «Carpeta» filter", () => {
     asUser(["formcatalogs.read"]);
     const requests = catalogRequests();
     let router!: ReturnType<typeof renderRouteWithProviders>["router"];
-    await act(async () => { router = renderRouteWithProviders("/catalogos?pageSize=20&search=urea&carpeta=sin-carpeta").router; });
+    await act(async () => { router = renderRouteWithProviders("/catalogos?pageSize=20&search=resma&carpeta=sin-carpeta").router; });
     expect(await screen.findByText("No hay coincidencias en «Sin carpeta»")).toBeInTheDocument();
     expect(requests.at(-1)?.get("withoutFolder")).toBe("true");
     await userEvent.click(screen.getByRole("button", { name: "Buscar en todas" }));
     await waitFor(() => expect(search(router).get("carpeta")).toBeNull());
-    expect(search(router).get("search")).toBe("urea");
+    expect(search(router).get("search")).toBe("resma");
   });
 
   it("goes back to «Todas» with a notice when the folder of the address no longer exists", async () => {

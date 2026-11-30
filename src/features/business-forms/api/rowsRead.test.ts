@@ -9,14 +9,14 @@ const supplierId = id(9);
 const groupId = id(10);
 const itemId = id(11);
 const quantityId = id(12);
-const seed = { choiceId: id(20), label: "Semilla" };
+const screws = { choiceId: id(20), label: "Tornillos" };
 const question = (fieldId: string, type: string, label: string) => ({ fieldId, type, label, introducedInVersion: 1, options: [] });
 const block = (extra: Record<string, unknown> = {}) => ({ ...question(groupId, "group", "Artículos"),
   questions: [question(itemId, "choice", "Artículo"), question(quantityId, "decimal", "Cantidad")], ...extra });
 const cell = (fieldId: string, type: string, state: string, value: unknown) => ({ fieldId, type, state, value });
 const items = () => [
-  { cells: [cell(itemId, "choice", "Answered", seed), cell(quantityId, "decimal", "Answered", "200.5")] },
-  { cells: [cell(itemId, "choice", "Answered", seed), cell(quantityId, "decimal", "Unanswered", null)] },
+  { cells: [cell(itemId, "choice", "Answered", screws), cell(quantityId, "decimal", "Answered", "200.5")] },
+  { cells: [cell(itemId, "choice", "Answered", screws), cell(quantityId, "decimal", "Unanswered", null)] },
 ];
 const record = (blockCell: unknown, n: number) => ({ id: id(100 + n), versionId, versionNumber: 1, number: "REC-00000" + n,
   submittedAtUtc: "2026-11-07T12:00:00Z", actor: { userId: id(5), displayName: "Persona" }, channel: "app", state: "Received", hasPdf: false,
@@ -47,10 +47,10 @@ describe("a block of rows in the sheet", () => {
     ["a block with options", () => sheet([cell(groupId, "group", "NotAsked", null)],
       [question(supplierId, "shortText", "Proveedor"), block({ options: [{ id: id(30), label: "Una" }] })])],
     ["an item with a cell of another question", () => sheet([cell(groupId, "group", "Answered",
-      [{ cells: [cell(itemId, "choice", "Answered", seed), cell(id(13), "decimal", "Answered", "1")] }])])],
-    ["an item without one of the questions", () => sheet([cell(groupId, "group", "Answered", [{ cells: [cell(itemId, "choice", "Answered", seed)] }])])],
+      [{ cells: [cell(itemId, "choice", "Answered", screws), cell(id(13), "decimal", "Answered", "1")] }])])],
+    ["an item without one of the questions", () => sheet([cell(groupId, "group", "Answered", [{ cells: [cell(itemId, "choice", "Answered", screws)] }])])],
     ["an item with a cell of another type", () => sheet([cell(groupId, "group", "Answered",
-      [{ cells: [cell(itemId, "choice", "Answered", seed), cell(quantityId, "shortText", "Answered", "1")] }])])],
+      [{ cells: [cell(itemId, "choice", "Answered", screws), cell(quantityId, "shortText", "Answered", "1")] }])])],
     ["an answered block without items", () => sheet([cell(groupId, "group", "Answered", [])])],
     ["a block not asked with items", () => sheet([cell(groupId, "group", "NotAsked", items())])],
   ])("rejects %s", (_, body) => expect(responseSheetSchema.safeParse(body()).success).toBe(false));
@@ -60,8 +60,8 @@ describe("a block of rows in the detail", () => {
   const value = (fieldId: string, type: string, label: string, answer: unknown) => ({ fieldId, key: "field_" + fieldId.replaceAll("-", ""), type, label, value: answer });
   const supplier = value(supplierId, "shortText", "Proveedor", "Proveedor del norte");
   const answers = () => [
-    { values: [value(itemId, "choice", "Artículo", seed), value(quantityId, "decimal", "Cantidad", "200.5")] },
-    { values: [value(itemId, "choice", "Artículo", seed), value(quantityId, "decimal", "Cantidad", null)] },
+    { values: [value(itemId, "choice", "Artículo", screws), value(quantityId, "decimal", "Cantidad", "200.5")] },
+    { values: [value(itemId, "choice", "Artículo", screws), value(quantityId, "decimal", "Cantidad", null)] },
   ];
   // VF1-A: the detail brings the form of its version. Every case carries the same valid one, so each is rejected for its values only.
   const entry = responseEntryFixture([supplier, value(groupId, "group", "Artículos", answers())] as ResponseDetail["values"], versionId, 1);

@@ -12,7 +12,7 @@ const ids = {
   delivery: "0199a0c0-0000-7000-8000-0000000000f2",
   north: "0199a0c0-0000-7000-8000-0000000000f3",
   south: "0199a0c0-0000-7000-8000-0000000000f4",
-  sowing: "0199a0c0-0000-7000-8000-0000000000f5",
+  maintenance: "0199a0c0-0000-7000-8000-0000000000f5",
 } as const;
 
 function sampleTree(english: boolean): FormFolder[] {
@@ -22,7 +22,7 @@ function sampleTree(english: boolean): FormFolder[] {
     folder(ids.delivery, null, english ? "Deliveries" : "Repartos", "truck"),
     folder(ids.north, ids.delivery, english ? "North" : "Norte"),
     folder(ids.south, ids.delivery, english ? "South" : "Sur"),
-    folder(ids.sowing, null, english ? "Sowing and harvest" : "Siembra y cosecha", "leaf"),
+    folder(ids.maintenance, null, english ? "Maintenance and works" : "Mantenimiento y obras", "leaf"),
   ];
 }
 
@@ -34,7 +34,7 @@ function sampleContents(english: boolean) {
     [ids.delivery, [{ id: "0199a0c0-0000-7000-8000-0000000000a1", name: english ? "Route sheet" : "Hoja de ruta" }]],
     [ids.north, [{ id: responseFormId, name: english ? "Load check" : "Control de carga" }]],
   ]);
-  return { forms, catalogs: new Map<string, number>([[ids.sowing, 2]]) };
+  return { forms, catalogs: new Map<string, number>([[ids.maintenance, 2]]) };
 }
 
 export function createFolderVisualFixtures(language: "es" | "en", scenario: string | null, permissions: readonly string[]) {

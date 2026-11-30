@@ -41,7 +41,7 @@ it("reads the options with the block of rows and a rule saved on it from the bod
     const columns = conditionColumns(options.questions, options.conditionChoices, culture, options.originalCulture);
     expect(columns.map(column => column.type)).toEqual(["shortText", "group"]);
     expect(columns[1].questions?.map(question => question.label)).toEqual(culture === "en" ? ["Product", "Quantity", "Note"] : ["Artículo", "Cantidad", "Observación"]);
-    expect(columns[1].questions?.[0].options.map(option => option.label)).toEqual(culture === "en" ? ["Seed", "Fertilizer"] : ["Semilla", "Fertilizante"]);
+    expect(columns[1].questions?.[0].options.map(option => option.label)).toEqual(culture === "en" ? ["Screws", "Paint"] : ["Tornillos", "Pintura"]);
     expect(ruleMessageData(options.questions, "Received")).toEqual([{ kind: "number" }, ...options.questions.slice(0, 2).map(question => ({ kind: "question", fieldId: question.fieldId }))]);
   }
   const saved = readRuleSet(cohort.json("rows-saved-es.json"));

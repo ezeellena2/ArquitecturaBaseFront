@@ -17,7 +17,7 @@ for (const language of ["es", "en"] as const) {
     test(`ARCA active connection ${language} at ${width}px`, async ({ page }) => {
       await page.clock.install({ time: new Date("2026-11-05T15:00:00Z") });
       await open(page, language, "arca-active", width);
-      await expect(page.getByText("Campo del Sur SA", { exact: true })).toBeVisible();
+      await expect(page.getByText("Comercial del Sur SA", { exact: true })).toBeVisible();
       await expect(page.getByText("0005", { exact: true })).toBeVisible();
       // AC4: los datos del comprobante, debajo del punto de venta, con el día sólo con números.
       const voucher = page.getByRole("region", { name: es ? /Facturación · Datos del comprobante/ : /Invoicing · Voucher details/ });

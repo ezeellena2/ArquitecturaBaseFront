@@ -1,74 +1,74 @@
 {
-  "generatedAtUtc": "2026-11-26T11:15:42.3846992Z",
-  "sources": [
-    {
-      "sha256": "6e4726f0401a8f1e99d0a379fc2e20a47c35367a0c2be0fdc6fcc1a91081ade7",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormPublicationCheckTests.cs"
-    }
-  ],
   "captures": [
     {
-      "length": 790,
-      "sha256": "119615293eece7655a94d39e17a3aedf8404f4d6dcaac151275ef897f452cf14",
-      "name": "active-catalog-created.json"
+      "name": "active-catalog-created.json",
+      "sha256": "70fdfc46c2685e1bab9bdbd98ac76a079b8ee0a0fa9a921fa58d427b426b46a5",
+      "length": 790
     },
     {
-      "length": 631,
-      "sha256": "1dbcd7cb9c32b2706f7f390044d175af483666f8774812abf72b84f359403c43",
-      "name": "active-catalog-list-usage.json"
+      "name": "active-catalog-list-usage.json",
+      "sha256": "129e311d851b413b8f902646acf3364d2f82378bbeb14659fd0d45963e33910a",
+      "length": 631
     },
     {
-      "length": 841,
-      "sha256": "366928f8bf19b7e7eb1ea52d0a893854f98d92b91c1af3dd74fa6b645e4c5769",
-      "name": "catalog-choice-check-invalid.json"
+      "name": "catalog-choice-check-invalid.json",
+      "sha256": "3ce754c1dbe33a415b965fbc2202a96440a38eb9c503d7e82ef53dad308ae1f7",
+      "length": 841
     },
     {
-      "length": 757,
-      "sha256": "69af40440f8ec59f296a62648cc0fadf79f13c72676083a2fb0e5176839d89b0",
-      "name": "catalog-choice-check-valid.json"
+      "name": "catalog-choice-check-valid.json",
+      "sha256": "1d98b45a5ed4080a5c4f8aa312eca1c1979e46fe70db02f5be00365c69495e5c",
+      "length": 757
     },
     {
-      "length": 1535,
-      "sha256": "3ff06518bd7111a231d440541c8e6225a945c4b813ff0ce2213b1f7795621e6e",
-      "name": "catalog-choice-create-receipt.json"
+      "name": "catalog-choice-create-receipt.json",
+      "sha256": "75c96afcb47e826094fa3bd276cd5e257f72ecd943d3814f8d74d8751ab61981",
+      "length": 1535
     },
     {
-      "length": 1376,
-      "sha256": "f76a74205393d26addda022f7b408c32574b47f4f63be431d5b1057cee1e9278",
-      "name": "catalog-choice-created.json"
+      "name": "catalog-choice-created.json",
+      "sha256": "43cc54fbb1f7e31be8d2214c144135d492379c803be0d041a237802f13924661",
+      "length": 1376
     },
     {
-      "length": 1583,
-      "sha256": "e9c7458a4342c98dafff4fa8536303aff53caefb637d18ba7141fb8c9b757287",
-      "name": "catalog-choice-detail.json"
+      "name": "catalog-choice-detail.json",
+      "sha256": "a5a02d4c0cf24b395b92079d6dda0387d4089f83cf6530e9b605d3b7af6d3d24",
+      "length": 1583
     },
     {
-      "length": 924,
-      "sha256": "7f01cb49fc267c85e5eef8807c7caa43372e9ff3f43e08335a71c98a085dfdca",
-      "name": "catalog-choice-invalid-created.json"
+      "name": "catalog-choice-invalid-created.json",
+      "sha256": "6736f7a43f6978f72582e8316127478d16badad344d5bf36e18442945ec42763",
+      "length": 924
     },
     {
-      "length": 1613,
-      "sha256": "a4549d923fd80d2ce56b869fe1fd5e65474245916a7c74381017da9b5669c6b0",
-      "name": "catalog-choice-reloaded.json"
+      "name": "catalog-choice-reloaded.json",
+      "sha256": "ed1fa1801e1f4d2df729c605c38ff878724efaebba2789b87cc77bc3fb350a0e",
+      "length": 1613
     },
     {
-      "length": 1518,
-      "sha256": "032a8e2e706651b84a9e331c321f4b69e7e0528395d935112d85ecc2242044cf",
-      "name": "catalog-choice-update-receipt.json"
+      "name": "catalog-choice-update-receipt.json",
+      "sha256": "98edbadae6c7db6ff17ef6b86a61ce3c398da00e7ac62f88122b11e3334c64ff",
+      "length": 1518
     },
     {
-      "length": 1359,
-      "sha256": "f3de9d0dcb9e5c5ae9fdd5495643a10c7d94a3707c2775648c5a2954376d7c34",
-      "name": "catalog-choice-updated.json"
+      "name": "catalog-choice-updated.json",
+      "sha256": "4f38d901a75e70aa65b614d1ff11fb0d01ff27ca142551d817004a64b14bfde5",
+      "length": 1359
     }
   ],
-  "repositoryHead": "17375423ff26f16635d5d75c164ccb33e37ebb97",
-  "artifactSet": "catalog-source",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
-  "runId": "20261126-104903-84190a61e4454ef3aae56cb4762dc867",
+  "sources": [
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormPublicationCheckTests.cs",
+      "sha256": "64253c3f37f185fbd3f12c3ca258644676a57bceec6d5eebbe559806892c24cd"
+    }
+  ],
+  "runId": "20261130-180500-e0afbe5131684236aa71c818ae8f8790",
   "producer": "FormPublicationCheckTests",
-  "sourceState": [],
   "schemaVersion": 1,
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore"
+  "generatedAtUtc": "2026-11-30T18:25:18.6890749Z",
+  "repositoryHead": "8d5c5f0abc33aa768d2a8a332005ce45912bf9ee",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
+  "artifactSet": "catalog-source",
+  "sourceState": []
 }

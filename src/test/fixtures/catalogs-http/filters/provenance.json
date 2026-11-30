@@ -1,59 +1,59 @@
 {
-  "generatedAtUtc": "2026-11-26T11:15:42.3846992Z",
-  "sources": [
-    {
-      "sha256": "d209a0e072175e5cb70f549af06d33233d68bfffb0920003de7396eba769ab71",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormCatalogFiltersEndpointsTests.cs"
-    }
-  ],
   "captures": [
     {
-      "length": 273,
+      "name": "create-request.json",
       "sha256": "79699e3cbe2587c53bff41a588489a8579ddc3289659a899af1f2dd995027d82",
-      "name": "create-request.json"
+      "length": 273
     },
     {
-      "length": 636,
-      "sha256": "67fdca0bcacb48851a9bed1ed73cbfe2f6efae0f3a55ef60663865c63aa0f13e",
-      "name": "created.json"
+      "name": "created.json",
+      "sha256": "5c41c3380838d9bcce517fe2f3586629aac8cdcd81e677c3a5d442f7be7ed76b",
+      "length": 636
     },
     {
-      "length": 813,
-      "sha256": "8e6dea21c13c5f93fe4056cd589900d6818a6a359a62e7ba13c6cacfc292cef8",
-      "name": "detail.json"
+      "name": "detail.json",
+      "sha256": "b219bedca2caa9e7edcc583c9d5cc15c881cc69f26f54eb3191497244c2d19c0",
+      "length": 813
     },
     {
-      "length": 1403,
-      "sha256": "96cf50ec6e76f4cb17e8ae266d98afcdf13d1aafcbc0741c5d3eea327a7f82e4",
-      "name": "options.json"
+      "name": "options.json",
+      "sha256": "ef870756fb7399d76a940783892f636fea540691781fb244bbfe7ce88128e034",
+      "length": 1717
     },
     {
-      "length": 328,
-      "sha256": "f5415283de57d076dd1b32d7ba14e72e039241352557547a44b9ac3130ea8a6b",
-      "name": "preview-request.json"
+      "name": "preview-request.json",
+      "sha256": "e765b5277d02ae09908de1bd4692a689d1a37311be1641f31cf7da1b165c5bb7",
+      "length": 328
     },
     {
-      "length": 201,
-      "sha256": "ffde2b4d397ef1b16f651c9f872b3f49b2aa7f873f44bca9a208e17fe1125641",
-      "name": "preview.json"
+      "name": "preview.json",
+      "sha256": "5161a673bfbb0d07915cbb235224af75cb9096b73570a9e1b2afd013e1835da7",
+      "length": 201
     },
     {
-      "length": 289,
+      "name": "update-request.json",
       "sha256": "526242315fd8f56609838d05470391b8924d45cdd46d63d0c60a9bcaf7cc9c0c",
-      "name": "update-request.json"
+      "length": 289
     },
     {
-      "length": 635,
-      "sha256": "81f05eba1f867c308a7ac9adde498d61b27a9af815e115413e07e31b6bded924",
-      "name": "updated.json"
+      "name": "updated.json",
+      "sha256": "7100ca0c7bb81f0c5cedf88c4b40c90eb4e2a72e4c56e9ea5f956ef289418733",
+      "length": 635
     }
   ],
-  "repositoryHead": "17375423ff26f16635d5d75c164ccb33e37ebb97",
-  "artifactSet": "catalog-filters",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
-  "runId": "20261126-104903-84190a61e4454ef3aae56cb4762dc867",
+  "sources": [
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormCatalogFiltersEndpointsTests.cs",
+      "sha256": "d209a0e072175e5cb70f549af06d33233d68bfffb0920003de7396eba769ab71"
+    }
+  ],
+  "runId": "20261130-180500-e0afbe5131684236aa71c818ae8f8790",
   "producer": "FormCatalogFiltersEndpointsTests",
-  "sourceState": [],
   "schemaVersion": 1,
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore"
+  "generatedAtUtc": "2026-11-30T18:25:18.6890749Z",
+  "repositoryHead": "8d5c5f0abc33aa768d2a8a332005ce45912bf9ee",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
+  "artifactSet": "catalog-filters",
+  "sourceState": []
 }

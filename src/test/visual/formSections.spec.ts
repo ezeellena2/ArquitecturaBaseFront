@@ -40,12 +40,12 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
   });
 
   test("CW15-B a zone per title in the app " + language + " " + width, async ({ page }) => {
-    await open(page, language, width, "/formularios/" + formEntryFixtureIds.sowing + "/cargar", "entries-sections");
+    await open(page, language, width, "/formularios/" + formEntryFixtureIds.visit + "/cargar", "entries-sections");
     await expect(page.getByRole("heading", { name: text(language, "Nueva respuesta", "New response"), level: 1 })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await closeMenu(page, language, width);
     // A zone per title, in the editor's order, and the photos at the end.
-    for (const title of [text(language, "Lote y cultivo", "Lot and crop"), text(language, "Siembra", "Sowing"), text(language, "Labores", "Tasks"), text(language, "Fotos y documentos", "Photos and documents")])
+    for (const title of [text(language, "Sucursal y servicio", "Branch and service"), text(language, "Equipo", "Equipment"), text(language, "Tareas", "Tasks"), text(language, "Fotos y documentos", "Photos and documents")])
       await expect(page.getByRole("button", { name: text(language, "Plegar " + title, "Collapse " + title), exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: text(language, "Plegar Datos", "Collapse Data"), exact: true })).toHaveCount(0);
     await noPageScroll(page, width);

@@ -46,7 +46,7 @@ export function createArcaVisualFixtures(scenario: string) {
         return json(connection);
       }
       if (path === "/api/arca/registry/company") return json(connection.lastTestPassed
-        ? { legalName: "Campo del Sur SA", vatCondition: "RegisteredTaxpayer", fiscalAddress: "Ruta 8 km 612, Pergamino, BUENOS AIRES" }
+        ? { legalName: "Comercial del Sur SA", vatCondition: "RegisteredTaxpayer", fiscalAddress: "Ruta 8 km 612, Pergamino, BUENOS AIRES" }
         : { legalName: null, vatCondition: null, fiscalAddress: null });
       if (path === "/api/arca/invoicing/settings") return json(connection.status === "Active"
         ? { pointOfSale: 5, grossIncomeNumber: "901-123456-7", activityStartOn: "2019-03-01", revision: 2 }

@@ -43,7 +43,7 @@ it("goes through the clients with the actual bodies and keeps the conflict codes
     http.get(`/api/forms/entries/${entry.definitionId}`, () => cohort.response("entry-es.json")),
     http.get(`/api/forms/entries/${entry.definitionId}/versions/${entry.versionId}/questions/${entry.questions[0].fieldId}/options`, ({ request }) => {
       expect(new URL(request.url).searchParams.get("pageSize")).toBe("50");
-      expect(new URL(request.url).searchParams.get("search")).toBe("lote");
+      expect(new URL(request.url).searchParams.get("search")).toBe("sucursal");
       return cohort.response("options-es.json");
     }),
     http.post(`/api/forms/entries/${entry.definitionId}`, async ({ request }) => {
@@ -53,7 +53,7 @@ it("goes through the clients with the actual bodies and keeps the conflict codes
     }),
   );
   expect(await fetchFormEntry(entry.definitionId, new AbortController().signal)).toEqual(entry);
-  expect((await fetchFormEntryOptions(entry.definitionId, entry.versionId, entry.questions[0].fieldId, 1, "lote", new AbortController().signal)).items).toHaveLength(1);
+  expect((await fetchFormEntryOptions(entry.definitionId, entry.versionId, entry.questions[0].fieldId, 1, "sucursal", new AbortController().signal)).items).toHaveLength(1);
   const send = { versionId: entry.versionId, answers: [{ fieldId: entry.questions[0].fieldId, value: entry.questions[0].catalog!.onlyOption!.id }], files: [] };
   expect(await submitFormEntry(entry.definitionId, { ...send, requestId: "00000000-0000-4000-8000-000000000001" }, () => {})).toEqual(cohort.json("submitted-es.json"));
   await expect(submitFormEntry(entry.definitionId, { ...send, requestId: "00000000-0000-4000-8000-000000000002" }, () => {}))

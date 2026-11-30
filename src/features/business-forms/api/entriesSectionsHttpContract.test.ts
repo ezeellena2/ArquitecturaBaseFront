@@ -10,6 +10,6 @@ it("reads where each section starts and opens a zone per title", () => {
   expect(cohort.verify().sources.some(source => source.path.endsWith("/FormEntrySectionHttpTests.cs"))).toBe(true);
   const entry = readFormEntry(cohort.json("entry-sections-es.json"));
   expect(entry).toEqual(cohort.json("entry-sections-es.json"));
-  expect(entry.questions.map(question => question.section ?? null)).toEqual([null, "Lote", "Productos"]);
-  expect(entryZones(entry).map(zone => zone.title ?? zone.key)).toEqual(["data", "Lote", "Productos"]);
+  expect(entry.questions.map(question => question.section ?? null)).toEqual([null, "Cliente", "Productos"]);
+  expect(entryZones(entry).map(zone => zone.title ?? zone.key)).toEqual(["data", "Cliente", "Productos"]);
 });

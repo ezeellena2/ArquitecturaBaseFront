@@ -39,7 +39,7 @@ const server = await preview({
       response.end(logo
         ? '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="56" viewBox="0 0 200 56"><rect width="56" height="56" rx="8" fill="#E8A33D"/>'
           + '<path d="M14 40 28 16l14 24Z" fill="#fff"/><rect x="56" width="144" height="56" fill="#1F3A4D"/>'
-          + '<text x="70" y="36" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#fff">Agro Demo</text></svg>'
+          + '<text x="70" y="36" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#fff">Marca Demo</text></svg>'
         : '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#E8A33D"/>'
           + '<path d="M16 46 32 18l16 28Z" fill="#fff"/></svg>');
     });

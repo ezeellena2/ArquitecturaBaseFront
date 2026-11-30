@@ -110,8 +110,8 @@ export function createResponseVisualFixtures(
       note === null ? { fieldId: id(83), type: "longText" as const, state: "Unanswered" as const, value: null }
         : { fieldId: id(83), type: "longText" as const, state: "Answered" as const, value: note }] });
     sheet.records.items.forEach((row, index) => row.cells.push(index === 0
-      ? { fieldId: id(80), type: "group", state: "Answered", value: [item("GLIFOSATO 64%", "200", en ? "No damage" : "Sin daños"),
-        item("ATRAZINA 50%", "150.5", null), item("UREA GRANULADA", "1000", null)] }
+      ? { fieldId: id(80), type: "group", state: "Answered", value: [item("LAVANDINA 5 L", "200", en ? "No damage" : "Sin daños"),
+        item("DETERGENTE 750 ML", "150.5", null), item("RESMA A4 75 G", "1000", null)] }
       : { fieldId: id(80), type: "group", state: "Unanswered", value: [] }));
   }
   if (scenario === "responses-type-change") {

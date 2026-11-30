@@ -104,9 +104,7 @@ const upcoming = {
     ["forms.quote", "Presupuesto", "Lee un presupuesto: quién lo hace, los ítems con sus precios, el total y hasta cuándo vale."],
     ["forms.check", "Cheque o eCheq", "Lee un cheque o un eCheq: el banco, el número, quién lo libra, el importe y la fecha de pago."],
     ["forms.certificate", "Constancias", "Lee constancias, como la de inscripción en ARCA o la de una CBU: quién figura y lo que certifica."],
-    ["forms.settlement", "Liquidaciones", "Lee liquidaciones, como la de una tarjeta o la de granos: el período, los conceptos y el neto."],
-    ["forms.waybill", "Carta de porte", "Lee una carta de porte: el titular, el transportista, la carga, el origen y el destino."],
-    ["forms.dte", "DTE", "Lee el documento de tránsito electrónico de hacienda: el origen, el destino, la especie y la cantidad."]],
+    ["forms.settlement", "Liquidaciones", "Lee liquidaciones, como la de una tarjeta o la de una plataforma de cobros: el período, los conceptos y el neto."]],
   en: [["forms.credit-note", "Credit or debit note", "Reads a credit or debit note: who issues it, the voucher it adjusts, the reason and the amount."],
     ["forms.payment-receipt", "Payment receipt", "Reads a payment receipt: who is paid, who pays, the concept, the amount and the date."],
     ["forms.delivery-note", "Delivery note", "Reads a delivery note: who delivers, who receives and the items with their quantities."],
@@ -115,9 +113,7 @@ const upcoming = {
     ["forms.quote", "Quote", "Reads a quote: who makes it, the items with their prices, the total and until when it is valid."],
     ["forms.check", "Check or eCheq", "Reads a check or an eCheq: the bank, the number, who draws it, the amount and the payment date."],
     ["forms.certificate", "Certificates", "Reads certificates, such as the ARCA registration or a CBU one: who appears and what it certifies."],
-    ["forms.settlement", "Settlements", "Reads settlements, such as a card or a grain one: the period, the items and the net amount."],
-    ["forms.waybill", "Waybill", "Reads a waybill: the holder, the carrier, the load, the origin and the destination."],
-    ["forms.dte", "DTE", "Reads the electronic livestock transit document: the origin, the destination, the species and the number of head."]],
+    ["forms.settlement", "Settlements", "Reads settlements, such as a card or a payment platform one: the period, the items and the net amount."]],
 };
 /** The standards of the next stages, listed as «Próximamente». */
 export const upcomingStandards = (culture: FormCulture): NonNullable<FormLibrary["upcoming"]> =>

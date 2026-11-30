@@ -50,8 +50,8 @@ for (const width of [1440, 390]) {
     await page.goto("/src/test/visual/index.html?screen=/usuarios&scenario=brand-logo&lang=es");
     await expect(page.getByRole("heading", { level: 1, name: "Usuarios" })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    if (width >= 1024) await expect(page.getByRole("link", { name: "Agro Demo, ir al inicio" })).toBeVisible();
-    await expect.poll(() => page.title()).toBe("Usuarios · Agro Demo");
+    if (width >= 1024) await expect(page.getByRole("link", { name: "Marca Demo, ir al inicio" })).toBeVisible();
+    await expect.poll(() => page.title()).toBe("Usuarios · Marca Demo");
     if (width >= 1024) {
       const current = page.getByRole("button", { name: "Administración", exact: true });
       await expect(current).toHaveCSS("color", "rgb(232, 163, 61)");

@@ -1,42 +1,42 @@
 {
-  "generatedAtUtc": "2026-11-26T11:15:42.3846992Z",
-  "sources": [
-    {
-      "sha256": "3eb0378b106875cd9df2041030dd343cea65cfa0821738081e3f0c479205d296",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppFormActionHttpTests.cs"
-    },
-    {
-      "sha256": "f185b90e2648ab92e3b4c0f2d5c998f9c9135228dba94d8b7bc7d55cf8ba85ea",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/WhatsAppFormActionContractCapture.cs"
-    },
-    {
-      "sha256": "97b931d8bc09df02a234d715ac13ccaaada73a0a391a0f35360a630872a504bf",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/WhatsAppFormActionScenario.cs"
-    }
-  ],
   "captures": [
     {
-      "length": 513,
-      "sha256": "504b1aaf7de77f5016a2a95c3922ac4fa91fb23fc2916b59a6202bbfabd35267",
-      "name": "chats-form-actions.json"
+      "name": "chats-form-actions.json",
+      "sha256": "ed8d62985d76f9a4c3b05f8fbc09770e2ff458cc5ff8bcf5a66d6eca3b049973",
+      "length": 513
     },
     {
-      "length": 1599,
-      "sha256": "f872dfe8d97553e38b008917f6b473844aef43921b4cf50550f06a44de9d3f65",
-      "name": "thread-form-actions-restricted.json"
+      "name": "thread-form-actions-restricted.json",
+      "sha256": "1c8a2b07ec0fb17f13abdb1e8a414361bb2a28227b4a6ed597bf20642bfa2e96",
+      "length": 1599
     },
     {
-      "length": 1757,
-      "sha256": "002c15b0b2fb0ca516a60fd22bddd9d3603c8c39930fc522b6f3247bd291103a",
-      "name": "thread-form-actions.json"
+      "name": "thread-form-actions.json",
+      "sha256": "60e030e5447e0ee58f8e03eea5d2158041e2e80a083368fe428297754ccef8cc",
+      "length": 1757
     }
   ],
-  "repositoryHead": "17375423ff26f16635d5d75c164ccb33e37ebb97",
-  "artifactSet": "whatsapp-actions",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
-  "runId": "20261126-104903-84190a61e4454ef3aae56cb4762dc867",
+  "sources": [
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppFormActionHttpTests.cs",
+      "sha256": "3eb0378b106875cd9df2041030dd343cea65cfa0821738081e3f0c479205d296"
+    },
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/WhatsAppFormActionContractCapture.cs",
+      "sha256": "f185b90e2648ab92e3b4c0f2d5c998f9c9135228dba94d8b7bc7d55cf8ba85ea"
+    },
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/WhatsAppFormActionScenario.cs",
+      "sha256": "97b931d8bc09df02a234d715ac13ccaaada73a0a391a0f35360a630872a504bf"
+    }
+  ],
+  "runId": "20261130-180500-e0afbe5131684236aa71c818ae8f8790",
   "producer": "WhatsAppFormActionHttpTests and WhatsAppFormActionContractCapture and WhatsAppFormActionScenario",
-  "sourceState": [],
   "schemaVersion": 1,
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore"
+  "generatedAtUtc": "2026-11-30T18:25:18.6890749Z",
+  "repositoryHead": "8d5c5f0abc33aa768d2a8a332005ce45912bf9ee",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
+  "artifactSet": "whatsapp-actions",
+  "sourceState": []
 }

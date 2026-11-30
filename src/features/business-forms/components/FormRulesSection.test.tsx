@@ -795,15 +795,15 @@ it("keeps «Historial» off with its reason while there are no revisions", async
 // Board LR1-A: a rule reads in steps, from top to bottom, each with its icon: when, if (with «y» between conditions) and each
 // action with its datum apart (the role, «con el PDF») and the whole message under it, with the data it brings marked.
 it("reads a rule in steps: when, if and each action with its datum and the whole message", async () => {
-  setup(); const fieldId = crypto.randomUUID(), lot = crypto.randomUUID(), notes = crypto.randomUUID();
+  setup(); const fieldId = crypto.randomUUID(), equipment = crypto.randomUUID(), notes = crypto.randomUUID();
   serveRules([{ id: crypto.randomUUID(), event: "Approved", conditions: [{ fieldId, operator: "gte", values: ["50"] }, { fieldId: notes, operator: "answered", values: null }], actions: [
     { ...newRuleAction("NotifyRole"), roleId: actor, text: { es: "Revisá {número}" } },
     { ...newRuleAction("GeneratePdf") },
-    { ...newRuleAction("NotifyAuthor"), includePdf: true, text: { es: `Se aprobó tu registro {número} del {${lot}}` } }] }]);
+    { ...newRuleAction("NotifyAuthor"), includePdf: true, text: { es: `Se aprobó tu registro {número} del {${equipment}}` } }] }]);
   server.use(http.get("/api/forms/definitions/:id/rules/options", () => HttpResponse.json({ definitionId: id, name: { es: "Visita" }, originalCulture: "es", questions: [
-    { fieldId, key: "field_" + fieldId.replaceAll("-", ""), type: "decimal", label: { es: "Hectáreas aplicadas" }, help: null, required: true, maxLength: null, options: null },
-    { fieldId: lot, key: "field_" + lot.replaceAll("-", ""), type: "shortText", label: { es: "Lote" }, help: null, required: true, maxLength: 80, options: null },
-    { fieldId: notes, key: "field_" + notes.replaceAll("-", ""), type: "longText", label: { es: "Observaciones" }, help: null, required: false, maxLength: 600, options: null }], conditionChoices: {}, roles: [{ id: actor, name: "Agrónomo" }] })));
+    { fieldId, key: "field_" + fieldId.replaceAll("-", ""), type: "decimal", label: { es: "Cantidad" }, help: null, required: true, maxLength: null, options: null },
+    { fieldId: equipment, key: "field_" + equipment.replaceAll("-", ""), type: "shortText", label: { es: "Equipo" }, help: null, required: true, maxLength: 80, options: null },
+    { fieldId: notes, key: "field_" + notes.replaceAll("-", ""), type: "longText", label: { es: "Observaciones" }, help: null, required: false, maxLength: 600, options: null }], conditionChoices: {}, roles: [{ id: actor, name: "Supervisor" }] })));
   renderWithProviders(<FormRulesSection prefix="VIS" definitionId={id} definitionRevision={1} scope={scope} onDirtyChange={vi.fn()}/>);
   const rule = await screen.findByRole("region", { name: "Regla 1" });
   // No short label next to loose text: the steps carry the order, and nothing is glued with a dot.
@@ -813,11 +813,11 @@ it("reads a rule in steps: when, if and each action with its datum and the whole
   expect(steps).toHaveLength(5);
   expect(rule.querySelectorAll("[data-step-icon]")).toHaveLength(5);
   expect(steps[0]).toHaveTextContent(/^Se aprueba una respuesta$/);
-  expect(within(steps[1]).getAllByRole("listitem").map(item => item.textContent)).toEqual(["Si Hectáreas aplicadas desde 50", "y Observaciones tiene respuesta"]);
-  expect(steps[2]).toHaveTextContent(/^Avisar a las personas con un rol\s*Agrónomo\s*Revisá Número$/);
-  expect(within(steps[2]).getByText("Agrónomo")).not.toHaveTextContent("Avisar");
+  expect(within(steps[1]).getAllByRole("listitem").map(item => item.textContent)).toEqual(["Si Cantidad desde 50", "y Observaciones tiene respuesta"]);
+  expect(steps[2]).toHaveTextContent(/^Avisar a las personas con un rol\s*Supervisor\s*Revisá Número$/);
+  expect(within(steps[2]).getByText("Supervisor")).not.toHaveTextContent("Avisar");
   expect(steps[3]).toHaveTextContent(/^Armar el PDF$/);
-  expect(steps[4]).toHaveTextContent(/^Mandarle un mensaje a quien la cargó\s*con el PDF\s*Se aprobó tu registro Número del Lote$/);
+  expect(steps[4]).toHaveTextContent(/^Mandarle un mensaje a quien la cargó\s*con el PDF\s*Se aprobó tu registro Número del Equipo$/);
   expect(within(steps[4]).getByText("con el PDF")).not.toHaveTextContent("Mandarle");
   expect(within(rule).getAllByText("Número")).toHaveLength(2);
 });

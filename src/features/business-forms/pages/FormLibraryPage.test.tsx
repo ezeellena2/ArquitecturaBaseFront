@@ -254,7 +254,7 @@ describe("the library with the reading of documents (DOC1)", () => {
     await pick("Estado Todos", "Próximamente");
     await waitFor(() => expect(router.state.location.search).toBe("?availability=Upcoming"));
     expect(within(screen.getByRole("table")).getAllByRole("columnheader").map(header => header.textContent)).toEqual(["Estándar"]);
-    expect(screen.getAllByRole("row")).toHaveLength(12);
+    expect(screen.getAllByRole("row")).toHaveLength(10);
     expect(screen.queryByRole("button", { name: /^Agregar «/ })).not.toBeInTheDocument();
   });
 

@@ -17,7 +17,7 @@ const presentation = (installedFeatures: string[]) => http.get("/api/settings/pr
 const row = (n: number, name: string, appOnly?: true) => ({ id: "01990000-0000-7000-8000-00000000090" + n, name: { es: name }, prefix: "F" + n, questionCount: 6,
   activeVersionNumber: n, displayState: "Published", lastChangedAtUtc: "2026-11-09T12:00:00Z", lastChangedBy: null, canEdit: true, lifecycle: fixtureLifecycle(1),
   ...appOnly ? { appOnly } : {} });
-const list = { items: [row(1, "Remito de prueba", true), row(2, "Parte diario de labores")], page: 1, pageSize: 20, totalCount: 2, totalPages: 1, hasPrevious: false, hasNext: false };
+const list = { items: [row(1, "Remito de prueba", true), row(2, "Parte diario de trabajo")], page: 1, pageSize: 20, totalCount: 2, totalPages: 1, hasPrevious: false, hasNext: false };
 const scope = { actorId: "actor", culture: "es" as const, permissions: ["formtemplates.read", "formtemplates.publish"] };
 beforeEach(() => {
   queryClient.clear();
@@ -38,7 +38,7 @@ it("says where each form is completed in a column of its own", async () => {
   const table = await screen.findByRole("table", {}, { timeout: 10000 });
   await within(table).findByRole("link", { name: "Remito de prueba" });
   expect(cellUnder(table, "Remito de prueba", "Dónde se completa")).toHaveTextContent(/^Sólo en la app$/);
-  expect(cellUnder(table, "Parte diario de labores", "Dónde se completa")).toHaveTextContent(/^En la app y por WhatsApp$/);
+  expect(cellUnder(table, "Parte diario de trabajo", "Dónde se completa")).toHaveTextContent(/^En la app y por WhatsApp$/);
   expect(cellUnder(table, "Remito de prueba", "Estado")).toHaveTextContent(/^Publicado$/);
 });
 

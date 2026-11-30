@@ -1,33 +1,33 @@
 {
-  "generatedAtUtc": "2026-11-26T11:15:42.3846992Z",
-  "sources": [
-    {
-      "sha256": "c4c66116c0f344513804b507eeafb058187b91fe350ac56d1467dce9e53c4b84",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormSuggestionCaptureIntegrationTests.cs"
-    },
-    {
-      "sha256": "2324870879f4d3be2da6f58febe5878db246307e235fa3058a5de256ca7558ee",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormSuggestionDetailContractCapture.cs"
-    }
-  ],
   "captures": [
     {
-      "length": 2682,
-      "sha256": "ca35366f41fc4dbb5635a52d1e1760f326f2b6696ffbfecf285ce44e4d1a0fa8",
-      "name": "detail-en.json"
+      "name": "detail-en.json",
+      "sha256": "d1ba46bcac8680cf541e3d64a5d16ba89f6423b8e9a74b763c5038b83c57aef9",
+      "length": 2682
     },
     {
-      "length": 2688,
-      "sha256": "73b7fa4f7bfdc68bd87be5b5a82044d9b7820d8e832e5522f2c08f63ca3dd28d",
-      "name": "detail-es.json"
+      "name": "detail-es.json",
+      "sha256": "523bda03e744ca7e80408cd9c0dfa1fb0d7f8a85ab53764f9b8ce6a5c7606c3d",
+      "length": 2688
     }
   ],
-  "repositoryHead": "17375423ff26f16635d5d75c164ccb33e37ebb97",
-  "artifactSet": "suggestion-details",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
-  "runId": "20261126-104903-84190a61e4454ef3aae56cb4762dc867",
+  "sources": [
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormSuggestionCaptureIntegrationTests.cs",
+      "sha256": "57f25992e97655efd310f739637576f35b80ec853268447f261961670ec577cb"
+    },
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormSuggestionDetailContractCapture.cs",
+      "sha256": "2324870879f4d3be2da6f58febe5878db246307e235fa3058a5de256ca7558ee"
+    }
+  ],
+  "runId": "20261130-180500-e0afbe5131684236aa71c818ae8f8790",
   "producer": "FormSuggestionCaptureIntegrationTests and FormSuggestionDetailContractCapture",
-  "sourceState": [],
   "schemaVersion": 1,
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore"
+  "generatedAtUtc": "2026-11-30T18:25:18.6890749Z",
+  "repositoryHead": "8d5c5f0abc33aa768d2a8a332005ce45912bf9ee",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
+  "artifactSet": "suggestion-details",
+  "sourceState": []
 }

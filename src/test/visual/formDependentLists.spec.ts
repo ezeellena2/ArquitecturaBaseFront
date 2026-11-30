@@ -45,34 +45,34 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
   });
 
   test("CW7 a dependent list in the app " + language + " " + width, async ({ page }) => {
-    await open(page, language, width, "/formularios/" + formEntryFixtureIds.sowing + "/cargar", "entries-dependent");
+    await open(page, language, width, "/formularios/" + formEntryFixtureIds.visit + "/cargar", "entries-dependent");
     await expect(page.getByRole("heading", { name: text(language, "Nueva respuesta", "New response"), level: 1 })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    const field = text(language, "Campo", "Field"), lot = text(language, "Lote", "Lot");
-    const waiting = text(language, "Elegí primero «Campo»", "Choose «Field» first");
+    const field = text(language, "Cliente", "Customer"), branch = text(language, "Sucursal", "Branch");
+    const waiting = text(language, "Elegí primero «Cliente»", "Choose «Customer» first");
     // The only piece to choose (DS1-A): a button named by its label and what it says, on the computer and the phone.
     const control = (label: string) => page.getByRole("button", { name: new RegExp("^" + label + " ") });
-    // Until the field is chosen, the lot is off and says so in its field.
-    await expect(control(lot)).toBeDisabled();
-    await expect(control(lot)).toHaveAccessibleName(lot + " " + waiting);
+    // Until the customer is chosen, the branch is off and says so in its field.
+    await expect(control(branch)).toBeDisabled();
+    await expect(control(branch)).toHaveAccessibleName(branch + " " + waiting);
     await noPageScroll(page, width);
     await page.screenshot({ path: "test-results/cw7-entry-waiting-" + language + "-" + width + ".png", fullPage: true });
     const choose = async (label: string, title: string) => {
       await control(label).click();
       await page.getByRole("listbox", { name: label, exact: true }).getByRole("option", { name: new RegExp("^" + title) }).click();
     };
-    await choose(field, "El Ombú");
-    await expect(control(lot)).toBeEnabled();
-    await control(lot).click();
+    await choose(field, "Almacén La Esquina");
+    await expect(control(branch)).toBeEnabled();
+    await control(branch).click();
     const list = page.getByRole("dialog");
-    // The count names the field the lots are of.
-    await expect(list.getByText(text(language, "15 opciones de El Ombú", "15 options for El Ombú"), { exact: true })).toBeVisible();
+    // The count names the customer the branches are of.
+    await expect(list.getByText(text(language, "15 opciones de Almacén La Esquina", "15 options for Almacén La Esquina"), { exact: true })).toBeVisible();
     await page.screenshot({ path: "test-results/cw7-entry-list-" + language + "-" + width + ".png", fullPage: true });
-    await list.getByRole("option", { name: new RegExp("^" + lot + " 2(?![0-9])") }).click();
-    await expect(control(lot)).toHaveAccessibleName(lot + " " + lot + " 2");
-    // Another field clears the lot, which was of the other one.
-    await choose(field, "La Esperanza");
-    await expect(control(lot)).toHaveAccessibleName(lot + " " + text(language, "Elegí una opción", "Choose an option"));
+    await list.getByRole("option", { name: new RegExp("^" + branch + " 2(?![0-9])") }).click();
+    await expect(control(branch)).toHaveAccessibleName(branch + " " + branch + " 2");
+    // Another customer clears the branch, which was of the other one.
+    await choose(field, "Kiosco Central");
+    await expect(control(branch)).toHaveAccessibleName(branch + " " + text(language, "Elegí una opción", "Choose an option"));
     await page.screenshot({ path: "test-results/cw7-entry-cleared-" + language + "-" + width + ".png", fullPage: true });
   });
 
@@ -85,11 +85,11 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
     // and its question go in the recipient's language (Spanish here); the reason, in the menu's.
     const label = text(language, "Formulario", "Form");
     await dialog.getByRole("button", { name: new RegExp("^" + label + " ") }).click();
-    const sowing = page.getByRole("listbox", { name: label, exact: true }).getByRole("option", { name: /Siembra/ });
-    const reason = text(language, "«Lote» depende de otra respuesta: se carga desde la app", "«Lote» depends on another answer: it is loaded in the app");
-    await expect(sowing).toHaveAttribute("aria-disabled", "true");
-    await expect(sowing).toHaveAccessibleDescription(reason);
-    await expect(sowing).toContainText(reason);
+    const visit = page.getByRole("listbox", { name: label, exact: true }).getByRole("option", { name: /Visita/ });
+    const reason = text(language, "«Sucursal» depende de otra respuesta: se carga desde la app", "«Sucursal» depends on another answer: it is loaded in the app");
+    await expect(visit).toHaveAttribute("aria-disabled", "true");
+    await expect(visit).toHaveAccessibleDescription(reason);
+    await expect(visit).toContainText(reason);
     await noPageScroll(page, width);
     await page.screenshot({ path: "test-results/cw7-chat-" + language + "-" + width + ".png", fullPage: true });
   });

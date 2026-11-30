@@ -70,49 +70,49 @@ async function choose(page: Page, label: string, option: string) {
 }
 
 for (const language of ["es", "en"] as const) for (const width of [1440, 390, 320]) {
-  test("CW2-A to CW5 loading a sowing " + language + " " + width, async ({ page }) => {
+  test("CW2-A to CW5 loading a visit " + language + " " + width, async ({ page }) => {
     const es = language === "es";
     const phone = width < 640;
-    const lot = es ? "Lote" : "Lot";
+    const branch = es ? "Sucursal" : "Branch";
     await page.setViewportSize({ width, height: 900 });
-    await open(page, "/formularios/" + formEntryFixtureIds.sowing + "/cargar", "entries", language);
+    await open(page, "/formularios/" + formEntryFixtureIds.visit + "/cargar", "entries", language);
     await expect(page.getByRole("heading", { name: es ? "Nueva respuesta" : "New response", level: 1 })).toBeVisible();
-    await expect(page.getByText(es ? "Solo los lotes de tu campo en la campaña 2026/27." : "Only the lots of your field in the 2026/27 season.")).toBeVisible();
+    await expect(page.getByText(es ? "Solo las sucursales de tu zona, activas este año." : "Only the branches of your zone, active this year.")).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await assertNoPageScroll(page, width);
     // CW16: the rows are built with the columns in use, so every visible row has its line. AR1-A: what has a single value
-    // takes one column, so the lot, the crop and the seed fill a row. Since 2026-11-22 the crop and the several tasks are the
+    // takes one column, so the branch, the service and the equipment fill a row. Since 2026-11-22 the service and the several tasks are the
     // only piece to choose, a column each; the tasks stay alone because the notes take the whole row.
     expect(await questionsPerRow(page)).toEqual(phone ? [1, 1, 1, 1, 1, 1, 1, 1, 1] : [3, 3, 1, 1, 1]);
     await assertControlsInsideRows(page);
-    await expect(catalogField(page, es ? "Labores realizadas" : "Tasks done")).toBeVisible();
+    await expect(catalogField(page, es ? "Tareas realizadas" : "Tasks done")).toBeVisible();
     // The response hangs from its form; with a header as narrow as a phone's, the breadcrumbs keep only the form and the leaf.
-    const sowing = es ? "Siembra" : "Sowing";
+    const visit = es ? "Visita" : "Visit";
     const leaf = es ? "Nueva respuesta" : "New response";
-    await expect.poll(() => shownCrumbs(page, language)).toEqual({ items: phone ? [sowing, "/", leaf]
-      : [es ? "Inicio" : "Home", "/", es ? "Gestión de formularios" : "Form management", "/", es ? "Formularios" : "Forms", "/", sowing, "/", leaf], squeezed: 0, leafCut: false });
+    await expect.poll(() => shownCrumbs(page, language)).toEqual({ items: phone ? [visit, "/", leaf]
+      : [es ? "Inicio" : "Home", "/", es ? "Gestión de formularios" : "Form management", "/", es ? "Formularios" : "Forms", "/", visit, "/", leaf], squeezed: 0, leafCut: false });
     await page.screenshot({ path: "test-results/form-entry-page-" + language + "-" + width + ".png", fullPage: true });
 
     const send = page.getByRole("button", { name: es ? "Enviar" : "Send", exact: true });
     await send.click();
     await expect(page.getByText(es ? "Elegí una opción." : "Choose an option.").first()).toBeVisible();
-    await expect(catalogField(page, lot)).toBeFocused();
+    await expect(catalogField(page, branch)).toBeFocused();
     await page.screenshot({ path: "test-results/form-entry-errors-" + language + "-" + width + ".png", fullPage: true });
 
     // CW3: the list is searched in the server, fifty at a time; on the phone it opens full screen.
     // The list is the piece's popover on the computer and a dialog on the full screen of the phone.
-    await catalogField(page, lot).click();
+    await catalogField(page, branch).click();
     const list = page.getByRole("dialog");
     await expect(list.getByText(es ? "58 opciones" : "58 options")).toBeVisible();
     await expect(list.getByRole("button", { name: es ? "Mostrar 50 más" : "Show 50 more" })).toBeVisible();
     await page.screenshot({ path: "test-results/form-entry-catalog-" + language + "-" + width + ".png" });
-    await list.getByRole("option").filter({ hasText: es ? "Lote 2" : "Lot 2" }).first().click();
+    await list.getByRole("option").filter({ hasText: es ? "Sucursal 2" : "Branch 2" }).first().click();
     await expect(list).toHaveCount(0);
-    await choose(page, es ? "Cultivo" : "Crop", es ? "Soja 1ª" : "1st soybean");
-    await choose(page, es ? "Semilla" : "Seed", "DM 46i20");
-    await page.getByLabel(es ? "Densidad" : "Density").fill(es ? "72,5" : "72.5");
-    await page.getByLabel(es ? "Hectáreas sembradas" : "Sown hectares").fill("120");
-    await page.getByLabel(es ? "Fecha de siembra" : "Sowing date").fill("2026-10-29");
+    await choose(page, es ? "Servicio" : "Service", es ? "Instalación" : "Installation");
+    await choose(page, es ? "Equipo" : "Equipment", "AC-2300");
+    await page.getByLabel(es ? "Consumo" : "Consumption").fill(es ? "72,5" : "72.5");
+    await page.getByLabel(es ? "Superficie" : "Surface").fill("120");
+    await page.getByLabel(es ? "Fecha de la visita" : "Visit date").fill("2026-10-29");
 
     // CW4: the photos travel with the send; on the phone the camera comes first.
     if (phone) await expect(page.getByRole("button", { name: es ? "Tomar foto" : "Take a photo" })).toBeVisible();
@@ -123,11 +123,11 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
     await page.screenshot({ path: "test-results/form-entry-photos-" + language + "-" + width + ".png", fullPage: true });
 
     // CW5: the button says the progress, then what was sent.
-    const sends = await answerSend(page, "SIE-000013");
+    const sends = await answerSend(page, "VIS-000013");
     await send.click();
     await expect(page.getByRole("button", { name: es ? /^Enviando…/ : /^Sending…/ })).toBeVisible();
     await page.screenshot({ path: "test-results/form-entry-sending-" + language + "-" + width + ".png" });
-    await expect(page.getByRole("heading", { name: "SIE-000013", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "VIS-000013", level: 1 })).toBeVisible();
     await expect(page.getByText(es ? "Enviada" : "Sent", { exact: true })).toBeVisible();
     await expect(page.getByText(es ? "Recibida" : "Received", { exact: true })).toBeVisible();
     expect(sends).toHaveLength(1);
@@ -140,16 +140,16 @@ for (const language of ["es", "en"] as const) {
   test("CW16 rows of two columns on a tablet " + language, async ({ page }) => {
     const es = language === "es";
     await page.setViewportSize({ width: 768, height: 1024 });
-    await open(page, "/formularios/" + formEntryFixtureIds.sowing + "/cargar", "entries", language);
+    await open(page, "/formularios/" + formEntryFixtureIds.visit + "/cargar", "entries", language);
     await expect(page.getByRole("heading", { name: es ? "Nueva respuesta" : "New response", level: 1 })).toBeVisible();
-    await expect(page.getByText(es ? "Solo los lotes de tu campo en la campaña 2026/27." : "Only the lots of your field in the 2026/27 season.")).toBeVisible();
+    await expect(page.getByText(es ? "Solo las sucursales de tu zona, activas este año." : "Only the branches of your zone, active this year.")).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await assertNoPageScroll(page, 768);
     // With the forms panel open the zone is as narrow as a phone: one question per row and nothing out of its row.
     expect(await questionsPerRow(page)).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1]);
     await assertControlsInsideRows(page);
     // The header is too: the breadcrumbs keep only the form and the leaf, with nothing empty or cut.
-    const short = { items: [es ? "Siembra" : "Sowing", "/", es ? "Nueva respuesta" : "New response"], squeezed: 0, leafCut: false };
+    const short = { items: [es ? "Visita" : "Visit", "/", es ? "Nueva respuesta" : "New response"], squeezed: 0, leafCut: false };
     await expect.poll(() => shownCrumbs(page, language)).toEqual(short);
     await page.screenshot({ path: "test-results/form-entry-page-" + language + "-768.png", fullPage: true });
     // Closing the panel leaves room for two: each question of a single value takes one, so they go in pairs (AR1-A); the
@@ -167,9 +167,9 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390]) {
   test("CW2-A without the person's datum " + language + " " + width, async ({ page }) => {
     const es = language === "es";
     await page.setViewportSize({ width, height: 900 });
-    await open(page, "/formularios/" + formEntryFixtureIds.sowing + "/cargar", "entries-missing-data", language);
-    await expect(page.getByText(es ? "No podés enviar Siembra: te falta el dato «Campo»."
-      : "You cannot send Sowing: your «Field» is missing.", { exact: true })).toBeVisible();
+    await open(page, "/formularios/" + formEntryFixtureIds.visit + "/cargar", "entries-missing-data", language);
+    await expect(page.getByText(es ? "No podés enviar Visita: te falta el dato «Zona»."
+      : "You cannot send Visit: your «Zone» is missing.", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: es ? "Enviar" : "Send", exact: true })).toBeDisabled();
     await page.evaluate(() => document.fonts.ready);
     await assertNoPageScroll(page, width);
@@ -182,33 +182,33 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390]) {
 for (const language of ["es", "en"] as const) for (const width of [1440, 390]) {
   test("AR2-A keeps the answers for the next one on the page " + language + " " + width, async ({ page }) => {
     const es = language === "es";
-    const lot = es ? "Lote" : "Lot";
+    const branch = es ? "Sucursal" : "Branch";
     const keepLabel = es ? "Mantener las respuestas para la siguiente" : "Keep the answers for the next one";
     await page.setViewportSize({ width, height: 900 });
-    await open(page, "/formularios/" + formEntryFixtureIds.sowing + "/cargar", "entries", language);
+    await open(page, "/formularios/" + formEntryFixtureIds.visit + "/cargar", "entries", language);
     await expect(page.getByRole("heading", { name: es ? "Nueva respuesta" : "New response", level: 1 })).toBeVisible();
     const keep = page.getByRole("checkbox", { name: keepLabel, exact: true });
     const send = page.getByRole("button", { name: es ? "Enviar" : "Send", exact: true });
     await expect(keep).toBeVisible();
     expect(await keep.evaluate((box, button) => !!(box.compareDocumentPosition(button!) & Node.DOCUMENT_POSITION_FOLLOWING), await send.elementHandle())).toBe(true);
-    await choose(page, lot, es ? "Lote 2" : "Lot 2");
-    await choose(page, es ? "Cultivo" : "Crop", es ? "Soja 1ª" : "1st soybean");
-    await choose(page, es ? "Semilla" : "Seed", "DM 46i20");
-    await page.getByLabel(es ? "Densidad" : "Density").fill(es ? "72,5" : "72.5");
-    await page.getByLabel(es ? "Hectáreas sembradas" : "Sown hectares").fill("120");
-    await page.getByLabel(es ? "Fecha de siembra" : "Sowing date").fill("2026-10-29");
+    await choose(page, branch, es ? "Sucursal 2" : "Branch 2");
+    await choose(page, es ? "Servicio" : "Service", es ? "Instalación" : "Installation");
+    await choose(page, es ? "Equipo" : "Equipment", "AC-2300");
+    await page.getByLabel(es ? "Consumo" : "Consumption").fill(es ? "72,5" : "72.5");
+    await page.getByLabel(es ? "Superficie" : "Surface").fill("120");
+    await page.getByLabel(es ? "Fecha de la visita" : "Visit date").fill("2026-10-29");
     // The label covers the checkbox row, as in CheckboxField.
     await page.getByText(keepLabel, { exact: true }).click();
     await expect(keep).toBeChecked();
     await page.evaluate(() => document.fonts.ready);
     await assertNoPageScroll(page, width);
     await page.screenshot({ path: "test-results/form-entry-keep-" + language + "-" + width + ".png" });
-    const sends = await answerSend(page, "SIE-000014");
+    const sends = await answerSend(page, "VIS-000014");
     await send.click();
-    await expect(page.getByText(es ? "Se guardó SIE-000014" : "SIE-000014 was saved")).toBeVisible();
+    await expect(page.getByText(es ? "Se guardó VIS-000014" : "VIS-000014 was saved")).toBeVisible();
     await expect(page.getByRole("heading", { name: es ? "Nueva respuesta" : "New response", level: 1 })).toBeVisible();
-    await expect(page.getByLabel(es ? "Densidad" : "Density")).toHaveValue(es ? "72,5" : "72.5");
-    await expect(catalogField(page, lot)).toBeFocused();
+    await expect(page.getByLabel(es ? "Consumo" : "Consumption")).toHaveValue(es ? "72,5" : "72.5");
+    await expect(catalogField(page, branch)).toBeFocused();
     await expect(keep).toBeChecked();
     expect(sends).toHaveLength(1);
     await page.screenshot({ path: "test-results/form-entry-keep-saved-" + language + "-" + width + ".png" });
@@ -218,16 +218,16 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390]) {
 for (const language of ["es", "en"] as const) for (const width of [1440, 390, 320]) for (const profile of ["create-only", "read-create"] as const) {
   test("CW1-B overview with «Cargar» " + profile + " " + language + " " + width, async ({ page }) => {
     const es = language === "es";
-    const sowing = es ? "Siembra" : "Sowing";
+    const visit = es ? "Visita" : "Visit";
     await page.setViewportSize({ width, height: 900 });
     await open(page, "/formularios", profile === "create-only" ? "entries-create-only" : "entries", language);
     await expect(page.getByRole("heading", { name: es ? "Formularios" : "Forms", level: 1, exact: true })).toBeVisible();
     const table = page.getByRole("table");
     // «Cargar» is an icon of the row, with its name in the tooltip and no text in the cell.
-    const load = table.getByRole("link", { name: (es ? "Cargar " : "Load ") + sowing, exact: true });
+    const load = table.getByRole("link", { name: (es ? "Cargar " : "Load ") + visit, exact: true });
     await expect(load).toBeVisible();
     await expect(load).toHaveText("");
-    await expect(table.getByRole("link", { name: sowing, exact: true })).toBeVisible();
+    await expect(table.getByRole("link", { name: visit, exact: true })).toBeVisible();
     if (profile === "create-only") {
       // Their own entries and the last one, and the name opens the sheet of their own (CW6-C, CW9).
       await expect(table.getByRole("columnheader", { name: es ? "Mis cargas" : "My entries", exact: true })).toBeVisible();
@@ -247,7 +247,7 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
       if (width < 640) await area.evaluate(node => { node.scrollLeft = node.scrollWidth; });
       await load.click();
       await expect(page.getByRole("heading", { name: es ? "Nueva respuesta" : "New response", level: 1 })).toBeVisible();
-      expect(await routePath(page)).toBe("/formularios/" + formEntryFixtureIds.sowing + "/cargar");
+      expect(await routePath(page)).toBe("/formularios/" + formEntryFixtureIds.visit + "/cargar");
     }
   });
 }

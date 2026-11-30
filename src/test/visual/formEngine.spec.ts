@@ -63,7 +63,7 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
   });
 
   test("CA1-A CO1-A the invoice while it is loaded " + language + " " + width, async ({ page }) => {
-    await open(page, language, width, "/formularios/" + formEntryFixtureIds.sowing + "/cargar", "entries-engine");
+    await open(page, language, width, "/formularios/" + formEntryFixtureIds.visit + "/cargar", "entries-engine");
     await expect(page.getByRole("heading", { name: text(language, "Nueva respuesta", "New response"), level: 1 })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await closeMenu(page, language, width);

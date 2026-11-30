@@ -1,57 +1,57 @@
 {
-  "generatedAtUtc": "2026-11-26T11:15:42.3846992Z",
-  "sources": [
-    {
-      "sha256": "17bb661be182b52f01ed3c2e177840927991efa38178db15afdbada37e8a9679",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormCatalogProposalHttpTests.cs"
-    },
-    {
-      "sha256": "578e893c12dba892f89d18259d0cd12d14f6f9e2228ebd1dc2e272e174e02430",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormCatalogProposalScenario.cs"
-    },
-    {
-      "sha256": "672eab0c9908e6fd935aae5511a9049457171ad8526d20b1069282afa58a1fa7",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormCatalogProposalContractCapture.cs"
-    }
-  ],
   "captures": [
     {
-      "length": 1685,
-      "sha256": "fd9c7efb00f2d0f0a476edade008197185df27a7ac9d6a7abc02f89fab6bf30a",
-      "name": "approved-en.json"
+      "name": "approved-en.json",
+      "sha256": "e751a4127270bba8ef8e6e53b2b0840d251b9bd9218493c7c346fcda6506645b",
+      "length": 1685
     },
     {
-      "length": 267,
-      "sha256": "198d37a74d66a80d0ae4448a3e9e728bfe15241fa6b89135a1b0ef1ffc08af40",
-      "name": "conflict.json"
+      "name": "conflict.json",
+      "sha256": "610f6578850146c4399a8a0f9a5f5c751e8daa90ed5ab569e1a22c93afe160ba",
+      "length": 267
     },
     {
-      "length": 1648,
-      "sha256": "4536168410eb1ff9c7ea9d7b434e86cdd5d79708e6c61eaab76a3d70f4c7e860",
-      "name": "detail-pending-en.json"
+      "name": "detail-pending-en.json",
+      "sha256": "de6a6ef172f8da8b8fb21e9194cec599a42a18e9ac02c72f85f3b47baaf1368b",
+      "length": 1648
     },
     {
-      "length": 1654,
-      "sha256": "73a0a22f55bdd3e66f8b3860ab9c1d86d8f360e038a968a7b48e2a4b0366dc75",
-      "name": "detail-pending-es.json"
+      "name": "detail-pending-es.json",
+      "sha256": "c2578d5ca897914d19ee82487f78384bbf626d5c05572c4d08af4a1ae7fb38ef",
+      "length": 1654
     },
     {
-      "length": 1634,
-      "sha256": "3f93f63b0f4692c2afff6941bc2ff441801813453432cbf2da6f8e76c7c683ac",
-      "name": "discarded-es.json"
+      "name": "discarded-es.json",
+      "sha256": "cd1901dd01be2157ec5b8d726751aa6e19e0c9d4bdc5faeb79b806986c876441",
+      "length": 1634
     },
     {
-      "length": 402,
-      "sha256": "d6c15def63b142bf99290bfe4dd8ba52107d0cf1af4e0ba20bf4a08ca9d36f31",
-      "name": "list-original-en-in-es.json"
+      "name": "list-original-en-in-es.json",
+      "sha256": "96bc424b2ec63cf58ad6a183790f400aa919bd2cc4d854e86a88ec7c8827749c",
+      "length": 402
     }
   ],
-  "repositoryHead": "17375423ff26f16635d5d75c164ccb33e37ebb97",
-  "artifactSet": "catalog-proposals",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
-  "runId": "20261126-104903-84190a61e4454ef3aae56cb4762dc867",
+  "sources": [
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormCatalogProposalHttpTests.cs",
+      "sha256": "17bb661be182b52f01ed3c2e177840927991efa38178db15afdbada37e8a9679"
+    },
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormCatalogProposalScenario.cs",
+      "sha256": "578e893c12dba892f89d18259d0cd12d14f6f9e2228ebd1dc2e272e174e02430"
+    },
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormCatalogProposalContractCapture.cs",
+      "sha256": "672eab0c9908e6fd935aae5511a9049457171ad8526d20b1069282afa58a1fa7"
+    }
+  ],
+  "runId": "20261130-180500-e0afbe5131684236aa71c818ae8f8790",
   "producer": "FormCatalogProposalHttpTests and FormCatalogProposalScenario and FormCatalogProposalContractCapture",
-  "sourceState": [],
   "schemaVersion": 1,
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore"
+  "generatedAtUtc": "2026-11-30T18:25:18.6890749Z",
+  "repositoryHead": "8d5c5f0abc33aa768d2a8a332005ce45912bf9ee",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
+  "artifactSet": "catalog-proposals",
+  "sourceState": []
 }

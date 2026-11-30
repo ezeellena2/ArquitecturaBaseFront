@@ -359,7 +359,7 @@ function proposalScene(base: AssistantTurn, en: boolean) {
   const ids = (index: number) => `0199a0c0-0000-7000-8004-${String(index).padStart(12, "0")}`;
   const culture = en ? "en" : "es";
   const plate = { label: en ? "License plate" : "Patente", type: "shortText", required: true, options: [], catalog: null };
-  const field = { label: en ? "Field" : "Campo", type: "catalog", required: true, options: [], catalog: { id: ids(90), name: en ? "Fields" : "Campos" } };
+  const field = { label: en ? "Customer" : "Cliente", type: "catalog", required: true, options: [], catalog: { id: ids(90), name: en ? "Customers" : "Clientes" } };
   const carrier = { label: en ? "Carrier company" : "Empresa de transporte", type: "shortText", required: false, options: [], catalog: null };
   const tare = { label: en ? "Tare" : "Tara", type: "number", required: true, options: [], catalog: null };
   const net = { label: en ? "Net kilos" : "Kilos netos", type: "number", required: true, options: [], catalog: null };
@@ -372,8 +372,8 @@ function proposalScene(base: AssistantTurn, en: boolean) {
     createdCatalogId: ids(99),
     previous: [
       turnOf(1, en ? "Make me a form to control truck loads." : "Armame un formulario para controlar la carga de camiones.",
-        en ? "I used the Fields catalog, which already exists; the carrier company stays as text. If you want, I can also make a catalog of carriers."
-          : "Usé el catálogo Campos, que ya existe; la empresa de transporte quedó como texto. Si querés, armo también un catálogo de transportistas.",
+        en ? "I used the Customers catalog, which already exists; the carrier company stays as text. If you want, I can also make a catalog of carriers."
+          : "Usé el catálogo Clientes, que ya existe; la empresa de transporte quedó como texto. Si querés, armo también un catálogo de transportistas.",
         form(21, [plate, field, carrier, tare])),
       turnOf(2, en ? "Yes, make the catalog of carriers." : "Sí, armá el catálogo de transportistas.",
         en ? "This is the catalog of carriers: the code is the tax ID and each option, the company name."

@@ -1,1 +1,1 @@
-{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.4","title":"Acceso denegado","status":403,"detail":"No tenés permiso para realizar esta acción.","traceId":"00-eb425f2ddfdabccd0f140237aba0dc8c-f5f16c8dfbafe192-01","code":"Http.Forbidden"}
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.4","title":"Acceso denegado","status":403,"detail":"No tenés permiso para realizar esta acción.","traceId":"00-0fb249bf0a674b651a729bc46344bb90-96c6e7da48c805f0-01","code":"Http.Forbidden"}

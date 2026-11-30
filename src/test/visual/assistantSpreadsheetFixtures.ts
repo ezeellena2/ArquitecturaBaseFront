@@ -9,9 +9,9 @@ export function spreadsheetProposalScene(base: AssistantTurn, en: boolean, scena
   const name = en ? "Contractors" : "Contratistas";
   const [codeHeader, optionHeader, trade, area] = en ? ["Tax ID", "Company name", "Trade", "Area"] : ["CUIT", "Razón social", "Rubro", "Zona"];
   const column = (target: string, letter: string, header: string, field: string | null = null, key: string | null = null) => ({ target, field, key, letter, header });
-  const sample = [["20-11111111-1", "Transportes Sur", en ? "Grain" : "Granos", en ? "North" : "Norte"],
-    ["20-22222222-2", "Logística Pampa", en ? "Livestock" : "Hacienda", en ? "South" : "Sur"],
-    ["20-33333333-3", "Fletes del Oeste", en ? "Grain" : "Granos", en ? "West" : "Oeste"]];
+  const sample = [["20-11111111-1", "Transportes Sur", en ? "Freight" : "Fletes", en ? "North" : "Norte"],
+    ["20-22222222-2", "Logística Pampa", en ? "Courier" : "Mensajería", en ? "South" : "Sur"],
+    ["20-33333333-3", "Fletes del Oeste", en ? "Freight" : "Fletes", en ? "West" : "Oeste"]];
   const sheet = (fields: readonly ReturnType<typeof column>[]) => ({ fileName: "contratistas.xlsx", sheetName: en ? "Sheet1" : "Hoja1", rowCount: 86,
     hasHeaders: true, columns: [column("code", "A", codeHeader), column("option", "B", optionHeader), ...fields], sample });
   const importing = scenario === "assistant-proposal-import";
@@ -38,7 +38,7 @@ export function spreadsheetProposalScene(base: AssistantTurn, en: boolean, scena
 function singleColumnScene(base: AssistantTurn, en: boolean, ids: (index: number) => string) {
   const header = en ? "Task" : "Tarea";
   const column = (target: string) => ({ target, field: null, key: null, letter: "A", header });
-  const sample = (en ? ["Sowing", "Harvest", "Spraying"] : ["Siembra", "Cosecha", "Fumigación"]).map(value => [value, value]);
+  const sample = (en ? ["Cleaning", "Maintenance", "Painting"] : ["Limpieza", "Mantenimiento", "Pintura"]).map(value => [value, value]);
   const proposal: AssistantTurn["proposal"] = { id: ids(23), capability: "forms.authoring.propose-catalog", version: 2, content: {
     culture: en ? "en" : "es", name: en ? "Task types" : "Tipos de tarea", valueType: "text", code: header, option: header, fields: [],
     description: en ? "The tasks recorded in each report" : "Las tareas que se cargan en cada parte",

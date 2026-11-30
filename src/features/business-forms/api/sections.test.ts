@@ -10,7 +10,7 @@ import { fixtureDefinition, fixtureLifecycle, wireDefinition } from "@/test/visu
 const id = (index: number) => "01990000-0000-7000-8000-" + String(970 + index).padStart(12, "0");
 const question = (index: number) => ({ fieldId: id(index), key: "field_" + id(index).replaceAll("-", ""), type: "shortText",
   label: { es: "Pregunta " + index, en: "Question " + index }, help: null, required: false, maxLength: 80, options: null });
-const sections = [{ start: 0, title: { es: "Lote", en: "Lot" } }, { start: 2, title: { es: "Productos" } }];
+const sections = [{ start: 0, title: { es: "Cliente", en: "Client" } }, { start: 2, title: { es: "Productos" } }];
 function definition(extra: Record<string, unknown> = { sections }) {
   const wired = wireDefinition(fixtureDefinition());
   return { ...wired, draft: { ...wired.draft, fields: [question(0), question(1), question(2)], ...extra } };
@@ -26,13 +26,13 @@ describe("section titles in the draft", () => {
 
     expect(read.draft.sections).toEqual(sections);
     const draft = openDraftSession(scope, read).value.draft;
-    expect(draft.sections?.map(section => [section.start, section.title.es])).toEqual([[0, "Lote"], [2, "Productos"]]);
+    expect(draft.sections?.map(section => [section.start, section.title.es])).toEqual([[0, "Cliente"], [2, "Productos"]]);
     expect(new Set(draft.sections?.map(section => section.localId)).size).toBe(2);
     expect(readFormDetail(detail({})).definition.draft.sections).toBeUndefined();
   });
   it.each([
     [{ sections: [] }], [{ sections: [{ start: 4, title: { es: "Lejos" } }] }], [{ sections: [{ start: 2, title: { es: "B" } }, { start: 1, title: { es: "A" } }] }],
-    [{ sections: [{ start: 0, title: { en: "Lot" } }] }], [{ sections: [{ start: 0, title: { es: "Lote" }, localId: "private" }] }],
+    [{ sections: [{ start: 0, title: { en: "Client" } }] }], [{ sections: [{ start: 0, title: { es: "Cliente" }, localId: "private" }] }],
   ])("rejects titles out of place, without the original or with unknown members %#", extra => {
     expect(() => readFormDetail(detail(extra))).toThrow();
   });
@@ -54,7 +54,7 @@ describe("section titles in the draft", () => {
     const confirmed = confirmDraftSave(saving, saving.pending!.identity, result);
 
     expect(confirmed.phase).toBe("Editing");
-    expect(confirmed.value.draft.sections).toEqual([{ localId: local[0], start: 0, title: { es: "Lote", en: "Lot" } }]);
+    expect(confirmed.value.draft.sections).toEqual([{ localId: local[0], start: 0, title: { es: "Cliente", en: "Client" } }]);
   });
   it("compares the titles as a whole in a conflict and keeps the chosen ones", () => {
     const saved = readFormDetail(detail({})).definition;
