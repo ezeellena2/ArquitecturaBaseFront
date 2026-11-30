@@ -1,8 +1,8 @@
 # Mapa de instrucciones del front
 
-Relevamiento del 2026-10-02, reorganizado el 2026-10-21 y recontado el 2026-11-18. Hay **47 ámbitos** con `AGENTS.md` y su `CLAUDE.md`, incluidos el laboratorio de chat y el workflow de despliegue conjunto. Cada enlace abre la guía del ámbito; el archivo de Claude importa esa misma fuente con `@AGENTS.md`.
+Relevamiento del 2026-10-02, reorganizado el 2026-10-21 y el 2026-11-30 y recontado el 2026-11-18. Hay **47 ámbitos** con `AGENTS.md` y su `CLAUDE.md`, incluidos el laboratorio de chat y el workflow de despliegue conjunto. Cada enlace abre la guía del ámbito; el archivo de Claude importa esa misma fuente con `@AGENTS.md`.
 
-Codex combina las guías desde la raíz hasta la carpeta en la que trabaja con un límite de 32 KiB y corta lo que sobra. Por eso cada cadena se mantiene por debajo de 30 KB: una guía de área es un índice corto y el detalle vive en la guía de la subcarpeta donde está el código ([receta](../../ArquitecturaBase/docs/guides/instrucciones-por-carpeta.md#tamaño-de-las-guías)).
+Codex combina las guías desde la raíz hasta la carpeta en la que trabaja con un límite de 32 KiB y corta lo que sobra. Por eso cada cadena se mantiene por debajo de 30 KB: una guía de área es un índice corto y el detalle vive en la guía de la subcarpeta donde está el código o, si esa carpeta no tiene guías debajo, tal cual en un [documento de detalle](#documentos-de-detalle) que la guía enlaza por tema ([receta](../../ArquitecturaBase/docs/guides/instrucciones-por-carpeta.md#tamaño-de-las-guías)). El 2026-11-30 la más larga mide 26.987 bytes (`src/features/whatsapp/lib`).
 
 
 ## Cómo entrar a un desarrollo
@@ -63,6 +63,26 @@ vigente de la migración: el emisor y sus controles están hechos y sigue la rev
 | [`src/test/architecture/`](../src/test/architecture/AGENTS.md) | Verifica con TypeScript independencia entre features y de shared, límites de uso del sistema visual y montaje único del Toaster. |
 | [`src/test/visual/`](../src/test/visual/AGENTS.md) | Catálogo y Playwright con componentes reales y dobles explícitos: servidor compilado en 5178 sin API, preparación antes de afirmar, orígenes externos estrictos, capturas solo con decisión autorizada y escenas por área. |
 
+## Documentos de detalle
+
+Cada uno es la continuación de su guía: la guía tiene las invariantes y un resumen por tema, y el documento, el detalle con una sección por tema. Antes de tocar el código de un tema, se lee su sección; si cambia una regla, se actualiza ahí en el mismo cambio.
+
+| Documento | Detalle de |
+|---|---|
+| [Formularios: área](features/formularios-area.md) | [`src/features/business-forms/`](../src/features/business-forms/AGENTS.md): la lógica pura de la raíz, guardar y recuperar e idiomas |
+| [Formularios: contratos HTTP](features/formularios-api.md) | [`business-forms/api/`](../src/features/business-forms/api/AGENTS.md) |
+| [Formularios: hooks](features/formularios-hooks.md) | [`business-forms/hooks/`](../src/features/business-forms/hooks/AGENTS.md) |
+| [Formularios: piezas de pantalla](features/formularios-componentes.md) | [`business-forms/components/`](../src/features/business-forms/components/AGENTS.md) |
+| [Formularios: páginas](features/formularios-paginas.md) | [`business-forms/pages/`](../src/features/business-forms/pages/AGENTS.md), con los tests de página y las escenas |
+| [WhatsApp: páginas](features/whatsapp-paginas.md) | [`src/features/whatsapp/`](../src/features/whatsapp/AGENTS.md): sus páginas, que no tienen guía propia |
+| [WhatsApp: contratos HTTP](features/whatsapp-api.md) | [`whatsapp/api/`](../src/features/whatsapp/api/AGENTS.md) |
+| [WhatsApp: hooks](features/whatsapp-hooks.md) | [`whatsapp/hooks/`](../src/features/whatsapp/hooks/AGENTS.md) |
+| [WhatsApp: piezas de pantalla](features/whatsapp-componentes.md) | [`whatsapp/components/`](../src/features/whatsapp/components/AGENTS.md) |
+| [Inteligencia artificial](features/inteligencia-artificial-area.md) | [`src/features/artificial-intelligence/`](../src/features/artificial-intelligence/AGENTS.md) y sus subcarpetas sin guía |
+| [Piezas compartidas](guides/piezas-compartidas.md) | [`src/shared/ui/`](../src/shared/ui/AGENTS.md) |
+| [Arnés de pruebas](guides/arnes-de-pruebas.md) | [`src/test/`](../src/test/AGENTS.md): cohortes HTTP y corrida conjunta |
+| [Escenas visuales](guides/escenas-visuales.md) | [`src/test/visual/`](../src/test/visual/AGENTS.md): qué recorre cada spec |
+
 ## Carpetas cubiertas por su ámbito padre
 
 El [laboratorio de Inicio](../design-lab/home-assistant/AGENTS.md) conserva la procedencia del chat;
@@ -83,4 +103,4 @@ No se crean pares en `bin`, `obj`, `node_modules`, `dist`, `artifacts`, archivos
 
 Cuando agregues un área, adaptador o cambio de responsabilidad, actualizá su guía y este mapa en el mismo desarrollo. Seguí la [receta de instrucciones por carpeta](../../ArquitecturaBase/docs/guides/instrucciones-por-carpeta.md). La enumeración es un punto de entrada, no un inventario de cada método.
 
-Una guía no es la bitácora de las etapas: al cerrar una etapa, su regla se integra en la guía de la carpeta que corresponde, y su historia queda en la fuente funcional y en Git. Si una cadena se acerca a 30 KB, la guía de área se divide por subcarpeta.
+Una guía no es la bitácora de las etapas: al cerrar una etapa, su regla se integra en la guía de la carpeta que corresponde, y su historia queda en la fuente funcional y en Git. Si una cadena se acerca a 30 KB, la guía de área se divide por subcarpeta y el detalle de una carpeta sin guías debajo pasa tal cual a su documento de detalle: `docs/features/<área>-<carpeta>.md` en una feature y `docs/guides/` para `shared/ui` y el arnés. Una cadena se mide en bytes UTF-8 con fin de línea LF (como la guarda Git, aunque el checkout tenga CRLF), sumando cada `AGENTS.md` y `CLAUDE.md` desde la raíz y lo que importan con `@`.
