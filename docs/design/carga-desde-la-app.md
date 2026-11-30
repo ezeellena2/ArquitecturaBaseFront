@@ -15,7 +15,7 @@ de Git, este documento congela lo elegido. Las pantallas, la navegación y los t
 - Están dibujados a mano con los tokens de `src/index.css` y la escala de escritorio al 75 %. Cada parte se arma con su pieza
   de `src/shared/ui` (tabla abajo), no copiando el dibujo.
 - Los círculos naranjas numerados son notas del tablero, explicadas en la columna de la derecha. No son UI.
-- Los datos (Ana Pérez, Marcos Gil, Siembra, Lluvia, Aplicación, LLU-000321) son ficticios.
+- Los datos (Ana Pérez, Marcos Gil, Visita, Lectura, Pedido, LEC-000321) son ficticios.
 - CW16 manda sobre el dibujo de las preguntas en CW2: grilla de tres, zonas plegables y la unidad en la etiqueta.
 
 ## Los tableros de la Etapa 1
@@ -35,7 +35,7 @@ Cómo se arma un formulario (2026-10-30):
 | Tablero | Qué define |
 | --- | --- |
 | CW12 · Cómo se arma un formulario | El autor decide el contenido y la app la forma, con una tabla fija por tipo de pregunta: texto corto con el ancho de su largo máximo, texto largo de 2 a 6 renglones, número y fecha angostos, «Sí \| No» sin nada marcado, hasta cinco opciones cortas en fila (si no, lista desplegable), elegir varias con una casilla por renglón y «Elegí hasta N», catálogo con la lista de CW3 y archivos con CW4. Desde el 2026-11-02, [AR1-A](#dos-anchos-ar1-a--2026-11-02) pone las casillas en columnas y las opciones en fila sin mirar su largo. Desde el 2026-11-22, por decisión del usuario, el «Sí \| No», elegir una y elegir varias van en la pieza única para elegir (`Picker`, DS1-A), como el catálogo. |
-| **CW13-A · Unidades en la etiqueta** (elegida) | La unidad la escribe el autor en la etiqueta, «Densidad (kg/ha)», igual en todos lados; el campo no la muestra adentro. |
+| **CW13-A · Unidades en la etiqueta** (elegida) | La unidad la escribe el autor en la etiqueta, «Consumo (kWh)», igual en todos lados; el campo no la muestra adentro. |
 | **CW16 · Hasta tres por renglón y zonas plegables** (elegida) | Cada zona es una grilla de tres columnas en escritorio, dos en tableta y una en el celular y en el panel, en el orden del editor; una pregunta que no entra baja de renglón, con una línea entre renglones. Una columna: número, fecha, sí o no, texto corto de hasta 30 y lista desplegable; dos: catálogo, opciones en fila y texto corto de hasta 80; el renglón entero: texto largo, texto corto de más de 80, elegir varias, fotos y documentos. Las zonas se pliegan, arrancan abiertas y, plegadas, dicen cuántas preguntas se respondieron; al enviar, una zona plegada con algo para corregir se abre sola. Desde el 2026-11-02, [AR1-A](#dos-anchos-ar1-a--2026-11-02) deja dos anchos, una columna o el renglón entero, y el panel con sus zonas. Desde el 2026-11-22, elegir varias con opciones propias, en la pieza única para elegir, ocupa una columna. |
 
 Las etapas siguientes, con su tablero en el mismo lienzo, también quedaron programadas: la vista propia de quien sólo completa (Etapa 2, [hecha](#lo-propio-etapa-2--2026-11-04)), corregir
@@ -75,7 +75,7 @@ dibujadas las preguntas en CW2-A y CW2-B.
    «hasta N» en la etiqueta y en la lista. Antes eran un `SegmentedControl`, hasta cinco opciones en fila y casillas en las
    columnas de la zona. Catálogo, la misma pieza con la búsqueda de CW3; fotos y documentos, como en CW4. El texto largo crece
    de 2 a 6 renglones con su largo máximo.
-5. **Unidades en la etiqueta (CW13-A).** «Densidad (kg/ha)»: sin sufijo dentro del campo ni dato «Unidad» nuevo.
+5. **Unidades en la etiqueta (CW13-A).** «Consumo (kWh)»: sin sufijo dentro del campo ni dato «Unidad» nuevo.
 6. **Títulos de sección (CW15-B, desde el 2026-11-05).** Un elemento del editor que no es una pregunta: en la app, una zona
    por título; en WhatsApp, un subtítulo. `entryZones` arma la lista de zonas y la página dibuja la que recibe
    ([detalle](#títulos-de-sección-cw15-b--2026-11-05)).
@@ -93,22 +93,22 @@ dibujadas las preguntas en CW2-A y CW2-B.
   consultas. «Pantalla completa» lo pasa en memoria. Repetir un envío con las mismas respuestas conserva su identificador, así
   que un reintento tras un corte devuelve el primer número; cualquier cambio arma otro envío.
 - **Los errores se leen donde se corrigen.** Un faltante o un formato marca su pregunta; si una opción se dio de baja entre
-  abrir y enviar, su pregunta dice que «Lote 4» ya no está disponible; un corte deja un aviso que pide volver a tocar Enviar.
+  abrir y enviar, su pregunta dice que «Sucursal 4» ya no está disponible; un corte deja un aviso que pide volver a tocar Enviar.
   La versión nueva y la baja llegan como aviso arriba, sin perder lo cargado. Los ítems del bloque de renglones siguen
   mientras siga el bloque, con las respuestas de sus preguntas que siguen con el mismo tipo (RG2-A).
 - **«Enviada» se arma con lo enviado.** Lo que la persona cargó y el número, estado y hora del envío, sin pedir la respuesta
   guardada. Las migas llevan a la planilla del formulario; para quien sólo completa, la de lo suyo (Etapa 2).
 - **Las migas miden la barra.** En «Nueva respuesta» y en el detalle de una respuesta, con la barra superior de menos de
-  40 rem (el celular, o una tableta con un panel del menú abierto) quedan sólo el formulario y la hoja: «Siembra / Nueva
+  40 rem (el celular, o una tableta con un panel del menú abierto) quedan sólo el formulario y la hoja: «Visita / Nueva
   respuesta». Decide el ancho de la barra (`@container` en `Topbar`) y no el de la pantalla, así no quedan segmentos vacíos
   ni la hoja cortada.
 
 ## Diferencias con el dibujo
 
-- Los textos de las listas son genéricos («58 opciones», «Ninguna opción coincide con «Ombú».») en lugar del sustantivo del
-  tablero («58 lotes»): el catálogo no guarda cómo se llaman sus opciones.
+- Los textos de las listas son genéricos («58 opciones», «Ninguna opción coincide con «Oeste».») en lugar del sustantivo del
+  tablero («58 sucursales»): el catálogo no guarda cómo se llaman sus opciones.
 - Los mensajes de validación son los del tipo de pregunta («Completá esta respuesta.», «Elegí una opción.») y no los propios
-  del dibujo («Elegí un lote.», «Escribí los milímetros.»), que el formulario no tiene.
+  del dibujo («Elegí una sucursal.», «Escribí la lectura.»), que el formulario no tiene.
 - Plegada, la banda de «Fotos y documentos» dice las fotos y archivos agregados («1 foto»), como la dibuja CW16; sin archivos,
   «0 de 1 respondidas», como las demás zonas.
 - El aviso «Se guardó» del panel sale en la posición común de los avisos y puede tapar un momento el pie del panel.
@@ -140,14 +140,14 @@ advertencias y 775/775 pruebas visuales; las 30 escenas `formEntries` se compara
 6.548/6.548 tests y exportó las 24 cohortes.
 
 El recorrido en el navegador integrado se hizo sobre el catálogo visual y, con un arnés local que no quedó en el repositorio,
-con la API real y PostgreSQL y Azurite de prueba: la búsqueda en un catálogo de 58 lotes, una foto que viajó con el envío,
+con la API real y PostgreSQL y Azurite de prueba: la búsqueda en un catálogo de 58 sucursales, una foto que viajó con el envío,
 «Enviada», la planilla con «Canal: App» y el origen en D2, el panel con «Mantener las respuestas para la siguiente» y quien
 sólo completa, en el celular y en inglés. Quedan la cámara de un celular real y pasar los tableros al lienzo del sistema
 visual.
 
 ## Dos anchos, AR1-A — 2026-11-02
 
-Mirando «Registro de aplicación», el usuario preguntó si había que estandarizar los formularios: como son dinámicos, le
+Mirando «Registro de servicio», el usuario preguntó si había que estandarizar los formularios: como son dinámicos, le
 daba la sensación de que no iban a quedar todos bien. Ya están estandarizados: el autor decide el contenido y el orden, y la
 app decide la forma por el tipo de cada pregunta. Lo que se ajusta es esa regla. En el lienzo provisorio
 [Formularios desde la app](https://claude.ai/artifact/Kvbr5KFJrGT951JLiu8i4M) (fila «Formularios · armado»), AR0 dibuja tres
@@ -161,7 +161,7 @@ dónde quedan mal:
 - el panel sin zonas.
 
 De tres opciones eligió **A**: B dejaba los tres anchos de hoy con las piezas arregladas y C volvía a una columna. Quedó
-programada el mismo día; la escena `formEntries` suma a «Siembra» una pregunta de elegir varias con siete opciones para
+programada el mismo día; la escena `formEntries` suma a «Visita» una pregunta de elegir varias con siete opciones para
 mostrar las casillas en columnas.
 
 - **Dos anchos.** Lo que tiene un solo valor ocupa una columna: número, fecha, sí o no, texto corto de hasta 80, elegir una
@@ -226,31 +226,32 @@ momentos de TL1-A, que ponen la fecha a la derecha.
 
 ## Listas dependientes, CW7 — 2026-11-04
 
-Una pregunta de catálogo filtra sus opciones por la respuesta de otra pregunta del mismo formulario, como dibuja **CW7** («Un
-lote según el campo elegido»), sólo en la app. La regla está en
+Una pregunta de catálogo filtra sus opciones por la respuesta de otra pregunta del mismo formulario, como dibuja **CW7** («Una
+sucursal según el cliente elegido»), sólo en la app. La regla está en
 [formularios](../../../ArquitecturaBase/docs/features/formularios.md#listas-dependientes--etapa-4-2026-11-04).
 
 - **En el editor,** «Qué opciones ve cada persona» suma «Agregar filtro según otra respuesta» después de los otros dos, en la
   banda de la zona. Apagado, su motivo (`DisabledReason`) dice que no hay un campo de catálogo libre con una pregunta anterior
   de su catálogo («Ninguna pregunta anterior de elegir una elige del catálogo de estos campos.»). La condición dice «Según otra
   respuesta» y tiene «Campo» (sólo los de tipo catálogo) y «Respuesta de»: un combo desplegable (`Autocomplete` con `dropdown`)
-  con las demás preguntas de catálogo, «Campo (pregunta 1)», y debajo lo que eligen («Elige de Campos») o, apagadas, por qué no
-  sirven: «Elige de Artículos: otro catálogo», «Elige varias» o «Va después de Lote». Plegada, la banda dice «Campo según la
-  respuesta de «Campo»». La (i) de la zona suma que la respuesta tiene que ser de una pregunta anterior de elegir una del mismo
+  con las demás preguntas de catálogo, «Cliente (pregunta 1)», y debajo lo que eligen («Elige de Clientes») o, apagadas, por qué no
+  sirven: «Elige de Artículos: otro catálogo», «Elige varias» o «Va después de Sucursal». Plegada, la banda dice «Cliente según la
+  respuesta de «Cliente»». La (i) de la zona suma que la respuesta tiene que ser de una pregunta anterior de elegir una del mismo
   catálogo que el campo. «Como si lo recibiera» queda apagado con «Depende de otra respuesta: se prueba cargando el
   formulario.» y no hay línea del máximo por persona.
-- **En la app,** la lista espera: apagada, dice en su campo «Elegí primero «Campo»» (en el celular, en su botón). Con el campo
-  elegido trae sólo sus lotes y la cuenta los nombra, «15 opciones de El Ombú»; elegir otro campo limpia el lote. Si al enviar
-  el servidor rechaza un lote que ya no corresponde, se marca en su pregunta como una opción dada de baja.
-- **Al publicar,** el aviso va en «Avisos», con la pregunta como título: «Por WhatsApp, Siembra no se puede mandar mientras
-  «Lote» dependa de «Campo». En la app se carga igual.» Publicar sigue habilitado.
-- **En el chat de WhatsApp,** «Enviar formulario» muestra la tarjeta apagada, con ««Lote» depende de otra respuesta: se carga
+- **En la app,** la lista espera: apagada, dice en su campo «Elegí primero «Cliente»» (en el celular, en su botón). Con
+  el cliente elegido trae sólo sus sucursales y la cuenta lo nombra, «15 opciones de Almacén La Esquina»; elegir otro
+  cliente limpia la sucursal. Si al enviar el servidor rechaza una sucursal que ya no corresponde, se marca en su pregunta
+  como una opción dada de baja.
+- **Al publicar,** el aviso va en «Avisos», con la pregunta como título: «Por WhatsApp, Visita no se puede mandar mientras
+  «Sucursal» dependa de «Cliente». En la app se carga igual.» Publicar sigue habilitado.
+- **En el chat de WhatsApp,** «Enviar formulario» muestra la tarjeta apagada, con ««Sucursal» depende de otra respuesta: se carga
   desde la app» en lugar de la versión y las preguntas. El asistente no lo ofrece.
 
 Diferencias con el dibujo:
 
-- La cuenta de la lista dice «opciones» y no «lotes», como las demás listas, porque el catálogo no guarda cómo se llaman sus
-  opciones; y la lista apagada nombra la pregunta («Elegí primero «Campo»») en lugar de «el campo».
+- La cuenta de la lista dice «opciones» y no «sucursales», como las demás listas, porque el catálogo no guarda cómo se llaman sus
+  opciones; y la lista apagada nombra la pregunta («Elegí primero «Cliente»») en lugar de «el cliente».
 - La insignia «Nuevo» de la condición es una nota del tablero, como sus círculos naranjas.
 - El aviso de publicar y la tarjeta del chat siguen los diseños posteriores al tablero: PU1-A, con la pregunta como título del
   aviso, y las tarjetas de «Enviar formulario» con el elegido de otra página primero (LR3-A), en lugar de la lista con búsqueda
@@ -346,7 +347,7 @@ Diferencias con el dibujo:
 
 - En la lista de preguntas, el tipo va debajo del nombre, como en las preguntas de siempre, y no a la derecha; el renglón del
   título lleva ↑ ↓, lápiz y tacho como una pregunta.
-- La primera zona del dibujo se llama «Lote» porque el formulario arranca con ese título; sin un título al principio, lo de
+- La primera zona del dibujo se llama «Sucursal y servicio» porque el formulario arranca con ese título; sin un título al principio, lo de
   antes del primero queda en «Datos».
 
 ## Elegir primero por un campo, LD1-A a LD3-A — 2026-11-07
@@ -368,7 +369,7 @@ siguiente · 1» a «· 3» (versiones 93 y 94). El alcance, los cortes y lo que
   (200).» El nombre del campo no se pasa a plural («en 3 rubros» no sale de cualquier nombre); con un solo valor, la línea de siempre.
 - **En la app,** la pregunta son dos combos: el del campo, con su nombre de etiqueta («Rubro»), y el de la pregunta. El de la
   pregunta espera apagado con «Elegí primero «Rubro»»; con el valor elegido trae sólo sus opciones y la cuenta lo nombra:
-  «75 opciones de Herbicidas». Si el valor cambia, la opción elegida se limpia, como en CW7. Si queda un solo valor, viene
+  «75 opciones de Limpieza». Si el valor cambia, la opción elegida se limpia, como en CW7. Si queda un solo valor, viene
   elegido, y las opciones sin valor van al final, en «Sin rubro». En la grilla, el par ocupa dos columnas.
 - **En los renglones,** el par son dos columnas de la tabla de RG2-A, «Rubro» y la pregunta, y cada renglón elige el suyo; en
   el panel y el celular, los dos combos van en el recuadro del renglón.

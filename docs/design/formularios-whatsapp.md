@@ -652,7 +652,7 @@ La escena `formApprovals.spec` guarda la captura del diálogo (`approvals-confir
 
 ## Respuestas: dos solapas y un solo «Filtros», PL1-A — 2026-11-02
 
-Mirando «Registro de aplicación», el usuario preguntó por qué la planilla tenía tantos botones de filtro («Lote»,
+Mirando «Registro de servicio», el usuario preguntó por qué la planilla tenía tantos botones de filtro («Sucursal»,
 «Recibida», «Más filtros») y pidió algo simple: los filtros uno al lado del otro, un botón de filtros como el desplegable
 de «Columnas», sin «5 respuestas» y, en lugar de la banda de las por aprobar arriba, dos solapas. De dos tableros del
 lienzo provisorio [Formularios desde la app](https://claude.ai/artifact/Kvbr5KFJrGT951JLiu8i4M) (fila «Formularios ·
@@ -681,7 +681,7 @@ respuestas · dos solapas y un solo «Filtros»»: A con lo aplicado en chips, B
 
 Reemplaza la banda «Por aprobar · N» de arriba de la planilla (MF1 y DC0 conservan el orden y las ↑ ↓ de lo que espera),
 el panel lateral «Más filtros» de T2 y el botón «Recibida», que abría el mismo panel. También el filtro de la primera
-pregunta de elegir arriba de la planilla: «Lote», el «alguna de» de [CA5](catalogos-mejoras.md), que queda adentro de
+pregunta de elegir arriba de la planilla: «Sucursal», el «alguna de» de [CA5](catalogos-mejoras.md), que queda adentro de
 «Filtros» con su chip. Y el contador de respuestas. La regla de «Listados y filtros» del
 [fundamento visual](visual-baseline.md#listados-y-filtros), que decía que el panel avanzado aplicaba el conjunto una vez,
 se ajustó al programarla. Al programarla quedó, además: la solapa va en la dirección como `view`; cambiar de solapa cierra
@@ -690,7 +690,7 @@ solapas, con el aviso de «Por aprobar» y la respuesta que leía sobre la plani
 
 ## El filtro de una pregunta con opciones: un combo, PL2-A — 2026-11-03
 
-Probando «Recepción de insumos», el usuario abrió «Artículo» y «Campo» en «Filtros» y encontró tres cosas: la caja
+Probando «Recepción de insumos», el usuario abrió «Artículo» y «Depósito» en «Filtros» y encontró tres cosas: la caja
 «Buscar opciones», la lista con una casilla por opción y «1 respuesta» debajo de cada una, y el desplegable «Respuesta».
 Pidió un combo desplegable simple y preguntó para qué era «Respuesta». De dos tableros del lienzo provisorio
 [Formularios desde la app](https://claude.ai/artifact/Kvbr5KFJrGT951JLiu8i4M) (fila «el filtro de una pregunta con
@@ -703,7 +703,7 @@ respuestas que dejaron vacía la pregunta o las de una versión en la que no exi
   no sólo las que se ven). Muestra 20 y, al pie, «Mostrar N más».
 - **Cada opción, un renglón**: sólo su nombre, sin la cantidad ni otro texto debajo. La elegida lleva la tilde a la
   izquierda, como la opción elegida de un desplegable de filtro (OE1-A); el tablero la dibujaba a la derecha.
-- **Se elige una**: elegir cierra la lista y aplica, y el chip dice «Artículo: Glifosato 48%». «Todas», «Quitar» o la ×
+- **Se elige una**: elegir cierra la lista y aplica, y el chip dice «Artículo: Lavandina 5 L». «Todas», «Quitar» o la ×
   del chip lo sacan. Sin las cantidades, una opción con cero ya no se apaga.
 - **Igual en toda pregunta con opciones**: de catálogo, de opciones propias como «Unidad» y sí o no, que no se escribe.
   Cargó y Versión usan el mismo combo, y sus chips dicen «Cargó: Ana Pérez» y «Versión del formulario: 3».
@@ -732,9 +732,9 @@ El detalle de una respuesta, en la vista rápida (D2), la pantalla completa (DC1
   una columna de 11 rem, así el valor queda cerca; en la vista rápida y en el celular sigue la proporción de hoy.
 - **Los datos del catálogo, alineados debajo del valor**, en una tabla chica: el dato en gris y su valor en negro, con
   una línea a la izquierda que los ata al valor, que va en medio negro. Siguen todos los campos (CE5); se va el nombre del
-  catálogo («Lotes»), que repetía la pregunta.
+  catálogo («Sucursales»), que repetía la pregunta.
 - **Los momentos, un renglón cada uno**, arriba de la vista rápida: el momento con su fecha a la derecha y, debajo en
-  gris, quién o qué («En la app · Ana Pérez», «Agrónomo · Marcos Gil», «Armar el PDF»). «Al aprobarla» dice «1 de 1
+  gris, quién o qué («En la app · Ana Pérez», «Supervisor · Marcos Gil», «Armar el PDF»). «Al aprobarla» dice «1 de 1
   hecha» y lleva a «Actividad».
 - **La actividad, por momento:** la ajustó el mismo día [TL3-A](#la-actividad-y-el-encabezado-de-una-respuesta-tl3-a--2026-11-02),
   con cada cosa en una columna fija.
@@ -743,7 +743,7 @@ La lista de reglas «Cuando llega una respuesta» (G1):
 
 - **Rótulos fijos:** «Cuándo», «Si» (sólo con condiciones) y «Hacer», en gris a la izquierda de cada regla y siempre en
   el mismo lugar. Las reglas siguen en el orden en que se cargaron, con su número.
-- **Las condiciones, una por renglón,** con la pregunta y el valor en negrita («Hectáreas aplicadas desde 50»); varias
+- **Las condiciones, una por renglón,** con la pregunta y el valor en negrita («Unidades entregadas desde 50»); varias
   se unen con «y».
 - **Las acciones, numeradas:** qué hace y, detrás, su dato: el rol, en negrita, o «con el PDF» si el mensaje adjunta el
   PDF, que la lista no mostraba.
@@ -773,7 +773,7 @@ Quedó programada el mismo día.
 - **Nada se repite.** Quién la cargó va una vez, debajo de «Se respondió el formulario» («En la app · Ana Pérez»), sin la
   línea aparte del origen; quien se la mandó, debajo de «Se mandó el formulario». El estado va una vez, en su columna: la
   decisión es un renglón («Marcos Gil la aprobó», «Aprobada» en Estado) y el motivo de un rechazo va debajo, en su
-  recuadro; el rol va una vez, debajo de «Se pidió aprobación» («Rol Agrónomo»). La fecha va una vez por día, en el
+  recuadro; el rol va una vez, debajo de «Se pidió aprobación» («Rol Supervisor»). La fecha va una vez por día, en el
   primer renglón, y la hora en todos.
 - **El PDF, en su renglón:** el archivo y su idioma debajo de «Armar el PDF», «Hecho» en Estado y «Ver PDF» y «Descargar»
   en Acciones. Se van la vista previa chica que había fijado DC1 y «Contenido en Español»; la pestaña PDF de la vista
@@ -819,7 +819,7 @@ pregunta · zonas que se pliegan»: A plegadas con el resumen, B expandidas como
 - **Arrancan plegadas.** «Qué opciones ve cada persona» y «En WhatsApp» son `CollapsibleSection`, con la flecha en la
   banda, como «Datos» y «Fotos y documentos» al cargar desde la app, pero cerradas: el editor queda corto y lo que no se
   toca no ocupa lugar. Cada vez que se abre la pregunta vuelven a empezar plegadas.
-- **La banda dice lo configurado**, en una línea: los filtros en orden, uno fijo con su valor («Rubro: Agroquímicos»; el
+- **La banda dice lo configurado**, en una línea: los filtros en orden, uno fijo con su valor («Rubro: Limpieza»; el
   de un campo de catálogo, con la etiqueta de su opción), uno según quien lo recibe con esas palabras («Zona según quien
   lo recibe»), uno sin completar con «sin valor» y, si no hay, «Sin filtros»; «En WhatsApp», el modo y sus partes
   («Como en el catálogo · Texto · Detalle», «Propio de esta pregunta · Código · Texto»).
@@ -854,7 +854,7 @@ lista y C el botón escribe las llaves. Eligió **A**.
     en el formulario.».
 - **«Así llega»**, debajo, muestra el mensaje con los datos de ejemplo de la vista previa del PDF: «Ejemplo de respuesta»,
   la primera opción, 16/10/2026, 12.500,5, «Sí» y el número con el prefijo del formulario (VIS-000001). El bloque llega con
-  un ítem de ejemplo en su línea, «1. Urea granulada · 12.500,5 · Ejemplo de respuesta», que empieza en una línea nueva salvo
+  un ítem de ejemplo en su línea, «1. Resma A4 75 g · 12.500,5 · Ejemplo de respuesta», que empieza en una línea nueva salvo
   al comienzo del mensaje o después de un salto, igual que el aviso.
 - **Qué se guarda:** la pregunta por su identidad, `{FieldId}`. La etiqueta sigue a la pregunta renombrada y el mismo dato
   sirve en los dos idiomas. El servidor convierte al leer las reglas guardadas antes con el nombre.
@@ -880,7 +880,7 @@ una respuesta. Quedó programada el mismo día; la regla general está en [Lectu
 - **Las condiciones, una por renglón:** «Si» y «y» en gris al principio, la pregunta y el valor en negrita y la palabra
   que los une en gris («Si ¿Llegó en buen estado? es No», «y Cantidad recibida desde 500»). Las condiciones con valor sobre
   preguntas del bloque de renglones van juntas, en el lugar de la primera, porque las cumple un mismo ítem: «Si algún ítem
-  de **Artículos** con **Artículo** es **Glifosato 64%** y **Cantidad** desde **100**» (RG5-A, 2026-11-08). La presencia
+  de **Artículos** con **Artículo** es **Lavandina 5 L** y **Cantidad** desde **100**» (RG5-A, 2026-11-08). La presencia
   mira la respuesta entera y va aparte. En el editor, cada una empieza con «Algún ítem con».
 - **Cada acción, un paso:** qué hace en negrita y su dato aparte, en una etiqueta: el rol o «con el PDF». Se ve que el
   PDF se arma antes del mensaje que lo adjunta. El mensaje va entero debajo, en su recuadro, con sus datos como etiquetas.
@@ -895,7 +895,7 @@ read in steps») muestra tres reglas guardadas y una revisión del historial en 
 
 La revisión del borrador y «Cambios de la otra revisión para revisar» leían cada pregunta como una cadena («español:
 Cantidad · inglés: Quantity · Número con decimales · Opcional») y el origen de una pregunta de catálogo en gris chico
-(«Rubro: Herbicidas · Cambió el valor elegido»). De tres tableros del lienzo provisorio
+(«Rubro: Limpieza · Cambió el valor elegido»). De tres tableros del lienzo provisorio
 [Formularios desde la app](https://claude.ai/artifact/Kvbr5KFJrGT951JLiu8i4M) (fila LR2: A lado a lado, B cada versión
 entera en dos columnas, C de lo guardado a lo tuyo con una flecha) el usuario eligió **A**. Quedó programada el mismo
 día, también en los cambios de una importación de opciones; la regla general está en
@@ -915,7 +915,7 @@ Al enviar un formulario desde el chat, el elegido de otra página queda primero 
 
 ## El idioma, sólo cuando es el otro: NI1-A, NI2-C y NI3-B — 2026-11-03
 
-Publicando «Parte diario de labores», sólo en español y con el menú en español, el usuario vio «Revisá esta pregunta ·
+Publicando «Parte diario de trabajo», sólo en español y con el menú en español, el usuario vio «Revisá esta pregunta ·
 Español» en la etiqueta de una pregunta y «Gasoil consumido (litros) · Español» en cada problema de «Publicar en
 WhatsApp», y preguntó por qué, si eso «solo aplica en el cambio de idioma». En el lienzo provisorio
 [Formularios desde la app](https://claude.ai/artifact/Kvbr5KFJrGT951JLiu8i4M), fila NI, eligió:
@@ -943,7 +943,7 @@ Las escenas `forms.spec` (el diálogo de publicar con un problema y un máximo q
 
 ## Reintentar el aviso a una persona de un rol, RT1-A — 2026-11-03
 
-En la prueba completa, la regla de «Recepción de insumos» avisó al rol Agrónomo por INS-000004 y a la única persona del
+En la prueba completa, la regla de «Recepción de insumos» avisó al rol Supervisor por INS-000004 y a la única persona del
 rol no le llegó: su WhatsApp no estaba vinculado. El usuario lo arregló y buscó «Reintentar» en la actividad, pero no
 estaba: el aviso a un rol termina «Hecho» cuando todas las personas lo recibieron o fallaron, y sólo se reintentaba el
 mensaje a quien la cargó. En el lienzo provisorio
@@ -1051,7 +1051,7 @@ que tarda; `chatForms.spec` comprueba el texto en inglés.
 Lo que el tablero RG4-A no fijaba se resolvió con lo más simple que cumple las reglas vigentes:
 
 - **La planilla.** Una fila por respuesta. La columna del bloque dice la cantidad de ítems en gris y el primer valor
-  respondido de cada uno, en una línea cortada con «…» («3 · GLIFOSATO 64%, …»); no se ordena por ella.
+  respondido de cada uno, en una línea cortada con «…» («3 · LAVANDINA 5 L, …»); no se ordena por ella.
 - **«Filtros» con PL1-A y PL2-A.** Las preguntas del bloque van con sangría bajo su nombre, que no se elige (`FilterPanel`
   con `group`), y su panel dice «En algún ítem de Artículos» en gris bajo el nombre (`note`). El chip dice la pregunta.
 - **La vista rápida (D2, TL1-A).** Cada ítem con su número y su primera respuesta en negro, y las demás alineadas debajo con

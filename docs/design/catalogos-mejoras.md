@@ -158,7 +158,7 @@ datos que tiene cada persona…» y la de la clave, que pasa a su (i)). La clave
 nombre, con el mismo generador y el mismo patrón que la de un campo, sin repetir la de otro dato.
 
 También **«Catálogo» de una pregunta «Elegir de un catálogo»** en el editor de formularios es ese combo: sin el desplegable
-con «Lotes · Texto · Escritas a mano · 193 opciones.», sin el buscador con su paginado y sin «Ver el catálogo». Ofrece los
+con «Sucursales · Texto · Escritas a mano · 193 opciones.», sin el buscador con su paginado y sin «Ver el catálogo». Ofrece los
 catálogos de los dos tipos y muestra apagados, con su motivo, los dados de baja y los que no se pueden usar. «Las opciones se
 preparan al mandar el formulario.» pasa a la (i) de «Catálogo», y la leyenda de «Qué opciones ve cada persona» («Los filtros se
 suman…»), a la (i) de su banda, como la de «Papel».

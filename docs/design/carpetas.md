@@ -86,7 +86,7 @@ niveles. Los tableros fueron revisados contra las capturas reales y la lista de 
 | Sin permiso para administrar | El menú sin «Nueva carpeta», sin ⋮ y sin «Agregar formularios», y la fila sin «Carpetas…» |
 | Mientras se lee el menú | La sección de las carpetas no ocupa lugar |
 | No se pudo leer el menú | El aviso del menú, con «Reintentar», arriba de Inicio |
-| Un listado filtrado por una carpeta vacía | «No hay catálogos en «Siembra y cosecha»» (o formularios, según el listado) |
+| Un listado filtrado por una carpeta vacía | «No hay catálogos en «Mantenimiento y obras»» (o formularios, según el listado) |
 | Búsqueda sin coincidencias en una carpeta | «No hay coincidencias en «Facturación»», con «Buscar en todas», que conserva lo escrito |
 | No se pudieron leer las carpetas de un listado | El filtro lo dice con «Reintentar» y el listado sigue con «Todas» |
 | Una carpeta de la dirección que ya no existe | El filtro vuelve a «Todas» con un aviso |

@@ -15,8 +15,8 @@ Git, este documento congela lo elegido.
 
 - Están dibujados a mano en escritorio, con la raíz al 75 % y los colores de `src/index.css`. Cada parte se arma con su
   pieza de `src/shared/ui` (tabla abajo), no copiando el dibujo.
-- Los datos son ficticios: «Agropecuaria Los Tilos S.A.», la CUIT 30-71000123-1, el alias «arquitecturabase» y los puntos
-  de venta 0005, 0007 y 0003 (bloqueado). Las escenas visuales usan «Campo del Sur SA» y el alias «plataforma».
+- Los datos son ficticios: «Distribuidora Los Tilos S.A.», la CUIT 30-71000123-1, el alias «arquitecturabase» y los puntos
+  de venta 0005, 0007 y 0003 (bloqueado). Las escenas visuales usan «Comercial del Sur SA» y el alias «plataforma».
 - AC3 muestra sólo el área principal; vale para AC1-A y AC2-A.
 
 ## Las elecciones

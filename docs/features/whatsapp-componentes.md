@@ -30,7 +30,7 @@ Es el detalle de la guía [`src/features/whatsapp/components/AGENTS.md`](../../s
 - **Catálogos al preparar.** `FormCatalogPreparation` muestra conteos y problemas por código conocido (incluidos dato faltante de la persona y filtro no disponible); un 409 es un bloqueo del formulario y un error ofrece un único Reintentar local. El bloqueo por dato faltante nombra a la persona (`recipientName`, el mismo nombre del título del diálogo), el dato (`missingData`) y la pregunta, y dice dónde cargarlo: «No se puede mandar: Pablo Sosa no tiene Zona, y «Proveedor» muestra las opciones según ese dato. …».
 - **El idioma, sólo con el otro** (NI1-A, 2026-11-03). `FormComposer`, también con la propuesta del asistente, suma la fila «Idioma» sólo si el formulario le llega en el otro idioma.
 - **El elegido de otra página, primero** (LR3-A, 2026-11-03; con la pieza desde el 2026-11-22). En `FormComposer`, si el formulario elegido no está entre los que trajo la lista, va primero, elegido (`selectedOptions` de `Picker`), nunca «Elegido: …».
-- **Listas dependientes, sólo en la app** (CW7, 2026-11-04). Un formulario con `dependentQuestion` va apagado en «Enviar formulario», con ««Lote» depende de otra respuesta: se carga desde la app» en lugar de su versión y sus preguntas; `FormCatalogPreparation` dice lo mismo en la pregunta si la preparación responde `Forms.Record.CatalogDependsOnAnswer`.
+- **Listas dependientes, sólo en la app** (CW7, 2026-11-04). Un formulario con `dependentQuestion` va apagado en «Enviar formulario», con ««Sucursal» depende de otra respuesta: se carga desde la app» en lugar de su versión y sus preguntas; `FormCatalogPreparation` dice lo mismo en la pregunta si la preparación responde `Forms.Record.CatalogDependsOnAnswer`.
 
 ## Esperas
 

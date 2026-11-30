@@ -16,7 +16,7 @@ es privado y puede cambiar fuera de Git, este documento congela lo elegido.
   «¿La emito?» de la C) es de los tableros EM, NC y CA.
 - Están dibujados a mano en escritorio, con la raíz al 75 % y los colores de `src/index.css`. Cada parte se arma con su
   pieza de `src/shared/ui`, no copiando el dibujo.
-- Los datos son ficticios: «Agro del Sur S.A.» (responsable inscripto), un consumidor final, semilla al 21 %, fertilizante al
+- Los datos son ficticios: «Comercial del Sur S.A.» (responsable inscripto), un consumidor final, tóner al 21 %, un flete al
   10,5 % y un manual exento.
 
 ## Las elecciones

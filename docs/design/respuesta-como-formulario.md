@@ -30,7 +30,7 @@ Es privado y puede cambiar fuera de Git.
    se van ⋮, ↑ ↓ y la actividad. «Antes: …» va debajo de lo que cambió, salvo adentro del bloque (RG2-A), y el motivo,
    obligatorio, al final. D2 corrige en su mismo panel, con el mismo componente.
 6. **La versión:** «Versión N» en la banda; se corrige con la activa y, si cambia algo, un aviso arriba lo dice al empezar
-   («Se corrige con la versión 2 del formulario, la activa: «Receta agronómica» arranca vacía.»).
+   («Se corrige con la versión 2 del formulario, la activa: «Orden de compra» arranca vacía.»).
 7. **La actividad, fila por fila (VF2-A):** Fecha, Hora, Qué pasó, Quién, Canal, Detalle, Estado y Acciones, con «—» donde
    no aplica. Las bandas de cada momento separan. Cada PDF y cada persona de un aviso es su renglón, y los acuses de
    WhatsApp son el estado de ese renglón. El motivo va entero en «Detalle», la única celda de varias líneas. En Acciones,

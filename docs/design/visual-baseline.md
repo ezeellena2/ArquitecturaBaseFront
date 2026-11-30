@@ -358,7 +358,7 @@ Complementa las [premisas](../guides/premisas-de-desarrollo.md#filtros-y-búsque
   si uno no importa, se saca. Cuentan como un dato la fecha y la hora de un mismo momento, un valor con su unidad, varios
   valores de un mismo dato (los roles de una persona, las opciones elegidas) y un dato con su enlace. No van juntos en
   una celda un número con su fecha y su estado, «fecha · persona», un estado con su versión («Publicado · versión 3»),
-  una etiqueta junto al dato («Corregida», «Sin verificar»), el resumen de otra tabla («3 · Urea granulada, …») ni, en
+  una etiqueta junto al dato («Corregida», «Sin verificar»), el resumen de otra tabla («3 · Resma A4 75 g, …») ni, en
   un renglón debajo, un estado, una fecha o una persona. Un encabezado o una banda nombran una sola cosa. Una columna
   que sólo tiene sentido en una vista aparece sólo en esa vista, como «Estado» en la planilla. Valen tres excepciones,
   que eligió el usuario: un texto secundario en gris debajo del dato, como una descripción o un detalle, que no se
@@ -394,7 +394,7 @@ Complementa las [premisas](../guides/premisas-de-desarrollo.md#formularios-y-sel
 ## Elegir de una lista
 
 Una sola pieza para elegir una o varias opciones de una lista, en toda la app (DS1-A y DS2-A, 2026-11-19). En la prueba
-integral, en «Editar usuario», Roles y «Campo asignado» se veían y se manejaban distinto: había seis formas de elegir de
+integral, en «Editar usuario», Roles y «Sucursal asignada» se veían y se manejaban distinto: había seis formas de elegir de
 una lista, cada una puesta cuando apareció su caso. En el lienzo aparte
 [Desplegables: una sola pieza](https://claude.ai/artifact/87Bkvms9FrDK76HWdFskKE) (el Sistema visual no se abre desde
 Claude Code; «DS · Hoy» tiene las capturas de antes) el usuario eligió la **DS1-A**, un botón que abre la lista, con el
@@ -425,7 +425,7 @@ subrayado ([abajo](#ingresar-con-con-su-subrayado--2026-11-24)).
 - **En el celular** (menos de 640 px) la lista ocupa la pantalla, con el nombre del campo, la ×, el buscador si son más
   de diez, la cantidad y renglones de 56 px; en varias, se aplica con «Listo (N)».
 - **Varias, por su nombre** (DS2-A): el campo dice las elegidas separadas por coma, en el orden de la lista; si no entran
-  en su ancho, las que entran y «y N más» («Soja 1ª y 2 más»). Nunca crece. El nombre accesible las lleva a todas.
+  en su ancho, las que entran y «y N más» («Envío y 2 más»). Nunca crece. El nombre accesible las lleva a todas.
 - **Con el teclado**, las flechas recorren la lista, Enter elige (en varias marca sin cerrar), Escape cierra y devuelve
   el foco al campo, y Tab cierra y sigue.
 - **La zona horaria**: la ciudad y, en gris, la hora de su país y el desfase («Montevideo · hora de Uruguay · GMT−3»),
@@ -1170,7 +1170,7 @@ y «Mostrar» del chat. Elegir la opción que ya está no vuelve a la página 1.
 
 LR1-A dejó para otra pasada las lecturas que comparan dos versiones, porque piden su propia forma: la revisión del
 borrador, con cada pregunta en una cadena («español: Cantidad · inglés: Quantity · Número con decimales · Opcional») y
-el origen de una pregunta de catálogo en gris chico («Rubro: Herbicidas · Cambió el valor elegido»); los cambios de una
+el origen de una pregunta de catálogo en gris chico («Rubro: Limpieza · Cambió el valor elegido»); los cambios de una
 importación («Zona: Norte → Centro»); la comparación de Información del negocio, con el horario corrido («Lunes: Abierto
 09:00–18:00», un día por renglón) y «Elegido: Visita técnica · versión 3» al enviar un formulario. Entre tres tableros
 del lienzo provisorio [Formularios desde la app](https://claude.ai/artifact/Kvbr5KFJrGT951JLiu8i4M), fila LR2 (LR2-0
@@ -1197,7 +1197,7 @@ cortaba a la derecha.
 
 ## El idioma, sólo cuando es el otro — 2026-11-03
 
-Publicando «Parte diario de labores», un formulario sólo en español con el menú en español, el usuario vio «Revisá esta
+Publicando «Parte diario de trabajo», un formulario sólo en español con el menú en español, el usuario vio «Revisá esta
 pregunta · Español» en la etiqueta de una pregunta y «Gasoil consumido (litros) · Español» en cada problema del diálogo de
 publicar, y preguntó por qué, si eso «solo aplica en el cambio de idioma». I1 ya nombraba sólo el otro idioma debajo de un
 campo («En inglés: …»). Se buscaron en toda la app los textos que nombran el idioma del menú y quedaron tableros en el
@@ -1614,7 +1614,7 @@ de una propuesta.
 
 ## La falta de permiso — 2026-11-24
 
-Durante la prueba integral, con una cuenta de rol Agrónomo, la falta de permiso salió fuera del caparazón: dos renglones
+Durante la prueba integral, con una cuenta de rol Supervisor, la falta de permiso salió fuera del caparazón: dos renglones
 sin estilo y sin un camino para volver. El usuario eligió **SP1-B** en el lienzo aparte
 [Sin permiso](https://claude.ai/artifact/VroT1cg61eWVYYTpGViWth#artboard-SP1-B) (descartó SP1-A, «No tenés permiso» en la
 banda de una ruta propia). Quedó programada el mismo día (front `a3bcdcda`).

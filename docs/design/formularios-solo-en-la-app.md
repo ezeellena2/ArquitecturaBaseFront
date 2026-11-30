@@ -21,7 +21,7 @@ es privado y puede cambiar fuera de Git, este documento congela lo elegido.
 - Los círculos numerados son notas del tablero, explicadas en la columna de la derecha. Cada opción cierra con «Para
   comparar». No son UI.
 - Hay una fila por pregunta, con la elegida primero. «SA · Hoy» es el relevamiento y SA5 tiene un solo concepto.
-- Los datos son ficticios: «Remito de prueba» (REM), «Recepción de insumos» (INS), «Parte diario de labores», Juan Gómez y
+- Los datos son ficticios: «Remito de prueba» (REM), «Recepción de insumos» (INS), «Parte diario de trabajo», Juan Gómez y
   Ana Ruiz.
 - El ajuste se llama «Dónde se completa», con dos opciones: «En la app y por WhatsApp» y «Sólo en la app». No hay «sólo
   WhatsApp»: lo que se publica por WhatsApp también se carga en la app.
