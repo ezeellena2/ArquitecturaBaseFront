@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { appearanceRoles, appearanceRoleVariables, contrastRatio, initialAppearance, type AppearanceRole } from "./appearance";
 import { appearanceColorsOf, appearanceRoleGroups, appearanceRolePairs, fixedRoleColors, unreadableRoles } from "./appearanceRoles";
 
-const clementina = { primaryColor: "#2B4150", menuColor: "#223340", headerColor: "#F6F2E9", alternateRowColor: "#FBF7EE",
+const sampleBrand = { primaryColor: "#2B4150", menuColor: "#223340", headerColor: "#F6F2E9", alternateRowColor: "#FBF7EE",
   menuAccentColor: "#FFC10E", font: "hanken-grotesk" as const, overrides: {} };
 
 describe("Appearance pieces (ME10)", () => {
@@ -31,17 +31,17 @@ describe("Appearance pieces (ME10)", () => {
     const { color } = appearanceColorsOf(initialAppearance);
     expect([color("panelSurface"), color("text"), color("chart1"), color("publicMeadow"), color("secondarySurface")])
       .toEqual(["#F2F3F2", "#1E2B21", "#285A3D", "#DFE8D9", "#F2F5F3"]);
-    expect(appearanceColorsOf(clementina).color("menuText")).toBe("#FFFFFF");
+    expect(appearanceColorsOf(sampleBrand).color("menuText")).toBe("#FFFFFF");
   });
 
   it("paints an own piece and moves the pieces that follow it", () => {
-    const { color, automatic } = appearanceColorsOf({ ...clementina, overrides: { links: "#123456", mutedSurface: "#eeeeee" } });
+    const { color, automatic } = appearanceColorsOf({ ...sampleBrand, overrides: { links: "#123456", mutedSurface: "#eeeeee" } });
     expect([color("links"), color("chart1"), color("publicIcon"), color("secondarySurface")]).toEqual(["#123456", "#123456", "#123456", "#EEEEEE"]);
     expect(automatic("links")).not.toBe("#123456");
   });
 
   it("keeps every automatic pair readable with the initial colors and with a brand", () => {
-    for (const appearance of [initialAppearance, clementina]) {
+    for (const appearance of [initialAppearance, sampleBrand]) {
       const { color } = appearanceColorsOf(appearance);
       for (const [foreground, background, minimum] of appearanceRolePairs)
         expect(contrastRatio(color(foreground), color(background)), `${foreground} on ${background}`).toBeGreaterThanOrEqual(minimum);
@@ -49,10 +49,10 @@ describe("Appearance pieces (ME10)", () => {
   });
 
   it("reports the own piece that does not read, the text when both sides are own", () => {
-    expect(unreadableRoles({ ...clementina, overrides: { primaryText: "#2B4150" } })).toEqual({ primaryText: 4.5 });
-    expect(unreadableRoles({ ...clementina, overrides: { panelSurface: "#101010" } })).toEqual({ panelSurface: 4.5 });
-    expect(unreadableRoles({ ...clementina, overrides: { chatIncoming: "#101010", chatText: "#121212" } })).toEqual({ chatText: 4.5, chatIncoming: 4.5 });
-    expect(unreadableRoles({ ...clementina, overrides: { chart1: "#F0F0F0" } })).toEqual({ chart1: 3 });
-    expect(unreadableRoles({ ...clementina, overrides: { panelSurface: "#FBF9F4", panelSelected: "#ECE8E0", secondarySurface: "#F6F2E9" } })).toEqual({});
+    expect(unreadableRoles({ ...sampleBrand, overrides: { primaryText: "#2B4150" } })).toEqual({ primaryText: 4.5 });
+    expect(unreadableRoles({ ...sampleBrand, overrides: { panelSurface: "#101010" } })).toEqual({ panelSurface: 4.5 });
+    expect(unreadableRoles({ ...sampleBrand, overrides: { chatIncoming: "#101010", chatText: "#121212" } })).toEqual({ chatText: 4.5, chatIncoming: 4.5 });
+    expect(unreadableRoles({ ...sampleBrand, overrides: { chart1: "#F0F0F0" } })).toEqual({ chart1: 3 });
+    expect(unreadableRoles({ ...sampleBrand, overrides: { panelSurface: "#FBF9F4", panelSelected: "#ECE8E0", secondarySurface: "#F6F2E9" } })).toEqual({});
   });
 });

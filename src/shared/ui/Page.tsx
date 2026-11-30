@@ -50,7 +50,7 @@ export function Page({
   viewport?: boolean;
 }): ReactNode {
   const { t } = useTranslation();
-  // ME5: the tab says the screen and the installation («Usuarios · La Clementina»).
+  // ME5: the tab says the screen and the installation («Usuarios · Mi empresa»).
   useEffect(() => setDocumentScreenTitle(title), [title]);
   const content = (
     <>
