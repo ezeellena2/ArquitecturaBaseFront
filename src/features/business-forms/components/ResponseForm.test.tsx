@@ -99,6 +99,23 @@ it("opens the photos of a question with its name, without those of another quest
   expect(await screen.findByRole("dialog", { name: "Fotos de la entrega" })).toHaveAccessibleDescription("Foto 1 de 1");
 });
 
+// The viewer says when the response arrived, in the same grey line as the size, written in the zone of the profile: as in the
+// chat of WhatsApp. There is no date per file: it is the one of the response.
+it("says when the response arrived under the photo of a question, in the zone of the profile", async () => {
+  const files = { minFiles: 0, maxFiles: 10, photoSource: null };
+  const photos = { ...entry, questions: [question(20, "photo", "Fotos de la entrega", { files })] } satisfies FormEntry;
+  const taken = { ...responseDetailFixture(), submittedAtUtc: "2026-11-09T17:00:00Z", values: [
+    { fieldId: id(20), key: "delivery", type: "photo", label: "Fotos de la entrega",
+      value: [{ fileId: id(70), name: "entrega.jpg", contentType: "image/jpeg", size: 88064, hasThumbnail: true }] }] } as never as ResponseDetail;
+  renderWithProviders(<ResponseForm entry={photos} draft={{ values: {}, choices: {}, files: {} }} record={taken} layout="page" actor={id(1000)}
+    timeZoneId="America/Argentina/Buenos_Aires" onForbidden={() => {}} onError={() => {}}/>);
+
+  await userEvent.click(screen.getByRole("button", { name: /entrega\.jpg/ }));
+
+  const dialog = await screen.findByRole("dialog", { name: "Fotos de la entrega" });
+  expect(within(dialog).getByText("86 KB · 09/11/2026, 14:00")).toBeInTheDocument();
+});
+
 it("puts each datum of the option chosen in a field of its own, never under its value", () => {
   render("page");
 

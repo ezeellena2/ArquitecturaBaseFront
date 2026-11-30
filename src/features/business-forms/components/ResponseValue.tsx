@@ -15,6 +15,7 @@ export function ResponseValue({
   label,
   detail = false,
   viewerFiles,
+  date,
   onForbidden,
   onError,
   detailLink,
@@ -26,6 +27,8 @@ export function ResponseValue({
   label: string;
   detail?: boolean;
   viewerFiles?: readonly PrivateFormFile[];
+  /** When the response arrived, already written in the zone of the profile: the viewer says it next to the size. */
+  date?: string;
   onForbidden: () => void;
   onError: (error: unknown) => void;
   detailLink: string;
@@ -65,6 +68,7 @@ export function ResponseValue({
         thumbnailLimit={detail ? files.length : 1}
         compact={!detail}
         viewerFiles={viewerFiles}
+        date={date}
         onForbidden={onForbidden}
         onError={onError}
       />

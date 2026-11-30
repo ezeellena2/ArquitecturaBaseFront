@@ -149,9 +149,9 @@ function FullResponse({ formId, recordId, transitioning, openPdf }: { formId: st
           or a void are told the same way to everyone. */}
       {detail.scope.ownOnly || data.correction || data.void ? <ResponseMoments data={data} current={current} own={detail.scope.ownOnly} timeZoneId={detail.scope.user?.timeZoneId}/> : null}
       {/* VF1-A: the answer reads with the shape of its form, in its zones, and what the assistant proposed goes after it. */}
-      {draft ? <ResponseForm entry={data.entry.entry} draft={draft} record={data} layout="page" actor={detail.scope.user!.id} onForbidden={deny}
+      {draft ? <ResponseForm entry={data.entry.entry} draft={draft} record={data} layout="page" actor={detail.scope.user!.id} timeZoneId={detail.scope.user?.timeZoneId} onForbidden={deny}
         onError={onFileError} aside={fieldId => <ResponseAssistanceBadges record={data} fieldId={fieldId}/>}/> : null}
-      <ResponseAssistance key={data.id} record={data} actor={detail.scope.user!.id} busy={loadingTarget} onForbidden={deny} onError={onFileError}/>
+      <ResponseAssistance key={data.id} record={data} actor={detail.scope.user!.id} timeZoneId={detail.scope.user?.timeZoneId} busy={loadingTarget} onForbidden={deny} onError={onFileError}/>
       {detail.scope.ownOnly ? null : <CollapsibleSection title={t("detail.activity")} summary={activitySummary} open={activityOpen} onOpenChange={setActivityOpen} expandLabel={t("detail.expandActivity")} collapseLabel={t("detail.collapseActivity")} meta={current?.ruleRevision ? t("workflow.ruleRevision", { revision: current.ruleRevision }) : undefined}>
         {/* VF2-A: the activity is a table on the full page, with «Ver PDF» and «Descargar» as icons in their row. */}
         <div className="p-4"><ResponseWorkflowHistory key={detail.scope.owner + ":" + data.id} layout="page" workflow={workflow} record={data} timeZoneId={detail.scope.user?.timeZoneId} documentActions={document => <ResponseDocumentActions compact owner={detail.scope.owner} recordId={data.id} document={document} downloads={downloads} onForbidden={deny}/>}/></div>
