@@ -317,7 +317,7 @@ pantalla con cambios. Guardar y probar son simulados, sin API ni llamadas al LLM
 No se calcula un costo real ni se afirma que limitar respuestas fija un gasto monetario.
 
 Alcance aclarado el 2026-10-02: plantilla que se clona para instalarse por separado
-en el servicio propio, La Clementina u otro negocio. Cada copia tiene su administrador,
+en el servicio propio u otro negocio. Cada copia tiene su administrador,
 datos, WhatsApp e IA propios. Solo la cuenta administradora configura canal/IA; operadores
 atienden el WhatsApp compartido con permisos acotados. No se requieren claves ni
 números propios por operador. La pantalla común sigue siendo una maqueta; falta

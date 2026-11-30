@@ -7,8 +7,8 @@ ME8 están en la sección «Marca por empresa» del plan
 [producción por cliente](../../../ArquitecturaBase/docs/plans/2026-11-27-produccion-por-cliente.md#marca-por-empresa-me);
 este documento congela las pantallas de sus tareas T11 y T12.
 
-Origen: el lienzo aparte [Marca por empresa](https://claude.ai/artifact/YKWuNW5xwL4EfSgstiMWrn), dibujado con la marca de
-La Clementina (su logo, azul pizarra `#2B4150`/`#223340`, crema `#F6F2E9`, acento `#FFC10E`, Hanken Grotesk). El lienzo
+Origen: el lienzo aparte [Marca por empresa](https://claude.ai/artifact/YKWuNW5xwL4EfSgstiMWrn), dibujado con una marca
+real (su logo, azul pizarra `#2B4150`/`#223340`, crema `#F6F2E9`, acento `#FFC10E`, Hanken Grotesk). El lienzo
 es privado y puede cambiar fuera de Git: lo que vale es esto.
 
 | Tablero | Qué define |
@@ -82,7 +82,7 @@ fondo; con los dos propios, en el texto. El mensaje va debajo del color de esa f
 revisar sin derivar. La vista previa suma el panel con su renglón elegido, la barra superior, los botones principal,
 secundario y de contorno, y los avisos de éxito, atención y peligro. Escenas: `appearance-pieces.png` y
 `appearance-pieces-preview.png`; el caparazón de la marca de ejemplo (`brand-users-1440.png`) lleva tres propias, como
-alcanzaría para La Clementina: el panel, su renglón y el botón secundario.
+alcanzaría para una marca real: el panel, su renglón y el botón secundario.
 
 ## Contraer el menú (MC3-D, 2026-11-28)
 
@@ -91,10 +91,10 @@ contra el borde derecho del menú («Contraer el menú»); contraído, debajo de
 con o sin panel abierto y reemplazan a la flecha redonda del borde del menú; la del panel sigue cerrando sólo el panel. En
 el teléfono no cambia nada.
 
-## Marca NexoByte en dev (NB1-C, 2026-11-29)
+## Marca de prueba en dev (NB1-C, 2026-11-29)
 
-Elegida por el titular en el lienzo [Apariencia NexoByte](https://claude.ai/artifact/5PpSiRTUzcVjCsf2yQzSEu), entre grafito y
-lima (A), verde NexoByte (B) y clara con línea verde (C). Es sólo un dato de la instalación de dev: no cambia el código ni la
+Elegida por el titular en el lienzo [Apariencia de dev](https://claude.ai/artifact/5PpSiRTUzcVjCsf2yQzSEu), entre grafito y
+lima (A), verde de la marca (B) y clara con línea verde (C). Es sólo un dato de la instalación de dev: no cambia el código ni la
 paleta inicial. Logo en color con fondo transparente y la letra Nunito Sans.
 
 | Color | Valor |
