@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "artifactSet": "helpdesk",
+  "runId": "20261201-145801-1779f6c5e47b4b80a06dad2a001f96af",
+  "generatedAtUtc": "2026-12-01T14:58:01.8800122Z",
+  "repositoryHead": "038a6ce6f822e5c738fa1c0c3186a9125d9614e7",
+  "sourceState": [],
+  "command": "dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj -- --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskRequestEndpointsTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskRequestListTests",
+  "producer": "HelpdeskRequestEndpointsTests and HelpdeskRequestListTests",
+  "sources": [
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/Helpdesk/HelpdeskRequestEndpointsTests.cs",
+      "sha256": "86b291b513b9112dd51ee8564765800826912101050ded327ebb1e933d44eeec"
+    },
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/Helpdesk/HelpdeskRequestListTests.cs",
+      "sha256": "3d591090d91bb2d6ccf402cfacf713faff6df8a479b368d258dcad00698078bd"
+    }
+  ],
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; Jira not called; synthetic records and private files in memory",
+  "captures": [
+    {
+      "name": "helpdesk-request-accepted.json",
+      "length": 169,
+      "sha256": "245d9f7b1a6f958eb5c6c61cd16decbddf671959b9b6e31b6445a410dbe63cd1"
+    },
+    {
+      "name": "helpdesk-limits.json",
+      "length": 188,
+      "sha256": "abd9f82e8043ae99e1067044af19fb471c5e64536be8a728390907981d540315"
+    },
+    {
+      "name": "helpdesk-requests-mine.json",
+      "length": 488,
+      "sha256": "c31a0878c1fe9c76c343d6b7038ccce6c5a7ff00150441ceeefb5b02bc49a03a"
+    },
+    {
+      "name": "helpdesk-requests-all.json",
+      "length": 536,
+      "sha256": "427dddad5956479c318ae9826e8294f09ff70dcf3848d7bddb254c5bec374df8"
+    }
+  ]
+}

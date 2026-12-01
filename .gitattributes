@@ -36,3 +36,6 @@ src/test/fixtures/forms-http/** -text whitespace=cr-at-eol
 
 # Deactivation, reactivation and channel status remain exact backend HTTP bytes.
 src/test/fixtures/forms-lifecycle-http/** -text whitespace=cr-at-eol
+
+# Soporte: the creation, limits and list examples exported by the backend, byte for byte.
+src/test/fixtures/helpdesk-http/** -text whitespace=cr-at-eol

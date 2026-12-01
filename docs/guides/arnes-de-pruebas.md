@@ -10,6 +10,8 @@ Es el detalle de la guía [`src/test/AGENTS.md`](../../src/test/AGENTS.md). La g
 
 `fixtures/usage-http` (Consumo, CO1-B) tiene cuerpos escritos a mano con las formas del plan del backend, sin manifiesto ni hashes, hasta que su exportador los reemplace; no son capturas del productor.
 
+`fixtures/helpdesk-http` (Soporte, AB-124) conserva el alta (202), los topes y una página de «Míos» y otra de «De todos», que exportan `HelpdeskRequestEndpointsTests` y `HelpdeskRequestListTests` del back con `HELPDESK_HTTP_OUTPUT` y copia `copy-helpdesk-http-fixtures.ps1`, con el manifiesto que valida `httpCohort` (`artifactSet` `helpdesk`). Todavía no tiene consumidor: lo declara y lo lee el front de Soporte (AB-125).
+
 Las familias activas `catalogs-http/filters` (8 cuerpos) y `manual-current` (49) conservan los requests, receipts, preview y detalle exportados por los productores HTTP. `.gitattributes` evita que `core.autocrlf` normalice sus bytes. Los consumidores verifican todos sus tamaños/SHA256 mediante `httpCohort`; cada variable de entrada apunta directamente al directorio de la cohorte declarado allí. El export conjunto reemplaza íntegramente cuerpos y manifiesto, sin atribuir los exports K4 anteriores a otra corrida.
 
 `fixtures/forms-responses-http` conserva cuerpos HTTP y el XLSX de FormResponseHttpTests/WhatsAppFormFilesIntegrationTests, con provenance.json del exportador backend. responseHttpContract.test comprueba bytes, esquemas y lectura por los adaptadores reales; no serializar dobles para presentarlos como respuesta del productor.
