@@ -25,6 +25,11 @@ las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-s
   corrige) lo obligatorio y los largos del servidor, y las capturas usan la pieza compartida (`useFileChoice`, `FileChoice`).
   «Lo que se envía» es un `DataList`, siempre a la vista. Al guardar relee la lista antes de cerrar: si el «Nuevo pedido» del
   vacío se fue con el primer pedido, el foco vuelve al de la banda. Cerrar no pregunta.
+- **El envío (SO3):** un solo dueño del aviso por envío (`helpdesk:new-request`). Con el 202 cierra y avisa: éxito con la
+  clave si Jira contestó en la espera, información si el pedido quedó «Enviando». Si falla, el diálogo queda abierto con lo
+  escrito: un 400 va a sus campos (`files` en las capturas) y lo demás al aviso; un 5xx o una red cortada son inciertos
+  (el texto común, nunca «no se pudo») y releen la lista; un 429 apaga «Enviar» con la espera como motivo; un 403 deja
+  «No tenés permiso» en el cuerpo y relee los permisos (SP2).
 - **Lo que viaja con el pedido** además de lo que se escribe: la pantalla anterior a Soporte y el último `traceId`, que
   guarda `shared/lib/supportContext` sólo en memoria.
 - Textos en el namespace `helpdesk`, en español y en inglés; los del menú, en `common` (`navigation.support`).

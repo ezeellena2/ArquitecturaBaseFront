@@ -68,5 +68,9 @@
     "send": "Send",
     "sending": "Sending…",
     "limitsFailed": "We could not prepare the request"
+  },
+  "sent": {
+    "received": "We sent the request {{key}}.",
+    "saved": "We saved the request. Its number shows in the list as soon as it arrives."
   }
 }

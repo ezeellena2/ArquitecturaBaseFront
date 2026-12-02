@@ -68,5 +68,9 @@
     "send": "Enviar",
     "sending": "Enviando…",
     "limitsFailed": "No pudimos preparar el pedido"
+  },
+  "sent": {
+    "received": "Enviamos el pedido {{key}}.",
+    "saved": "Guardamos el pedido. El número aparece en la lista en cuanto llegue."
   }
 }
