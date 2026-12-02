@@ -1,5 +1,6 @@
-import { screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Link, MemoryRouter } from "react-router";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { currentUser } from "@/test/mocks/handlers";
@@ -8,6 +9,7 @@ import { Breadcrumbs } from "./Breadcrumbs";
 import { renderRouteWithProviders, renderWithProviders } from "@/test/utils/renderWithProviders";
 import { queryClient } from "@/shared/api/queryClient";
 import { useBreadcrumbLeaf } from "@/shared/hooks/useBreadcrumbLeaf";
+import { supportContext } from "@/shared/lib/supportContext";
 
 vi.mock("react-oidc-context", async () => {
   const actual = await vi.importActual<typeof import("react-oidc-context")>("react-oidc-context");
@@ -208,4 +210,26 @@ it.each([["/formularios/form-id", "Formularios", "/formularios"], ["/formularios
   const items = await breadcrumbs();
   expect(items.map(item => item.textContent)).toEqual(["Inicio", "Gestión de formularios", name, "Registrar visita"]);
   expect(within(items[2]).getByRole("link")).toHaveAttribute("href", href);
+});
+
+// AB-163: a request to the support carries the screen opened before Soporte, by the name its breadcrumbs give it and its path
+// without the query; the breadcrumbs write it while the person navigates.
+describe("the screen for a request to the support", () => {
+  it("is the one opened before Soporte, with its path without what follows ?", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<MemoryRouter initialEntries={["/usuarios?search=ana#fila"]}><Breadcrumbs/><Link to="/soporte">Soporte</Link></MemoryRouter>);
+    expect((await breadcrumbs()).map((item) => item.textContent)).toEqual(["Inicio", "Gestión de usuarios", "Usuarios"]);
+    await user.click(screen.getByRole("link", { name: "Soporte" }));
+    await waitFor(() => expect(supportContext().screen).toEqual({ name: "Usuarios", path: "/usuarios" }));
+  });
+
+  it("is named by the leaf of a form's screen", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<MemoryRouter initialEntries={["/formularios/form-id/cargar"]}>
+      <Breadcrumbs/><ChildScreen leaf="Nueva respuesta" parent="Registrar visita"/><Link to="/soporte">Soporte</Link>
+    </MemoryRouter>);
+    expect((await breadcrumbs()).at(-1)).toHaveTextContent("Nueva respuesta");
+    await user.click(screen.getByRole("link", { name: "Soporte" }));
+    await waitFor(() => expect(supportContext().screen).toEqual({ name: "Nueva respuesta", path: "/formularios/form-id/cargar" }));
+  });
 });

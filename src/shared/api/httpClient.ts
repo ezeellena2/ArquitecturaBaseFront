@@ -1,3 +1,4 @@
+import { rememberTraceId } from "@/shared/lib/supportContext";
 import { ApiError } from "./ApiError";
 import { isProblemDetails, type ProblemDetails } from "./problemDetails";
 
@@ -129,7 +130,10 @@ async function request<T>(path: string, init: RequestInit = {}, binary: boolean 
   }
 
   if (!response.ok) {
-    throw new ApiError(response.status, await readProblem(response));
+    const problem = await readProblem(response);
+    // A request to the support carries the code of the last error the person saw (AB-163); only one with the W3C shape.
+    rememberTraceId(problem.traceId);
+    throw new ApiError(response.status, problem);
   }
 
   if (binary) {

@@ -1,10 +1,11 @@
-import { useContext } from "react";
+import { useContext, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useCurrentUser } from "@/auth/useCurrentUser";
 import { Link, useLocation } from "react-router";
 import { branchOf, isFormsPath, navigationLinks, parentLinkOf, withoutTrailingSlash } from "../navigation";
 import { FolderMenuNavigationContext, isEntryScreen, type FolderMenuEntry } from "../folderMenuNavigation";
 import { useCurrentBreadcrumbLeaf, useCurrentBreadcrumbParent } from "@/shared/hooks/useBreadcrumbLeaf";
+import { rememberScreen } from "@/shared/lib/supportContext";
 
 /// Pantallas que no están en el menú lateral pero igual tienen migas propias: al perfil se entra desde el
 /// menú del usuario. La clave del texto es la misma que usa ese menú, para que los dos digan lo mismo.
@@ -14,6 +15,14 @@ const linkClassName = "text-[var(--color-content-muted)] hover:text-[var(--color
 
 function findActiveLabelKey(pathname: string): string | undefined {
   return navigationLinks.find((entry) => entry.to === pathname)?.labelKey ?? extraLabelKeys[pathname];
+}
+
+/// The screen being shown, by the name its breadcrumbs give it, for a request to the support (AB-163): the one opened before
+/// Soporte travels with it. It draws nothing.
+function CurrentScreen({ name }: { name: string }) {
+  const pathname = withoutTrailingSlash(useLocation().pathname);
+  useEffect(() => rememberScreen(name, pathname), [name, pathname]);
+  return null;
 }
 
 function Separator({ className = "" }: { className?: string }) {
@@ -60,6 +69,7 @@ export function Breadcrumbs() {
   if (!activeLabelKey && !parentLink) {
     return (
       <nav aria-label={t("layout.breadcrumbs.label")} className="min-w-0">
+        <CurrentScreen name={homeLabel} />
         <ol className="flex min-w-0 items-center gap-1.5 truncate text-sm">
           <li aria-current="page" className="truncate font-medium text-[var(--color-content)]">
             {homeLabel}
@@ -71,6 +81,8 @@ export function Breadcrumbs() {
 
   return (
     <nav aria-label={t("layout.breadcrumbs.label")} className="min-w-0">
+      {/* Until a child screen sets its leaf, it is named by the screen it hangs from. */}
+      <CurrentScreen name={currentLabel ?? t(parentLink?.labelKey ?? "navigation.dashboard")} />
       <ol className="flex min-w-0 items-center gap-1.5 truncate text-sm">
         <li className="truncate">
           <Link to="/" className={linkClassName}>
@@ -113,7 +125,7 @@ function ResponseBreadcrumbs({ formId, detail, leaf, parent }: { formId: string;
   const { t } = useTranslation();
   // Under 40 rem of bar (the phone, or a tablet with a menu panel open) only the form and the leaf; the bar decides, not the screen.
   const ancestorClassName = detail ? "hidden @min-[40rem]:block" : "";
-  return <nav aria-label={t("layout.breadcrumbs.label")} className="min-w-0"><ol className="flex min-w-0 items-center gap-1.5 truncate text-sm">
+  return <nav aria-label={t("layout.breadcrumbs.label")} className="min-w-0"><CurrentScreen name={leaf ?? t("navigation.responses")}/><ol className="flex min-w-0 items-center gap-1.5 truncate text-sm">
     <li className={ancestorClassName}><Link to="/" className={linkClassName}>{t("navigation.dashboard")}</Link></li><Separator className={ancestorClassName}/>
     <li className={"truncate text-[var(--color-content-muted)] " + ancestorClassName}>{t("navigation.forms")}</li><Separator className={ancestorClassName}/>
     <li className={ancestorClassName}><Link to="/formularios" className={linkClassName}>{t("navigation.formOverview")}</Link></li><Separator className={ancestorClassName}/>
@@ -127,6 +139,7 @@ function PdfBreadcrumbs({ formId, leaf, parent }: { formId: string; leaf?: strin
   const { data: user } = useCurrentUser();
   const canReadTemplate = user?.permissions.includes("formtemplates.read");
   return <nav aria-label={t("layout.breadcrumbs.label")} className="min-w-0">
+    <CurrentScreen name={leaf ?? t("forms:pdf.title")}/>
     <ol className="flex min-w-0 items-center gap-1.5 truncate text-sm">
       <li><Link to="/" className={linkClassName}>{t("navigation.dashboard")}</Link></li>
       {parent ? <><Separator/><li className="truncate">{canReadTemplate ? <Link to={"/formularios/" + formId} className={linkClassName}>{parent}</Link> : parent}</li></> : null}
@@ -137,7 +150,7 @@ function PdfBreadcrumbs({ formId, leaf, parent }: { formId: string; leaf?: strin
 
 function MenuEntryBreadcrumbs({ entry }: { entry: FolderMenuEntry }) {
   const { t } = useTranslation();
-  return <nav aria-label={t("layout.breadcrumbs.label")} className="min-w-0"><ol className="flex min-w-0 items-center gap-1.5 truncate text-sm">
+  return <nav aria-label={t("layout.breadcrumbs.label")} className="min-w-0"><CurrentScreen name={entry.formLabel}/><ol className="flex min-w-0 items-center gap-1.5 truncate text-sm">
     <li><Link to="/" className={linkClassName}>{t("navigation.dashboard")}</Link></li><Separator/>
     <li className="truncate text-[var(--color-content-muted)]">{entry.menuLabel}</li><Separator/>
     <li aria-current="page" className="truncate font-medium text-[var(--color-content)]">{entry.formLabel}</li>

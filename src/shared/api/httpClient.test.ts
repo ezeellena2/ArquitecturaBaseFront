@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "./ApiError";
 import { api, configureHttpClient, resetHttpClient, waitForSessionRenewal } from "./httpClient";
 import { server } from "@/test/mocks/server";
+import { supportContext } from "@/shared/lib/supportContext";
 
 describe("httpClient", () => {
   it.each(['inline; filename="Vista.pdf"','inline; filename=Vista.pdf'])("reads PDF bytes, actual language and server filename %s",async(disposition)=>{configureHttpClient({getAccessToken:()=>"pdf-token",getLanguage:()=>"en"});server.use(http.post("/api/forms/test/preview",async({request})=>{expect(request.headers.get("authorization")).toBe("Bearer pdf-token");expect(request.headers.get("accept")).toBe("application/pdf");expect(await request.json()).toEqual({culture:"en"});return new HttpResponse(new Uint8Array([37,80,68,70]),{headers:{"content-type":"application/pdf","content-language":"es","content-disposition":disposition}});}));const result=await api.file("/api/forms/test/preview",{method:"POST",body:JSON.stringify({culture:"en"}),headers:{accept:"application/pdf"}});expect(result.blob.size).toBe(4);expect(result.contentLanguage).toBe("es");expect(result.fileName).toBe("Vista.pdf");});
@@ -44,6 +45,22 @@ describe("httpClient", () => {
     expect(me.email).toBe("ana@example.com");
     expect(authorization).toBe("Bearer token-123");
     expect(language).toBe("en");
+  });
+
+  // AB-163: a request to the support carries the traceId of the last error the person saw, only with the shape the server takes.
+  it("remembers the W3C traceId of an error, keeps it after one without that shape and after a success", async () => {
+    const traceId = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
+    server.use(http.get("/api/me", () => HttpResponse.json({ title: "Error", status: 500, code: "Server.Unexpected", traceId }, { status: 500 })));
+    await expect(api.get("/api/me")).rejects.toBeInstanceOf(ApiError);
+    expect(supportContext().lastTraceId).toBe(traceId);
+
+    server.use(http.get("/api/me", () => HttpResponse.json({ title: "Error", status: 400, code: "Validation.Failed", traceId: "0HN7M5JL3CSK1:00000001" }, { status: 400 })));
+    await expect(api.get("/api/me")).rejects.toBeInstanceOf(ApiError);
+    expect(supportContext().lastTraceId).toBe(traceId);
+
+    server.use(http.get("/api/me", () => HttpResponse.json({ email: "ana@example.com" })));
+    await api.get("/api/me");
+    expect(supportContext().lastTraceId).toBe(traceId);
   });
 
   it("turns a problem details response into an ApiError", async () => {
