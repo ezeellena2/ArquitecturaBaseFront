@@ -255,6 +255,10 @@ subrayado, con `appearance="public"`, en «Ingresar con» del acceso desde el 20
   de Inicio no llama al modelo.
 - **Consumo** ([guía](../src/features/usage/AGENTS.md), [diseño](design/consumo.md)): `/configuracion/consumo` con `ai.read` o
   `settings.manage`, cada zona con su módulo (el menú usa `access`); el mes del negocio en `mes`.
+- **Soporte** ([guía](../src/features/helpdesk/AGENTS.md), [diseño](design/soporte.md),
+  [contrato](../../ArquitecturaBase/docs/features/soporte.md)): `/soporte` (`helpdesk.request`), en el menú sólo con el módulo
+  `helpdesk` instalado; «De todos» pide `helpdesk.readall`. El pedido lleva la pantalla anterior y el último `traceId`
+  (`shared/lib/supportContext`).
 - **ARCA** ([guía](../src/features/arca/AGENTS.md), [diseño](design/arca-conexion.md)): `/configuracion/arca` (`arca.read`),
   una sola pantalla por zonas (AC1-A, AC2-A), con la delegación guiada (DG1-A, DG2-A) y el robot (RB1-A a RB5-A). Cada
   familia (conexión, padrón, facturación) tiene su carpeta y no importa a otra.

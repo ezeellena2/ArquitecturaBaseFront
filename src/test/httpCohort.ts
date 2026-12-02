@@ -34,6 +34,8 @@ const cohorts = {
   dashboard: ["forms-dashboard-http", "FORMS_DASHBOARD_HTTP_CONTRACT_INPUT", "dashboard"],
   documents: ["forms-documents-http", "FORMS_DOCUMENTS_HTTP_CONTRACT_INPUT", "documents"],
   whatsappAssistantAgent: ["whatsapp-assistant-agent-http", "WHATSAPP_ASSISTANT_AGENT_HTTP_CONTRACT_INPUT", "whatsapp-assistant-agent"],
+  // Soporte (AB-124): the request (202), the limits and a page of «Míos» and another of «De todos».
+  helpdesk: ["helpdesk-http", "HELPDESK_HTTP_CONTRACT_INPUT", "helpdesk"],
 } as const;
 export type HttpCohort = keyof typeof cohorts;
 const sha256 = z.string().regex(/^[0-9a-f]{64}$/);

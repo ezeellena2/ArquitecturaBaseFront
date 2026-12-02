@@ -278,6 +278,9 @@ diálogo o panel) y **grupo** (rotula una lista sin caja, como una sección del 
   (2026-11-05; antes medían 40 y el menú se corría al llegar los permisos); el aviso de error va en un recuadro de 40,
   separador corto en lugar del rótulo y control de plegar de 20 px sobre el borde. Sin submenús: los hijos suben como
   íconos sueltos; Administración sigue siendo un botón que abre el panel.
+- **«Soporte» va al pie del menú** ([SO1, 2026-11-29](soporte.md)), antes de Administración y debajo de su línea, con el
+  ícono de ayuda (`HelpIcon`, un círculo con un signo de pregunta), sólo con el módulo `helpdesk` instalado y el permiso de
+  pedir ayuda. Es un enlace, no un panel: contraído, su ícono con el nombre en el tooltip, y en el cajón, un renglón más.
 - **Cada carpeta del primer nivel es un menú** ([CM1 a CM6, 2026-11-20](carpetas.md#cm1-a-cm6-las-carpetas-son-menús-aprobado-y-programado-el-2026-11-20)):
   van después de WhatsApp y antes de Administración, en su sección con la línea de siempre, en orden alfabético y cada una con
   su ícono, y después de ellas, «Nueva carpeta» para quien administra formularios. Cada carpeta abre su panel como

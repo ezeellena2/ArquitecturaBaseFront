@@ -1,6 +1,6 @@
 # Mapa de instrucciones del front
 
-Relevamiento del 2026-10-02, reorganizado el 2026-10-21 y el 2026-11-30 y recontado el 2026-11-18. Hay **47 ámbitos** con `AGENTS.md` y su `CLAUDE.md`, incluidos el laboratorio de chat y el workflow de despliegue conjunto. Cada enlace abre la guía del ámbito; el archivo de Claude importa esa misma fuente con `@AGENTS.md`.
+Relevamiento del 2026-10-02, reorganizado el 2026-10-21 y el 2026-11-30 y recontado el 2026-11-18. Hay **48 ámbitos** con `AGENTS.md` y su `CLAUDE.md`, incluidos el laboratorio de chat y el workflow de despliegue conjunto. Cada enlace abre la guía del ámbito; el archivo de Claude importa esa misma fuente con `@AGENTS.md`.
 
 Codex combina las guías desde la raíz hasta la carpeta en la que trabaja con un límite de 32 KiB y corta lo que sobra. Por eso cada cadena se mantiene por debajo de 30 KB: una guía de área es un índice corto y el detalle vive en la guía de la subcarpeta donde está el código o, si esa carpeta no tiene guías debajo, tal cual en un [documento de detalle](#documentos-de-detalle) que la guía enlaza por tema ([receta](../../ArquitecturaBase/docs/guides/instrucciones-por-carpeta.md#tamaño-de-las-guías)). Lo comprueba `src/test/architecture/instructionChainSize.test.ts`, dentro de `npm run lint`.
 
@@ -37,6 +37,7 @@ vigente de la migración: el emisor y sus controles están hechos y sigue la rev
 | [`src/features/business-forms/components/`](../src/features/business-forms/components/AGENTS.md) | Piezas por tema: editor y vista previa, publicación, ciclo de vida, catálogos, planilla y Excel, contenido de detalle e historia única de aprobación, PDF fijado a su acción con mini vista privada, reglas y sugerencias. |
 | [`src/features/business-forms/pages/`](../src/features/business-forms/pages/AGENTS.md) | Rutas de formularios, catálogos y /datos-de-personas: permisos, URL, guardas, diálogos y foco; D2 y full comparten dueño y retorno privado. |
 | [`src/features/errors/`](../src/features/errors/AGENTS.md) | Contiene la página de ruta inexistente; falta de permiso es compartida en shared/ui/ForbiddenPage. |
+| [`src/features/helpdesk/`](../src/features/helpdesk/AGENTS.md) | «Soporte» (SO1 a SO5): los pedidos al soporte de la app, con el módulo opcional y sus permisos; contrato estricto contra los cuerpos exportados y lo que viaja con el pedido desde `shared/lib/supportContext`. |
 | [`src/features/home/`](../src/features/home/AGENTS.md) | `DashboardPage` conserva el inicio base; app/AuthenticatedHome compone el asistente según módulo/permisos. |
 | [`src/features/profile/`](../src/features/profile/AGENTS.md) | Muestra medios de ingreso y datos del perfil. |
 | [`src/features/roles/`](../src/features/roles/AGENTS.md) | Contiene catálogo/listado, alta y edición en ruta propia y los permisos de un rol: áreas plegables con un permiso por fila, iguales en escritorio y en el celular, y lo incluido marcado y apagado con su motivo (RO3-D); Admin se lee con tildes. |

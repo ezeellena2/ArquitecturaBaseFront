@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useLocation, useMatch } from "react-router";
 import {
   administration,
+  support,
   whatsapp,
   forms,
   isFormsPath,
@@ -585,6 +586,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, isMobile, mobileOpen, on
   // El panel no se aplana nunca: se ve expandido aunque la barra esté contraída, que es justamente lo que lo
   // hace mejor que un desplegable de 40px.
   const adminItems = visibleItems(administration.items, canSee, false);
+  const showSupport = canSee(support);
   const adminPending = isPending && administration.items.every(dependsOnPermissions);
   const showAdministration = adminItems.length > 0;
   const whatsappItems = visibleItems(whatsapp.items, canSee, false);
@@ -773,14 +775,23 @@ export function Sidebar({ collapsed, onToggleCollapsed, isMobile, mobileOpen, on
           {/* Administración cierra el menú, separada por una línea: es la sección que no se usa todo el día,
               y abajo queda a la misma distancia esté el menú como esté. En el teléfono no hay lugar para un
               panel al lado, así que se despliega adentro, como cualquier grupo. */}
-          {adminPending || showAdministration ? (
+          {showSupport || adminPending || showAdministration ? (
             <div
               className={cn(
-                "mt-auto border-t border-[var(--color-border)] pt-2",
-                iconsOnly ? "flex justify-center" : "",
+                "mt-auto flex flex-col gap-1 border-t border-[var(--color-border)] pt-2",
+                iconsOnly ? "items-center" : "",
               )}
             >
-              {adminPending ? (
+              {/* SO1: «Soporte» goes at the foot, before Administración and under its line. */}
+              {!showSupport ? null : isPending ? (
+                <Skeleton
+                  aria-hidden="true"
+                  className={cn("rounded-[var(--radius-control)]", iconsOnly ? "size-7.5" : "h-7.5 w-full")}
+                />
+              ) : (
+                <NavItem item={support} label={t(support.labelKey)} collapsed={iconsOnly} onNavigate={onNavigate} />
+              )}
+              {!adminPending && !showAdministration ? null : adminPending ? (
                 <Skeleton
                   aria-hidden="true"
                   className={cn("rounded-[var(--radius-control)]", iconsOnly ? "size-7.5" : "h-7.5 w-full")}

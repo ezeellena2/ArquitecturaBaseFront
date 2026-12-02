@@ -55,6 +55,7 @@ it.each([
   ["catalogProposals", "FORMS_CATALOG_PROPOSALS_HTTP_CONTRACT_INPUT", "catalog-proposals", false],
   ["assistantProposals", "FORMS_ASSISTANT_PROPOSALS_HTTP_CONTRACT_INPUT", "assistant-proposals", false],
   ["aiAssistant", "AI_ASSISTANT_HTTP_CONTRACT_INPUT", "ai-assistant", false],
+  ["helpdesk", "HELPDESK_HTTP_CONTRACT_INPUT", "helpdesk", false],
 ] as const)("qualifies synthetic %s files with exact bytes (nested=%s)", async (name, environment, artifactSet, nested) => {
   const directory = syntheticCohort(artifactSet, environment, nested);
   const cohort = httpCohort(name);

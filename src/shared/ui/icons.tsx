@@ -318,6 +318,17 @@ export function SendIcon(props: IconProps) {
   );
 }
 
+/// Ayuda: un círculo con un signo de pregunta. «Soporte» en el menú (SO1).
+export function HelpIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="8.25" />
+      <path d="M9.75 9.5a2.25 2.25 0 1 1 3.37 1.95c-.68.39-1.12.93-1.12 1.68v.37" />
+      <path d="M12 16.5h.01" />
+    </Icon>
+  );
+}
+
 /// Un aviso que informa (`Banner`): una condición que sigue vigente.
 export function InfoIcon(props: IconProps) {
   return (

@@ -119,6 +119,41 @@ describe("Sidebar", () => {
     }
   });
 
+  // SO1: «Soporte» at the foot of the menu, before Administración and under its line, only with the module and the permission to ask.
+  it.each([
+    [["helpdesk"], ["helpdesk.request", "users.read"], true],
+    [[], ["helpdesk.request", "users.read"], false],
+    [["helpdesk"], ["users.read"], false],
+  ] as const)("shows «Soporte» with the modules %j and the permissions %j: %s", async (features, granted, shown) => {
+    let served = false;
+    server.use(
+      http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: granted })),
+      http.get("/api/settings/presentation", () => { served = true; return HttpResponse.json({ appearance: initialAppearance, defaultCulture: "es", defaultTimeZoneId: "UTC", defaultPageSize: 20, installedFeatures: features }); }),
+    );
+    renderWithProviders(<MemoryRouter initialEntries={["/"]}><Sidebar collapsed={false} onToggleCollapsed={vi.fn()} isMobile={false} mobileOpen={false} onCloseMobile={vi.fn()}/></MemoryRouter>);
+    const menu = await screen.findByRole("navigation", { name: "Navegación principal" });
+    const administration = await within(menu).findByRole("button", { name: "Administración" });
+    await waitFor(() => expect(served).toBe(true));
+    if (shown) {
+      const support = await within(menu).findByRole("link", { name: "Soporte" });
+      expect(support).toHaveAttribute("href", "/soporte");
+      // The last link of the menu, right before Administración.
+      expect(within(menu).getAllByRole("link").at(-1)).toBe(support);
+      expect(support.compareDocumentPosition(administration) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    } else {
+      await waitFor(() => expect(within(menu).queryByRole("link", { name: "Soporte" })).not.toBeInTheDocument());
+    }
+  });
+
+  it("keeps «Soporte» as its icon with its name in the collapsed menu, marked on its screen", async () => {
+    server.use(
+      http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["helpdesk.request"] })),
+      http.get("/api/settings/presentation", () => HttpResponse.json({ appearance: initialAppearance, defaultCulture: "es", defaultTimeZoneId: "UTC", defaultPageSize: 20, installedFeatures: ["helpdesk"] })),
+    );
+    renderWithProviders(<MemoryRouter initialEntries={["/soporte"]}><Sidebar collapsed onToggleCollapsed={vi.fn()} isMobile={false} mobileOpen={false} onCloseMobile={vi.fn()}/></MemoryRouter>);
+    expect(await screen.findByRole("link", { name: "Soporte" })).toHaveAttribute("aria-current", "page");
+  });
+
   it.each(["/catalogos", "/formularios/faltantes", "/formularios/documentos", "/formularios/biblioteca"])("does not mark «Formularios» on another page of the panel %s", async path => {
     server.use(http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["formrecords.read", "formtemplates.read", "formtemplates.manage", "formcatalogs.read"] })));
     renderWithProviders(<MemoryRouter initialEntries={[path]}><Sidebar collapsed={false} onToggleCollapsed={vi.fn()} isMobile={false} mobileOpen={false} onCloseMobile={vi.fn()}/></MemoryRouter>);

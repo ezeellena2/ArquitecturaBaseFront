@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import type { PermissionRequirement } from "@/auth/usePermissions";
-import { HomeIcon, PublicWhatsAppIcon, PaletteIcon, PreferencesIcon, SettingsIcon, ShieldIcon, UsersIcon, FormIcon, PublicTrackingIcon, DocumentIcon, MonitorIcon, FileIcon } from "@/shared/ui/icons";
+import { HomeIcon, PublicWhatsAppIcon, PaletteIcon, PreferencesIcon, SettingsIcon, ShieldIcon, UsersIcon, FormIcon, PublicTrackingIcon, DocumentIcon, MonitorIcon, FileIcon, HelpIcon } from "@/shared/ui/icons";
 
 interface NavigationEntry {
   /// Clave del texto en el namespace common (navigation.*).
@@ -122,7 +122,11 @@ export const forms: NavigationPanel = {
 export function isFormsPath(pathname: string): boolean {
   return linksOf(forms.items).some(link => leadsTo(withoutTrailingSlash(pathname), link));
 }
-const allItems: NavigationItem[] = [...navigation.flatMap((group) => group.items), ...administration.items, ...whatsapp.items, ...forms.items];
+/// «Soporte» (SO1, ADR 0036): al pie del menú, antes de Administración y debajo de su línea, sólo con el módulo instalado y el
+/// permiso de pedir ayuda.
+export const support: NavigationLink = { labelKey: "navigation.support", to: "/soporte", icon: HelpIcon, permission: "helpdesk.request", feature: "helpdesk" };
+
+const allItems: NavigationItem[] = [...navigation.flatMap((group) => group.items), ...administration.items, ...whatsapp.items, ...forms.items, support];
 
 /// Todos los enlaces del menú, sin los grupos. Lo usan las migas y cualquiera que busque una ruta: agrupar
 /// en el menú no anida las URLs, así que la ruta activa, o su padre, está siempre en esta lista plana.

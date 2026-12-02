@@ -138,7 +138,8 @@
     "responses": "Responses",
     "missingForms": "Missing forms",
     "formOverview": "Forms",
-    "receivedDocuments": "Received documents"
+    "receivedDocuments": "Received documents",
+    "support": "Support"
   },
   "layout": {
     "sidebar": {

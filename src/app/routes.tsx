@@ -90,6 +90,11 @@ const branches: RouteObject[] = [
                 lazy: async () => ({ Component: (await import("@/features/profile/pages/ProfilePage")).ProfilePage }),
               },
               {
+                // SO1 (ADR 0036): whoever can ask for help; the menu shows «Soporte» only with the module installed.
+                element: <ProtectedRoute permission="helpdesk.request" />,
+                children: [{ path: "/soporte", lazy: async () => ({ Component: (await import("@/features/helpdesk/pages/HelpdeskPage")).HelpdeskPage }) }],
+              },
+              {
                 element: <ProtectedRoute permission="whatsapp.read" />,
                 children: [{ path: "/whatsapp/chat", lazy: async () => ({ Component: (await import("@/features/whatsapp/pages/WhatsAppChatPage")).WhatsAppChatPage }) }],
               },

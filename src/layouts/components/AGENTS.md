@@ -1,6 +1,6 @@
 # Layouts/components: menú lateral, barra, migas y menú de usuario
 
-`Sidebar` dibuja el modelo de `../navigation.ts` (Inicio y los paneles Administración, WhatsApp y Formularios) como barra, barra contraída o cajón; `Topbar` aloja migas, menú de usuario y el botón del cajón; `Breadcrumbs` y `UserMenu` completan la barra. Rutas, permisos y paneles se declaran en `navigation.ts`, no en estos componentes.
+`Sidebar` dibuja el modelo de `../navigation.ts` (Inicio, los paneles Administración, WhatsApp y Formularios, y al pie «Soporte», con su módulo y su permiso, antes de Administración) como barra, barra contraída o cajón; `Topbar` aloja migas, menú de usuario y el botón del cajón; `Breadcrumbs` y `UserMenu` completan la barra. Rutas, permisos y paneles se declaran en `navigation.ts`, no en estos componentes.
 
 ## Al modificar
 
