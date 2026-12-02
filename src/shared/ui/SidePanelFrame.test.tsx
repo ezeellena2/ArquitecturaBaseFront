@@ -1,6 +1,6 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/utils/renderWithProviders";
 import { Button } from "@/shared/ui/button";
 import { SidePanelFrame } from "./SidePanelFrame";
@@ -9,6 +9,9 @@ const navigation = { previous: true, next: true, onMove: vi.fn(), onClose: vi.fn
 // The owner names the panel and what failed when moving could not read its list.
 const texts = { label: "Detalle de la respuesta", failedLabel: "No se pudo cargar la respuesta" };
 const precedes = (first: Element, second: Element) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+const phone = () => vi.spyOn(globalThis, "matchMedia").mockImplementation(query => ({ matches: query === "(width < 640px)", media: query, onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() }));
+
+afterEach(() => vi.restoreAllMocks());
 
 // The panel actions go at the right edge of its header, in the title row before ↑ ↓ ×, not in a row of their own under the subtitle.
 it("puts the panel actions in the title row, before the navigation and above the subtitle", () => {
@@ -77,4 +80,20 @@ it("leaves the arrows to a region that scrolls with the keyboard, and closes wit
   expect(onMove).not.toHaveBeenCalled();
   await userEvent.keyboard("{Escape}");
   expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+// On a phone the panel takes the screen (SO8): ↑ ↓ × are touched in 44 px and its left edge, the edge of the screen, has no line.
+it("measures ↑ ↓ × at 44 px and leaves the edge of the screen without a line on a phone", () => {
+  phone();
+  renderWithProviders(<SidePanelFrame {...texts} title="VIS-000001" navigation={navigation}><p>Respuesta</p></SidePanelFrame>);
+  const panel = screen.getByRole("dialog", { name: "Detalle de la respuesta" });
+  for (const name of ["Anterior", "Siguiente", "Cerrar"]) expect(within(panel).getByRole("button", { name })).toHaveClass("size-11");
+  expect(panel).toHaveClass("border-l-0");
+});
+
+// On a computer nothing changes: ↑ ↓ × keep the size of an icon and the panel its line against the list.
+it("keeps the icon size and the line against the list on a computer", () => {
+  renderWithProviders(<SidePanelFrame {...texts} title="VIS-000001" navigation={navigation}><p>Respuesta</p></SidePanelFrame>);
+  for (const name of ["Anterior", "Siguiente", "Cerrar"]) expect(screen.getByRole("button", { name })).toHaveClass("size-7.5");
+  expect(screen.getByRole("region", { name: "Detalle de la respuesta" })).toHaveClass("border-l");
 });

@@ -35,6 +35,9 @@ export function SidePanelFrame({ title, label, failedLabel, status, subtitle, na
 }) {
   const { t } = useTranslation();
   const mobile = useMediaQuery("(width < 640px)");
+  // On a phone ↑ ↓ × are touched in 44 px, like the other touch controls (SO8): side by side, without the gap between them so
+  // that the drawing stays as compact, and the title row is as tall so that a title of one line stays centered with them.
+  const touch = mobile ? "size-11" : undefined;
   const panel = useRef<HTMLElement | null>(null);
   const previous = useRef<HTMLButtonElement | null>(null);
   const next = useRef<HTMLButtonElement | null>(null);
@@ -77,16 +80,16 @@ export function SidePanelFrame({ title, label, failedLabel, status, subtitle, na
   const content = <>
     <header className="shrink-0 border-b border-[var(--color-border)] px-4 py-3">
       <div className="flex items-start gap-2">
-        <div className="flex min-h-7.5 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+        <div className={cn("flex min-h-7.5 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1", mobile && "min-h-11")}>
           {mobile ? <DialogTitle asChild>{heading}</DialogTitle> : heading}{switching ? <Spinner/> : null}{status}
           {mobile && position !== null ? <span className="text-xs text-[var(--color-content-muted)]">{position}</span> : null}
           {actions ? <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">{actions}</div> : null}
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className={cn("flex shrink-0 items-center gap-2", mobile && "gap-0")}>
           {/* The keyboard shortcuts go in the tooltips, not at the foot (decision of 2026-10-31); the phone has no keyboard. */}
-          <ActionTooltip label={t(mobile ? "sidePanel.previous" : "sidePanel.previousShortcut")}><span className="inline-flex"><Button ref={previous} type="button" variant="ghost" size="icon" aria-label={t("sidePanel.previous")} aria-keyshortcuts={mobile ? undefined : "ArrowUp"} disabled={!navigation.previous || navigation.busy} onClick={() => navigation.onMove(-1)}><ArrowUpIcon className="size-4"/></Button></span></ActionTooltip>
-          <ActionTooltip label={t(mobile ? "sidePanel.next" : "sidePanel.nextShortcut")}><span className="inline-flex"><Button ref={next} type="button" variant="ghost" size="icon" aria-label={t("sidePanel.next")} aria-keyshortcuts={mobile ? undefined : "ArrowDown"} disabled={!navigation.next || navigation.busy} onClick={() => navigation.onMove(1)}><ArrowDownIcon className="size-4"/></Button></span></ActionTooltip>
-          <ActionTooltip label={t(mobile ? "actions.close" : "sidePanel.closeShortcut")}><Button type="button" variant="ghost" size="icon" aria-label={t("actions.close")} aria-keyshortcuts={mobile ? undefined : "Escape"} onClick={navigation.onClose}><CloseIcon className="size-4"/></Button></ActionTooltip>
+          <ActionTooltip label={t(mobile ? "sidePanel.previous" : "sidePanel.previousShortcut")}><span className="inline-flex"><Button ref={previous} type="button" variant="ghost" size="icon" className={touch} aria-label={t("sidePanel.previous")} aria-keyshortcuts={mobile ? undefined : "ArrowUp"} disabled={!navigation.previous || navigation.busy} onClick={() => navigation.onMove(-1)}><ArrowUpIcon className="size-4"/></Button></span></ActionTooltip>
+          <ActionTooltip label={t(mobile ? "sidePanel.next" : "sidePanel.nextShortcut")}><span className="inline-flex"><Button ref={next} type="button" variant="ghost" size="icon" className={touch} aria-label={t("sidePanel.next")} aria-keyshortcuts={mobile ? undefined : "ArrowDown"} disabled={!navigation.next || navigation.busy} onClick={() => navigation.onMove(1)}><ArrowDownIcon className="size-4"/></Button></span></ActionTooltip>
+          <ActionTooltip label={t(mobile ? "actions.close" : "sidePanel.closeShortcut")}><Button type="button" variant="ghost" size="icon" className={touch} aria-label={t("actions.close")} aria-keyshortcuts={mobile ? undefined : "Escape"} onClick={navigation.onClose}><CloseIcon className="size-4"/></Button></ActionTooltip>
         </div>
       </div>
       {subtitle ? <p className="mt-1 text-sm text-[var(--color-content-muted)]">{subtitle}</p> : null}
@@ -98,5 +101,6 @@ export function SidePanelFrame({ title, label, failedLabel, status, subtitle, na
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2 max-sm:w-full max-sm:*:flex-1">{footer}</div>
     </div> : !mobile && position !== null ? <p className="shrink-0 border-t border-[var(--color-border)] px-4 py-2 text-xs text-[var(--color-content-muted)]">{position}</p> : null}
   </>;
-  return mobile ? <Dialog open onOpenChange={open => { if (!open) navigation.onClose(); }}><DialogContent {...interaction} placement="right" showCloseButton={false} aria-modal="true" aria-labelledby={undefined} aria-describedby={undefined} className="top-12 bottom-0 h-[calc(100svh-3rem)] max-w-none gap-0 overflow-hidden p-0" onOpenAutoFocus={event => { event.preventDefault(); panel.current?.focus(); }} onCloseAutoFocus={event => event.preventDefault()} onEscapeKeyDown={event => { event.preventDefault(); navigation.onClose(); }}>{content}</DialogContent></Dialog> : <section {...interaction} className="absolute top-12 right-0 bottom-0 z-20 flex w-[min(32.5rem,100%)] flex-col border-l border-[var(--color-border)] bg-[var(--color-surface)] shadow-xl outline-none">{content}</section>;
+  // On a phone it takes the screen, so its left edge is the edge of the screen and goes without the line it has next to a list.
+  return mobile ? <Dialog open onOpenChange={open => { if (!open) navigation.onClose(); }}><DialogContent {...interaction} placement="right" showCloseButton={false} aria-modal="true" aria-labelledby={undefined} aria-describedby={undefined} className="top-12 bottom-0 h-[calc(100svh-3rem)] max-w-none gap-0 overflow-hidden border-l-0 p-0" onOpenAutoFocus={event => { event.preventDefault(); panel.current?.focus(); }} onCloseAutoFocus={event => event.preventDefault()} onEscapeKeyDown={event => { event.preventDefault(); navigation.onClose(); }}>{content}</DialogContent></Dialog> : <section {...interaction} className="absolute top-12 right-0 bottom-0 z-20 flex w-[min(32.5rem,100%)] flex-col border-l border-[var(--color-border)] bg-[var(--color-surface)] shadow-xl outline-none">{content}</section>;
 }
