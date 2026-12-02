@@ -40,5 +40,33 @@
     "filteredDescription": "Hay {{filters}}.",
     "clear": "Limpiar filtros"
   },
-  "loadFailed": "No pudimos cargar los pedidos"
+  "loadFailed": "No pudimos cargar los pedidos",
+  "dialog": {
+    "title": "Nuevo pedido al soporte",
+    "type": "Tipo",
+    "subject": "Título",
+    "whatHappened": "Qué pasó",
+    "whatYouNeed": "Qué necesitás",
+    "captures": "Capturas",
+    "attach": "Adjuntar",
+    "noCaptures": "Esta instalación no guarda capturas.",
+    "capturesFull_one": "Llegaste al máximo de {{count}} captura.",
+    "capturesFull_other": "Llegaste al máximo de {{count}} capturas.",
+    "removeCapture": "Quitar {{name}}",
+    "captureType": "{{name}} no es una imagen PNG o JPG.",
+    "captureSize": "{{name}} pesa {{size}} MB; el máximo es {{max}} MB.",
+    "captureCount": "{{name}} no entra: el máximo es {{max}}.",
+    "recipient": "Le llega a",
+    "recipientValue": "Soporte de la app",
+    "yourName": "Tu nombre",
+    "yourEmail": "Tu correo",
+    "screen": "Pantalla",
+    "version": "Versión",
+    "lastError": "Último error",
+    "required": "Completá este dato.",
+    "tooLong": "Escribí hasta {{max}} caracteres.",
+    "send": "Enviar",
+    "sending": "Enviando…",
+    "limitsFailed": "No pudimos preparar el pedido"
+  }
 }

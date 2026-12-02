@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCurrentUser } from "@/auth/useCurrentUser";
 import { usePermissions } from "@/auth/usePermissions";
@@ -17,6 +17,7 @@ import { Pagination } from "@/shared/ui/Pagination";
 import { Surface } from "@/shared/ui/Surface";
 import { fetchHelpdeskRequests, helpdeskRequestFilterKeys, helpdeskRequestsQueryKey } from "../api/helpdesk";
 import { requestColumns } from "../columns";
+import { NewRequestDialog } from "../components/NewRequestDialog";
 import { RequestFilterBar } from "../components/RequestFilterBar";
 
 /// The usual order, the most recent first: it is a column, so its arrow shows and the first touch inverts it (OT1-C).
@@ -38,6 +39,10 @@ export function HelpdeskPage() {
   const filters = useFilters(helpdeskRequestFilterKeys);
   const scope = useFilters(scopeKeys);
   const readsAll = has("helpdesk.readall");
+  // «Nuevo pedido» opens from the band and from the empty list; closing gives the focus back to the button that opened it or,
+  // if that one left with the empty list, to the band's.
+  const [creating, setCreating] = useState(false);
+  const band = useRef<HTMLButtonElement>(null);
   // «De todos» only for whoever can read the requests of the company: anyone else sees their own, whatever the address says.
   const everyone = readsAll && scope.values.scope === "all";
   const query = { page, pageSize, sort, search, ...filters.values, scope: everyone ? "all" : undefined };
@@ -66,7 +71,7 @@ export function HelpdeskPage() {
   const data = list.data;
 
   return (
-    <Page title={t("title")} actions={<Button type="button">{t("newRequest")}</Button>}>
+    <Page title={t("title")} actions={<Button ref={band} type="button" onClick={() => setCreating(true)}>{t("newRequest")}</Button>}>
       <RequestFilterBar filters={filters} search={search ?? ""} onSearchChange={setSearch}
         scope={readsAll ? { value: everyone ? "all" : "mine", onChange: next => scope.setFilter("scope", next === "all" ? "all" : undefined) } : undefined}
         columns={columns} sort={sort ?? usualSort} onSortChange={setSort} />
@@ -80,10 +85,11 @@ export function HelpdeskPage() {
           emptyDescription={filtered ? t("empty.filteredDescription", { filters: t("filters.applied", { count: appliedCount }) }) : undefined}
           emptyAction={filtered
             ? <Button type="button" variant="outline" onClick={filters.clear}>{t("empty.clear")}</Button>
-            : <Button type="button">{t("newRequest")}</Button>} />
+            : <Button type="button" onClick={() => setCreating(true)}>{t("newRequest")}</Button>} />
         {data ? <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} totalPages={data.totalPages}
           hasPrevious={data.hasPrevious} hasNext={data.hasNext} onPageChange={setPage} onPageSizeChange={setPageSize} /> : null}
       </Surface>
+      {creating ? <NewRequestDialog fallbackFocus={band} onClose={() => setCreating(false)} onSent={() => setCreating(false)} /> : null}
     </Page>
   );
 }

@@ -20,6 +20,11 @@ las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-s
   filtros aplicados.», «Limpiar todo» lo conserva y sólo viaja con `helpdesk.readall`. Mientras haya una fila «Enviando», la
   lista se relee cada 2 s, como el workflow de una respuesta. El aviso de un error es del dueño común de las consultas;
   después de un 429, «Reintentar» espera lo que pidió el servidor.
+- **«Nuevo pedido» (SO2)** (`components/NewRequestDialog`): se monta sólo abierto, desde la banda o desde el vacío, con los
+  topes de `GET api/helpdesk/limits`; arranca en «Problema» con el foco en Tipo, valida al enviar (y después, mientras se
+  corrige) lo obligatorio y los largos del servidor, y las capturas usan la pieza compartida (`useFileChoice`, `FileChoice`).
+  «Lo que se envía» es un `DataList`, siempre a la vista. Al guardar relee la lista antes de cerrar: si el «Nuevo pedido» del
+  vacío se fue con el primer pedido, el foco vuelve al de la banda. Cerrar no pregunta.
 - **Lo que viaja con el pedido** además de lo que se escribe: la pantalla anterior a Soporte y el último `traceId`, que
   guarda `shared/lib/supportContext` sólo en memoria.
 - Textos en el namespace `helpdesk`, en español y en inglés; los del menú, en `common` (`navigation.support`).

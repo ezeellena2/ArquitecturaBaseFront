@@ -40,5 +40,33 @@
     "filteredDescription": "{{filters}}.",
     "clear": "Clear filters"
   },
-  "loadFailed": "We could not load the requests"
+  "loadFailed": "We could not load the requests",
+  "dialog": {
+    "title": "New request to the support",
+    "type": "Type",
+    "subject": "Title",
+    "whatHappened": "What happened",
+    "whatYouNeed": "What you need",
+    "captures": "Screenshots",
+    "attach": "Attach",
+    "noCaptures": "This installation does not keep screenshots.",
+    "capturesFull_one": "You reached the maximum of {{count}} screenshot.",
+    "capturesFull_other": "You reached the maximum of {{count}} screenshots.",
+    "removeCapture": "Remove {{name}}",
+    "captureType": "{{name}} is not a PNG or JPG image.",
+    "captureSize": "{{name}} weighs {{size}} MB; the maximum is {{max}} MB.",
+    "captureCount": "{{name}} does not fit: the maximum is {{max}}.",
+    "recipient": "Goes to",
+    "recipientValue": "The app's support",
+    "yourName": "Your name",
+    "yourEmail": "Your email",
+    "screen": "Screen",
+    "version": "Version",
+    "lastError": "Last error",
+    "required": "Fill in this field.",
+    "tooLong": "Write up to {{max}} characters.",
+    "send": "Send",
+    "sending": "Sending…",
+    "limitsFailed": "We could not prepare the request"
+  }
 }
