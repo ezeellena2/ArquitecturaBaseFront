@@ -1,13 +1,15 @@
 import { z } from "zod";
 import { api } from "@/shared/api/httpClient";
 
-// Soporte (ADR 0036, phase 1): the requests to the support of the app. The contract is the backend's DTO
-// (`HelpdeskRequestResponse`, `HelpdeskRequestListItemResponse`, `HelpdeskLimitsResponse`) and the bodies it exports to
-// `src/test/fixtures/helpdesk-http`; the guards are strict, so a field that changes is an error and not a silent blank.
+// Soporte (ADR 0036, phases 1 and 2): the requests to the support of the app and their conversation. The contract is the
+// backend's DTO (`HelpdeskRequestResponse`, `HelpdeskRequestListItemResponse`, `HelpdeskRequestDetailResponse`,
+// `HelpdeskMessageResponse`, `HelpdeskLimitsResponse`) and the bodies it exports to `src/test/fixtures/helpdesk-http`; the
+// guards are strict, so a field that changes is an error and not a silent blank.
 
 const count = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 const requestType = z.enum(["problem", "improvement"]);
-const requestState = z.enum(["sending", "received", "failed"]);
+/** `sending` and `failed` are the delivery to Jira; `received`, `inProgress` and `resolved`, the category of the ticket. */
+const requestState = z.enum(["sending", "received", "inProgress", "resolved", "failed"]);
 
 const requestFields = {
   id: z.uuid(),
@@ -16,13 +18,17 @@ const requestFields = {
   type: requestType,
   title: z.string().min(1),
   createdAtUtc: z.iso.datetime(),
-  /** The state of the delivery to Jira, not of the ticket: those arrive with phase 2. */
   state: requestState,
 };
 
 const requestSchema = z.strictObject(requestFields);
-// Who asked comes only with «De todos» (`scope=all`).
-const listItemSchema = z.strictObject({ ...requestFields, requesterName: z.string().min(1).nullable() });
+const listItemSchema = z.strictObject({
+  ...requestFields,
+  // Who asked comes only with «De todos» (`scope=all`).
+  requesterName: z.string().min(1).nullable(),
+  /** Something new for whoever asked since they last opened it; it only comes when true, and only in their own requests. */
+  hasNews: z.literal(true).optional(),
+});
 const pageSchema = z.strictObject({
   items: z.array(listItemSchema),
   page: count.min(1),
@@ -41,6 +47,24 @@ const limitsSchema = z.strictObject({
   maxDescriptionLength: count.min(1),
   version: z.string().min(1),
 });
+/** A message of the conversation, in date order: the support's has no state; a reply of whoever asked, the one of its delivery. */
+const messageSchema = z.strictObject({
+  id: z.uuid(),
+  author: z.enum(["support", "requester"]),
+  text: z.string().min(1),
+  createdAtUtc: z.iso.datetime(),
+  state: z.enum(["sending", "sent", "failed"]).nullable(),
+});
+const detailSchema = z.strictObject({
+  ...requestFields,
+  requesterName: z.string().min(1),
+  /** Whether it is of whoever opens it; someone else's request is read only with `helpdesk.readall`. */
+  isMine: z.boolean(),
+  description: z.string().min(1),
+  /** The id of each capture is the one of its file, which opens with `fetchHelpdeskCapture`. */
+  captures: z.array(z.strictObject({ id: z.uuid(), contentType: z.enum(["image/png", "image/jpeg"]) })),
+  messages: z.array(messageSchema),
+});
 
 export type HelpdeskRequestType = z.infer<typeof requestType>;
 export type HelpdeskRequestState = z.infer<typeof requestState>;
@@ -48,10 +72,15 @@ export type HelpdeskRequest = z.infer<typeof requestSchema>;
 export type HelpdeskRequestListItem = z.infer<typeof listItemSchema>;
 export type HelpdeskRequestPage = z.infer<typeof pageSchema>;
 export type HelpdeskLimits = z.infer<typeof limitsSchema>;
+export type HelpdeskRequestDetail = z.infer<typeof detailSchema>;
+export type HelpdeskCapture = HelpdeskRequestDetail["captures"][number];
+export type HelpdeskMessage = z.infer<typeof messageSchema>;
 
 export const readHelpdeskRequest = (body: unknown): HelpdeskRequest => requestSchema.parse(body);
 export const readHelpdeskRequestPage = (body: unknown): HelpdeskRequestPage => pageSchema.parse(body);
 export const readHelpdeskLimits = (body: unknown): HelpdeskLimits => limitsSchema.parse(body);
+export const readHelpdeskRequestDetail = (body: unknown): HelpdeskRequestDetail => detailSchema.parse(body);
+export const readHelpdeskMessage = (body: unknown): HelpdeskMessage => messageSchema.parse(body);
 
 /** The filters of «Mis pedidos», with the names of the backend; what goes by default does not travel. */
 export interface HelpdeskRequestFilters {
@@ -98,6 +127,30 @@ export async function fetchHelpdeskRequests(query: HelpdeskRequestsQuery, signal
 
 export async function fetchHelpdeskLimits(signal?: AbortSignal): Promise<HelpdeskLimits> {
   return readHelpdeskLimits(await api.get<unknown>("/api/helpdesk/limits", { signal }));
+}
+
+/**
+ * Asks the support's Jira what changed, at most once a minute in each installation (within the minute it answers what the
+ * previous one did). 204; if Jira does not answer, a 500 with `Helpdesk.Sync.JiraUnavailable` and what is kept stays as it was.
+ */
+export async function refreshHelpdeskRequests(signal?: AbortSignal): Promise<void> {
+  await api.post<void>("/api/helpdesk/refresh", undefined, { signal });
+}
+
+const requestPath = (id: string) => "/api/helpdesk/requests/" + encodeURIComponent(id);
+
+/** The request and its conversation; 404 if it does not exist or is someone else's without `helpdesk.readall`. */
+export async function fetchHelpdeskRequest(id: string, signal?: AbortSignal): Promise<HelpdeskRequestDetail> {
+  return readHelpdeskRequestDetail(await api.get<unknown>(requestPath(id), { signal }));
+}
+
+/** A capture of the request, with the visibility of the request: private bytes for `PrivateImage`, like the photos of Formularios. */
+export const fetchHelpdeskCapture = (requestId: string, fileId: string, signal?: AbortSignal): Promise<Blob> =>
+  api.blob(requestPath(requestId) + "/captures/" + encodeURIComponent(fileId), { signal });
+
+/** The reply of whoever asked: 202 with the message «Enviando», which reaches Jira on its own; 409 while there is no ticket. */
+export async function replyToHelpdeskRequest(id: string, text: string): Promise<HelpdeskMessage> {
+  return readHelpdeskMessage(await api.post<unknown>(requestPath(id) + "/replies", { text }));
 }
 
 /**

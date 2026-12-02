@@ -6,8 +6,9 @@ import type { HelpdeskRequestListItem, HelpdeskRequestState } from "./api/helpde
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
-/// The state of the delivery to Jira, in `Badge` as in «Documentos recibidos» (SO1).
-const stateVariant: Record<HelpdeskRequestState, "outline" | "success" | "danger"> = { sending: "outline", received: "success", failed: "danger" };
+/// The state in `Badge` as in «Documentos recibidos» (SO1); the green is only for «Resuelto» (SO7-A).
+const stateVariant: Record<HelpdeskRequestState, "outline" | "secondary" | "success" | "danger"> = {
+  sending: "outline", received: "outline", inProgress: "secondary", resolved: "success", failed: "danger" };
 
 /// The columns of «Mis pedidos» (SO1), in their order, one datum each; the id of each is the backend's field to order by.
 /// «Pidió» only with «De todos».

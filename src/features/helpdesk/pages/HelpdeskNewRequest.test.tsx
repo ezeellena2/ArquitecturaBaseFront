@@ -73,7 +73,7 @@ describe("Nuevo pedido (SO2)", () => {
     expect(definition(dialog, "Tu nombre")).toBe("Ana");
     expect(definition(dialog, "Tu correo")).toBe("ana@example.com");
     expect(definition(dialog, "Pantalla")).toBe("Respuestas");
-    expect(definition(dialog, "Versión")).toBe("39a7dd579070a0a48de29a8a0124dfbf4abfc389");
+    expect(definition(dialog, "Versión")).toBe((cohort.json("helpdesk-limits.json") as HelpdeskLimits).version);
 
     await user.type(within(dialog).getByLabelText("Título"), "No guarda el formulario");
     await user.type(within(dialog).getByLabelText("Qué pasó"), "Toco Guardar y no pasa nada.");

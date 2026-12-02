@@ -17,6 +17,8 @@
   "states": {
     "sending": "Sending",
     "received": "Received",
+    "inProgress": "In progress",
+    "resolved": "Resolved",
     "failed": "Could not be sent"
   },
   "filters": {

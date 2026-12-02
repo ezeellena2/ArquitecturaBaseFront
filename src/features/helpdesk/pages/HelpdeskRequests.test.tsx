@@ -62,8 +62,8 @@ describe("Mis pedidos (SO1)", () => {
     expect(headers(table)).toEqual(["N°", "Enviado", "Tipo", "Título", "Estado"]);
     // The number in grey while the ticket does not exist, and the date and time in the person's zone.
     expect(rows(table)).toEqual([
-      ["—", "01/12/2026, 11:52", "Mejora", "Exportar a planilla", "Enviando"],
-      ["SOP-131", "01/12/2026, 11:52", "Problema", "No guarda el formulario", "Recibido"],
+      ["—", "02/12/2026, 13:06", "Mejora", "Exportar a planilla", "Enviando"],
+      ["SOP-131", "02/12/2026, 13:06", "Problema", "No guarda el formulario", "En curso"],
     ]);
     // Without «Ver los pedidos de la empresa» there is no scope to choose.
     expect(screen.queryByRole("button", { name: /^Pedidos / })).not.toBeInTheDocument();

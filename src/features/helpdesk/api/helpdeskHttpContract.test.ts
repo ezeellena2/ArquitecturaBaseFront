@@ -1,15 +1,22 @@
 import { expect, it, vi } from "vitest";
-import { http } from "msw";
+import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { httpCohort } from "@/test/httpCohort";
 import { captureUploads } from "@/test/mocks/xhrUpload";
-import { createHelpdeskRequest, fetchHelpdeskLimits, fetchHelpdeskRequests, readHelpdeskLimits, readHelpdeskRequest, readHelpdeskRequestPage } from "./helpdesk";
+import {
+  createHelpdeskRequest, fetchHelpdeskCapture, fetchHelpdeskLimits, fetchHelpdeskRequest, fetchHelpdeskRequests, readHelpdeskLimits, readHelpdeskMessage,
+  readHelpdeskRequest, readHelpdeskRequestDetail, readHelpdeskRequestPage, refreshHelpdeskRequests, replyToHelpdeskRequest,
+  type HelpdeskRequestDetail, type HelpdeskRequestPage,
+} from "./helpdesk";
 
 const cohort = httpCohort("helpdesk");
 
 it("qualifies the unchanged bodies of Soporte exported by the backend", () => {
   const provenance = cohort.verify();
-  expect(provenance.sources.map(source => source.path.split("/").at(-1))).toEqual(["HelpdeskRequestEndpointsTests.cs", "HelpdeskRequestListTests.cs"]);
+  expect(provenance.sources.map(source => source.path.split("/").at(-1))).toEqual(["HelpdeskRequestEndpointsTests.cs", "HelpdeskRequestListTests.cs",
+    "HelpdeskRequestDetailTests.cs", "HelpdeskReplyTests.cs"]);
+  expect(provenance.captures.map(capture => capture.name)).toEqual(["helpdesk-request-accepted.json", "helpdesk-limits.json", "helpdesk-requests-mine.json",
+    "helpdesk-requests-all.json", "helpdesk-request-detail.json", "helpdesk-reply-accepted.json"]);
 });
 
 it("reads the accepted request, the limits and the pages of «Míos» and «De todos» as they come", () => {
@@ -17,15 +24,36 @@ it("reads the accepted request, the limits and the pages of «Míos» and «De t
   expect(readHelpdeskLimits(cohort.json("helpdesk-limits.json"))).toEqual(cohort.json("helpdesk-limits.json"));
   const mine = readHelpdeskRequestPage(cohort.json("helpdesk-requests-mine.json"));
   expect(mine).toEqual(cohort.json("helpdesk-requests-mine.json"));
-  // Who asked comes only with «De todos».
-  expect(mine.items.map(item => item.requesterName)).toEqual([null, null]);
+  // Who asked comes only with «De todos»; what is new, only when there is something.
+  expect(mine.items.map(item => [item.ticketKey, item.state, item.requesterName, "hasNews" in item && item.hasNews]))
+    .toEqual([[null, "sending", null, false], ["SOP-131", "inProgress", null, true]]);
   const all = readHelpdeskRequestPage(cohort.json("helpdesk-requests-all.json"));
-  expect(all.items.map(item => [item.ticketKey, item.state, item.requesterName])).toEqual([[null, "sending", "Bruno Pruebas"], ["SOP-140", "received", "Ana Pruebas"]]);
+  expect(all).toEqual(cohort.json("helpdesk-requests-all.json"));
+  expect(all.items.map(item => [item.ticketKey, item.state, item.requesterName, "hasNews" in item && item.hasNews]))
+    .toEqual([[null, "sending", "Bruno Pruebas", false], ["SOP-140", "resolved", "Ana Pruebas", true]]);
 });
 
-it("rejects a body with a field the contract does not have", () => {
+it("reads the request with its captures and its conversation, and the accepted reply, as they come", () => {
+  const detail = readHelpdeskRequestDetail(cohort.json("helpdesk-request-detail.json"));
+  expect(detail).toEqual(cohort.json("helpdesk-request-detail.json"));
+  expect([detail.ticketKey, detail.state, detail.isMine, detail.captures.map(capture => capture.contentType)])
+    .toEqual(["SOP-24943582", "inProgress", true, ["image/png", "image/png"]]);
+  // The support's message has no state; the reply of whoever asked, the one of its delivery.
+  expect(detail.messages.map(message => [message.author, message.state])).toEqual([["support", null], ["requester", "sending"]]);
+  expect(readHelpdeskMessage(cohort.json("helpdesk-reply-accepted.json"))).toEqual(cohort.json("helpdesk-reply-accepted.json"));
+});
+
+it("rejects a body with a field or a value the contract does not have", () => {
   expect(() => readHelpdeskLimits({ ...(cohort.json("helpdesk-limits.json") as object), extra: true })).toThrow();
   expect(() => readHelpdeskRequest({ ...(cohort.json("helpdesk-request-accepted.json") as object), state: "pending" })).toThrow();
+  const mine = cohort.json("helpdesk-requests-mine.json") as HelpdeskRequestPage;
+  // `hasNews` only comes when it is true.
+  expect(() => readHelpdeskRequestPage({ ...mine, items: [{ ...mine.items[0], hasNews: false }] })).toThrow();
+  const detail = cohort.json("helpdesk-request-detail.json") as HelpdeskRequestDetail;
+  expect(() => readHelpdeskRequestDetail({ ...detail, extra: true })).toThrow();
+  expect(() => readHelpdeskRequestDetail({ ...detail, captures: [{ ...detail.captures[0], contentType: "image/gif" }] })).toThrow();
+  expect(() => readHelpdeskRequestDetail({ ...detail, messages: [{ ...detail.messages[0], author: "agent" }] })).toThrow();
+  expect(() => readHelpdeskMessage({ ...(cohort.json("helpdesk-reply-accepted.json") as object), state: "pending" })).toThrow();
 });
 
 it("goes through the clients with the actual bodies and the names of the backend", async () => {
@@ -52,6 +80,33 @@ it("goes through the clients with the actual bodies and the names of the backend
     expect([...sends[0].body.keys()]).toEqual(["type", "title", "description", "screenName", "screenPath", "files"]);
     expect((sends[0].body.get("files") as File).name).toBe("pantalla.png");
   } finally { vi.unstubAllGlobals(); }
+});
+
+it("asks Jira, opens the request and its capture, and replies with the routes of the backend", async () => {
+  const detail = cohort.json("helpdesk-request-detail.json") as HelpdeskRequestDetail;
+  const [capture] = detail.captures;
+  // The bytes of a capture are not exported: these only show that they arrive as they are.
+  const image = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+  const refreshes: string[] = [];
+  server.use(
+    http.post("/api/helpdesk/refresh", async ({ request }) => { refreshes.push(await request.text()); return new HttpResponse(null, { status: 204 }); }),
+    http.get("/api/helpdesk/requests/:id", ({ params }) => { expect(params.id).toBe(detail.id); return cohort.response("helpdesk-request-detail.json"); }),
+    http.get("/api/helpdesk/requests/:id/captures/:fileId", ({ params }) => {
+      expect(params).toEqual({ id: detail.id, fileId: capture.id });
+      return new HttpResponse(image, { headers: { "content-type": capture.contentType } });
+    }),
+    http.post("/api/helpdesk/requests/:id/replies", async ({ params, request }) => {
+      expect(params.id).toBe(detail.id);
+      expect(await request.json()).toEqual({ text: "Gracias, quedo atenta" });
+      return cohort.response("helpdesk-reply-accepted.json", 202);
+    }),
+  );
+  await expect(refreshHelpdeskRequests()).resolves.toBeUndefined();
+  expect(refreshes).toEqual([""]);
+  expect(await fetchHelpdeskRequest(detail.id)).toEqual(detail);
+  const blob = await fetchHelpdeskCapture(detail.id, capture.id);
+  expect([blob.type, new Uint8Array(await blob.arrayBuffer())]).toEqual(["image/png", image]);
+  expect(await replyToHelpdeskRequest(detail.id, "Gracias, quedo atenta")).toEqual(cohort.json("helpdesk-reply-accepted.json"));
 });
 
 it("leaves out of the address what goes by default", async () => {
