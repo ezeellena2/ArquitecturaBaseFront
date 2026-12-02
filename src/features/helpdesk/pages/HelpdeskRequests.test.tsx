@@ -30,6 +30,7 @@ let refreshes = 0;
 
 /// Whoever opens Soporte, with the module installed and the bodies the backend exports for «Míos» and «De todos». `list`
 /// answers the list instead, and `refresh` the question to Jira (204 by default); each read of the list is kept, with its address.
+/// An open request answers the exported conversation without captures (its panel has its own tests).
 function setup({ permissions = ["helpdesk.request"], list, refresh }: { permissions?: readonly string[]; list?: (url: URL) => Response | Promise<Response>;
   refresh?: () => Response | Promise<Response> } = {}) {
   const reads: URL[] = [];
@@ -43,6 +44,8 @@ function setup({ permissions = ["helpdesk.request"], list, refresh }: { permissi
       reads.push(url);
       return list ? list(url) : cohort.response(url.searchParams.get("scope") === "all" ? "helpdesk-requests-all.json" : "helpdesk-requests-mine.json");
     }),
+    http.get("/api/helpdesk/requests/:id", ({ params }) =>
+      HttpResponse.json({ ...cohort.json("helpdesk-request-detail.json") as object, id: String(params.id), captures: [] })),
     http.get("/api/helpdesk/limits", () => cohort.response("helpdesk-limits.json")),
   );
   return reads;

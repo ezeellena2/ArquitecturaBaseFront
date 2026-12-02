@@ -1,3 +1,4 @@
+import { Link, type To } from "react-router";
 import { formatDateTimeInZone } from "@/shared/lib/dateTime";
 import { Badge } from "@/shared/ui/badge";
 import { CellText } from "@/shared/ui/CellText";
@@ -6,17 +7,18 @@ import type { HelpdeskRequestListItem, HelpdeskRequestState } from "./api/helpde
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
-/// The state in `Badge` as in «Documentos recibidos» (SO1); the green is only for «Resuelto» (SO7-A).
-const stateVariant: Record<HelpdeskRequestState, "outline" | "secondary" | "success" | "danger"> = {
+/// The state in `Badge` as in «Documentos recibidos» (SO1), in the list and in the panel; the green is only for «Resuelto» (SO7-A).
+export const requestStateVariant: Record<HelpdeskRequestState, "outline" | "secondary" | "success" | "danger"> = {
   sending: "outline", received: "outline", inProgress: "secondary", resolved: "success", failed: "danger" };
 
 /// The columns of «Mis pedidos» (SO1 and SO7-A), in their order, one datum each; the id of each one that orders is the backend's
-/// field to order by. «Pidió» only with «De todos».
-export function requestColumns(t: Translate, language: string, timeZone: string | undefined, everyone: boolean): Column<HelpdeskRequestListItem>[] {
+/// field to order by. «Pidió» only with «De todos». `requestPath` is where the title of a row opens its request.
+export function requestColumns(t: Translate, language: string, timeZone: string | undefined, everyone: boolean,
+  requestPath: (id: string) => To): Column<HelpdeskRequestListItem>[] {
   return [
     // Something new for whoever asked (SO7-A): a dot of the brand that the reader names. It is an icon, so it does not order, and
-    // its title («Novedad») is only for the reader: the page keeps it out of sight. Empty when there is nothing new.
-    { id: "news", header: t("columns.news"), sortable: false,
+    // its title («Novedad») is only for the reader. Empty when there is nothing new.
+    { id: "news", header: t("columns.news"), headerHidden: true, sortable: false,
       cell: request => request.hasNews
         ? <span role="img" aria-label={t("hasNews")} className="inline-block size-2 rounded-full bg-[var(--color-brand-600)] align-middle" />
         : null },
@@ -26,10 +28,16 @@ export function requestColumns(t: Translate, language: string, timeZone: string 
     { id: "createdAtUtc", header: t("columns.createdAtUtc"), sortable: true, sortKind: "date",
       cell: request => <time dateTime={request.createdAtUtc}>{formatDateTimeInZone(request.createdAtUtc, language, timeZone)}</time> },
     { id: "type", header: t("columns.type"), sortable: true, sortKind: "text", cell: request => t("types." + request.type) },
-    { id: "title", header: t("columns.title"), sortable: true, sortKind: "text", cell: request => <CellText text={request.title} /> },
+    // The title opens the request from the keyboard, as the name of a document in «Documentos recibidos», and it is where the
+    // focus comes back when the panel closes (`data-request-id`). It reads as the text of the row (SO7-A), not as a link.
+    { id: "title", header: t("columns.title"), sortable: true, sortKind: "text",
+      cell: request => <Link to={requestPath(request.id)} data-request-id={request.id}
+        className="rounded-[var(--radius-control)] text-inherit no-underline outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-brand-600)]">
+        <CellText text={request.title} />
+      </Link> },
     ...everyone ? [{ id: "requesterName", header: t("columns.requesterName"), sortable: true as const, sortKind: "text" as const,
       cell: (request: HelpdeskRequestListItem) => request.requesterName ?? "—" }] : [],
     { id: "state", header: t("columns.state"), sortable: true, sortKind: "state",
-      cell: request => <Badge variant={stateVariant[request.state]}>{t("states." + request.state)}</Badge> },
+      cell: request => <Badge variant={requestStateVariant[request.state]}>{t("states." + request.state)}</Badge> },
   ];
 }

@@ -1,26 +1,34 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Soporte (SO1, SO2, SO3 and SO5, boards chosen on 2026-11-29, and SO7-A, chosen on 2026-12-02, docs/design/soporte.md): «Mis
-// pedidos» and «De todos» with their states and the dot of what is new, «Actualizar», the open request, the dialog «Nuevo pedido»
-// and what happens on sending, in es/en at 1440, 390 and 320. The clock stays on 2026-12-01.
+// Soporte (SO1, SO2, SO3 and SO5, boards chosen on 2026-11-29, and SO6-A and SO7-A, chosen on 2026-12-02, docs/design/soporte.md):
+// «Mis pedidos» and «De todos» with their states and the dot of what is new, «Actualizar», the open request in its panel with its
+// conversation and its states, the dialog «Nuevo pedido» and what happens on sending, in es/en at 1440, 390 and 320. The clock stays
+// on 2026-12-01.
 const words = {
   es: { title: "Soporte", menu: "Menú de Ana Pérez", newRequest: "Nuevo pedido", dialog: "Nuevo pedido al soporte", subject: "Título",
     what: "Qué pasó", send: "Enviar", cancel: "Cancelar", attach: "Adjuntar", requests: "Pedidos", emptyMine: "Todavía no le pediste nada al soporte",
     noMatches: "Ningún pedido coincide", loadFailed: "No pudimos cargar los pedidos", forbidden: "No tenés permiso",
     required: "Completá este dato.", sending: "Enviando…", sent: "Enviamos el pedido SOP-132.", wait: "Hiciste demasiados pedidos seguidos.",
     removeType: "Quitar el filtro Tipo", refresh: "Actualizar", refreshing: "Actualizando…", hasNews: "Con novedades",
-    jiraDown: "No pudimos consultar al soporte: lo que ves puede no estar al día." },
+    jiraDown: "No pudimos consultar al soporte: lo que ves puede no estar al día.", panel: "Pedido", conversation: "Conversación",
+    capture: "Ver la captura 1", replyFailed: "No se pudo enviar", onItsWay: "Enviando", requestFailed: "No pudimos cargar el pedido",
+    notFound: "No encontramos el pedido" },
   en: { title: "Support", menu: "Ana Pérez's menu", newRequest: "New request", dialog: "New request to the support", subject: "Title",
     what: "What happened", send: "Send", cancel: "Cancel", attach: "Attach", requests: "Requests", emptyMine: "You have not asked the support for anything yet",
     noMatches: "No request matches", loadFailed: "We could not load the requests", forbidden: "You don't have permission",
     required: "Fill in this field.", sending: "Sending…", sent: "We sent the request SOP-132.", wait: "You made too many requests in a row.",
     removeType: "Remove the Type filter", refresh: "Refresh", refreshing: "Refreshing…", hasNews: "With news",
-    jiraDown: "We could not reach support: what you see may not be up to date." },
+    jiraDown: "We could not reach support: what you see may not be up to date.", panel: "Request", conversation: "Conversation",
+    capture: "View screenshot 1", replyFailed: "Could not be sent", onItsWay: "Sending", requestFailed: "We could not load the request",
+    notFound: "We could not find the request" },
 } as const;
 type Language = keyof typeof words;
 /// The scenes where the question to Jira of the opening never ends, or where there is no band: the others wait for it, so the
-/// capture has «Actualizar» on and the list read again.
-const unsettled = new Set(["helpdesk-loading", "helpdesk-denied", "helpdesk-refreshing"]);
+/// capture has «Actualizar» on and the list read again. With an open request that never arrives, the question waits for it too.
+const unsettled = new Set(["helpdesk-loading", "helpdesk-denied", "helpdesk-refreshing", "helpdesk-request-loading"]);
+/// The requests of the double that the panel scenes open.
+const requestIds = { withReplies: "0199c0de-0000-7000-8000-000000000004", withoutReplies: "0199c0de-0000-7000-8000-000000000001",
+  sending: "0199c0de-0000-7000-8000-000000000006", juans: "0199c0de-0000-7000-8000-000000000005" };
 
 /// Soporte in a scenario; `address` follows `/soporte`: the open request (`/<id>`) and the query string.
 async function open(page: Page, language: Language, width: number, scenario = "helpdesk", address = "") {
@@ -111,7 +119,7 @@ for (const language of ["es", "en"] as const) {
     await expect(page).toHaveScreenshot(`helpdesk-all-filtered-${language}-1440.png`, { fullPage: true });
   });
 
-  test(`«Actualizar», Jira without an answer and the open request in ${language}`, async ({ page }) => {
+  test(`«Actualizar» and Jira without an answer in ${language}`, async ({ page }) => {
     // While Jira answers, «Actualizar» is off with its ring and the list kept is already in sight (SO7-A).
     await open(page, language, 1440, "helpdesk-refreshing");
     await expect(page.getByRole("button", { name: text.refreshing, exact: true })).toBeDisabled();
@@ -123,11 +131,52 @@ for (const language of ["es", "en"] as const) {
     await expect(page.getByText(text.jiraDown)).toBeVisible();
     await expect(page.getByRole("cell", { name: "SOP-104" })).toBeVisible();
     await expect(page).toHaveScreenshot(`helpdesk-jira-down-${language}-1440.png`, { fullPage: true });
+  });
 
-    // A request open: its row stays marked; its panel (SO6-A) is not there yet.
-    await open(page, language, 1440, "helpdesk", "/0199c0de-0000-7000-8000-000000000004");
+  test(`the request in its panel next to the list (SO6-A) in ${language}`, async ({ page }) => {
+    const panel = page.getByRole("region", { name: text.panel, exact: true });
+    // With replies: its row stays marked and its dot is gone; the conversation starts at the bottom, with the request first and its
+    // captures, and the last reply, which failed, says so after the hour.
+    await open(page, language, 1440, "helpdesk", "/" + requestIds.withReplies);
     await expect(page.getByRole("row", { selected: true })).toContainText("SOP-104");
+    await expect(panel.getByRole("button", { name: text.capture, exact: true })).toBeVisible();
+    await expect(panel.getByText(text.replyFailed, { exact: true })).toBeVisible();
+    await expect(page.getByRole("table").getByRole("img", { name: text.hasNews })).toHaveCount(1);
+    const history = panel.getByLabel(text.conversation, { exact: true });
+    expect(await history.evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight)).toBeLessThanOrEqual(1);
     await expect(page).toHaveScreenshot(`helpdesk-open-${language}-1440.png`, { fullPage: true });
+
+    // Without replies: only the request, at the bottom, without another text.
+    await open(page, language, 1440, "helpdesk", "/" + requestIds.withoutReplies);
+    await expect(panel.getByRole("button", { name: text.capture, exact: true })).toBeVisible();
+    await expect(panel.getByRole("article")).toHaveCount(1);
+    await expect(page).toHaveScreenshot(`helpdesk-request-no-replies-${language}-1440.png`, { fullPage: true });
+
+    // Still «Enviando»: no number in the grey line, and the request says so after the hour.
+    await open(page, language, 1440, "helpdesk", "/" + requestIds.sending);
+    await expect(panel.getByRole("article").getByText(text.onItsWay, { exact: true })).toBeVisible();
+    await expect(page).toHaveScreenshot(`helpdesk-request-sending-${language}-1440.png`, { fullPage: true });
+
+    // Someone else's, with «De todos»: their name instead of «Vos», on the same side.
+    await open(page, language, 1440, "helpdesk-all", "/" + requestIds.juans + "?scope=all");
+    await expect(panel.getByText("SOP-127 · ", { exact: false })).toContainText("Juan Gómez");
+    await expect(page).toHaveScreenshot(`helpdesk-request-other-${language}-1440.png`, { fullPage: true });
+
+    // Loading: the frame with its ring in the place of the conversation.
+    await open(page, language, 1440, "helpdesk-request-loading", "/" + requestIds.withReplies);
+    await expect(panel).toHaveAttribute("aria-busy", "true");
+    await expect(page).toHaveScreenshot(`helpdesk-request-loading-${language}-1440.png`, { fullPage: true });
+
+    // It failed: «Reintentar» in the panel, and the cause with its code in the notice.
+    await open(page, language, 1440, "helpdesk-request-error", "/" + requestIds.withReplies);
+    await expect(panel.getByRole("heading", { name: text.requestFailed })).toBeVisible();
+    await expect(page.getByText(/00-4bf92f3577b34da6a3ce929d0e0e4736/)).toBeVisible();
+    await expect(page).toHaveScreenshot(`helpdesk-request-error-${language}-1440.png`, { fullPage: true });
+
+    // It does not exist, or it is someone else's without the permission: no notice.
+    await open(page, language, 1440, "helpdesk-request-missing", "/" + requestIds.withReplies);
+    await expect(panel.getByRole("heading", { name: text.notFound })).toBeVisible();
+    await expect(page).toHaveScreenshot(`helpdesk-request-missing-${language}-1440.png`, { fullPage: true });
   });
 
   test(`the states of the list in ${language}`, async ({ page }) => {

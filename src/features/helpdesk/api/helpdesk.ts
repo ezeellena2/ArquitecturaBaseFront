@@ -113,7 +113,14 @@ export interface HelpdeskRequestSend {
 }
 
 export const helpdeskQueryKeyRoot = ["helpdesk"] as const;
-export const helpdeskRequestsQueryKey = (query: HelpdeskRequestsQuery) => [...helpdeskQueryKeyRoot, "requests", query] as const;
+/** Every page of «Mis pedidos»; a question to Jira reads them again. */
+export const helpdeskRequestListsQueryKey = [...helpdeskQueryKeyRoot, "requests"] as const;
+export const helpdeskRequestsQueryKey = (query: HelpdeskRequestsQuery) => [...helpdeskRequestListsQueryKey, query] as const;
+/** Every open request with its conversation; a question to Jira reads them again too. */
+export const helpdeskRequestDetailsQueryKey = [...helpdeskQueryKeyRoot, "request"] as const;
+export const helpdeskRequestQueryKey = (id: string) => [...helpdeskRequestDetailsQueryKey, id] as const;
+/** The bytes of a capture never change, so they stay apart from what a question to Jira reads again. */
+export const helpdeskCaptureQueryKey = (requestId: string, fileId: string) => [...helpdeskQueryKeyRoot, "capture", requestId, fileId] as const;
 export const helpdeskLimitsQueryKey = [...helpdeskQueryKeyRoot, "limits"] as const;
 
 export async function fetchHelpdeskRequests(query: HelpdeskRequestsQuery, signal?: AbortSignal): Promise<HelpdeskRequestPage> {

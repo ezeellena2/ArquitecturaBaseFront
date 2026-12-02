@@ -22,11 +22,16 @@ export interface SidePanelNavigation {
  * takes the screen as a dialog. Its owner names it (`label`, the accessible name) and says what failed when moving could not read
  * the list (`failedLabel`, above «Reintentar»).
  */
-export function SidePanelFrame({ title, label, failedLabel, status, subtitle, navigation, children, actions, loading, footer }: {
+export function SidePanelFrame({ title, label, failedLabel, status, subtitle, navigation, children, actions, loading, footer, flush = false }: {
   title: string; label: string; failedLabel: string; loading?: boolean; status?: ReactNode; subtitle?: ReactNode; navigation: SidePanelNavigation;
   children: ReactNode; actions?: ReactNode;
   /** Actions fixed at the foot, out of the scroll (a received document, DOC5-A); on a computer the position goes on their left. */
   footer?: ReactNode;
+  /**
+   * The body without its margin or its own scroll: a column that its content fills edge to edge and that scrolls by itself, as
+   * the conversation of a request (`MessageHistory`, SO6-A).
+   */
+  flush?: boolean;
 }) {
   const { t } = useTranslation();
   const mobile = useMediaQuery("(width < 640px)");
@@ -86,7 +91,7 @@ export function SidePanelFrame({ title, label, failedLabel, status, subtitle, na
       </div>
       {subtitle ? <p className="mt-1 text-sm text-[var(--color-content-muted)]">{subtitle}</p> : null}
     </header>
-    <div className={cn("min-h-0 flex-1 overflow-y-auto p-4", switching && "opacity-45")} inert={switching || undefined}>{navigation.error && navigation.onRetry ? <div className="mb-3 space-y-2"><p className="text-sm">{failedLabel}</p><Button variant="outline" pending={navigation.retrying} onClick={() => { navigation.onRetry?.(); }}>{t(navigation.retrying ? "sidePanel.retrying" : "actions.retry")}</Button></div> : null}{children}</div>
+    <div className={cn("min-h-0 flex-1", flush ? "flex flex-col" : "overflow-y-auto p-4", switching && "opacity-45")} inert={switching || undefined}>{navigation.error && navigation.onRetry ? <div className={cn("space-y-2", flush ? "shrink-0 p-4" : "mb-3")}><p className="text-sm">{failedLabel}</p><Button variant="outline" pending={navigation.retrying} onClick={() => { navigation.onRetry?.(); }}>{t(navigation.retrying ? "sidePanel.retrying" : "actions.retry")}</Button></div> : null}{children}</div>
     {/* The actions of the foot stay out of the scroll; on a computer the position goes on their left. */}
     {footer ? <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-[var(--color-border)] px-4 py-2">
       {!mobile && position !== null ? <p className="text-xs text-[var(--color-content-muted)]">{position}</p> : null}

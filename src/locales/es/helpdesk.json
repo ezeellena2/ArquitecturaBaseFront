@@ -47,6 +47,19 @@
     "clear": "Limpiar filtros"
   },
   "loadFailed": "No pudimos cargar los pedidos",
+  "panel": {
+    "label": "Pedido",
+    "conversation": "Conversación",
+    "you": "Vos",
+    "support": "Soporte",
+    "sending": "Enviando",
+    "failed": "No se pudo enviar",
+    "loadFailed": "No pudimos cargar el pedido",
+    "notFound": "No encontramos el pedido",
+    "capture": "Captura {{number}}",
+    "openCapture": "Ver la captura {{number}}",
+    "captureFile": "captura-{{number}}.{{extension}}"
+  },
   "dialog": {
     "title": "Nuevo pedido al soporte",
     "type": "Tipo",

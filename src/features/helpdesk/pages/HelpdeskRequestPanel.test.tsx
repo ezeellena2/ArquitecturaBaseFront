@@ -1,0 +1,242 @@
+import { act, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { HttpResponse, delay, http } from "msw";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { queryClient } from "@/shared/api/queryClient";
+import { initialAppearance } from "@/shared/lib/appearance";
+import { httpCohort } from "@/test/httpCohort";
+import { currentUser } from "@/test/mocks/handlers";
+import { server } from "@/test/mocks/server";
+import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
+import type { HelpdeskRequestDetail, HelpdeskRequestPage } from "../api/helpdesk";
+
+vi.mock("react-oidc-context", async () => {
+  const actual = await vi.importActual<typeof import("react-oidc-context")>("react-oidc-context");
+  return { ...actual, useAuth: () => ({ isAuthenticated: true, isLoading: false, user: { access_token: "t" } }) };
+});
+
+const cohort = httpCohort("helpdesk");
+const traceId = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
+/// The request with its captures and its conversation, as the backend exports it: a reply of Ana still «Enviando».
+const exported = cohort.json("helpdesk-request-detail.json") as HelpdeskRequestDetail;
+const mine = cohort.json("helpdesk-requests-mine.json") as HelpdeskRequestPage;
+const [sendingRow, newsRow] = mine.items;
+/// The detail of a row of «Míos»: the exported conversation with the row's id, number, type, title and state.
+const detailOf = (id: string): HelpdeskRequestDetail => {
+  const row = mine.items.find(item => item.id === id);
+  return row ? { ...exported, id, ticketKey: row.ticketKey, type: row.type, title: row.title, state: row.state } : exported;
+};
+
+let refreshes = 0;
+
+/// Whoever opens Soporte with the module installed. The list is the exported page of «Míos»; `detail` answers each request
+/// (the exported conversation by default) and `refresh` the question to Jira (204 by default). The reads of each request are kept.
+function setup({ permissions = ["helpdesk.request"], detail, refresh }: { permissions?: readonly string[];
+  detail?: (id: string) => Response | Promise<Response>; refresh?: () => Response | Promise<Response> } = {}) {
+  const reads: string[] = [];
+  server.use(
+    http.post("/api/helpdesk/refresh", () => { refreshes++; return refresh ? refresh() : new HttpResponse(null, { status: 204 }); }),
+    http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions })),
+    http.get("/api/settings/presentation", () => HttpResponse.json({ appearance: initialAppearance, defaultCulture: "es",
+      defaultTimeZoneId: "America/Argentina/Buenos_Aires", defaultPageSize: 20, installedFeatures: ["helpdesk"] })),
+    http.get("/api/helpdesk/requests", () => cohort.response("helpdesk-requests-mine.json")),
+    http.get("/api/helpdesk/requests/:id", ({ params }) => {
+      const id = String(params.id);
+      reads.push(id);
+      return detail ? detail(id) : HttpResponse.json(detailOf(id));
+    }),
+    http.get("/api/helpdesk/requests/:id/captures/:fileId", () => new HttpResponse(new Uint8Array([137, 80, 78, 71]), { headers: { "content-type": "image/png" } })),
+  );
+  return reads;
+}
+
+/// The question to Jira and the reads after it are over: «Actualizar» is on again.
+const refreshed = () => screen.findByRole("button", { name: "Actualizar" });
+const panel = () => screen.findByRole("region", { name: "Pedido" });
+const messages = (region: HTMLElement) => within(within(region).getByLabelText("Conversación")).getAllByRole("article");
+
+beforeEach(() => {
+  queryClient.clear();
+  refreshes = 0;
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:capture");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+});
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+
+describe("El pedido (SO6-A)", () => {
+  it("opens the request next to the list with its state, its grey line and its conversation, the request first", async () => {
+    setup();
+    renderRouteWithProviders("/soporte/" + exported.id);
+    const region = await panel();
+    expect(await within(region).findByRole("heading", { level: 2, name: "Exportar a planilla" })).toBeVisible();
+    expect(within(region).getByText("En curso")).toBeVisible();
+    // The number, the type and the date and time it was sent, in the person's zone; who asked only when it is someone else.
+    expect(within(region).getByText("SOP-24943582 · Mejora · 02/12/2026, 13:06")).toBeVisible();
+    // The list stays in sight next to the panel.
+    expect(screen.getByRole("heading", { level: 1, name: "Soporte" })).toBeVisible();
+
+    const conversation = within(region).getByLabelText("Conversación");
+    expect(within(conversation).getByText("02/12/2026")).toBeVisible();
+    const [request, support, reply] = messages(region);
+    // The request itself goes first, on the side of whoever asked, with its captures, which open.
+    expect(request).toHaveAccessibleName("Mensaje saliente");
+    expect(request).toHaveTextContent("Lo que necesito es exportar.");
+    expect(request).toHaveTextContent(/Vos ·\s*13:06$/);
+    expect(within(request).getAllByRole("button", { name: /^Ver la captura \d/ })).toHaveLength(2);
+    // The support on the other side.
+    expect(support).toHaveAccessibleName("Mensaje recibido");
+    expect(support).toHaveTextContent("Ya lo estamos viendo");
+    expect(support).toHaveTextContent(/Soporte ·\s*13:05$/);
+    // A reply that did not reach Jira yet says so after the hour.
+    expect(reply).toHaveAccessibleName("Mensaje saliente");
+    expect(reply).toHaveTextContent(/^Gracias, quedo atentaVos ·\s*13:06\s*Enviando$/);
+  });
+
+  it("opens a capture of the request in the viewer", async () => {
+    setup();
+    const user = userEvent.setup();
+    renderRouteWithProviders("/soporte/" + exported.id);
+    const region = await panel();
+    await waitFor(() => expect(within(region).getByRole("button", { name: "Ver la captura 2" })).toBeVisible());
+    await user.click(within(region).getByRole("button", { name: "Ver la captura 2" }));
+    const viewer = await screen.findByRole("dialog", { name: "Captura 2" });
+    expect(within(viewer).getByRole("img", { name: "captura-2.png" })).toBeVisible();
+  });
+
+  it("names who asked instead of «Vos» in someone else's request", async () => {
+    setup({ permissions: ["helpdesk.request", "helpdesk.readall"], detail: () => HttpResponse.json({ ...exported, isMine: false, requesterName: "Bruno Pruebas" }) });
+    renderRouteWithProviders("/soporte/" + exported.id);
+    const region = await panel();
+    expect(await within(region).findByText("SOP-24943582 · Mejora · Bruno Pruebas · 02/12/2026, 13:06")).toBeVisible();
+    const [request, , reply] = messages(region);
+    expect(request).toHaveTextContent(/Bruno Pruebas ·\s*13:06$/);
+    expect(reply).toHaveTextContent(/Bruno Pruebas ·\s*13:06\s*Enviando$/);
+    expect(within(region).queryByText(/Vos/)).not.toBeInTheDocument();
+  });
+
+  it("shows a request still «Enviando» without its number, with only the request and its state after the hour", async () => {
+    setup({ detail: () => HttpResponse.json({ ...exported, ticketKey: null, state: "sending", captures: [], messages: [] }) });
+    renderRouteWithProviders("/soporte/" + exported.id);
+    const region = await panel();
+    expect(await within(region).findByText("Mejora · 02/12/2026, 13:06")).toBeVisible();
+    expect(messages(region)).toHaveLength(1);
+    expect(messages(region)[0]).toHaveTextContent(/^Lo que necesito es exportar\.Vos ·\s*13:06\s*Enviando$/);
+  });
+
+  it("reads the request again every 2 s while a reply is being sent, and stops when it is settled, also when it failed", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let failed = false;
+    const reads = setup({ detail: () => HttpResponse.json(failed
+      ? { ...exported, messages: exported.messages.map(message => message.state === "sending" ? { ...message, state: "failed" } : message) }
+      : exported) });
+    renderRouteWithProviders("/soporte/" + exported.id);
+    const region = await panel();
+    await refreshed();
+    const before = reads.length;
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    await waitFor(() => expect(reads.length).toBeGreaterThan(before));
+    failed = true;
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    // A failed reply says so in the danger tone of the delivery; it is retried by itself, in the server.
+    await waitFor(() => expect(messages(region)[2]).toHaveTextContent(/Vos ·\s*13:06\s*No se pudo enviar$/));
+    const after = reads.length;
+    await act(() => vi.advanceTimersByTimeAsync(6000));
+    expect(reads.length).toBe(after);
+  });
+
+  it("keeps the frame with its ring while the request arrives", async () => {
+    setup({ detail: async () => { await delay("infinite"); return HttpResponse.json(exported); } });
+    renderRouteWithProviders("/soporte/" + exported.id);
+    const region = await panel();
+    expect(region).toHaveAttribute("aria-busy", "true");
+    expect(within(region).getByRole("status")).toHaveTextContent("Cargando…");
+    expect(within(region).queryByLabelText("Conversación")).not.toBeInTheDocument();
+  });
+
+  it("offers «Reintentar» when the request fails, with the cause and its code in the notice", async () => {
+    let fail = true;
+    setup({ detail: () => fail ? HttpResponse.json({ title: "Error", status: 500, code: "Server.Unexpected", traceId }, { status: 500 }) : HttpResponse.json(exported) });
+    const user = userEvent.setup();
+    renderRouteWithProviders("/soporte/" + exported.id);
+    const region = await panel();
+    expect(await within(region).findByRole("heading", { name: "No pudimos cargar el pedido" })).toBeVisible();
+    expect(await screen.findByText(new RegExp(traceId))).toBeVisible();
+    fail = false;
+    await user.click(within(region).getByRole("button", { name: "Reintentar" }));
+    expect(await within(region).findByRole("heading", { level: 2, name: "Exportar a planilla" })).toBeVisible();
+  });
+
+  it("says it did not find the request, without a notice, when it does not exist or is someone else's", async () => {
+    setup({ detail: () => HttpResponse.json({ title: "No encontrado", status: 404, code: "Helpdesk.Request.NotFound", detail: "No encontramos el pedido." }, { status: 404 }) });
+    renderRouteWithProviders("/soporte/" + exported.id);
+    const region = await panel();
+    expect(await within(region).findByRole("heading", { name: "No encontramos el pedido" })).toBeVisible();
+    expect(within(region).queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument();
+    expect(screen.queryByText("No encontramos el pedido.")).not.toBeInTheDocument();
+  });
+
+  it("shows the lack of permission of the page when the server takes it away", async () => {
+    setup({ detail: () => HttpResponse.json({ title: "Forbidden", status: 403, code: "Authorization.Forbidden" }, { status: 403 }) });
+    renderRouteWithProviders("/soporte/" + exported.id);
+    expect(await screen.findByRole("heading", { name: "No tenés permiso" })).toBeVisible();
+    expect(screen.queryByRole("region", { name: "Pedido" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Moving through the list and closing (SO6-A, SO7-A)", () => {
+  it("goes to the next and the previous request with ↓ and ↑, and Escape gives the focus back to the row's title", async () => {
+    setup();
+    const user = userEvent.setup();
+    const { router } = renderRouteWithProviders(`/soporte/${sendingRow.id}?sort=title`);
+    let region = await panel();
+    expect(await within(region).findByRole("heading", { level: 2, name: "Exportar a planilla" })).toBeVisible();
+    expect(within(region).getByText("1 de 2")).toBeVisible();
+    await waitFor(() => expect(region).toHaveFocus());
+    await user.keyboard("{ArrowDown}");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/soporte/" + newsRow.id));
+    region = await panel();
+    expect(await within(region).findByRole("heading", { level: 2, name: "No guarda el formulario" })).toBeVisible();
+    expect(within(region).getByText("SOP-131 · Problema · 02/12/2026, 13:06")).toBeVisible();
+    await user.keyboard("{ArrowUp}");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/soporte/" + sendingRow.id));
+    await user.keyboard("{ArrowDown}");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/soporte/" + newsRow.id));
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/soporte"));
+    expect(router.state.location.search).toBe("?sort=title");
+    expect(screen.queryByRole("region", { name: "Pedido" })).not.toBeInTheDocument();
+    expect(within(screen.getByRole("table")).getByRole("link", { name: "No guarda el formulario" })).toHaveFocus();
+  });
+
+  it("asks Jira again on opening a request, not on closing it, and «Actualizar» reads the open request again", async () => {
+    const reads = setup();
+    const user = userEvent.setup();
+    renderRouteWithProviders("/soporte");
+    const table = await screen.findByRole("table");
+    await refreshed();
+    expect(refreshes).toBe(1);
+    await user.click(within(table).getByRole("link", { name: "No guarda el formulario" }));
+    await waitFor(() => expect(refreshes).toBe(2));
+    await refreshed();
+    const before = reads.length;
+    await user.click(screen.getByRole("button", { name: "Actualizar" }));
+    await waitFor(() => expect(refreshes).toBe(3));
+    await waitFor(() => expect(reads.length).toBeGreaterThan(before));
+    await refreshed();
+    await user.click(within(await panel()).getByRole("button", { name: "Cerrar" }));
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Pedido" })).not.toBeInTheDocument());
+    expect(refreshes).toBe(3);
+  });
+
+  it("takes the dot away from the row when its request opens, without waiting for Jira", async () => {
+    // Jira never answers: the list is not read again, and the dot goes because reading the request cleared what was new.
+    setup({ refresh: () => new Promise<Response>(() => {}) });
+    const user = userEvent.setup();
+    renderRouteWithProviders("/soporte");
+    const table = await screen.findByRole("table");
+    expect(within(table).getByRole("img", { name: "Con novedades" })).toBeVisible();
+    await user.click(within(table).getByRole("link", { name: "No guarda el formulario" }));
+    expect(await within(await panel()).findByRole("heading", { level: 2, name: "No guarda el formulario" })).toBeVisible();
+    await waitFor(() => expect(within(screen.getByRole("table")).queryByRole("img", { name: "Con novedades" })).not.toBeInTheDocument());
+  });
+});

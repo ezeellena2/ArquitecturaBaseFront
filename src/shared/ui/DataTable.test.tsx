@@ -222,6 +222,21 @@ describe("DataTable", () => {
     expect(onSortChange).toHaveBeenCalledWith("count", "number");
   });
 
+  it("keeps the title of an icon column only for the screen reader, with nothing in sight (SO7-A)", () => {
+    const marked: Column<Row>[] = [
+      { id: "mark", header: "News", headerHidden: true, sortable: false, cell: () => <span role="img" aria-label="With news" /> },
+      ...columns,
+    ];
+    renderWithProviders(<DataTable columns={marked} rows={rows} rowKey={(row) => row.id} sort="email" onSortChange={vi.fn()} />);
+
+    const header = screen.getByRole("columnheader", { name: "News" });
+    expect(header).not.toHaveAttribute("aria-sort");
+    expect(within(header).queryByRole("button")).not.toBeInTheDocument();
+    // Out of sight but read: the common class of what only the screen reader hears.
+    expect(within(header).getByText("News")).toHaveClass("sr-only");
+    expect(within(screen.getByRole("columnheader", { name: "Email" })).getByText("Email")).not.toHaveClass("sr-only");
+  });
+
   it("leaves the headers as plain text without someone to change the order", () => {
     renderWithProviders(<DataTable columns={counted} rows={countedRows} rowKey={(row) => row.id} sort="email" />);
 

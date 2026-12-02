@@ -47,6 +47,19 @@
     "clear": "Clear filters"
   },
   "loadFailed": "We could not load the requests",
+  "panel": {
+    "label": "Request",
+    "conversation": "Conversation",
+    "you": "You",
+    "support": "Support",
+    "sending": "Sending",
+    "failed": "Could not be sent",
+    "loadFailed": "We could not load the request",
+    "notFound": "We could not find the request",
+    "capture": "Screenshot {{number}}",
+    "openCapture": "View screenshot {{number}}",
+    "captureFile": "screenshot-{{number}}.{{extension}}"
+  },
   "dialog": {
     "title": "New request to the support",
     "type": "Type",

@@ -286,11 +286,11 @@ siguiente de la lista, y × o Escape lo cierran.
 | Parte | Pieza |
 | --- | --- |
 | «Actualizar» | `Button` con `pending`, en las `actions` de `Page` |
-| La columna del punto | `DataTable`, con una columna de ícono sin título a la vista ni `sortable` |
-| Abrir el pedido | `DataTable` con `onRowClick` y `selectedRowKey`, como «Documentos recibidos» |
-| El marco del panel | `SidePanelFrame` (`shared/ui`) y `useSidePanelNavigation` (`shared/hooks`), que subieron de `features/business-forms` porque una feature no importa otra (AB-182) |
+| La columna del punto | `DataTable`, con una columna de ícono sin `sortable` y con `headerHidden`: «Novedad» sólo para el lector |
+| Abrir el pedido | `DataTable` con `onRowClick` y `selectedRowKey`, como «Documentos recibidos»; el título es el enlace del teclado y adonde vuelve el foco |
+| El marco del panel | `SidePanelFrame` (`shared/ui`) con `flush`, para que la conversación lo llene, y `useSidePanelNavigation` (`shared/hooks`), que subieron de `features/business-forms` porque una feature no importa otra (AB-182) |
 | El estado | `Badge` (`outline`, `secondary`, `success` y `danger`) |
-| La conversación | `MessageHistory`, `MessageDateDivider` y `MessageBubble`, ya en `shared/ui`; las capturas del pedido, con `ImageThumbnails` |
+| La conversación | `MessageHistory`, `MessageDateDivider` y `MessageBubble`, ya en `shared/ui`, con «Enviando» y «No se pudo enviar» en la entrega de la burbuja; las capturas del pedido, con `PhotoThumbnail`, `PrivateImage` y `PhotoViewer`, como las fotos de Formularios (`ImageThumbnails` es de las que se eligen, con su ×) |
 | La respuesta | `FormField`, `Textarea`, `Button pending` y `DisabledReason` |
 | Cargando, error y no encontrado | `Spinner` y `EmptyState` |
 | El aviso cuando Jira no contesta | `notify` (`error`) |

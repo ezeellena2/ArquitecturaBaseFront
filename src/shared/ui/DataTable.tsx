@@ -22,8 +22,10 @@ interface ColumnBase<TRow> {
 }
 
 /// Toda columna decide si ordena (OT1-C, 2026-11-22): con un dato, `sortable: true` y su `sortKind`, que nombra los dos
-/// sentidos y elige el del primer toque; Acciones, un ícono o varios valores, `false`.
-export type Column<TRow> = ColumnBase<TRow> & ({ sortable: true; sortKind: SortKind } | { sortable: false; sortKind?: never });
+/// sentidos y elige el del primer toque; Acciones, un ícono o varios valores, `false`. Una columna de ícono que no ordena
+/// puede dejar su título sólo para el lector de pantalla (`headerHidden`, el punto de lo nuevo de Soporte, SO7-A): no se ve,
+/// el lector lo sigue anunciando y la columna mide lo que su ícono.
+export type Column<TRow> = ColumnBase<TRow> & ({ sortable: true; sortKind: SortKind; headerHidden?: never } | { sortable: false; sortKind?: never; headerHidden?: boolean });
 
 interface DataTableProps<TRow> {
   columns: Column<TRow>[];
@@ -126,7 +128,7 @@ export function DataTable<TRow>({
           if (!column.sortable || !onSortChange) {
             return (
               <TableHead key={column.id} scope="col" numeric={column.numeric} className={column.align === "right" ? "text-right" : undefined}>
-                {column.header}
+                {column.headerHidden ? <span className="sr-only">{column.header}</span> : column.header}
               </TableHead>
             );
           }

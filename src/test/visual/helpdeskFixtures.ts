@@ -1,15 +1,17 @@
-import type { HelpdeskLimits, HelpdeskRequestListItem, HelpdeskRequestPage } from "@/features/helpdesk/api/helpdesk";
+import type { HelpdeskLimits, HelpdeskRequestDetail, HelpdeskRequestListItem, HelpdeskRequestPage } from "@/features/helpdesk/api/helpdesk";
 import limits from "../fixtures/helpdesk-http/helpdesk-limits.json" with { type: "json" };
 
 /**
- * Soporte (SO1, SO2, SO3, SO5 and SO7-A) without a server. The limits are the body the backend exports (`fixtures/helpdesk-http`);
+ * Soporte (SO1, SO2, SO3, SO5, SO6-A and SO7-A) without a server. The limits are the body the backend exports (`fixtures/helpdesk-http`);
  * the requests are a double written by hand with the shape of the exported pages, with titles of any business, the people of the
  * other scenes and the five states, two of Ana's with something new. `helpdesk` is whoever asks for help and `helpdesk-all` also
  * reads the requests of the company («De todos»). `helpdesk-loading` never answers the list, `helpdesk-empty` has no requests,
  * `helpdesk-error` fails with its code, `helpdesk-wait` asks to wait (429), `helpdesk-denied` cannot ask for help and
  * `helpdesk-no-captures` keeps no screenshots. The question to Jira answers at once, except in `helpdesk-refreshing`, where it never
  * answers, and in `helpdesk-jira-down`, where Jira does not answer. The send goes by XMLHttpRequest, outside this fetch double:
- * each scene answers it.
+ * each scene answers it. An open request (SO6-A) is a double with the shape of the exported detail: the conversation of SOP-104 with
+ * a reply that failed, SOP-118 without replies, the one still «Enviando» and Juan's, seen with «De todos». `helpdesk-request-loading`
+ * never answers it, `helpdesk-request-error` fails with its code and `helpdesk-request-missing` does not find it.
  */
 export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: string) {
   const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
@@ -28,7 +30,49 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
     { id: "0199c0de-0000-7000-8000-000000000002", ticketKey: "SOP-99", type: "problem", state: "resolved", createdAtUtc: "2026-10-30T16:05:00Z", requesterName: "Ana Pérez",
       hasNews: true, title: es ? "La foto no se adjunta desde el celular" : "The photo does not attach from the phone" },
   ];
+  // What each request says and its conversation, by date; the ids of the messages and the captures follow the request's.
+  const support = (id: string, createdAtUtc: string, text: string) => ({ id, author: "support" as const, text, createdAtUtc, state: null });
+  const reply = (id: string, createdAtUtc: string, text: string, state: "sending" | "sent" | "failed") => ({ id, author: "requester" as const, text, createdAtUtc, state });
+  const conversations: Record<string, Pick<HelpdeskRequestDetail, "description" | "captures" | "messages">> = {
+    "0199c0de-0000-7000-8000-000000000004": {
+      description: es ? "Necesitamos filtrar las respuestas por la fecha en que se cargaron, no sólo por la fecha en que se enviaron."
+        : "We need to filter the responses by the date they were loaded, not only by the date they were sent.",
+      captures: [{ id: "0199c0de-0000-7000-8000-000000000041", contentType: "image/png" }, { id: "0199c0de-0000-7000-8000-000000000042", contentType: "image/png" }],
+      messages: [
+        support("0199c0de-0000-7000-8000-000000000043", "2026-11-13T13:12:00Z", es ? "Gracias, Ana. ¿Lo necesitás en la lista de respuestas o también en el Excel?"
+          : "Thanks, Ana. Do you need it in the list of responses or in the spreadsheet too?"),
+        reply("0199c0de-0000-7000-8000-000000000044", "2026-11-13T14:05:00Z", es ? "En los dos, si se puede." : "In both, if possible.", "sent"),
+        support("0199c0de-0000-7000-8000-000000000045", "2026-11-28T12:30:00Z", es ? "Ya está en curso: sale en la próxima versión y te avisamos acá."
+          : "It is in progress: it comes in the next version and we will let you know here."),
+        reply("0199c0de-0000-7000-8000-000000000046", "2026-12-01T13:41:00Z", es ? "Gracias, quedo atenta." : "Thanks, I'll keep an eye on it.", "failed"),
+      ],
+    },
+    "0199c0de-0000-7000-8000-000000000001": {
+      description: es ? "Al abrir la pregunta de ubicación, el mapa queda en gris y no muestra el punto." : "When I open the location question, the map stays grey and does not show the point.",
+      captures: [{ id: "0199c0de-0000-7000-8000-000000000011", contentType: "image/png" }], messages: [],
+    },
+    "0199c0de-0000-7000-8000-000000000006": {
+      description: es ? "Bajo el Excel de «Visita» y la columna de fotos viene vacía, aunque las respuestas tienen fotos."
+        : "I download the spreadsheet of «Visit» and the photos column is empty, although the responses have photos.",
+      captures: [], messages: [],
+    },
+    "0199c0de-0000-7000-8000-000000000005": {
+      description: es ? "Al publicar el formulario en WhatsApp aparece «Algo salió mal» y no se publica." : "Publishing the form on WhatsApp shows «Something went wrong» and it is not published.",
+      captures: [], messages: [support("0199c0de-0000-7000-8000-000000000051", "2026-11-28T18:20:00Z", es ? "Gracias, Juan. Lo estamos revisando." : "Thanks, Juan. We are looking into it.")],
+    },
+  };
   const everyone = scenario === "helpdesk-all";
+  /// The own requests whose detail was read: the list no longer marks them.
+  const seen = new Set<string>();
+  /// A screenshot of the app as the person attached it: a band of the app and a box of color.
+  const capture = async (fill: string) => {
+    const canvas = new OffscreenCanvas(320, 200);
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = "#f4f6f0"; context.fillRect(0, 0, 320, 200);
+    context.fillStyle = "#24352b"; context.fillRect(0, 0, 320, 28);
+    context.fillStyle = fill; context.fillRect(40, 60, 240, 100);
+    return new Response(await canvas.convertToBlob({ type: "image/png" }), { headers: { "Content-Type": "image/png" } });
+  };
   return {
     permissions: scenario === "helpdesk-denied" ? [] : everyone ? ["helpdesk.request", "helpdesk.readall"] : ["helpdesk.request"],
     async handle(request: Request): Promise<Response | undefined> {
@@ -39,6 +83,23 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
         if (scenario === "helpdesk-jira-down") return json({ title: "Error", status: 500, code: "Helpdesk.Sync.JiraUnavailable", traceId: "00-7d3c1a5e9b2f4c6d8e0a1b2c3d4e5f60-1a2b3c4d5e6f7a8b-01",
           detail: es ? "No pudimos consultar al soporte: lo que ves puede no estar al día." : "We could not reach support: what you see may not be up to date." }, 500);
         return new Response(null, { status: 204 });
+      }
+      const opened = /^\/api\/helpdesk\/requests\/([^/]+)(?:\/captures\/([^/]+))?$/.exec(url.pathname);
+      if (opened && request.method === "GET") {
+        const [, id, fileId] = opened;
+        if (fileId) return capture(fileId.endsWith("42") ? "#7a5c2e" : "#285a3d");
+        if (scenario === "helpdesk-request-loading") return new Promise<Response>(() => {});
+        if (scenario === "helpdesk-request-error") return json({ title: "Error", status: 500, code: "Server.Unexpected", traceId: "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01" }, 500);
+        const row = requests.find(item => item.id === id);
+        const conversation = conversations[id];
+        if (scenario === "helpdesk-request-missing" || !row || !conversation || !everyone && row.requesterName !== "Ana Pérez") {
+          return json({ title: es ? "No encontrado" : "Not found", status: 404, code: "Helpdesk.Request.NotFound", detail: es ? "No encontramos el pedido." : "We could not find the request." }, 404);
+        }
+        const isMine = row.requesterName === "Ana Pérez";
+        // Reading their own request clears what was new for whoever asked, as the server does.
+        if (isMine) seen.add(id);
+        return json({ id, ticketKey: row.ticketKey, type: row.type, title: row.title, createdAtUtc: row.createdAtUtc, state: row.state,
+          requesterName: row.requesterName!, isMine, ...conversation } satisfies HelpdeskRequestDetail);
       }
       if (url.pathname !== "/api/helpdesk/requests" || request.method !== "GET") return undefined;
       if (scenario === "helpdesk-loading") return new Promise<Response>(() => {});
@@ -52,7 +113,7 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
       const items = scenario === "helpdesk-empty" ? [] : requests
         .filter(item => all || item.requesterName === "Ana Pérez")
         .filter(item => (!type || item.type === type) && (!state || item.state === state) && (!search || item.title.toLocaleLowerCase().includes(search)))
-        .map(item => ({ ...item, requesterName: all ? item.requesterName : null }));
+        .map(item => ({ ...item, requesterName: all ? item.requesterName : null, hasNews: seen.has(item.id) ? undefined : item.hasNews }));
       const pageSize = Number(url.searchParams.get("pageSize") ?? 20);
       const page: HelpdeskRequestPage = { items, page: 1, pageSize, totalCount: items.length, totalPages: items.length ? 1 : 0, hasPrevious: false, hasNext: false };
       return json(page);
