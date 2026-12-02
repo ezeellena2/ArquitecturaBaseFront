@@ -1,4 +1,4 @@
-# Soporte: los tableros elegidos (SO1, SO2, SO3 y SO5)
+# Soporte: los tableros elegidos (SO1, SO2, SO3, SO5, SO6-A, SO7-A y SO8)
 
 Fecha: **2026-11-29**. Una persona de cualquier empresa le cuenta un problema o le pide una mejora al soporte de quien
 provee la app, desde una sección «Soporte». Cada pedido termina siendo un ticket en el Jira del proveedor, con la
@@ -9,7 +9,8 @@ esta es su fase 1, «El pedido».
 Origen: el lienzo aparte [Soporte](https://claude.ai/artifact/6r6nDpTdQ5MuBwBaFqtUen), tableros `SO1-Pedidos`,
 `SO2-Nuevo`, `SO3-Enviado` y `SO5-Celular`. El lienzo es privado y puede cambiar fuera de Git: este documento congela lo
 elegido. SO4, el pedido desde el asistente, espera la primera etapa del motor del
-[ADR 0034](../../../ArquitecturaBase/docs/decisions/0034-acciones-del-asistente.md). SO6 y SO7 son de la fase 2.
+[ADR 0034](../../../ArquitecturaBase/docs/decisions/0034-acciones-del-asistente.md). SO6-A, SO7-A y SO8 son la fase 2,
+elegidos el 2026-12-02: están en [la fase 2](#la-fase-2-ver-la-respuesta-so6-a-so7-a-y-so8).
 
 | Tablero | Qué define |
 | --- | --- |
@@ -170,3 +171,129 @@ salvo los tres puntos que eligió el titular el 2026-11-29 (marcados abajo):
 
 Estado: elegido y registrado el 2026-11-29, antes de programar, y programado con AB-124 (back) y AB-125 (front, 2026-12-02),
 con sus escenas en `src/test/visual/helpdesk.spec.ts`. Falta pasar los tableros al lienzo del sistema visual.
+
+## La fase 2: ver la respuesta (SO6-A, SO7-A y SO8)
+
+Fecha: **2026-12-02**. Quien pidió ve en «Soporte» el estado de su pedido en el Jira del proveedor y lo que le contesta
+el soporte, y le responde desde ahí. El titular eligió **SO6-A** y **SO7-A** el 2026-12-02. Descartó SO6-B (el pedido
+en una pantalla propia) y SO7-B (lo nuevo con la fila en negrita). Las decisiones son JT16 (la consulta a pedido) y JT17
+(sin avisos que lleguen solos), de
+[G.0](../../../ArquitecturaBase/docs/plans/integraciones/estudio-2026-10-22.md#g0-el-soporte-de-la-app-2026-11-29), y la
+[enmienda del ADR 0036](../../../ArquitecturaBase/docs/decisions/0036-soporte-como-modulo-opcional.md#enmienda-2026-12-02-la-fase-2-ver-la-respuesta).
+
+Origen: el lienzo aparte [Soporte](https://claude.ai/artifact/6r6nDpTdQ5MuBwBaFqtUen), tableros `SO6-Detalle`
+(forma A), `SO7-Avisos` (marca A) y `SO8-Celular`. `SO7-Avisos` conserva el nombre del archivo, pero ya no dibuja
+avisos.
+
+| Tablero | Qué define |
+| --- | --- |
+| **SO6-A · El pedido y su conversación** | El panel junto a la lista: el encabezado, la conversación, «Tu respuesta» y sus estados |
+| **SO7-A · Lo nuevo y «Actualizar»** | «Mis pedidos» con la consulta a Jira, el punto de lo nuevo, los estados del ticket y el aviso cuando Jira no contesta |
+| **SO8 · Celular** | La lista con el punto y el pedido a pantalla completa, a 390 px |
+
+### La consulta a Jira
+
+- La app le pregunta a Jira al entrar a «Soporte» o al abrir un pedido, y con «Actualizar». Lo hace como mucho una vez
+  por minuto en cada instalación: dentro de ese minuto, la pantalla usa lo guardado. No hay nada en segundo plano.
+- La pantalla muestra enseguida lo guardado y se completa sola cuando Jira contesta: la lista y el panel se actualizan
+  donde están, sin moverse.
+- Mientras tanto, «Actualizar» queda apagado con el aro y «Actualizando…».
+- Si Jira no contesta, todo sigue como estaba. El aviso de abajo dice «No pudimos consultar al soporte: lo que ves puede
+  no estar al día.» con el código, como todo error.
+
+### Mis pedidos con lo nuevo (SO7-A)
+
+La banda: «Soporte» y, a la derecha, «Actualizar» y «Nuevo pedido», en ese orden. La barra y el paginado no cambian
+(SO1). Una fila por pedido:
+
+| Columna | Qué va en la celda | Orden |
+| --- | --- | --- |
+| (sin título a la vista; «Novedad» para el lector de pantalla) | Un punto verde si el pedido tiene algo nuevo para quien pidió, que el lector anuncia como «Con novedades»; vacía si no | No ordena: es un ícono |
+| N°, Enviado, Tipo, Título y Pidió | Como en SO1 | Como en SO1 |
+| Estado | «Enviando», «Recibido», «En curso», «Resuelto» o «No se pudo enviar», en `Badge` | En ese orden |
+
+- **El estado.** «Recibido», «En curso» y «Resuelto» salen de la categoría del estado del ticket en Jira («Por hacer»,
+  «En curso» y «Listo»). Los otros dos son los del envío. Van en `Badge`: «Enviando» y «Recibido» en `outline`, «En
+  curso» en `secondary`, «Resuelto» en `success` y «No se pudo enviar» en `danger`. El filtro «Estado» suma los nuevos,
+  en el mismo orden.
+- **Lo nuevo** es de quien pidió: un comentario del soporte o un cambio de estado después de la última vez que abrió el
+  pedido. Se borra al abrirlo. Con «De todos», sólo se marcan los propios.
+- **Abrir el pedido:** un clic en la fila lo abre en el panel (`/soporte/<id>`, con los filtros, el orden y la página en
+  la dirección), y la fila queda marcada, como en «Documentos recibidos». Al cerrar el panel, el foco vuelve a su fila.
+- La relectura mientras haya una fila «Enviando» sigue como en SO1.
+
+### El pedido (SO6-A)
+
+Un panel a la derecha de la lista, con el marco del de «Documentos recibidos»: ↑ y ↓ pasan al pedido anterior o al
+siguiente de la lista, y × o Escape lo cierran.
+
+- **El encabezado:** el título del pedido con su estado en `Badge`. Debajo, en gris y separados por «·», van el número
+  (si ya existe), el tipo, quién pidió (sólo si es otra persona) y la fecha y la hora de envío: «SOP-99 · Problema ·
+  30/10/2026, 13:05».
+- **La conversación**, con la forma del chat de WhatsApp de la app: el fondo del chat, la fecha de cada día y una
+  burbuja por mensaje. Arranca abajo, en lo último.
+  - Lo de la persona va a la derecha, en verde, con «Vos · 11:05» debajo, o el nombre de quien pidió si es otra persona.
+  - Lo del soporte va a la izquierda, en blanco, con «Soporte · 10:12»: el comentario sin `#cliente`.
+  - El primer mensaje es el pedido: la descripción, con sus capturas en miniatura, que abren la captura.
+  - Una respuesta que todavía no llegó a Jira suma «· Enviando» después de la hora, y una que falló, «· No se pudo
+    enviar» en rojo. Se reintenta sola.
+- **«Tu respuesta» y «Responder»,** al pie del panel. La caja de texto lleva su nombre para el lector de pantalla.
+  - Admite hasta 4.000 caracteres. Vacía, al responder dice «Completá este dato.» debajo.
+  - Mientras se guarda, `Button pending` con «Respondiendo…». Después, la respuesta aparece abajo con «· Enviando».
+  - Mientras el pedido está «Enviando» o «No se pudo enviar», la caja y «Responder» están apagados, con el motivo sobre
+    el botón: «Vas a poder responder cuando el pedido llegue al soporte.».
+  - En un pedido de otra persona («De todos») no aparecen.
+
+| Estado | Qué se ve |
+| --- | --- |
+| Cargando | El marco con el aro en el lugar de la conversación |
+| Error | «No pudimos cargar el pedido» con «Reintentar»; la causa y el código, en el aviso de abajo |
+| No existe, o es de otra persona sin el permiso de ver los de la empresa | «No encontramos el pedido» |
+| Sin respuestas | Sólo el pedido, sin otro texto |
+| El pedido «Enviando» | El pedido con «· Enviando» y la respuesta apagada con su motivo |
+| La respuesta «Enviando» o «No se pudo enviar» | Abajo, con su estado después de la hora |
+| De otra persona | La conversación sin «Tu respuesta» |
+| Actualizando | Lo guardado, con «Actualizando…» en la banda de la lista |
+| Jira no contesta | Lo guardado y el aviso de abajo |
+| Sin el permiso de pedir ayuda | `ForbiddenPage` con el título «Soporte», como la lista (SP1-B) |
+
+### En el celular (SO8)
+
+- La lista lleva la columna del punto primera. En la banda, «Soporte» y, debajo a la derecha, «Actualizar» y «Nuevo
+  pedido».
+- El pedido ocupa la pantalla, con el × de 44 px arriba a la derecha. «Tu respuesta» va al pie, con «Responder» a todo
+  el ancho.
+- Desde 320 px, las mismas piezas.
+
+### Lo que se fijó al registrar la fase 2
+
+- **«Recibido» deja el verde:** pasa de `success` a `outline`, y el verde queda para «Resuelto». «En curso» va en
+  `secondary`.
+- **El renglón gris del encabezado** es el del panel de «Documentos recibidos» (DOC5-A), no un dato debajo de otro.
+- **La columna del punto** no tiene título a la vista ni ordena, porque es un ícono
+  ([un dato por columna](visual-baseline.md#un-dato-por-columna--2026-11-09),
+  [ordenar](visual-baseline.md#ordenar-por-columnas--2026-11-22)).
+- **El motivo de «Responder» apagado** va sobre el control, no al lado
+  ([lo apagado](visual-baseline.md#el-motivo-de-lo-apagado--2026-11-09)).
+- **Sin texto en una conversación vacía:** el pedido ya está a la vista.
+- **Sin «Nuevo» en cada mensaje:** el punto de la lista lleva al pedido, y lo último queda abajo.
+- **La respuesta va sin capturas** (G.0), así que no hay «Adjuntar».
+- **Sin avisos que lleguen solos** (JT17): el SO7 anterior dibujaba el número en «Soporte», el aviso con la app abierta
+  y WhatsApp. No van, y el menú no cambia.
+
+### Correspondencia con `shared/ui` (fase 2)
+
+| Parte | Pieza |
+| --- | --- |
+| «Actualizar» | `Button` con `pending`, en las `actions` de `Page` |
+| La columna del punto | `DataTable`, con una columna de ícono sin título a la vista ni `sortable` |
+| Abrir el pedido | `DataTable` con `onRowClick` y `selectedRowKey`, como «Documentos recibidos» |
+| El marco del panel | `ResponsePanelFrame` y `useResponsePanelNavigation`, que hoy viven en `features/business-forms` y suben a `shared/ui`, porque una feature no importa otra |
+| El estado | `Badge` (`outline`, `secondary`, `success` y `danger`) |
+| La conversación | `MessageHistory`, `MessageDateDivider` y `MessageBubble`, ya en `shared/ui`; las capturas del pedido, con `ImageThumbnails` |
+| La respuesta | `FormField`, `Textarea`, `Button pending` y `DisabledReason` |
+| Cargando, error y no encontrado | `Spinner` y `EmptyState` |
+| El aviso cuando Jira no contesta | `notify` (`error`) |
+
+Estado: elegido y registrado el 2026-12-02, antes de programar. Lo programan AB-173 (back) y AB-174 (front, después de
+unir el back).
