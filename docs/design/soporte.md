@@ -288,7 +288,7 @@ siguiente de la lista, y × o Escape lo cierran.
 | «Actualizar» | `Button` con `pending`, en las `actions` de `Page` |
 | La columna del punto | `DataTable`, con una columna de ícono sin título a la vista ni `sortable` |
 | Abrir el pedido | `DataTable` con `onRowClick` y `selectedRowKey`, como «Documentos recibidos» |
-| El marco del panel | `ResponsePanelFrame` y `useResponsePanelNavigation`, que hoy viven en `features/business-forms` y suben a `shared/ui`, porque una feature no importa otra |
+| El marco del panel | `SidePanelFrame` (`shared/ui`) y `useSidePanelNavigation` (`shared/hooks`), que subieron de `features/business-forms` porque una feature no importa otra (AB-182) |
 | El estado | `Badge` (`outline`, `secondary`, `success` y `danger`) |
 | La conversación | `MessageHistory`, `MessageDateDivider` y `MessageBubble`, ya en `shared/ui`; las capturas del pedido, con `ImageThumbnails` |
 | La respuesta | `FormField`, `Textarea`, `Button pending` y `DisabledReason` |

@@ -1,6 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-export function useResponsePanelNavigation({ contextKey, ids, index, page, disabled, loadPage, onNavigate, onPage }: {
+/**
+ * ↑ ↓ of the panel next to a list (`SidePanelFrame`): the neighbor in the page and, at its edge, the last or first item of the page
+ * before or after (`loadPage`). A late page applies only to the same context (`contextKey`); `error` and `retry` repeat the last step.
+ */
+export function useSidePanelNavigation({ contextKey, ids, index, page, disabled, loadPage, onNavigate, onPage }: {
   contextKey: string;
   ids: string[];
   index: number;
@@ -18,8 +22,8 @@ export function useResponsePanelNavigation({ contextKey, ids, index, page, disab
   if (motion.key !== contextKey) setMotion({ key: contextKey, busy: false, error: null });
   useLayoutEffect(() => { current.current = contextKey; }, [contextKey]);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
-  // The open response's last place in the list. When it leaves the list while open (F2: resolved in «Por resolver»), `gap` is that
-  // place: ↓ goes to the one that now takes it and ↑ to the one before it.
+  // The open item's last place in the list. When it leaves the list while open (a response resolved in «Por resolver», F2), `gap` is
+  // that place: ↓ goes to the one that now takes it and ↑ to the one before it.
   const [place, setPlace] = useState<{ key: string; index: number } | null>(null);
   if (index >= 0 && (place?.key !== contextKey || place.index !== index)) setPlace({ key: contextKey, index });
   const gap = index < 0 && place?.key === contextKey ? place.index : null;

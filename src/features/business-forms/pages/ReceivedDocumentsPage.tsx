@@ -7,6 +7,7 @@ import { useSystemPresentation } from "@/shared/api/presentation";
 import { useCountdown } from "@/shared/hooks/useCountdown";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { usePagination } from "@/shared/hooks/usePagination";
+import { useSidePanelNavigation } from "@/shared/hooks/useSidePanelNavigation";
 import { calendarDateInZone, formatDateInZone, formatDateOnly, formatDateTimeInZone } from "@/shared/lib/dateTime";
 import { parseSort } from "@/shared/lib/sort";
 import { Badge } from "@/shared/ui/badge";
@@ -31,7 +32,6 @@ import { ReceivedDocumentFacetControl } from "../components/documents/ReceivedDo
 import { ReceivedDocumentGroups } from "../components/documents/ReceivedDocumentGroups";
 import { ReceivedDocumentPanel } from "../components/documents/ReceivedDocumentPanel";
 import { receivedDocumentsKey, receivedDocumentForbidden, useReceivedDocumentList, useReceivedDocumentScope } from "../hooks/useReceivedDocuments";
-import { useResponsePanelNavigation } from "../hooks/useResponsePanelNavigation";
 import { hasReceivedDocumentFilters, isReceivedDocumentId, receivedDocumentDataColumns, receivedDocumentDatum, receivedDocumentKind, receivedDocumentSegments,
   receivedDocumentRowLabel, receivedDocumentsPath, receivedDocumentStateLabel, receivedDocumentStateVariant, searchDigitsMissing, type ReceivedDocumentsFilter } from "../receivedDocuments";
 import { receivedDateBoundary } from "../responses";
@@ -124,7 +124,7 @@ function ReceivedDocuments() {
   const items = data?.items ?? [];
   const index = items.findIndex(item => item.id === documentId);
   const totalPages = data ? Math.max(1, Math.ceil(data.totalCount / data.pageSize)) : 1;
-  const motion = useResponsePanelNavigation({
+  const motion = useSidePanelNavigation({
     contextKey: JSON.stringify([scope.owner, documentId, query]), ids: items.map(item => item.id), index, page: data?.page ?? query.page, disabled: !data || list.isPlaceholderData,
     loadPage: async page => {
       const next = { ...query, page };

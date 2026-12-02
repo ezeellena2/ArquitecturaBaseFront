@@ -274,6 +274,15 @@
     "expand": "Desplegar {{label}}",
     "collapse": "Plegar {{label}}"
   },
+  "sidePanel": {
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "previousShortcut": "Anterior (↑)",
+    "nextShortcut": "Siguiente (↓)",
+    "closeShortcut": "Cerrar (Esc)",
+    "position": "{{position}} de {{count}}",
+    "retrying": "Reintentando…"
+  },
   "revisionReview": {
     "action": "Revisar valores actuales",
     "reading": "Consultando…",

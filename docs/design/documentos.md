@@ -690,7 +690,7 @@ y el aviso de los parecidos con «Armar formulario con la IA» (tarea 14, [DOC6]
 
 1. **Entero y armado.** `Page` con su (i), `FilterBar` con `SearchInput`, el segmentado de los estados y «Filtros» (`FilterPanel`:
    «Formulario» y «Mandó» con `Autocomplete`, y «Recibido»), los chips con «Limpiar todo», `Surface` con `DataTable` y
-   `Pagination`, `Badge`; el panel es el marco de D2 (`ResponsePanelFrame`) con `Tabs`, `DocumentViewer`, `Banner`, `FormField`,
+   `Pagination`, `Badge`; el panel es el marco de D2 (`SidePanelFrame`) con `Tabs`, `DocumentViewer`, `Banner`, `FormField`,
    `NativeSelect`, `DisabledReason`, los campos comunes, `DataList` y `ConfirmDialog`. Estados: la carga (el aro en la tabla y en la
    caja del documento), sin documentos, sin coincidencias, el error con «Reintentar» y la espera de un 429 (también al volver a leer
    el documento o su archivo), sin permiso, sólo lectura, uno que espera a su persona, leyendo para otro formulario, confirmado,

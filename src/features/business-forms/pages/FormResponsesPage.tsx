@@ -26,7 +26,7 @@ import { Button } from "@/shared/ui/button";
 import { PublicWhatsAppIcon } from "@/shared/ui/icons";
 import { ForbiddenPage } from "@/shared/ui/ForbiddenPage";
 import { notify } from "@/shared/ui/notifications";
-import { useResponsePanelNavigation } from "../hooks/useResponsePanelNavigation";
+import { useSidePanelNavigation } from "@/shared/hooks/useSidePanelNavigation";
 import { IconButton } from "@/shared/ui/IconButton";
 import { responseSheetKeyRoot, useResponseFeedback, useResponseSheet } from "../hooks/useResponseQueries";
 import { useRereadSignal } from "../hooks/useRereadSignal";
@@ -154,7 +154,7 @@ export function FormResponsesPage() {
     if (mobile) workspace?.prepareFull(formId, recordId, intent);
   };
   const index = query.data?.records.items.findIndex(row => row.id === recordId) ?? -1;
-  const motion = useResponsePanelNavigation({ contextKey, ids: data?.records.items.map(row => row.id) ?? [], index, page: data?.records.page ?? route.query.page ?? 1, disabled: !data || query.isPlaceholderData,
+  const motion = useSidePanelNavigation({ contextKey, ids: data?.records.items.map(row => row.id) ?? [], index, page: data?.records.page ?? route.query.page ?? 1, disabled: !data || query.isPlaceholderData,
     loadPage: async page => {
       const filter = { ...route.query, page };
       const result = await client.fetchQuery({ queryKey: [...responseSheetKeyRoot(scope.owner, formId), filter], queryFn: ({ signal }) => fetchResponseSheet(formId, filter, signal), gcTime: 0, meta: { errorOwner: "local" } });

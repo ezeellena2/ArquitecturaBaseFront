@@ -11,12 +11,12 @@ import { IconButton } from "@/shared/ui/IconButton";
 import { ChatIcon, ExpandIcon } from "@/shared/ui/icons";
 import { Badge } from "@/shared/ui/badge";
 import { Spinner } from "@/shared/ui/Spinner";
+import { SidePanelFrame, type SidePanelNavigation } from "@/shared/ui/SidePanelFrame";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { approvalStateVariant } from "../approvals";
 import { useResponseDetailState } from "../hooks/useResponseDetailState";
 import { ResponseDocumentDownloads } from "../components/ResponseDocuments";
 import { ResponseDetailContent } from "../components/ResponseDetailContent";
-import { ResponsePanelFrame, type ResponsePanelNavigation } from "../components/ResponsePanelFrame";
 import { FormEntryCorrection } from "../components/FormEntryCorrection";
 import { ResponseAmendActions, ResponseCorrectAction } from "../components/ResponseAmendActions";
 import { ResponseFiscalPdf } from "../components/ResponseFiscalPdf";
@@ -27,7 +27,7 @@ function ResponsePanelFilesScope({ enabled, scope, children }: { enabled: boolea
   return enabled ? <PrivateFormFilesScopeProvider scope={scope}>{children}</PrivateFormFilesScopeProvider> : children;
 }
 export function FormResponseDetailPage({ formId, recordId, navigation, onDecided, onDecisionForbidden, decisionAllowed = true, retainPreviousForm = false, onCorrected, onVoided }: {
-  formId: string; recordId: string; navigation: ResponsePanelNavigation; onDecided?: () => void; onDecisionForbidden?: () => void; decisionAllowed?: boolean; retainPreviousForm?: boolean;
+  formId: string; recordId: string; navigation: SidePanelNavigation; onDecided?: () => void; onDecisionForbidden?: () => void; decisionAllowed?: boolean; retainPreviousForm?: boolean;
   /** «Corregir» corrects in this same panel (VF1-A, decision 5) and hands over the saved correction; «Anular» voids it (CW11-A):
    * either way the owner reads the sheet again. */
   onCorrected?: (recordId: string) => void; onVoided?: () => void;
@@ -52,7 +52,7 @@ export function FormResponseDetailPage({ formId, recordId, navigation, onDecided
     onCorrected={onCorrected} onVoided={onVoided}/>;
 }
 function QuickResponseDetail({ formId, recordId, navigation, onDecided, onDecisionForbidden, decisionAllowed, retainPreviousForm, onCorrected, onVoided }: {
-  formId: string; recordId: string; navigation: ResponsePanelNavigation; onDecided?: () => void; onDecisionForbidden?: () => void; decisionAllowed?: boolean; retainPreviousForm: boolean;
+  formId: string; recordId: string; navigation: SidePanelNavigation; onDecided?: () => void; onDecisionForbidden?: () => void; decisionAllowed?: boolean; retainPreviousForm: boolean;
   onCorrected?: (recordId: string) => void; onVoided?: () => void;
 }) {
   const { t } = useTranslation(["forms", "formEntries"]);
@@ -77,13 +77,14 @@ function QuickResponseDetail({ formId, recordId, navigation, onDecided, onDecisi
   const issuance = responseIssuance(current);
   const fiscal = current?.documents.filter(document => issuance.fiscalRunIds.has(document.runId)) ?? [];
   const copies = current?.documents.filter(document => !issuance.fiscalRunIds.has(document.runId)) ?? [];
-  if (!allowed) return <ResponsePanelFilesScope enabled={retainPreviousForm} scope={null}><ResponsePanelFrame title={t("responses.detail")} navigation={navigation}><EmptyState embedded title={t("common:errors.forbidden.title")} /></ResponsePanelFrame></ResponsePanelFilesScope>;
-  if (!data || unavailable) return <ResponsePanelFilesScope enabled={retainPreviousForm} scope={fileScope}><ResponsePanelFrame title={t("responses.detail")} navigation={navigation}>{detail.query.isPending ? <Spinner/> : <EmptyState embedded title={t(unavailable ? "responses.unavailable" : "responses.loadFailed")} action={unavailable ? undefined : <Button variant="outline" onClick={() => void detail.query.refetch()}>{t("common:actions.retry")}</Button>}/>}</ResponsePanelFrame></ResponsePanelFilesScope>;
+  const frame = { label: t("responses.detail"), failedLabel: t("responses.loadFailed") };
+  if (!allowed) return <ResponsePanelFilesScope enabled={retainPreviousForm} scope={null}><SidePanelFrame {...frame} title={t("responses.detail")} navigation={navigation}><EmptyState embedded title={t("common:errors.forbidden.title")} /></SidePanelFrame></ResponsePanelFilesScope>;
+  if (!data || unavailable) return <ResponsePanelFilesScope enabled={retainPreviousForm} scope={fileScope}><SidePanelFrame {...frame} title={t("responses.detail")} navigation={navigation}>{detail.query.isPending ? <Spinner/> : <EmptyState embedded title={t(unavailable ? "responses.unavailable" : "responses.loadFailed")} action={unavailable ? undefined : <Button variant="outline" onClick={() => void detail.query.refetch()}>{t("common:actions.retry")}</Button>}/>}</SidePanelFrame></ResponsePanelFilesScope>;
   // Correcting takes the panel: «Cancelar» reads the response again and saving hands the correction to the owner.
   if (correcting === recordId && data.id === recordId) return <FormEntryCorrection layout="panel" formId={formId} record={data} onClose={() => setCorrecting(null)}
     onViewCurrent={() => void viewCurrent()} onUnavailable={() => { setCorrecting(null); setChanged(recordId); }}
     onSaved={id => { setCorrecting(null); onCorrected?.(id); }}/>;
-  return <ResponsePanelFilesScope enabled={retainPreviousForm} scope={fileScope}><ResponsePanelFrame title={data.number} loading={loading} navigation={{ ...navigation, busy: navigation.busy || loadingTarget }} status={<>{issuance.voiding ? <Badge variant="warning">{t("issuance.voidingStatus")}</Badge> : current ? <Badge variant={approvalStateVariant(current.recordState)}>{t("approvals.states." + current.recordState)}</Badge> : workflow.query.isPending && !loadingTarget ? <Spinner/> : null}
+  return <ResponsePanelFilesScope enabled={retainPreviousForm} scope={fileScope}><SidePanelFrame {...frame} title={data.number} loading={loading} navigation={{ ...navigation, busy: navigation.busy || loadingTarget }} status={<>{issuance.voiding ? <Badge variant="warning">{t("issuance.voidingStatus")}</Badge> : current ? <Badge variant={approvalStateVariant(current.recordState)}>{t("approvals.states." + current.recordState)}</Badge> : workflow.query.isPending && !loadingTarget ? <Spinner/> : null}
     {data.correction ? <Badge variant="outline">{t("detail.corrected")}</Badge> : null}{data.replacedBy ? <Badge variant="outline">{t("detail.replaced")}</Badge> : null}</>} subtitle={data.name + " · " + t("responses.versionLabel", { version: data.versionNumber })} actions={<>
     {/* The header actions are icons with their tooltip, in the title row next to ↑ ↓ × (board TL3-A); «Corregir», the pencil, goes
         first, for whoever may change it now (VF1-A, decision 4). */}
@@ -110,5 +111,5 @@ function QuickResponseDetail({ formId, recordId, navigation, onDecided, onDecisi
     {/* With a live issuance the void waits for its reversal (NC1-A): the panel stays, reads the flow again and says «Anulándose». */}
     {voiding === recordId ? <VoidResponseDialog formId={formId} recordId={recordId} number={data.number} owner={detail.scope.owner} issuance={issuance.issued ? "issued" : issuance.live ? "live" : undefined} onClose={() => setVoiding(null)}
       onVoided={() => { setVoiding(null); if (issuance.live) { void workflow.query.refetch(); void detail.query.refetch(); } else onVoided?.(); }}/> : null}
-  </ResponsePanelFrame></ResponsePanelFilesScope>;
+  </SidePanelFrame></ResponsePanelFilesScope>;
 }

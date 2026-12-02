@@ -15,6 +15,7 @@ import { EmptyState } from "@/shared/ui/EmptyState";
 import { EyeIcon } from "@/shared/ui/icons";
 import { Pagination } from "@/shared/ui/Pagination";
 import { RowActions } from "@/shared/ui/RowActions";
+import { SidePanelFrame } from "@/shared/ui/SidePanelFrame";
 import { Spinner } from "@/shared/ui/Spinner";
 import { Surface } from "@/shared/ui/Surface";
 import { fetchApprovalTask, type ApprovalTask } from "../api/approvals";
@@ -26,7 +27,6 @@ import { usePendingApprovalNavigation } from "../hooks/usePendingApprovalNavigat
 import { useResponseWorkspace } from "../hooks/useResponseWorkspace";
 import { FormResponseDetailPage } from "../pages/FormResponseDetailPage";
 import { ApprovalDecisionPanel } from "./ApprovalDecisionPanel";
-import { ResponsePanelFrame } from "./ResponsePanelFrame";
 
 /**
  * «Por aprobar»: alone for whoever only decides, or as the tab «Por aprobar (N)» of the sheet (`inTab`, board PL1-A). The
@@ -91,7 +91,7 @@ export function FormPendingApprovals({ formId, onDecided, standalone = false, in
   }, [readScope.allowed, scope.allowed, forbidden, taskNavigationReady, taskId, task, query.data, query.isPlaceholderData, selected.isPlaceholderData, workspace, pendingSearch]);
   const busy = motion.busy || selected.isPlaceholderData;
   const navigation = { selectionId: taskId, focusRequest, previous: motion.previous, next: motion.next, busy,
-    position: motion.position, count: motion.count, kind: "pending" as const,
+    position: motion.position, count: motion.count, positionLabel: motion.position !== undefined && motion.count !== undefined ? t("overview.pendingNavigation", { position: motion.position, count: motion.count }) : undefined,
     onMove: (direction: number) => { void motion.move(direction); },
     onClose: () => {
       const reference = queue?.tasks.find(task => task.id === taskId);
@@ -130,7 +130,7 @@ export function FormPendingApprovals({ formId, onDecided, standalone = false, in
   if (forbidden) {
     const recordId = taskId && observedRecord?.taskId === taskId && readScope.allowed && observedRecord?.owner === scope.owner && observedRecord.formId === formId ? observedRecord.recordId : undefined;
     return present(<><Surface title={t("overview.pendingColumn")} padded><p role="status">{t("approvals.noPermission")}</p></Surface>
-      {recordId ? <FormResponseDetailPage formId={formId} recordId={recordId} decisionAllowed={false} navigation={{ selectionId: recordId, previous: false, next: false, kind: "sheet", onMove: () => {}, onClose: navigation.onClose }}/> : null}</>);
+      {recordId ? <FormResponseDetailPage formId={formId} recordId={recordId} decisionAllowed={false} navigation={{ selectionId: recordId, previous: false, next: false, onMove: () => {}, onClose: navigation.onClose }}/> : null}</>);
   }
   if (!scope.allowed) return null;
   // In its tab the title would repeat the tab, which already says how many wait.
@@ -154,12 +154,12 @@ export function FormPendingApprovals({ formId, onDecided, standalone = false, in
     </Surface>
   </div>
   {taskId ? task && readScope.allowed ? taskNavigationReady || !mobile ? <FormResponseDetailPage formId={formId} recordId={task.recordId} navigation={navigation} onDecided={refresh} onDecisionForbidden={deny}/> : <Spinner/> :
-    <ResponsePanelFrame title={task?.number ?? t("responses.detail")} subtitle={task?.formName} navigation={navigation} loading={busy}>
+    <SidePanelFrame title={task?.number ?? t("responses.detail")} label={t("responses.detail")} failedLabel={t("responses.loadFailed")} subtitle={task?.formName} navigation={navigation} loading={busy}>
       {approvalForbidden(selected.error) ? <p role="status">{t("approvals.noPermission")}</p> : task ? <div className={task.state === "Open" ? "max-sm:pb-20" : undefined}>
         <ApprovalDecisionPanel taskId={task.id} disabled={busy} actionsTarget={decisionActions} onDecided={refresh} onForbidden={deny}/>
         <div ref={setDecisionActions} className={task.state === "Open" ? "mt-3 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:border-t max-sm:border-[var(--color-border)] max-sm:bg-[var(--color-surface)] max-sm:p-4" : undefined}/>
       </div> : selected.isPending ? <Spinner/> : <EmptyState embedded title={t(selected.error && !taskMissing ? "approvals.loadFailed" : "responses.unavailable")} action={selected.error && !taskMissing ? <Button variant="outline" onClick={() => void selected.refetch()}>{t("common:actions.retry")}</Button> : undefined}/>}
-    </ResponsePanelFrame> : null}
+    </SidePanelFrame> : null}
   </>);
 }
 

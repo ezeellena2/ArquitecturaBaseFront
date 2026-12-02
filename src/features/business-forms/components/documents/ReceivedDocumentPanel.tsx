@@ -14,6 +14,7 @@ import { DocumentViewer } from "@/shared/ui/DocumentViewer";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { FormField } from "@/shared/ui/FormField";
 import { Picker } from "@/shared/ui/Picker";
+import { SidePanelFrame, type SidePanelNavigation } from "@/shared/ui/SidePanelFrame";
 import { Spinner } from "@/shared/ui/Spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/Tabs";
 import { receivedDocumentForbidden, useReceivedDocumentDetail, useReceivedDocumentFile, useReceivedDocumentReadWait, useReceivedDocumentReview,
@@ -21,7 +22,6 @@ import { receivedDocumentForbidden, useReceivedDocumentDetail, useReceivedDocume
 import { documentFormProposalPath } from "../../documentFormProposal";
 import { receivedDocumentActions, receivedDocumentFieldId, receivedDocumentForms, receivedDocumentName, receivedDocumentReason, receivedDocumentRowLabel, receivedDocumentStateLabel,
   receivedDocumentStateVariant } from "../../receivedDocuments";
-import { ResponsePanelFrame, type ResponsePanelNavigation } from "../ResponsePanelFrame";
 import { ReceivedDocumentData } from "./ReceivedDocumentData";
 import { ReceivedDocumentHistory } from "./ReceivedDocumentHistory";
 import { ReceivedDocumentRow } from "./ReceivedDocumentRow";
@@ -36,7 +36,7 @@ const retentionDays = 90;
  * form; without it everything is read. The tab goes in the address, like D2's. A reading that waits for a 429 says so in its «Reintentar»,
  * and a change of form whose reading failed stops, says so and offers «Reintentar» without keeping the actions off.
  */
-export function ReceivedDocumentPanel({ documentId, navigation, onDenied }: { documentId: string; navigation: ResponsePanelNavigation; onDenied: () => void }) {
+export function ReceivedDocumentPanel({ documentId, navigation, onDenied }: { documentId: string; navigation: SidePanelNavigation; onDenied: () => void }) {
   const { t, i18n } = useTranslation("formDocuments");
   const scope = useReceivedDocumentScope();
   const zone = scope.user?.timeZoneId;
@@ -66,12 +66,12 @@ export function ReceivedDocumentPanel({ documentId, navigation, onDenied }: { do
   useEffect(() => { if (current?.canReview && running) resume(current.document.id, running.requestId, asked?.detail ?? ""); }, [current, running, asked, resume]);
 
   const frame = { label: t("panel.label"), failedLabel: t("loadFailed") };
-  if (!shown) return <ResponsePanelFrame {...frame} title={t("panel.label")} navigation={navigation}>
+  if (!shown) return <SidePanelFrame {...frame} title={t("panel.label")} navigation={navigation}>
     {detail.isPending ? <Spinner /> : <EmptyState embedded title={t(detail.error instanceof ApiError && detail.error.status === 404 ? "panel.unavailable" : "panel.loadFailed")}
       action={detail.error instanceof ApiError && detail.error.status === 404 ? undefined : <DisabledReason reason={detailWait}>
         <Button variant="outline" disabled={!!detailWait} onClick={() => void detail.refetch()}>{t("common:actions.retry")}</Button>
       </DisabledReason>} />}
-  </ResponsePanelFrame>;
+  </SidePanelFrame>;
 
   const document = shown.document;
   const actions = receivedDocumentActions(shown);
@@ -127,7 +127,7 @@ export function ReceivedDocumentPanel({ documentId, navigation, onDenied }: { do
     </DisabledReason> : null}
   </> : undefined;
 
-  return <ResponsePanelFrame {...frame} title={document.file.name} loading={!current}
+  return <SidePanelFrame {...frame} title={document.file.name} loading={!current}
     navigation={{ ...navigation, busy: navigation.busy || !current }}
     status={<Badge variant={receivedDocumentStateVariant(label)}>{t("states." + label)}</Badge>}
     subtitle={row ? t("panel.rowSubtitle", { row: t(row.key, row.values), person, date: formatDateTimeInZone(document.receivedAtUtc, i18n.language, zone) })
@@ -194,5 +194,5 @@ export function ReceivedDocumentPanel({ documentId, navigation, onDenied }: { do
       title={t("discard.title", { name: receivedDocumentName(document, named) })} description={t(row ? "discard.rowDescription" : "discard.description", { date: discarding ?? "" })}
       confirmLabel={t("discard.action")} destructive pending={working?.work === "discard"} pendingLabel={t("discard.pending")}
       onConfirm={() => { void review.discard().finally(() => setDiscarding(null)); }} />
-  </ResponsePanelFrame>;
+  </SidePanelFrame>;
 }

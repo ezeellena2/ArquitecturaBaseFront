@@ -274,6 +274,15 @@
     "expand": "Expand {{label}}",
     "collapse": "Collapse {{label}}"
   },
+  "sidePanel": {
+    "previous": "Previous",
+    "next": "Next",
+    "previousShortcut": "Previous (↑)",
+    "nextShortcut": "Next (↓)",
+    "closeShortcut": "Close (Esc)",
+    "position": "{{position}} of {{count}}",
+    "retrying": "Retrying…"
+  },
   "revisionReview": {
     "action": "Review current values",
     "reading": "Checking…",

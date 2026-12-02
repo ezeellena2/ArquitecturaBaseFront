@@ -1339,9 +1339,6 @@
     "recipients_one": "{{count}} persona",
     "recipients_other": "{{count}} personas",
     "rowPdf": "Ver PDF de {{number}}",
-    "previousShortcut": "Anterior (↑)",
-    "nextShortcut": "Siguiente (↓)",
-    "closeShortcut": "Cerrar (Esc)",
     "issues": "Hay fallas o envíos sin confirmar.",
     "assistance": {
       "origin": "Cómo empezó",
