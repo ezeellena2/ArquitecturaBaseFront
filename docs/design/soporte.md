@@ -168,5 +168,5 @@ salvo los tres puntos que eligió el titular el 2026-11-29 (marcados abajo):
 | Avisos | `notify` (`success`, `info`, `error`) |
 | El foco al cerrar | `useRestoreFocusOnClose`, con el «Nuevo pedido» de la banda como alternativa |
 
-Estado: elegido y registrado el 2026-11-29, antes de programar. Lo programa el bot de desarrollo con AB-124 (back) y
-AB-125 (front). Falta pasar los tableros al lienzo del sistema visual.
+Estado: elegido y registrado el 2026-11-29, antes de programar, y programado con AB-124 (back) y AB-125 (front, 2026-12-02),
+con sus escenas en `src/test/visual/helpdesk.spec.ts`. Falta pasar los tableros al lienzo del sistema visual.

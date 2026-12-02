@@ -1,0 +1,51 @@
+import type { HelpdeskLimits, HelpdeskRequestListItem, HelpdeskRequestPage } from "@/features/helpdesk/api/helpdesk";
+import limits from "../fixtures/helpdesk-http/helpdesk-limits.json" with { type: "json" };
+
+/**
+ * Soporte (SO1, SO2, SO3 and SO5) without a server. The limits are the body the backend exports (`fixtures/helpdesk-http`); the
+ * requests are a double written by hand with the shape of the exported pages, with titles of any business and the people of the
+ * other scenes. `helpdesk` is whoever asks for help and `helpdesk-all` also reads the requests of the company («De todos»).
+ * `helpdesk-loading` never answers the list, `helpdesk-empty` has no requests, `helpdesk-error` fails with its code,
+ * `helpdesk-wait` asks to wait (429), `helpdesk-denied` cannot ask for help and `helpdesk-no-captures` keeps no screenshots. The
+ * send goes by XMLHttpRequest, outside this fetch double: each scene answers it.
+ */
+export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: string) {
+  const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
+  const es = language === "es";
+  const requests: HelpdeskRequestListItem[] = [
+    { id: "0199c0de-0000-7000-8000-000000000006", ticketKey: null, type: "problem", state: "sending", createdAtUtc: "2026-11-29T14:42:00Z", requesterName: "Ana Pérez",
+      title: es ? "El Excel de respuestas sale sin la columna de fotos" : "The responses spreadsheet comes without the photos column" },
+    { id: "0199c0de-0000-7000-8000-000000000005", ticketKey: "SOP-127", type: "problem", state: "received", createdAtUtc: "2026-11-27T12:18:00Z", requesterName: "Juan Gómez",
+      title: es ? "Al publicar en WhatsApp aparece «Algo salió mal»" : "Publishing on WhatsApp shows «Something went wrong»" },
+    { id: "0199c0de-0000-7000-8000-000000000004", ticketKey: "SOP-104", type: "improvement", state: "received", createdAtUtc: "2026-11-12T21:02:00Z", requesterName: "Ana Pérez",
+      title: es ? "Poder filtrar las respuestas por fecha de carga" : "Filter the responses by the date they were loaded" },
+    { id: "0199c0de-0000-7000-8000-000000000003", ticketKey: null, type: "improvement", state: "failed", createdAtUtc: "2026-11-05T13:30:00Z", requesterName: "Laura Ríos",
+      title: es ? "Exportar la lista de pedidos a una planilla" : "Export the list of requests to a spreadsheet" },
+    { id: "0199c0de-0000-7000-8000-000000000002", ticketKey: "SOP-99", type: "problem", state: "received", createdAtUtc: "2026-10-30T16:05:00Z", requesterName: "Ana Pérez",
+      title: es ? "La foto no se adjunta desde el celular" : "The photo does not attach from the phone" },
+  ];
+  const everyone = scenario === "helpdesk-all";
+  return {
+    permissions: scenario === "helpdesk-denied" ? [] : everyone ? ["helpdesk.request", "helpdesk.readall"] : ["helpdesk.request"],
+    async handle(request: Request): Promise<Response | undefined> {
+      const url = new URL(request.url);
+      if (url.pathname === "/api/helpdesk/limits") return json(scenario === "helpdesk-no-captures" ? { ...limits, maxCaptures: 0 } : limits satisfies HelpdeskLimits);
+      if (url.pathname !== "/api/helpdesk/requests" || request.method !== "GET") return undefined;
+      if (scenario === "helpdesk-loading") return new Promise<Response>(() => {});
+      if (scenario === "helpdesk-error") return json({ title: "Error", status: 500, code: "Server.Unexpected", traceId: "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01" }, 500);
+      if (scenario === "helpdesk-wait") return json({ title: es ? "Demasiados pedidos" : "Too many requests", status: 429, code: "RateLimit.Exceeded",
+        detail: es ? "Hiciste demasiadas consultas seguidas. Probá en unos segundos." : "You made too many requests in a row. Try again in a few seconds.", retryAfter: 45 }, 429);
+      const all = url.searchParams.get("scope") === "all";
+      const search = url.searchParams.get("search")?.toLocaleLowerCase();
+      const type = url.searchParams.get("type");
+      const state = url.searchParams.get("state");
+      const items = scenario === "helpdesk-empty" ? [] : requests
+        .filter(item => all || item.requesterName === "Ana Pérez")
+        .filter(item => (!type || item.type === type) && (!state || item.state === state) && (!search || item.title.toLocaleLowerCase().includes(search)))
+        .map(item => ({ ...item, requesterName: all ? item.requesterName : null }));
+      const pageSize = Number(url.searchParams.get("pageSize") ?? 20);
+      const page: HelpdeskRequestPage = { items, page: 1, pageSize, totalCount: items.length, totalPages: items.length ? 1 : 0, hasPrevious: false, hasNext: false };
+      return json(page);
+    },
+  };
+}

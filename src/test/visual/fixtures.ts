@@ -18,6 +18,7 @@ import { createArcaVisualFixtures } from "./arcaFixtures";
 import { createAssistantAgentVisualFixtures } from "./assistantAgentFixtures";
 import { createWhatsAppSettingsVisualFixtures } from "./whatsappSettingsFixtures";
 import { createUsageVisualFixtures } from "./usageFixtures";
+import { createHelpdeskVisualFixtures } from "./helpdeskFixtures";
 import { createChatAssistantVisualFixtures } from "./chatAssistantFixtures";
 import { createChatDocumentVisualFixtures } from "./chatDocumentFixtures";
 import { createChatSharedContentVisualFixtures } from "./chatSharedContentFixtures";
@@ -97,6 +98,8 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
   const whatsAppSettingsFixture = scenario?.startsWith("whatsapp-settings") ? createWhatsAppSettingsVisualFixtures(scenario) : undefined;
   // Configuración › Consumo (CO1-B): both zones, with the prices of the AI.
   const usageFixture = scenario === "usage" || scenario?.startsWith("usage-") ? createUsageVisualFixtures(language, scenario) : undefined;
+  // Soporte (SO1 to SO5): «Mis pedidos», «De todos» and the limits of the dialog, with the module installed.
+  const helpdeskFixture = scenario === "helpdesk" || scenario?.startsWith("helpdesk-") ? createHelpdeskVisualFixtures(language, scenario) : undefined;
   // Casos del asistente in the chat (AS4): «Necesita una persona», the why of each answer, its lines and the text for the composer.
   const chatAssistantFixture = scenario === "chat-assistant-cases" ? createChatAssistantVisualFixtures(language) : undefined;
   if (chatAssistantFixture) Object.assign(globalThis, { chatAssistantFixture });
@@ -119,6 +122,7 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
       ...(businessScenario && scenario !== "business-denied" ? scenario === "business-read" ? ["ai.business.read"] : ["ai.business.read", "ai.business.manage"] : []),
       ...(assistantAgentFixture?.permissions ?? []),
       ...(usageFixture?.permissions ?? []),
+      ...(helpdeskFixture?.permissions ?? []),
       ...(chatAssistantFixture?.permissions ?? []),
       ...(chatDocumentFixture?.permissions ?? []),
       ...(chatSharedContentFixture?.permissions ?? []),
@@ -262,6 +266,7 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
     if (assistantAgentFixture) { const result = await assistantAgentFixture.handle(request); if (result) return result; }
     if (whatsAppSettingsFixture) { const result = await whatsAppSettingsFixture.handle(request); if (result) return result; }
     if (usageFixture) { const result = await usageFixture.handle(request); if (result) return result; }
+    if (helpdeskFixture) { const result = await helpdeskFixture.handle(request); if (result) return result; }
     if (receivedDocumentFixture) { const result = await receivedDocumentFixture.handle(request); if (result) return result; }
     if (documentFormProposalFixture) { const result = await documentFormProposalFixture.handle(request); if (result) return result; }
     if (chatAssistantFixture) { const result = await chatAssistantFixture.handle(request); if (result) return result; }
@@ -399,7 +404,7 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
     // WhatsApp is installed in every scene, as in the template, so «Dónde se completa» shows (SA1-A) and Configuración has its WhatsApp
     // (RC3-A); `forms-publication-without-channels` is the template without a form channel (SA5).
     if (path === "/api/settings/presentation") return json({ ...settings, ...(brandScenario ? { brand: { appName: settings.branding.appName, logoVersion: settings.branding.logoVersion, iconVersion: settings.branding.iconVersion } } : {}), installedFeatures: [...personDataFixture || catalogQuestionFixture || catalogExtraFieldsFixture || scenario === "responses-catalog-fields" ? ["forms"] : scenario === "forms-files" ? ["forms","form-files"] : scenario?.startsWith("assistant-proposal") || scenario === "assistant-entries" || assistantEntryScenario ? ["assistant", "forms"] : assistantScenario ? ["assistant"] : [],
-      ...scenario?.endsWith("-folders") || scenario === "form-settings" ? ["forms"] : [], ...businessScenario ? ["place-search"] : [], ...scenario?.startsWith("forms-library-reading") ? ["assistant"] : [], ...usageFixture ? ["assistant"] : [], ...scenario === "forms-publication-without-channels" ? [] : ["form-channels", "whatsapp"]] });
+      ...scenario?.endsWith("-folders") || scenario === "form-settings" ? ["forms"] : [], ...businessScenario ? ["place-search"] : [], ...scenario?.startsWith("forms-library-reading") ? ["assistant"] : [], ...usageFixture ? ["assistant"] : [], ...helpdeskFixture ? ["helpdesk"] : [], ...scenario === "forms-publication-without-channels" ? [] : ["form-channels", "whatsapp"]] });
     if (path === "/api/settings") return json(settings);
     // RC4-A: Configuración › Formularios with today's values, as nobody saved them yet.
     if (path === "/api/forms/settings") return json({ maxFileSizeMiB: 25, dailyRereadsPerAsker: 5, similarDocumentsToSuggest: 3, proposedExpiryDays: 90, discardedRetentionDays: 90, revision: 0 });
