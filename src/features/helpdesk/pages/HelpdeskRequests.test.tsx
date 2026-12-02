@@ -1,7 +1,11 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, delay, http } from "msw";
+import { StrictMode } from "react";
+import { RouterProvider, createMemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AppProviders } from "@/app/providers";
+import { routes } from "@/app/routes";
 import { queryClient } from "@/shared/api/queryClient";
 import { initialAppearance } from "@/shared/lib/appearance";
 import { httpCohort } from "@/test/httpCohort";
@@ -21,11 +25,16 @@ const traceId = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
 /// A page with nothing: a double of the list, built like the exported pages.
 const emptyPage: HelpdeskRequestPage = { items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0, hasPrevious: false, hasNext: false };
 
+/// How many times the page asked the support's Jira what changed (`POST api/helpdesk/refresh`).
+let refreshes = 0;
+
 /// Whoever opens Soporte, with the module installed and the bodies the backend exports for «Míos» and «De todos». `list`
-/// answers the list instead; each read of it is kept, with its address.
-function setup({ permissions = ["helpdesk.request"], list }: { permissions?: readonly string[]; list?: (url: URL) => Response | Promise<Response> } = {}) {
+/// answers the list instead, and `refresh` the question to Jira (204 by default); each read of the list is kept, with its address.
+function setup({ permissions = ["helpdesk.request"], list, refresh }: { permissions?: readonly string[]; list?: (url: URL) => Response | Promise<Response>;
+  refresh?: () => Response | Promise<Response> } = {}) {
   const reads: URL[] = [];
   server.use(
+    http.post("/api/helpdesk/refresh", () => { refreshes++; return refresh ? refresh() : new HttpResponse(null, { status: 204 }); }),
     http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions })),
     http.get("/api/settings/presentation", () => HttpResponse.json({ appearance: initialAppearance, defaultCulture: "es",
       defaultTimeZoneId: "America/Argentina/Buenos_Aires", defaultPageSize: 20, installedFeatures: ["helpdesk"] })),
@@ -51,7 +60,10 @@ async function choose(user: ReturnType<typeof userEvent.setup>, trigger: string,
   await user.click(await within(await screen.findByRole("listbox")).findByRole("option", { name: option }));
 }
 
-beforeEach(() => queryClient.clear());
+/// The question to Jira of the opening and the read of the list after it are over: «Actualizar» is on again.
+const refreshed = () => screen.findByRole("button", { name: "Actualizar" });
+
+beforeEach(() => { queryClient.clear(); refreshes = 0; });
 afterEach(() => vi.useRealTimers());
 
 describe("Mis pedidos (SO1)", () => {
@@ -59,11 +71,12 @@ describe("Mis pedidos (SO1)", () => {
     setup();
     renderRouteWithProviders("/soporte");
     const table = await screen.findByRole("table");
-    expect(headers(table)).toEqual(["N°", "Enviado", "Tipo", "Título", "Estado"]);
+    // The dot of what is new goes first, with its title only for the screen reader (SO7-A).
+    expect(headers(table)).toEqual(["Novedad", "N°", "Enviado", "Tipo", "Título", "Estado"]);
     // The number in grey while the ticket does not exist, and the date and time in the person's zone.
     expect(rows(table)).toEqual([
-      ["—", "02/12/2026, 13:06", "Mejora", "Exportar a planilla", "Enviando"],
-      ["SOP-131", "02/12/2026, 13:06", "Problema", "No guarda el formulario", "En curso"],
+      ["", "—", "02/12/2026, 13:06", "Mejora", "Exportar a planilla", "Enviando"],
+      ["", "SOP-131", "02/12/2026, 13:06", "Problema", "No guarda el formulario", "En curso"],
     ]);
     // Without «Ver los pedidos de la empresa» there is no scope to choose.
     expect(screen.queryByRole("button", { name: /^Pedidos / })).not.toBeInTheDocument();
@@ -78,8 +91,8 @@ describe("Mis pedidos (SO1)", () => {
     expect(headers(await screen.findByRole("table"))).not.toContain("Pidió");
     await choose(user, "Pedidos Míos", "De todos");
     await waitFor(() => expect(address(router)).toEqual({ pageSize: "20", scope: "all" }));
-    await waitFor(() => expect(headers(screen.getByRole("table"))).toEqual(["N°", "Enviado", "Tipo", "Título", "Pidió", "Estado"]));
-    expect(rows(screen.getByRole("table")).map(row => row[4])).toEqual(["Bruno Pruebas", "Ana Pruebas"]);
+    await waitFor(() => expect(headers(screen.getByRole("table"))).toEqual(["Novedad", "N°", "Enviado", "Tipo", "Título", "Pidió", "Estado"]));
+    expect(rows(screen.getByRole("table")).map(row => row[5])).toEqual(["Bruno Pruebas", "Ana Pruebas"]);
     expect(reads.at(-1)?.searchParams.get("scope")).toBe("all");
   });
 
@@ -171,14 +184,111 @@ describe("Mis pedidos (SO1)", () => {
     const reads = setup({ list: () => { const body = sent ? received : mine; return HttpResponse.json(body); } });
     renderRouteWithProviders("/soporte");
     await screen.findByRole("table");
+    await refreshed();
     const before = reads.length;
     await act(() => vi.advanceTimersByTimeAsync(2000));
     await waitFor(() => expect(reads.length).toBeGreaterThan(before));
     sent = true;
     await act(() => vi.advanceTimersByTimeAsync(2000));
-    await waitFor(() => expect(rows(screen.getByRole("table"))[0][0]).toBe("SOP-132"));
+    await waitFor(() => expect(rows(screen.getByRole("table"))[0][1]).toBe("SOP-132"));
     const after = reads.length;
     await act(() => vi.advanceTimersByTimeAsync(6000));
     expect(reads.length).toBe(after);
+  });
+});
+
+describe("Lo nuevo y «Actualizar» (SO7-A)", () => {
+  const jiraDown = "No pudimos consultar al soporte: lo que ves puede no estar al día.";
+  /// The question to Jira waits until the test answers it.
+  function held() {
+    const answers: (() => void)[] = [];
+    return { answer: () => answers.shift()?.(), refresh: () => new Promise<Response>(resolve => answers.push(() => resolve(new HttpResponse(null, { status: 204 })))) };
+  }
+
+  it("shows what is kept at once, asks Jira once on opening, also in StrictMode, and reads the list again when it answers", async () => {
+    const jira = held();
+    const reads = setup({ refresh: jira.refresh });
+    const router = createMemoryRouter(routes, { initialEntries: ["/soporte"] });
+    render(<StrictMode><AppProviders><RouterProvider router={router} /></AppProviders></StrictMode>);
+    // The list does not wait for Jira; meanwhile «Actualizar» is off with its ring, before «Nuevo pedido».
+    expect(rows(await screen.findByRole("table"))).toHaveLength(2);
+    const refreshing = await screen.findByRole("button", { name: "Actualizando…" });
+    expect(refreshing).toBeDisabled();
+    expect(refreshing.compareDocumentPosition(screen.getAllByRole("button", { name: "Nuevo pedido" })[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await waitFor(() => expect(refreshes).toBe(1));
+    const before = reads.length;
+    jira.answer();
+    await refreshed();
+    expect(reads.length).toBeGreaterThan(before);
+    expect(refreshes).toBe(1);
+  });
+
+  it("asks again with «Actualizar», says «Actualizando…» while it waits and then reads the list again", async () => {
+    const jira = held();
+    const reads = setup({ refresh: jira.refresh });
+    const user = userEvent.setup();
+    renderRouteWithProviders("/soporte");
+    await screen.findByRole("table");
+    await waitFor(() => expect(refreshes).toBe(1));
+    jira.answer();
+    await user.click(await refreshed());
+    expect(await screen.findByRole("button", { name: "Actualizando…" })).toBeDisabled();
+    await waitFor(() => expect(refreshes).toBe(2));
+    const before = reads.length;
+    jira.answer();
+    await refreshed();
+    expect(reads.length).toBeGreaterThan(before);
+  });
+
+  it("leaves the list as it was when Jira does not answer, with the server's notice and its code", async () => {
+    setup({ refresh: () => HttpResponse.json({ title: "Error", status: 500, code: "Helpdesk.Sync.JiraUnavailable", detail: jiraDown, traceId }, { status: 500 }) });
+    renderRouteWithProviders("/soporte");
+    expect(await screen.findByText(jiraDown)).toBeVisible();
+    expect(screen.getByText("Código para reportar: " + traceId)).toBeVisible();
+    expect(screen.getAllByText(jiraDown)).toHaveLength(1);
+    await refreshed();
+    expect(rows(screen.getByRole("table")).map(row => row[1])).toEqual(["—", "SOP-131"]);
+    expect(screen.queryByRole("heading", { name: "No pudimos cargar los pedidos" })).not.toBeInTheDocument();
+  });
+
+  it("marks a request with something new with a dot the reader names, in a first column without a title in sight that does not order", async () => {
+    setup();
+    renderRouteWithProviders("/soporte");
+    const table = await screen.findByRole("table");
+    // Its title is only for the screen reader: the scenes see that it is not in sight.
+    const news = within(table).getByRole("columnheader", { name: "Novedad" });
+    expect(within(table).getAllByRole("columnheader")[0]).toBe(news);
+    expect(within(news).queryByRole("button")).not.toBeInTheDocument();
+    expect(news).not.toHaveAttribute("aria-sort");
+    const [sending, inProgress] = within(table).getAllByRole("row").slice(1);
+    expect(within(inProgress).getAllByRole("cell")[0]).toContainElement(within(inProgress).getByRole("img", { name: "Con novedades" }));
+    expect(within(sending).queryByRole("img", { name: "Con novedades" })).not.toBeInTheDocument();
+  });
+
+  it("filters by the five states of the ticket, in their order", async () => {
+    setup();
+    const user = userEvent.setup();
+    const { router } = renderRouteWithProviders("/soporte");
+    const button = await screen.findByRole("button", { name: "Estado Todos los estados" });
+    await act(async () => { button.focus(); });
+    await user.keyboard("{Enter}");
+    const options = within(await screen.findByRole("listbox")).getAllByRole("option");
+    expect(options.map(option => option.textContent)).toEqual(["Todos los estados", "Enviando", "Recibido", "En curso", "Resuelto", "No se pudo enviar"]);
+    await user.click(within(screen.getByRole("listbox")).getByRole("option", { name: "Resuelto" }));
+    await waitFor(() => expect(address(router)).toEqual({ pageSize: "20", state: "resolved" }));
+  });
+
+  it("opens a request with a click on its row, with the filters, the order and the page in the address, and marks its row", async () => {
+    setup();
+    const user = userEvent.setup();
+    // The size already in the address: the page does not add it while the test clicks.
+    const { router } = renderRouteWithProviders("/soporte?type=problem&sort=title&page=2&pageSize=20");
+    const table = await screen.findByRole("table");
+    expect(within(table).getAllByRole("row").slice(1).map(row => row.getAttribute("aria-selected"))).toEqual([null, null]);
+    await user.click(within(table).getByText("No guarda el formulario"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/soporte/01a23781-bf50-7b95-acb9-5567629abd8a"));
+    expect(address(router)).toEqual({ type: "problem", sort: "title", page: "2", pageSize: "20" });
+    await waitFor(() => expect(within(screen.getByRole("table")).getAllByRole("row").slice(1).map(row => row.getAttribute("aria-selected"))).toEqual(["false", "true"]));
+    expect(screen.getByRole("heading", { name: "Soporte", level: 1 })).toBeVisible();
   });
 });

@@ -1,8 +1,12 @@
 {
   "title": "Support",
   "newRequest": "New request",
+  "refresh": "Refresh",
+  "refreshing": "Refreshing…",
   "table": "Requests",
+  "hasNews": "With news",
   "columns": {
+    "news": "News",
     "ticketNumber": "No.",
     "createdAtUtc": "Sent",
     "type": "Type",

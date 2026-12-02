@@ -24,6 +24,7 @@ const traceId = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
 function setup() {
   const reads = { list: 0, me: 0 };
   server.use(
+    http.post("/api/helpdesk/refresh", () => new HttpResponse(null, { status: 204 })),
     http.get("/api/me", () => { reads.me++; return HttpResponse.json({ ...currentUser, permissions: ["helpdesk.request"] }); }),
     http.get("/api/settings/presentation", () => HttpResponse.json({ appearance: initialAppearance, defaultCulture: "es",
       defaultTimeZoneId: "America/Argentina/Buenos_Aires", defaultPageSize: 20, installedFeatures: ["helpdesk"] })),
@@ -67,7 +68,9 @@ describe("El envío (SO3)", () => {
     captureUploads([{ status: 202, body: accepted }]);
     const user = userEvent.setup();
     renderRouteWithProviders("/soporte");
-    const before = await waitFor(() => { expect(reads.list).toBeGreaterThan(0); return reads.list; });
+    // After the question to Jira of the opening and the read that follows it.
+    await screen.findByRole("button", { name: "Actualizar" });
+    const before = reads.list;
     await send(user);
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(await screen.findByText("Guardamos el pedido. El número aparece en la lista en cuanto llegue.")).toBeVisible();
@@ -93,6 +96,7 @@ describe("El envío (SO3)", () => {
     const user = userEvent.setup();
     renderRouteWithProviders("/soporte");
     await screen.findByRole("table");
+    await screen.findByRole("button", { name: "Actualizar" });
     const before = reads.list;
     const dialog = await send(user);
     // With the dialog open the notice lives in its host of the top layer, which jsdom keeps hidden: the scenes see it.

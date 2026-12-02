@@ -10,10 +10,16 @@ type Translate = (key: string, options?: Record<string, unknown>) => string;
 const stateVariant: Record<HelpdeskRequestState, "outline" | "secondary" | "success" | "danger"> = {
   sending: "outline", received: "outline", inProgress: "secondary", resolved: "success", failed: "danger" };
 
-/// The columns of «Mis pedidos» (SO1), in their order, one datum each; the id of each is the backend's field to order by.
-/// «Pidió» only with «De todos».
+/// The columns of «Mis pedidos» (SO1 and SO7-A), in their order, one datum each; the id of each one that orders is the backend's
+/// field to order by. «Pidió» only with «De todos».
 export function requestColumns(t: Translate, language: string, timeZone: string | undefined, everyone: boolean): Column<HelpdeskRequestListItem>[] {
   return [
+    // Something new for whoever asked (SO7-A): a dot of the brand that the reader names. It is an icon, so it does not order, and
+    // its title («Novedad») is only for the reader: the page keeps it out of sight. Empty when there is nothing new.
+    { id: "news", header: t("columns.news"), sortable: false,
+      cell: request => request.hasNews
+        ? <span role="img" aria-label={t("hasNews")} className="inline-block size-2 rounded-full bg-[var(--color-brand-600)] align-middle" />
+        : null },
     // The number of the ticket; «—» in grey while it does not exist, and the state only in «Estado».
     { id: "ticketNumber", header: t("columns.ticketNumber"), sortable: true, sortKind: "number",
       cell: request => request.ticketKey ?? <span className="text-[var(--color-content-muted)]">—</span> },

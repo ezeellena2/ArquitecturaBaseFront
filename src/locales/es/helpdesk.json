@@ -1,8 +1,12 @@
 {
   "title": "Soporte",
   "newRequest": "Nuevo pedido",
+  "refresh": "Actualizar",
+  "refreshing": "Actualizando…",
   "table": "Pedidos",
+  "hasNews": "Con novedades",
   "columns": {
+    "news": "Novedad",
     "ticketNumber": "N°",
     "createdAtUtc": "Enviado",
     "type": "Tipo",

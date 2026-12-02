@@ -21,13 +21,14 @@ const cohort = httpCohort("helpdesk");
 const traceId = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
 const emptyPage: HelpdeskRequestPage = { items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0, hasPrevious: false, hasNext: false };
 
-/// Whoever opens Soporte, with the bodies the backend exports; `pages` answers the list in order (the last one again).
-function setup({ pages, limits }: { pages?: HelpdeskRequestPage[]; limits?: Partial<HelpdeskLimits> } = {}) {
+/// Whoever opens Soporte, with the bodies the backend exports; `list` answers each read of the list instead.
+function setup({ list, limits }: { list?: () => HelpdeskRequestPage; limits?: Partial<HelpdeskLimits> } = {}) {
   server.use(
+    http.post("/api/helpdesk/refresh", () => new HttpResponse(null, { status: 204 })),
     http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["helpdesk.request"] })),
     http.get("/api/settings/presentation", () => HttpResponse.json({ appearance: initialAppearance, defaultCulture: "es",
       defaultTimeZoneId: "America/Argentina/Buenos_Aires", defaultPageSize: 20, installedFeatures: ["helpdesk"] })),
-    http.get("/api/helpdesk/requests", () => pages ? HttpResponse.json(pages.length > 1 ? pages.shift()! : pages[0]) : cohort.response("helpdesk-requests-mine.json")),
+    http.get("/api/helpdesk/requests", () => list ? HttpResponse.json(list()) : cohort.response("helpdesk-requests-mine.json")),
     http.get("/api/helpdesk/limits", () => limits ? HttpResponse.json({ ...(cohort.json("helpdesk-limits.json") as HelpdeskLimits), ...limits }) : cohort.response("helpdesk-limits.json")),
   );
 }
@@ -177,11 +178,13 @@ describe("Nuevo pedido (SO2)", () => {
 
   it("opens from the empty list too and, once its button is gone, gives the focus to the band's «Nuevo pedido»", async () => {
     const mine = cohort.json("helpdesk-requests-mine.json") as HelpdeskRequestPage;
-    setup({ pages: [emptyPage, mine] });
+    // Empty until the request goes, however many times the list is read before (the question to Jira reads it again too).
     const sends = captureUploads([{ status: 202, body: cohort.json("helpdesk-request-accepted.json") }]);
+    setup({ list: () => sends.length > 0 ? mine : emptyPage });
     const user = userEvent.setup();
     renderRouteWithProviders("/soporte");
     await screen.findByRole("heading", { name: "Todavía no le pediste nada al soporte" });
+    await screen.findByRole("button", { name: "Actualizar" });
     const [band, empty] = screen.getAllByRole("button", { name: "Nuevo pedido" });
     await user.click(empty);
     const dialog = await screen.findByRole("dialog", { name: "Nuevo pedido al soporte" });

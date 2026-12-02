@@ -21,7 +21,8 @@ interface Props {
   onSortChange: (sort: string) => void;
 }
 
-/// The bar of SO1: «Buscar en títulos», «Tipo», «Estado», the scope and, last and apart, «Ordenar por», with the filters set as
+/// The bar of SO1: «Buscar en títulos», «Tipo», «Estado» (the five states of SO7-A, in the order of the column), the scope and,
+/// last and apart, «Ordenar por», with the filters set as
 /// chips below it and «Limpiar todo», which keeps the order and the scope. Each filter is the only piece to choose with the button
 /// of the bar (DS1-A), without counts (FO1-A).
 export function RequestFilterBar({ filters, search, onSearchChange, scope, columns, sort, onSortChange }: Props) {
@@ -41,7 +42,7 @@ export function RequestFilterBar({ filters, search, onSearchChange, scope, colum
           options={(["problem", "improvement"] as const).map(type => ({ id: type, label: t("types." + type) }))}
           value={values.type ?? ""} onChange={type => choose("type", type)} />
         <Picker trigger="button" label={t("filters.state")} first={{ id: "", label: t("filters.allStates") }}
-          options={(["sending", "received", "failed"] as const).map(state => ({ id: state, label: t("states." + state) }))}
+          options={(["sending", "received", "inProgress", "resolved", "failed"] as const).map(state => ({ id: state, label: t("states." + state) }))}
           value={values.state ?? ""} onChange={state => choose("state", state)} />
         {scope ? <Picker trigger="button" label={t("filters.scope")}
           options={[{ id: "mine", label: t("filters.mine") }, { id: "all", label: t("filters.everyone") }]}

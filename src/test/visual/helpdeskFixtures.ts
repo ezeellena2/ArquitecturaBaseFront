@@ -2,12 +2,14 @@ import type { HelpdeskLimits, HelpdeskRequestListItem, HelpdeskRequestPage } fro
 import limits from "../fixtures/helpdesk-http/helpdesk-limits.json" with { type: "json" };
 
 /**
- * Soporte (SO1, SO2, SO3 and SO5) without a server. The limits are the body the backend exports (`fixtures/helpdesk-http`); the
- * requests are a double written by hand with the shape of the exported pages, with titles of any business and the people of the
- * other scenes. `helpdesk` is whoever asks for help and `helpdesk-all` also reads the requests of the company («De todos»).
- * `helpdesk-loading` never answers the list, `helpdesk-empty` has no requests, `helpdesk-error` fails with its code,
- * `helpdesk-wait` asks to wait (429), `helpdesk-denied` cannot ask for help and `helpdesk-no-captures` keeps no screenshots. The
- * send goes by XMLHttpRequest, outside this fetch double: each scene answers it.
+ * Soporte (SO1, SO2, SO3, SO5 and SO7-A) without a server. The limits are the body the backend exports (`fixtures/helpdesk-http`);
+ * the requests are a double written by hand with the shape of the exported pages, with titles of any business, the people of the
+ * other scenes and the five states, two of Ana's with something new. `helpdesk` is whoever asks for help and `helpdesk-all` also
+ * reads the requests of the company («De todos»). `helpdesk-loading` never answers the list, `helpdesk-empty` has no requests,
+ * `helpdesk-error` fails with its code, `helpdesk-wait` asks to wait (429), `helpdesk-denied` cannot ask for help and
+ * `helpdesk-no-captures` keeps no screenshots. The question to Jira answers at once, except in `helpdesk-refreshing`, where it never
+ * answers, and in `helpdesk-jira-down`, where Jira does not answer. The send goes by XMLHttpRequest, outside this fetch double:
+ * each scene answers it.
  */
 export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: string) {
   const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
@@ -17,12 +19,14 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
       title: es ? "El Excel de respuestas sale sin la columna de fotos" : "The responses spreadsheet comes without the photos column" },
     { id: "0199c0de-0000-7000-8000-000000000005", ticketKey: "SOP-127", type: "problem", state: "received", createdAtUtc: "2026-11-27T12:18:00Z", requesterName: "Juan Gómez",
       title: es ? "Al publicar en WhatsApp aparece «Algo salió mal»" : "Publishing on WhatsApp shows «Something went wrong»" },
-    { id: "0199c0de-0000-7000-8000-000000000004", ticketKey: "SOP-104", type: "improvement", state: "received", createdAtUtc: "2026-11-12T21:02:00Z", requesterName: "Ana Pérez",
-      title: es ? "Poder filtrar las respuestas por fecha de carga" : "Filter the responses by the date they were loaded" },
+    { id: "0199c0de-0000-7000-8000-000000000001", ticketKey: "SOP-118", type: "problem", state: "received", createdAtUtc: "2026-11-20T18:40:00Z", requesterName: "Ana Pérez",
+      title: es ? "El mapa de la pregunta de ubicación no carga" : "The map of the location question does not load" },
+    { id: "0199c0de-0000-7000-8000-000000000004", ticketKey: "SOP-104", type: "improvement", state: "inProgress", createdAtUtc: "2026-11-12T21:02:00Z", requesterName: "Ana Pérez",
+      hasNews: true, title: es ? "Poder filtrar las respuestas por fecha de carga" : "Filter the responses by the date they were loaded" },
     { id: "0199c0de-0000-7000-8000-000000000003", ticketKey: null, type: "improvement", state: "failed", createdAtUtc: "2026-11-05T13:30:00Z", requesterName: "Laura Ríos",
       title: es ? "Exportar la lista de pedidos a una planilla" : "Export the list of requests to a spreadsheet" },
-    { id: "0199c0de-0000-7000-8000-000000000002", ticketKey: "SOP-99", type: "problem", state: "received", createdAtUtc: "2026-10-30T16:05:00Z", requesterName: "Ana Pérez",
-      title: es ? "La foto no se adjunta desde el celular" : "The photo does not attach from the phone" },
+    { id: "0199c0de-0000-7000-8000-000000000002", ticketKey: "SOP-99", type: "problem", state: "resolved", createdAtUtc: "2026-10-30T16:05:00Z", requesterName: "Ana Pérez",
+      hasNews: true, title: es ? "La foto no se adjunta desde el celular" : "The photo does not attach from the phone" },
   ];
   const everyone = scenario === "helpdesk-all";
   return {
@@ -30,6 +34,12 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
     async handle(request: Request): Promise<Response | undefined> {
       const url = new URL(request.url);
       if (url.pathname === "/api/helpdesk/limits") return json(scenario === "helpdesk-no-captures" ? { ...limits, maxCaptures: 0 } : limits satisfies HelpdeskLimits);
+      if (url.pathname === "/api/helpdesk/refresh" && request.method === "POST") {
+        if (scenario === "helpdesk-refreshing") return new Promise<Response>(() => {});
+        if (scenario === "helpdesk-jira-down") return json({ title: "Error", status: 500, code: "Helpdesk.Sync.JiraUnavailable", traceId: "00-7d3c1a5e9b2f4c6d8e0a1b2c3d4e5f60-1a2b3c4d5e6f7a8b-01",
+          detail: es ? "No pudimos consultar al soporte: lo que ves puede no estar al día." : "We could not reach support: what you see may not be up to date." }, 500);
+        return new Response(null, { status: 204 });
+      }
       if (url.pathname !== "/api/helpdesk/requests" || request.method !== "GET") return undefined;
       if (scenario === "helpdesk-loading") return new Promise<Response>(() => {});
       if (scenario === "helpdesk-error") return json({ title: "Error", status: 500, code: "Server.Unexpected", traceId: "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01" }, 500);

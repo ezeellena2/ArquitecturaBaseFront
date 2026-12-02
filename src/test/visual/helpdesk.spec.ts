@@ -1,27 +1,35 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Soporte (SO1, SO2, SO3 and SO5, boards chosen on 2026-11-29, docs/design/soporte.md): «Mis pedidos» and «De todos» with their
-// states, the dialog «Nuevo pedido» and what happens on sending, in es/en at 1440, 390 and 320. The clock stays on 2026-12-01.
+// Soporte (SO1, SO2, SO3 and SO5, boards chosen on 2026-11-29, and SO7-A, chosen on 2026-12-02, docs/design/soporte.md): «Mis
+// pedidos» and «De todos» with their states and the dot of what is new, «Actualizar», the open request, the dialog «Nuevo pedido»
+// and what happens on sending, in es/en at 1440, 390 and 320. The clock stays on 2026-12-01.
 const words = {
   es: { title: "Soporte", menu: "Menú de Ana Pérez", newRequest: "Nuevo pedido", dialog: "Nuevo pedido al soporte", subject: "Título",
     what: "Qué pasó", send: "Enviar", cancel: "Cancelar", attach: "Adjuntar", requests: "Pedidos", emptyMine: "Todavía no le pediste nada al soporte",
     noMatches: "Ningún pedido coincide", loadFailed: "No pudimos cargar los pedidos", forbidden: "No tenés permiso",
     required: "Completá este dato.", sending: "Enviando…", sent: "Enviamos el pedido SOP-132.", wait: "Hiciste demasiados pedidos seguidos.",
-    removeType: "Quitar el filtro Tipo" },
+    removeType: "Quitar el filtro Tipo", refresh: "Actualizar", refreshing: "Actualizando…", hasNews: "Con novedades",
+    jiraDown: "No pudimos consultar al soporte: lo que ves puede no estar al día." },
   en: { title: "Support", menu: "Ana Pérez's menu", newRequest: "New request", dialog: "New request to the support", subject: "Title",
     what: "What happened", send: "Send", cancel: "Cancel", attach: "Attach", requests: "Requests", emptyMine: "You have not asked the support for anything yet",
     noMatches: "No request matches", loadFailed: "We could not load the requests", forbidden: "You don't have permission",
     required: "Fill in this field.", sending: "Sending…", sent: "We sent the request SOP-132.", wait: "You made too many requests in a row.",
-    removeType: "Remove the Type filter" },
+    removeType: "Remove the Type filter", refresh: "Refresh", refreshing: "Refreshing…", hasNews: "With news",
+    jiraDown: "We could not reach support: what you see may not be up to date." },
 } as const;
 type Language = keyof typeof words;
+/// The scenes where the question to Jira of the opening never ends, or where there is no band: the others wait for it, so the
+/// capture has «Actualizar» on and the list read again.
+const unsettled = new Set(["helpdesk-loading", "helpdesk-denied", "helpdesk-refreshing"]);
 
-async function open(page: Page, language: Language, width: number, scenario = "helpdesk", search = "") {
+/// Soporte in a scenario; `address` follows `/soporte`: the open request (`/<id>`) and the query string.
+async function open(page: Page, language: Language, width: number, scenario = "helpdesk", address = "") {
   await page.clock.setFixedTime(new Date("2026-12-01T15:00:00Z"));
   await page.setViewportSize({ width, height: width < 768 ? 900 : 1000 });
-  await page.goto(`/src/test/visual/index.html?screen=${encodeURIComponent("/soporte" + search)}&scenario=${scenario}&lang=${language}`);
+  await page.goto(`/src/test/visual/index.html?screen=${encodeURIComponent("/soporte" + address)}&scenario=${scenario}&lang=${language}`);
   await page.getByRole("button", { name: words[language].menu, exact: true }).waitFor({ state: "visible" });
   await expect(page.getByRole("heading", { level: 1, name: words[language].title })).toBeVisible();
+  if (!unsettled.has(scenario)) await expect(page.getByRole("button", { name: words[language].refresh, exact: true })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 }
 const fitsWidth = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
@@ -68,6 +76,8 @@ for (const language of ["es", "en"] as const) {
       await open(page, language, width);
       const table = page.getByRole("table");
       await expect(table.getByRole("cell", { name: "SOP-127" }).or(table.getByText("SOP-104"))).toBeVisible();
+      // The dot of what is new, with its name for the reader, in the first column (SO7-A).
+      await expect(table.getByRole("img", { name: text.hasNews })).toHaveCount(2);
       // The page never scrolls sideways; on the phone the table does, inside its box (SO5).
       expect(await fitsWidth(page)).toBe(true);
       if (width < 640) {
@@ -99,6 +109,25 @@ for (const language of ["es", "en"] as const) {
     await expect(page.getByRole("button", { name: text.removeType, exact: true })).toBeVisible();
     await expect(page.getByRole("cell", { name: "Juan Gómez" })).toBeVisible();
     await expect(page).toHaveScreenshot(`helpdesk-all-filtered-${language}-1440.png`, { fullPage: true });
+  });
+
+  test(`«Actualizar», Jira without an answer and the open request in ${language}`, async ({ page }) => {
+    // While Jira answers, «Actualizar» is off with its ring and the list kept is already in sight (SO7-A).
+    await open(page, language, 1440, "helpdesk-refreshing");
+    await expect(page.getByRole("button", { name: text.refreshing, exact: true })).toBeDisabled();
+    await expect(page.getByRole("cell", { name: "SOP-104" })).toBeVisible();
+    await expect(page).toHaveScreenshot(`helpdesk-refreshing-${language}-1440.png`, { fullPage: true });
+
+    // Jira does not answer: the list stays as it was and the notice says so, with its code.
+    await open(page, language, 1440, "helpdesk-jira-down");
+    await expect(page.getByText(text.jiraDown)).toBeVisible();
+    await expect(page.getByRole("cell", { name: "SOP-104" })).toBeVisible();
+    await expect(page).toHaveScreenshot(`helpdesk-jira-down-${language}-1440.png`, { fullPage: true });
+
+    // A request open: its row stays marked; its panel (SO6-A) is not there yet.
+    await open(page, language, 1440, "helpdesk", "/0199c0de-0000-7000-8000-000000000004");
+    await expect(page.getByRole("row", { selected: true })).toContainText("SOP-104");
+    await expect(page).toHaveScreenshot(`helpdesk-open-${language}-1440.png`, { fullPage: true });
   });
 
   test(`the states of the list in ${language}`, async ({ page }) => {
