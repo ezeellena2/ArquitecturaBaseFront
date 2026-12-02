@@ -789,7 +789,7 @@ Información del negocio, y el [diseño](ubicacion-por-lugar.md) queda como ante
 | Gestión de usuarios, Filtros, Reglas de filtrado | `/usuarios`, `/roles`, `UsersFilterBar` | Implementado |
 | Consumo (CO1-B, lienzo aparte) | `/configuracion/consumo`, `features/usage` | Implementado; falta pasarlo al lienzo |
 | Soporte · SO1, SO2, SO3 y SO5, en el lienzo aparte «Soporte» | `/soporte` y el diálogo «Nuevo pedido», `features/helpdesk` | Implementado con AB-125 (2026-12-02), con sus escenas en `helpdesk.spec`; falta pasarlos al lienzo del sistema visual |
-| Soporte · SO6-A, SO7-A y SO8 (fase 2), en el lienzo aparte «Soporte» | El pedido en un panel junto a «Mis pedidos», lo nuevo y «Actualizar», `features/helpdesk` | [Elegidos el 2026-12-02](soporte.md#la-fase-2-ver-la-respuesta-so6-a-so7-a-y-so8); los programa AB-174, después de AB-173 (back) |
+| Soporte · SO6-A, SO7-A y SO8 (fase 2), en el lienzo aparte «Soporte» | El pedido en un panel junto a «Mis pedidos», lo nuevo y «Actualizar», `features/helpdesk` | [Elegidos el 2026-12-02](soporte.md#la-fase-2-ver-la-respuesta-so6-a-so7-a-y-so8) e implementados con AB-174 (2026-12-02), con sus escenas en `helpdesk.spec`; falta pasarlos al lienzo del sistema visual |
 | Formularios | `FormField`, diálogos | Falta auditar campos fuera de `FormField` |
 | Avisos | Toaster y estados comunes | Adopción parcial; el tipo de cada aviso, [AV1-A implementado](#avisos-según-el-tipo--2026-11-08) |
 | Anatomía; Encabezados, íconos y color; Las mismas piezas | `index.css`, `shared/ui`, 17 íconos | Implementado; biblioteca pendiente |

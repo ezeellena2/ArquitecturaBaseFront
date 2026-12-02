@@ -295,5 +295,7 @@ siguiente de la lista, y × o Escape lo cierran.
 | Cargando, error y no encontrado | `Spinner` y `EmptyState` |
 | El aviso cuando Jira no contesta | `notify` (`error`) |
 
-Estado: elegido y registrado el 2026-12-02, antes de programar. Lo programan AB-173 (back) y AB-174 (front, después de
-unir el back).
+Estado: elegido y registrado el 2026-12-02, antes de programar, y programado con AB-173 (back) y AB-174 (front) el
+2026-12-02, con sus escenas en `src/test/visual/helpdesk.spec.ts`, también a 390 y 320 px. En el celular, el × del panel
+mide 30 px, como ↑ y ↓, y no los 44 del tablero: se arregla en `SidePanelFrame` (`shared/ui`). Falta pasar los tableros
+al lienzo del sistema visual.

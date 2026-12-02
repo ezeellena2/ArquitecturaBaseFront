@@ -1,7 +1,7 @@
 # Helpdesk: los pedidos al soporte de la app
 
 «Soporte» (`/soporte`, fase 1 «El pedido» y fase 2 «Ver la respuesta»): «Mis pedidos», el pedido en su panel y el diálogo «Nuevo
-pedido», iguales a los tableros SO1, SO2, SO3, SO5, SO6-A y SO7-A del [diseño registrado](../../../docs/design/soporte.md). El contrato son los DTO del back, sus
+pedido», iguales a los tableros SO1, SO2, SO3, SO5, SO6-A, SO7-A y SO8 del [diseño registrado](../../../docs/design/soporte.md). El contrato son los DTO del back, sus
 [reglas](../../../../ArquitecturaBase/docs/features/soporte.md) y los cuerpos que exporta a `src/test/fixtures/helpdesk-http`;
 las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-soporte-como-modulo-opcional.md).
 
@@ -49,6 +49,9 @@ las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-s
   (`helpdesk:reply:<id>`). Si falla, queda lo escrito: un 400 va debajo de la caja; un 403 relee los permisos (SP1-B); lo demás
   relee el pedido: un 409 apaga la caja con su motivo y avisa, un 404 deja «No encontramos el pedido» sin aviso, y un 5xx o una
   red cortada son inciertos (el texto común, nunca «no se pudo»), y la caja se vacía sólo si la relectura muestra la respuesta.
+- **En el celular (SO5 y SO8):** la tabla se desplaza dentro de su caja, nunca la página. El pedido ocupa la pantalla debajo de
+  la barra (`SidePanelFrame` lo abre como diálogo) y «Responder» va a todo el ancho, de 44 px (`touch`). Las escenas de
+  `src/test/visual/helpdesk.spec.ts` lo miden a 390 y 320 px.
 - **«Nuevo pedido» (SO2)** (`components/NewRequestDialog`): se monta sólo abierto, desde la banda o desde el vacío, con los
   topes de `GET api/helpdesk/limits`; arranca en «Problema» con el foco en Tipo, valida al enviar (y después, mientras se
   corrige) lo obligatorio y los largos del servidor, y las capturas usan la pieza compartida (`useFileChoice`, `FileChoice`).

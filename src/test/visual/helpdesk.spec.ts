@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Soporte (SO1, SO2, SO3 and SO5, boards chosen on 2026-11-29, and SO6-A and SO7-A, chosen on 2026-12-02, docs/design/soporte.md):
+// Soporte (SO1, SO2, SO3 and SO5, boards chosen on 2026-11-29, and SO6-A, SO7-A and SO8, chosen on 2026-12-02, docs/design/soporte.md):
 // «Mis pedidos» and «De todos» with their states and the dot of what is new, «Actualizar», the open request in its panel with its
-// conversation, «Tu respuesta» and its states, the dialog «Nuevo pedido» and what happens on sending, in es/en at 1440, 390 and 320.
-// The clock stays on 2026-12-01.
+// conversation, «Tu respuesta» and its states, on the phone at full screen, the dialog «Nuevo pedido» and what happens on sending,
+// in es/en at 1440, 390 and 320. The clock stays on 2026-12-01.
 const words = {
   es: { title: "Soporte", menu: "Menú de Ana Pérez", newRequest: "Nuevo pedido", dialog: "Nuevo pedido al soporte", subject: "Título",
     what: "Qué pasó", send: "Enviar", cancel: "Cancelar", attach: "Adjuntar", requests: "Pedidos", emptyMine: "Todavía no le pediste nada al soporte",
@@ -13,7 +13,8 @@ const words = {
     jiraDown: "No pudimos consultar al soporte: lo que ves puede no estar al día.", panel: "Pedido", conversation: "Conversación",
     capture: "Ver la captura 1", replyFailed: "No se pudo enviar", onItsWay: "Enviando", requestFailed: "No pudimos cargar el pedido",
     notFound: "No encontramos el pedido", reply: "Tu respuesta", answer: "Responder", answering: "Respondiendo…",
-    noTicket: "Vas a poder responder cuando el pedido llegue al soporte.", replyText: "¿Saben si va a filtrar también las respuestas del Excel?" },
+    noTicket: "Vas a poder responder cuando el pedido llegue al soporte.", replyText: "¿Saben si va a filtrar también las respuestas del Excel?",
+    close: "Cerrar" },
   en: { title: "Support", menu: "Ana Pérez's menu", newRequest: "New request", dialog: "New request to the support", subject: "Title",
     what: "What happened", send: "Send", cancel: "Cancel", attach: "Attach", requests: "Requests", emptyMine: "You have not asked the support for anything yet",
     noMatches: "No request matches", loadFailed: "We could not load the requests", forbidden: "You don't have permission",
@@ -22,7 +23,8 @@ const words = {
     jiraDown: "We could not reach support: what you see may not be up to date.", panel: "Request", conversation: "Conversation",
     capture: "View screenshot 1", replyFailed: "Could not be sent", onItsWay: "Sending", requestFailed: "We could not load the request",
     notFound: "We could not find the request", reply: "Your reply", answer: "Reply", answering: "Replying…",
-    noTicket: "You can reply once the request reaches support.", replyText: "Will it filter the responses in the spreadsheet too?" },
+    noTicket: "You can reply once the request reaches support.", replyText: "Will it filter the responses in the spreadsheet too?",
+    close: "Close" },
 } as const;
 type Language = keyof typeof words;
 /// The scenes where the question to Jira of the opening never ends, or where there is no band: the others wait for it, so the
@@ -93,6 +95,14 @@ for (const language of ["es", "en"] as const) {
       if (width < 640) {
         const box = page.getByRole("region", { name: text.requests });
         expect(await box.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
+        // The band: «Soporte» and, under it on the right, «Actualizar» and «Nuevo pedido», on one line (SO8).
+        const title = (await page.getByRole("heading", { level: 1, name: text.title }).boundingBox())!;
+        const refresh = (await page.getByRole("button", { name: text.refresh, exact: true }).boundingBox())!;
+        const create = (await page.getByRole("button", { name: text.newRequest, exact: true }).first().boundingBox())!;
+        expect(refresh.y).toBeGreaterThanOrEqual(title.y + title.height);
+        expect(Math.abs(refresh.y - create.y)).toBeLessThanOrEqual(1);
+        expect(refresh.x + refresh.width).toBeLessThan(create.x);
+        expect(create.x + create.width).toBeGreaterThan(width - 24);
       }
       await expect(page).toHaveScreenshot(`helpdesk-${language}-${width}.png`, { fullPage: true });
     });
@@ -111,6 +121,37 @@ for (const language of ["es", "en"] as const) {
         expect(cancel.y + cancel.height).toBeGreaterThan(900 - 80);
       }
       await expect(page).toHaveScreenshot(`helpdesk-dialog-${language}-${width}.png`);
+    });
+  }
+
+  for (const width of [390, 320]) {
+    test(`the request at full screen on the phone (SO8) in ${language} at ${width}px`, async ({ page }) => {
+      // From the list: its row opens the request, which takes the screen under the bar of the app, with its conversation starting
+      // at the bottom and «Tu respuesta» at the foot.
+      await open(page, language, width);
+      await page.getByRole("table").getByRole("cell", { name: "SOP-104", exact: true }).click();
+      const panel = page.getByRole("dialog", { name: text.panel, exact: true });
+      await expect(panel.getByRole("button", { name: text.capture, exact: true })).toBeVisible();
+      await expect(panel.getByText(text.replyFailed, { exact: true })).toBeVisible();
+      await expect(panel.getByRole("textbox", { name: text.reply, exact: true })).toBeEnabled();
+      const history = panel.getByLabel(text.conversation, { exact: true });
+      expect(await history.evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight)).toBeLessThanOrEqual(1);
+      const frame = (await panel.boundingBox())!;
+      expect(frame.x).toBe(0);
+      expect(frame.width).toBe(width);
+      // The × at the top right.
+      const close = (await panel.getByRole("button", { name: text.close, exact: true }).boundingBox())!;
+      expect(close.x + close.width).toBeGreaterThan(width - 24);
+      expect(close.y).toBeLessThan(frame.y + 24);
+      // «Responder» across the width of «Tu respuesta», 44 px tall, at the foot.
+      const answer = (await panel.getByRole("button", { name: text.answer, exact: true }).boundingBox())!;
+      expect(answer.height).toBeGreaterThanOrEqual(44);
+      expect(answer.width).toBeGreaterThanOrEqual(width - 32 - 1);
+      expect(answer.y + answer.height).toBeGreaterThan(900 - 80);
+      // Nothing scrolls sideways: neither the page nor the panel.
+      expect(await fitsWidth(page)).toBe(true);
+      expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      await expect(page).toHaveScreenshot(`helpdesk-open-${language}-${width}.png`);
     });
   }
 

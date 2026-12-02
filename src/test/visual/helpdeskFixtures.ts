@@ -2,7 +2,7 @@ import type { HelpdeskLimits, HelpdeskMessage, HelpdeskRequestDetail, HelpdeskRe
 import limits from "../fixtures/helpdesk-http/helpdesk-limits.json" with { type: "json" };
 
 /**
- * Soporte (SO1, SO2, SO3, SO5, SO6-A and SO7-A) without a server. The limits are the body the backend exports (`fixtures/helpdesk-http`);
+ * Soporte (SO1, SO2, SO3, SO5, SO6-A, SO7-A and SO8) without a server. The limits are the body the backend exports (`fixtures/helpdesk-http`);
  * the requests are a double written by hand with the shape of the exported pages, with titles of any business, the people of the
  * other scenes and the five states, two of Ana's with something new. `helpdesk` is whoever asks for help and `helpdesk-all` also
  * reads the requests of the company («De todos»). `helpdesk-loading` never answers the list, `helpdesk-empty` has no requests,
