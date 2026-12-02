@@ -162,7 +162,7 @@ salvo los tres puntos que eligió el titular el 2026-11-29 (marcados abajo):
 | Carga, vacíos y error | `DataTable` (`isLoading`, `emptyTitle`, `emptyDescription`, `emptyAction`, `error`, `onRetry`, `retryReason`) |
 | Sin permiso | `ForbiddenPage`; en el diálogo, `EmptyState embedded` |
 | El diálogo | `Dialog`, `DialogContent` (`mobileFullscreen`), `DialogHeader`, `DialogTitle`, `DialogFooter`, `FormField`, `Picker`, `Input`, `Textarea`, `Button pending` |
-| Las capturas | Las miniaturas de las fotos de la carga (`features/business-forms/components/EntryFilesField.tsx`). Una feature no importa otra: la pieza sube a `shared/ui` |
+| Las capturas | `useFileChoice` con `ImageThumbnails`, `AttachButton` y `FileProblems` (`shared/ui/FileChoice`): las miniaturas de las fotos de la carga, que subieron de Formularios a `shared/ui` (AB-162) |
 | Lo que se envía | `DataList` |
 | La espera de un 429 | `DisabledReason`, `useCountdown`, `useWaitText` |
 | Avisos | `notify` (`success`, `info`, `error`) |

@@ -33,6 +33,7 @@ import { CatalogItemTable } from "./CatalogItemTable";
 import { CatalogAssistantAttachment } from "./CatalogAssistantAttachment";
 import { CatalogCharts } from "./CatalogCharts";
 import { CatalogPickers } from "./CatalogPickers";
+import { CatalogFileChoice } from "./CatalogFileChoice";
 
 // Referencia local con componentes reales, no una segunda implementación visual.
 export function Catalog() {
@@ -45,6 +46,7 @@ export function Catalog() {
   const attachmentPieces = new URLSearchParams(location.search).get("scenario") === "assistant-attachment";
   const chartPieces = new URLSearchParams(location.search).get("scenario") === "charts";
   const pickerPieces = new URLSearchParams(location.search).get("scenario") === "pickers";
+  const filePieces = new URLSearchParams(location.search).get("scenario") === "file-choice";
   const [confirm, setConfirm] = useState(false);
   const [recording] = useState(() => new Blob([new Uint8Array([0x1a, 0x45, 0xdf, 0xa3])], { type: "audio/webm" }));
   const [formOpen, setFormOpen] = useState(false);
@@ -179,6 +181,8 @@ export function Catalog() {
       {chartPieces ? <CatalogCharts /> : null}
       {/* DS1-A and DS2-A (2026-11-19): the only piece to choose one or several options from a list. */}
       {pickerPieces ? <CatalogPickers /> : null}
+      {/* AB-162: the images that travel with a send, with their ×, «Adjuntar», what was rejected and the limit. */}
+      {filePieces ? <CatalogFileChoice /> : null}
       <Surface title={pieces.dialogs} padded actions={<>
         <Button variant="outline" onClick={() => setFormOpen(true)}>{pieces.modal}</Button>
         <DisabledReason reason={pieces.reason}><Button variant="outline" disabled>{pieces.export}</Button></DisabledReason>

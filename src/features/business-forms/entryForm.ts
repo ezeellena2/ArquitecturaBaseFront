@@ -22,7 +22,6 @@ export interface EntryDraft {
 export interface EntryItem { key: string; values: Record<string, string>; choices: Record<string, FormEntryOption[]>; groups?: Record<string, FormEntryGroup> }
 export type EntryProblem = "required" | "choose" | "chooseAtLeast" | "chooseAtMost" | "number" | "date" | "maxLength" | "filesAtLeast" | "filesAtMost"
   | "rowsAtLeast" | "rowsAtMost" | "numberAmbiguous";
-export type EntryFileProblem = "photoType" | "documentType" | "size" | "count";
 
 const photoTypes = ["image/jpeg", "image/png"];
 const documentTypes = [...photoTypes, "application/pdf", "application/msword", "application/vnd.ms-excel",
@@ -429,11 +428,9 @@ export function keepForNextEntry(draft: EntryDraft): EntryDraft {
   return { values: draft.values, choices: draft.choices, files: {}, ...draft.rows ? { rows: draft.rows } : {}, ...draft.groups ? { groups: draft.groups } : {} };
 }
 
-/** Type, size and count are checked before sending; the server checks the content again. */
-export function entryFileProblem(question: FormEntryQuestion, current: readonly unknown[], file: File, maxFileSizeMiB: number): EntryFileProblem | null {
-  if (!(question.type === "photo" ? photoTypes : documentTypes).includes(file.type)) return question.type === "photo" ? "photoType" : "documentType";
-  if (file.size > maxFileSizeMiB * 1024 * 1024) return "size";
-  return current.length >= (question.files?.maxFiles ?? 0) ? "count" : null;
+/** The types a file question takes: the choice checks them, with the size and the count, before sending (`useFileChoice`); the server checks the content again. */
+export function entryFileTypes(question: FormEntryQuestion): readonly string[] {
+  return question.type === "photo" ? photoTypes : documentTypes;
 }
 
 /** What a send carries: the same signature repeats its request, so a retry neither duplicates nor takes another number. */

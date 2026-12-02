@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FormEntry, FormEntryQuestion } from "./api/entries";
-import { carryEntryDraft, chooseEntryGroup, clearDependentChoices, correctionDraft, entryAnswered, entryColumns, entryDependencyAnswers, entryFileProblem, entryQuestionSpan, entryRows, entrySignature, entrySignatureKey, entryTextRows, entryZones, initialEntryDraft, keepForNextEntry, toEntrySend, validateEntry } from "./entryForm";
+import { carryEntryDraft, chooseEntryGroup, clearDependentChoices, correctionDraft, entryAnswered, entryColumns, entryDependencyAnswers, entryFileTypes, entryQuestionSpan, entryRows, entrySignature, entrySignatureKey, entryTextRows, entryZones, initialEntryDraft, keepForNextEntry, toEntrySend, validateEntry } from "./entryForm";
 
 const ids = { branch: "00000000-0000-4000-8000-000000000001", service: "00000000-0000-4000-8000-000000000002", consumption: "00000000-0000-4000-8000-000000000003",
   date: "00000000-0000-4000-8000-000000000004", notes: "00000000-0000-4000-8000-000000000005", photos: "00000000-0000-4000-8000-000000000006",
@@ -95,15 +95,13 @@ describe("entry form", () => {
     expect(keepForNextEntry(draft)).toEqual({ values: draft.values, choices: draft.choices, files: {} });
   });
 
-  it("checks type, size and count before sending", () => {
+  // The choice checks the size and the count with these types before sending (`useFileChoice`); the server checks again.
+  it("takes JPG and PNG in a photo, and also PDF, Word and Excel in a document", () => {
     const photos = entry.questions[5];
-    expect(entryFileProblem(photos, [], photo("video.mp4", 10, "video/mp4"), 25)).toBe("photoType");
-    expect(entryFileProblem(photos, [], photo("grande.jpg", 26 * 1024 * 1024), 25)).toBe("size");
-    expect(entryFileProblem(photos, [photo(), photo()], photo(), 25)).toBe("count");
-    expect(entryFileProblem(photos, [], photo("captura.png", 10, "image/png"), 25)).toBeNull();
+    expect(entryFileTypes(photos)).toEqual(["image/jpeg", "image/png"]);
     const document = question(ids.extra, "document", { files: { minFiles: 1, maxFiles: 1, photoSource: null } });
-    expect(entryFileProblem(document, [], photo("remito.pdf", 10, "application/pdf"), 25)).toBeNull();
-    expect(entryFileProblem(document, [], photo("remito.txt", 10, "text/plain"), 25)).toBe("documentType");
+    expect(entryFileTypes(document)).toEqual(["image/jpeg", "image/png", "application/pdf", "application/msword", "application/vnd.ms-excel",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]);
   });
 
   it("identifies a send by what it carries, so repeating it after a failure keeps its request", () => {

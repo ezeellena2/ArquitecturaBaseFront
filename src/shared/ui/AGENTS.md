@@ -23,7 +23,7 @@ Reúne primitivas generadas por shadcn y componentes propios de formularios, tab
 - [Esperas y carga](../../../docs/guides/piezas-compartidas.md#esperas-y-carga): `pending` de `Button`, `IconButton` y `ConfirmDialog`, `refreshing`, `PageLoading`, `FormSkeleton` y `KeepHeight`.
 - [Cargar filas](../../../docs/guides/piezas-compartidas.md#cargar-filas): `PasteGrid`, `ItemTable` e `ItemCards`.
 - [Avisos y estados](../../../docs/guides/piezas-compartidas.md#avisos-y-estados): `Badge`, `Banner` y el único Toaster, con Sonner sólo en `notifications.ts` y `sonner.tsx`.
-- [Archivos, imágenes y audio](../../../docs/guides/piezas-compartidas.md#archivos-imágenes-y-audio): `EmbeddedPreview`, `DocumentViewer`, `PhotoViewer`, `PrivateImage`, `FormRecordFiles`, `PrivateAudio` y las variantes de `DialogContent`. Ninguna pieza conoce una feature, credenciales o rutas.
+- [Archivos, imágenes y audio](../../../docs/guides/piezas-compartidas.md#archivos-imágenes-y-audio): `EmbeddedPreview`, `DocumentViewer`, `PhotoViewer`, `PrivateImage`, `FormRecordFiles`, `PrivateAudio`, las imágenes que viajan con un envío (`FileChoice`: miniaturas con su ×, «Adjuntar» y lo rechazado, con `useFileChoice`) y las variantes de `DialogContent`. Ninguna pieza conoce una feature, credenciales o rutas.
 - [Mensajes del chat](../../../docs/guides/piezas-compartidas.md#mensajes-del-chat): `MessageHistory`, `MessageBubble`, `MessageDateDivider` y `MessageCard`, sin contratos ni WhatsApp.
 - [Páginas, menús y pestañas](../../../docs/guides/piezas-compartidas.md#páginas-menús-y-pestañas): `ForbiddenPage` (SP1-B), `ActionsMenu` (AC1-A), `PublicLanding`, `Tabs` y `menuIcons`.
 - [Apariencia](../../../docs/guides/piezas-compartidas.md#apariencia): `AppearancePreview` y `PieceColors` (ME10).
