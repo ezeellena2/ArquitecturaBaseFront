@@ -62,6 +62,10 @@ export interface HelpdeskRequestFilters {
   readonly scope?: string;
 }
 
+/** The filters that take requests out of «Mis pedidos», in the order of their chips; the scope goes apart: it is a view. */
+export const helpdeskRequestFilterKeys = ["type", "state"] as const;
+export type HelpdeskRequestFilterKey = (typeof helpdeskRequestFilterKeys)[number];
+
 export interface HelpdeskRequestsQuery extends HelpdeskRequestFilters {
   readonly page: number;
   readonly pageSize: number;

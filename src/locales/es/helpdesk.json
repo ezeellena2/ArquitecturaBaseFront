@@ -1,4 +1,44 @@
 {
   "title": "Soporte",
-  "newRequest": "Nuevo pedido"
+  "newRequest": "Nuevo pedido",
+  "table": "Pedidos",
+  "columns": {
+    "ticketNumber": "N°",
+    "createdAtUtc": "Enviado",
+    "type": "Tipo",
+    "title": "Título",
+    "requesterName": "Pidió",
+    "state": "Estado"
+  },
+  "types": {
+    "problem": "Problema",
+    "improvement": "Mejora"
+  },
+  "states": {
+    "sending": "Enviando",
+    "received": "Recibido",
+    "failed": "No se pudo enviar"
+  },
+  "filters": {
+    "search": "Buscar en títulos",
+    "type": "Tipo",
+    "allTypes": "Todos los tipos",
+    "state": "Estado",
+    "allStates": "Todos los estados",
+    "scope": "Pedidos",
+    "mine": "Míos",
+    "everyone": "De todos",
+    "remove": "Quitar el filtro {{name}}",
+    "clearAll": "Limpiar todo",
+    "applied_one": "{{count}} filtro aplicado",
+    "applied_other": "{{count}} filtros aplicados"
+  },
+  "empty": {
+    "title": "Todavía no le pediste nada al soporte",
+    "everyoneTitle": "Todavía no hay pedidos",
+    "filteredTitle": "Ningún pedido coincide",
+    "filteredDescription": "Hay {{filters}}.",
+    "clear": "Limpiar filtros"
+  },
+  "loadFailed": "No pudimos cargar los pedidos"
 }

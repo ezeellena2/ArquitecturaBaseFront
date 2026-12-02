@@ -14,6 +14,12 @@ las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-s
 - **El contrato** está en `api/helpdesk.ts`: guards zod estrictos contra los cuerpos exportados (`helpdeskHttpContract`,
   cohorte `helpdesk` de `httpCohort`), sin completar ni normalizar cuerpos. El alta es multipart con los nombres del
   contrato y sube con `api.upload`, como todo envío con archivos.
+- **«Mis pedidos» (SO1)** (`pages/HelpdeskPage`, `columns`, `components/RequestFilterBar`): como Usuarios, la búsqueda,
+  `type`, `state`, `scope`, `sort`, `page` y `pageSize` viven en la dirección con los nombres del back y sin lo que va por
+  omisión (`mine`, `-createdAtUtc`, la página 1). El alcance es una vista, no un filtro: no es un chip, no cuenta para «Hay N
+  filtros aplicados.», «Limpiar todo» lo conserva y sólo viaja con `helpdesk.readall`. Mientras haya una fila «Enviando», la
+  lista se relee cada 2 s, como el workflow de una respuesta. El aviso de un error es del dueño común de las consultas;
+  después de un 429, «Reintentar» espera lo que pidió el servidor.
 - **Lo que viaja con el pedido** además de lo que se escribe: la pantalla anterior a Soporte y el último `traceId`, que
   guarda `shared/lib/supportContext` sólo en memoria.
 - Textos en el namespace `helpdesk`, en español y en inglés; los del menú, en `common` (`navigation.support`).

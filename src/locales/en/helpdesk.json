@@ -1,4 +1,44 @@
 {
   "title": "Support",
-  "newRequest": "New request"
+  "newRequest": "New request",
+  "table": "Requests",
+  "columns": {
+    "ticketNumber": "No.",
+    "createdAtUtc": "Sent",
+    "type": "Type",
+    "title": "Title",
+    "requesterName": "Requested by",
+    "state": "Status"
+  },
+  "types": {
+    "problem": "Problem",
+    "improvement": "Improvement"
+  },
+  "states": {
+    "sending": "Sending",
+    "received": "Received",
+    "failed": "Could not be sent"
+  },
+  "filters": {
+    "search": "Search in titles",
+    "type": "Type",
+    "allTypes": "All types",
+    "state": "Status",
+    "allStates": "All statuses",
+    "scope": "Requests",
+    "mine": "Mine",
+    "everyone": "Everyone's",
+    "remove": "Remove the {{name}} filter",
+    "clearAll": "Clear all",
+    "applied_one": "{{count}} filter applied",
+    "applied_other": "{{count}} filters applied"
+  },
+  "empty": {
+    "title": "You have not asked the support for anything yet",
+    "everyoneTitle": "There are no requests yet",
+    "filteredTitle": "No request matches",
+    "filteredDescription": "{{filters}}.",
+    "clear": "Clear filters"
+  },
+  "loadFailed": "We could not load the requests"
 }
