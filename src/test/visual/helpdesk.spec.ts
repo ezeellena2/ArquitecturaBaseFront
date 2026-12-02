@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Soporte (SO1, SO2, SO3 and SO5, boards chosen on 2026-11-29, and SO6-A and SO7-A, chosen on 2026-12-02, docs/design/soporte.md):
 // «Mis pedidos» and «De todos» with their states and the dot of what is new, «Actualizar», the open request in its panel with its
-// conversation and its states, the dialog «Nuevo pedido» and what happens on sending, in es/en at 1440, 390 and 320. The clock stays
-// on 2026-12-01.
+// conversation, «Tu respuesta» and its states, the dialog «Nuevo pedido» and what happens on sending, in es/en at 1440, 390 and 320.
+// The clock stays on 2026-12-01.
 const words = {
   es: { title: "Soporte", menu: "Menú de Ana Pérez", newRequest: "Nuevo pedido", dialog: "Nuevo pedido al soporte", subject: "Título",
     what: "Qué pasó", send: "Enviar", cancel: "Cancelar", attach: "Adjuntar", requests: "Pedidos", emptyMine: "Todavía no le pediste nada al soporte",
@@ -12,7 +12,8 @@ const words = {
     removeType: "Quitar el filtro Tipo", refresh: "Actualizar", refreshing: "Actualizando…", hasNews: "Con novedades",
     jiraDown: "No pudimos consultar al soporte: lo que ves puede no estar al día.", panel: "Pedido", conversation: "Conversación",
     capture: "Ver la captura 1", replyFailed: "No se pudo enviar", onItsWay: "Enviando", requestFailed: "No pudimos cargar el pedido",
-    notFound: "No encontramos el pedido" },
+    notFound: "No encontramos el pedido", reply: "Tu respuesta", answer: "Responder", answering: "Respondiendo…",
+    noTicket: "Vas a poder responder cuando el pedido llegue al soporte.", replyText: "¿Saben si va a filtrar también las respuestas del Excel?" },
   en: { title: "Support", menu: "Ana Pérez's menu", newRequest: "New request", dialog: "New request to the support", subject: "Title",
     what: "What happened", send: "Send", cancel: "Cancel", attach: "Attach", requests: "Requests", emptyMine: "You have not asked the support for anything yet",
     noMatches: "No request matches", loadFailed: "We could not load the requests", forbidden: "You don't have permission",
@@ -20,7 +21,8 @@ const words = {
     removeType: "Remove the Type filter", refresh: "Refresh", refreshing: "Refreshing…", hasNews: "With news",
     jiraDown: "We could not reach support: what you see may not be up to date.", panel: "Request", conversation: "Conversation",
     capture: "View screenshot 1", replyFailed: "Could not be sent", onItsWay: "Sending", requestFailed: "We could not load the request",
-    notFound: "We could not find the request" },
+    notFound: "We could not find the request", reply: "Your reply", answer: "Reply", answering: "Replying…",
+    noTicket: "You can reply once the request reaches support.", replyText: "Will it filter the responses in the spreadsheet too?" },
 } as const;
 type Language = keyof typeof words;
 /// The scenes where the question to Jira of the opening never ends, or where there is no band: the others wait for it, so the
@@ -135,13 +137,16 @@ for (const language of ["es", "en"] as const) {
 
   test(`the request in its panel next to the list (SO6-A) in ${language}`, async ({ page }) => {
     const panel = page.getByRole("region", { name: text.panel, exact: true });
+    const box = panel.getByRole("textbox", { name: text.reply, exact: true });
     // With replies: its row stays marked and its dot is gone; the conversation starts at the bottom, with the request first and its
-    // captures, and the last reply, which failed, says so after the hour.
+    // captures, and the last reply, which failed, says so after the hour. «Tu respuesta» waits empty at the foot.
     await open(page, language, 1440, "helpdesk", "/" + requestIds.withReplies);
     await expect(page.getByRole("row", { selected: true })).toContainText("SOP-104");
     await expect(panel.getByRole("button", { name: text.capture, exact: true })).toBeVisible();
     await expect(panel.getByText(text.replyFailed, { exact: true })).toBeVisible();
     await expect(page.getByRole("table").getByRole("img", { name: text.hasNews })).toHaveCount(1);
+    await expect(box).toHaveValue("");
+    await expect(box).toBeEnabled();
     const history = panel.getByLabel(text.conversation, { exact: true });
     expect(await history.evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight)).toBeLessThanOrEqual(1);
     await expect(page).toHaveScreenshot(`helpdesk-open-${language}-1440.png`, { fullPage: true });
@@ -150,16 +155,24 @@ for (const language of ["es", "en"] as const) {
     await open(page, language, 1440, "helpdesk", "/" + requestIds.withoutReplies);
     await expect(panel.getByRole("button", { name: text.capture, exact: true })).toBeVisible();
     await expect(panel.getByRole("article")).toHaveCount(1);
+    await expect(box).toBeEnabled();
     await expect(page).toHaveScreenshot(`helpdesk-request-no-replies-${language}-1440.png`, { fullPage: true });
 
-    // Still «Enviando»: no number in the grey line, and the request says so after the hour.
+    // Still «Enviando»: no number in the grey line and the request says so after the hour. «Tu respuesta» and «Responder» are off,
+    // and the reason opens over «Responder».
     await open(page, language, 1440, "helpdesk", "/" + requestIds.sending);
     await expect(panel.getByRole("article").getByText(text.onItsWay, { exact: true })).toBeVisible();
+    await expect(box).toBeDisabled();
+    const answer = panel.getByRole("button", { name: text.answer, exact: true });
+    await expect(answer).toHaveAttribute("aria-disabled", "true");
+    await answer.locator("..").hover();
+    await expect(page.getByRole("tooltip")).toHaveText(text.noTicket);
     await expect(page).toHaveScreenshot(`helpdesk-request-sending-${language}-1440.png`, { fullPage: true });
 
-    // Someone else's, with «De todos»: their name instead of «Vos», on the same side.
+    // Someone else's, with «De todos»: their name instead of «Vos», on the same side, and no «Tu respuesta».
     await open(page, language, 1440, "helpdesk-all", "/" + requestIds.juans + "?scope=all");
     await expect(panel.getByText("SOP-127 · ", { exact: false })).toContainText("Juan Gómez");
+    await expect(box).toHaveCount(0);
     await expect(page).toHaveScreenshot(`helpdesk-request-other-${language}-1440.png`, { fullPage: true });
 
     // Loading: the frame with its ring in the place of the conversation.
@@ -177,6 +190,35 @@ for (const language of ["es", "en"] as const) {
     await open(page, language, 1440, "helpdesk-request-missing", "/" + requestIds.withReplies);
     await expect(panel.getByRole("heading", { name: text.notFound })).toBeVisible();
     await expect(page).toHaveScreenshot(`helpdesk-request-missing-${language}-1440.png`, { fullPage: true });
+  });
+
+  test(`«Tu respuesta» in ${language}`, async ({ page }) => {
+    const panel = page.getByRole("region", { name: text.panel, exact: true });
+    const box = panel.getByRole("textbox", { name: text.reply, exact: true });
+    const answer = panel.getByRole("button", { name: text.answer, exact: true });
+    // Empty, «Responder» says what is missing under the box.
+    await open(page, language, 1440, "helpdesk", "/" + requestIds.withReplies);
+    await answer.click();
+    await expect(panel.getByText(text.required, { exact: true })).toBeVisible();
+    await expect(page).toHaveScreenshot(`helpdesk-reply-required-${language}-1440.png`, { fullPage: true });
+
+    // Saved: the box is empty again, with the focus in it, and the reply goes to the bottom «Enviando», under the one that could
+    // not be sent.
+    await box.fill(text.replyText);
+    await answer.click();
+    await expect(panel.getByRole("article").last()).toContainText(text.replyText);
+    await expect(panel.getByRole("article").last()).toContainText(text.onItsWay);
+    await expect(panel.getByRole("article").filter({ hasText: text.replyFailed })).toBeVisible();
+    await expect(box).toHaveValue("");
+    await expect(box).toBeFocused();
+    await expect(page).toHaveScreenshot(`helpdesk-reply-sent-${language}-1440.png`, { fullPage: true });
+
+    // While it is saved, «Respondiendo…», with what was written in sight.
+    await open(page, language, 1440, "helpdesk-replying", "/" + requestIds.withReplies);
+    await box.fill(text.replyText);
+    await answer.click();
+    await expect(panel.getByRole("button", { name: text.answering, exact: true })).toBeDisabled();
+    await expect(page).toHaveScreenshot(`helpdesk-reply-sending-${language}-1440.png`, { fullPage: true });
   });
 
   test(`the states of the list in ${language}`, async ({ page }) => {

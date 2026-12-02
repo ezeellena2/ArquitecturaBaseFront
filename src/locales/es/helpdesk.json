@@ -60,6 +60,14 @@
     "openCapture": "Ver la captura {{number}}",
     "captureFile": "captura-{{number}}.{{extension}}"
   },
+  "reply": {
+    "label": "Tu respuesta",
+    "send": "Responder",
+    "sending": "Respondiendo…",
+    "noTicket": "Vas a poder responder cuando el pedido llegue al soporte."
+  },
+  "required": "Completá este dato.",
+  "tooLong": "Escribí hasta {{max}} caracteres.",
   "dialog": {
     "title": "Nuevo pedido al soporte",
     "type": "Tipo",
@@ -82,8 +90,6 @@
     "screen": "Pantalla",
     "version": "Versión",
     "lastError": "Último error",
-    "required": "Completá este dato.",
-    "tooLong": "Escribí hasta {{max}} caracteres.",
     "send": "Enviar",
     "sending": "Enviando…",
     "limitsFailed": "No pudimos preparar el pedido"

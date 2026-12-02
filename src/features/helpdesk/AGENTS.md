@@ -38,7 +38,17 @@ las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-s
   La conversación es la del chat (`MessageHistory`, un día por `MessageDateDivider`, una `MessageBubble` por mensaje) y arranca
   abajo: primero el pedido, con sus capturas (`PhotoThumbnail` y `PhotoViewer`, bytes privados con `helpdeskCaptureQueryKey`), y
   después los mensajes. Quien pidió va a la derecha («Vos» o su nombre) y el soporte a la izquierda; «Enviando» y «No se pudo
-  enviar» van en la entrega de la burbuja. «Tu respuesta» (la parte 2 de AB-185) va en el `footer` del marco.
+  enviar» van en la entrega de la burbuja.
+- **«Tu respuesta» (SO6-A)** (`components/RequestReply`): sólo en un pedido propio, al pie del cuerpo y debajo de la conversación,
+  no en el `footer` del marco, que es una fila de acciones con la posición a su izquierda: así la caja ocupa el ancho y se apaga
+  con el resto mientras llega otro pedido. Se monta una por pedido, y lo escrito va con su pedido. La caja lleva su nombre sólo
+  para el lector (la etiqueta de `FormField`, fuera de la vista) y valida al responder (y después, mientras se corrige) que haya
+  texto y el tope del servidor (`helpdeskReplyMaxLength`). Sin ticket («Enviando» o «No se pudo enviar») la caja y «Responder»
+  se apagan, con el motivo sobre «Responder». Con el 202 la caja se vacía, conserva el foco y la respuesta entra en el caché del
+  pedido, abajo y «Enviando», hasta que la relectura de cada 2 s la da por enviada. Un dueño del aviso por pedido
+  (`helpdesk:reply:<id>`). Si falla, queda lo escrito: un 400 va debajo de la caja; un 403 relee los permisos (SP1-B); lo demás
+  relee el pedido: un 409 apaga la caja con su motivo y avisa, un 404 deja «No encontramos el pedido» sin aviso, y un 5xx o una
+  red cortada son inciertos (el texto común, nunca «no se pudo»), y la caja se vacía sólo si la relectura muestra la respuesta.
 - **«Nuevo pedido» (SO2)** (`components/NewRequestDialog`): se monta sólo abierto, desde la banda o desde el vacío, con los
   topes de `GET api/helpdesk/limits`; arranca en «Problema» con el foco en Tipo, valida al enviar (y después, mientras se
   corrige) lo obligatorio y los largos del servidor, y las capturas usan la pieza compartida (`useFileChoice`, `FileChoice`).

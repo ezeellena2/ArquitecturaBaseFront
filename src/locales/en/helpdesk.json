@@ -60,6 +60,14 @@
     "openCapture": "View screenshot {{number}}",
     "captureFile": "screenshot-{{number}}.{{extension}}"
   },
+  "reply": {
+    "label": "Your reply",
+    "send": "Reply",
+    "sending": "Replying…",
+    "noTicket": "You can reply once the request reaches support."
+  },
+  "required": "Fill in this field.",
+  "tooLong": "Write up to {{max}} characters.",
   "dialog": {
     "title": "New request to the support",
     "type": "Type",
@@ -82,8 +90,6 @@
     "screen": "Screen",
     "version": "Version",
     "lastError": "Last error",
-    "required": "Fill in this field.",
-    "tooLong": "Write up to {{max}} characters.",
     "send": "Send",
     "sending": "Sending…",
     "limitsFailed": "We could not prepare the request"

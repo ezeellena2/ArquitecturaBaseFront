@@ -116,7 +116,7 @@ function NewRequestForm({ limits, onCancel, onSent }: { limits: HelpdeskLimits; 
   const problemText = ({ name, size, problem }: RejectedFile) => problem === "type" ? t("dialog.captureType", { name })
     : problem === "size" ? t("dialog.captureSize", { name, size: megabytes(size), max: megabytes(limits.maxCaptureBytes) })
     : t("dialog.captureCount", { name, max: limits.maxCaptures });
-  const check = (value: string, max: number) => !value.trim() ? t("dialog.required") : value.trim().length > max ? t("dialog.tooLong", { max }) : undefined;
+  const check = (value: string, max: number) => !value.trim() ? t("required") : value.trim().length > max ? t("tooLong", { max }) : undefined;
   const problems: Problems = { title: check(title, limits.maxTitleLength), description: check(description, limits.maxDescriptionLength) };
   // The check of the browser goes first; what the server said stays under its field until the next send.
   const shown: Problems = { title: (checked ? problems.title : undefined) ?? serverErrors.title?.[0],

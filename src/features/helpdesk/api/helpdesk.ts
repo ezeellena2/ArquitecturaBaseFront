@@ -155,6 +155,9 @@ export async function fetchHelpdeskRequest(id: string, signal?: AbortSignal): Pr
 export const fetchHelpdeskCapture = (requestId: string, fileId: string, signal?: AbortSignal): Promise<Blob> =>
   api.blob(requestPath(requestId) + "/captures/" + encodeURIComponent(fileId), { signal });
 
+/** The longest reply the server takes, trimmed (`HelpdeskReply.MaxTextLength`). */
+export const helpdeskReplyMaxLength = 4000;
+
 /** The reply of whoever asked: 202 with the message «Enviando», which reaches Jira on its own; 409 while there is no ticket. */
 export async function replyToHelpdeskRequest(id: string, text: string): Promise<HelpdeskMessage> {
   return readHelpdeskMessage(await api.post<unknown>(requestPath(id) + "/replies", { text }));

@@ -12,6 +12,7 @@ import { Spinner } from "@/shared/ui/Spinner";
 import { fetchHelpdeskRequest, helpdeskRequestListsQueryKey, helpdeskRequestQueryKey, type HelpdeskRequestDetail, type HelpdeskRequestPage } from "../api/helpdesk";
 import { requestStateVariant } from "../columns";
 import { RequestConversation } from "./RequestConversation";
+import { RequestReply } from "./RequestReply";
 
 /// While the request or a reply is «Enviando», the request is read again with the interval of the list (SO1), so its number and the
 /// delivery of the reply show by themselves; it stops when nothing is left on its way.
@@ -52,8 +53,10 @@ function useRequestDetail(requestId: string) {
 /**
  * The request open next to «Mis pedidos» (SO6-A), with the frame of «Documentos recibidos»: ↑ ↓ go through the list and × or Escape
  * close it. The header is its title with its state and, in grey, the number (once it exists), the type, who asked (only when it is
- * someone else) and when it was sent. The body is its conversation, which fills the panel. A 403 takes the whole page away
- * (`onDenied`), as the list does.
+ * someone else) and when it was sent. The body is its conversation, which fills the panel, and, in a request of whoever opens it,
+ * «Tu respuesta» at its foot. It goes in the body and not in the frame's `footer`, a row of actions with the position on their left:
+ * so the box takes the whole width and, while another request arrives, it is dimmed and out of reach with the rest. A 403 takes the
+ * whole page away (`onDenied`), as the list does.
  */
 export function RequestPanel({ requestId, navigation, onDenied }: { requestId: string; navigation: SidePanelNavigation; onDenied: () => void }) {
   const { t, i18n } = useTranslation(["helpdesk", "common"]);
@@ -84,5 +87,6 @@ export function RequestPanel({ requestId, navigation, onDenied }: { requestId: s
     status={<Badge variant={requestStateVariant[shown.state]}>{t("states." + shown.state)}</Badge>}
     subtitle={line.filter(Boolean).join(" · ")}>
     <RequestConversation key={shown.id} request={shown} timeZone={zone} />
+    {shown.isMine ? <RequestReply key={shown.id} request={shown} /> : null}
   </SidePanelFrame>;
 }

@@ -291,7 +291,7 @@ siguiente de la lista, y × o Escape lo cierran.
 | El marco del panel | `SidePanelFrame` (`shared/ui`) con `flush`, para que la conversación lo llene, y `useSidePanelNavigation` (`shared/hooks`), que subieron de `features/business-forms` porque una feature no importa otra (AB-182) |
 | El estado | `Badge` (`outline`, `secondary`, `success` y `danger`) |
 | La conversación | `MessageHistory`, `MessageDateDivider` y `MessageBubble`, ya en `shared/ui`, con «Enviando» y «No se pudo enviar» en la entrega de la burbuja; las capturas del pedido, con `PhotoThumbnail`, `PrivateImage` y `PhotoViewer`, como las fotos de Formularios (`ImageThumbnails` es de las que se eligen, con su ×) |
-| La respuesta | `FormField`, `Textarea`, `Button pending` y `DisabledReason` |
+| La respuesta | `FormField` con la etiqueta fuera de la vista, `Textarea`, `Button pending` y `DisabledReason` sobre «Responder». Va al pie del cuerpo de `SidePanelFrame`, debajo de la conversación y sobre el renglón de la posición («3 de 4», que el tablero no dibuja), no en su `footer`, que es una fila de acciones |
 | Cargando, error y no encontrado | `Spinner` y `EmptyState` |
 | El aviso cuando Jira no contesta | `notify` (`error`) |
 

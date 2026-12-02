@@ -1,4 +1,4 @@
-import type { HelpdeskLimits, HelpdeskRequestDetail, HelpdeskRequestListItem, HelpdeskRequestPage } from "@/features/helpdesk/api/helpdesk";
+import type { HelpdeskLimits, HelpdeskMessage, HelpdeskRequestDetail, HelpdeskRequestListItem, HelpdeskRequestPage } from "@/features/helpdesk/api/helpdesk";
 import limits from "../fixtures/helpdesk-http/helpdesk-limits.json" with { type: "json" };
 
 /**
@@ -11,7 +11,8 @@ import limits from "../fixtures/helpdesk-http/helpdesk-limits.json" with { type:
  * answers, and in `helpdesk-jira-down`, where Jira does not answer. The send goes by XMLHttpRequest, outside this fetch double:
  * each scene answers it. An open request (SO6-A) is a double with the shape of the exported detail: the conversation of SOP-104 with
  * a reply that failed, SOP-118 without replies, the one still «Enviando» and Juan's, seen with «De todos». `helpdesk-request-loading`
- * never answers it, `helpdesk-request-error` fails with its code and `helpdesk-request-missing` does not find it.
+ * never answers it, `helpdesk-request-error` fails with its code and `helpdesk-request-missing` does not find it. A reply is kept in
+ * its conversation «Enviando», as if Jira had not taken it yet, except in `helpdesk-replying`, where it never gets an answer.
  */
 export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: string) {
   const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
@@ -83,6 +84,14 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
         if (scenario === "helpdesk-jira-down") return json({ title: "Error", status: 500, code: "Helpdesk.Sync.JiraUnavailable", traceId: "00-7d3c1a5e9b2f4c6d8e0a1b2c3d4e5f60-1a2b3c4d5e6f7a8b-01",
           detail: es ? "No pudimos consultar al soporte: lo que ves puede no estar al día." : "We could not reach support: what you see may not be up to date." }, 500);
         return new Response(null, { status: 204 });
+      }
+      const replied = /^\/api\/helpdesk\/requests\/([^/]+)\/replies$/.exec(url.pathname);
+      if (replied && request.method === "POST") {
+        if (scenario === "helpdesk-replying") return new Promise<Response>(() => {});
+        const { text } = await request.json() as { text: string };
+        const message = reply("0199c0de-0000-7000-8000-000000000047", "2026-12-01T15:00:00Z", text, "sending");
+        conversations[replied[1]]?.messages.push(message);
+        return json(message satisfies HelpdeskMessage, 202);
       }
       const opened = /^\/api\/helpdesk\/requests\/([^/]+)(?:\/captures\/([^/]+))?$/.exec(url.pathname);
       if (opened && request.method === "GET") {
