@@ -1,4 +1,4 @@
-# Soporte: los tableros elegidos (SO1, SO2, SO3, SO5, SO6-A, SO7-A, SO8 y los de las fases 4 y 6)
+# Soporte: los tableros elegidos (SO1, SO2, SO3, SO5, SO6-A, SO7-A, SO8 y los de las fases 3, 4 y 6)
 
 Fecha: **2026-11-29**. Una persona de cualquier empresa le cuenta un problema o le pide una mejora al soporte de quien
 provee la app, desde una sección «Soporte». Cada pedido termina siendo un ticket en el Jira del proveedor, con la
@@ -10,7 +10,9 @@ Origen: el lienzo aparte [Soporte](https://claude.ai/artifact/6r6nDpTdQ5MuBwBaFq
 `SO2-Nuevo`, `SO3-Enviado` y `SO5-Celular`. El lienzo es privado y puede cambiar fuera de Git: este documento congela lo
 elegido. SO4, el pedido desde el asistente, espera la primera etapa del motor del
 [ADR 0034](../../../ArquitecturaBase/docs/decisions/0034-acciones-del-asistente.md). SO6-A, SO7-A y SO8 son la fase 2,
-elegidos el 2026-12-02: están en [la fase 2](#la-fase-2-ver-la-respuesta-so6-a-so7-a-y-so8). SO40-A, SO41, SO42 y SO43 son la fase 4,
+elegidos el 2026-12-02: están en [la fase 2](#la-fase-2-ver-la-respuesta-so6-a-so7-a-y-so8). SO30-B, SO31-A y SO32 a
+SO35 son la fase 3, elegidos el 2026-12-02: están en [la fase 3](#la-fase-3-video-y-borrar-pedidos-so30-b-so31-a-y-so32-a-so35),
+y SO30-B reemplaza el diálogo de SO2 por una pantalla propia. SO40-A, SO41, SO42 y SO43 son la fase 4,
 elegidos el 2026-12-02: están en [la fase 4](#la-fase-4-pedidos-parecidos-so40-a-so41-so42-y-so43).
 
 | Tablero | Qué define |
@@ -300,6 +302,132 @@ Estado: elegido y registrado el 2026-12-02, antes de programar, y programado con
 2026-12-02, con sus escenas en `src/test/visual/helpdesk.spec.ts`, también a 390 y 320 px. En el celular, el × del panel
 mide 30 px, como ↑ y ↓, y no los 44 del tablero: se arregla en `SidePanelFrame` (`shared/ui`). Falta pasar los tableros
 al lienzo del sistema visual.
+
+## La fase 3: video y borrar pedidos (SO30-B, SO31-A y SO32 a SO35)
+
+Fecha: **2026-12-02**. Un video por pedido, grabado en el navegador o adjuntado, que llega a Jira como adjunto, y el
+borrado de los pedidos cerrados. El titular eligió **SO30-B** y **SO31-A** el 2026-12-02 y aprobó SO32 a SO35. Descartó
+SO30-A, el diálogo con zonas (el diálogo de hoy no le convencía, con los datos sueltos sobre blanco), y SO31-B, la barra
+en la banda. Las decisiones son JT30 a JT38 de
+[G.0](../../../ArquitecturaBase/docs/plans/integraciones/estudio-2026-10-22.md#g0-el-soporte-de-la-app-2026-11-29) y la
+[enmienda del ADR 0036](../../../ArquitecturaBase/docs/decisions/0036-soporte-como-modulo-opcional.md#enmienda-2026-12-02-la-fase-3-video-y-borrar-pedidos).
+
+Origen: el lienzo aparte [Soporte · fase 3: video](https://claude.ai/artifact/91UVP98H4S113iSqaWbY1f), tableros
+`SO30-Nuevo` (forma B), `SO31-Grabando` (forma A), `SO32-Pedido`, `SO33-Configuracion`, `SO34-Celular` y `SO35-Borrar`.
+
+| Tablero | Qué define |
+| --- | --- |
+| **SO30-B · Nuevo pedido** | La pantalla propia, con sus zonas, y el video con sus estados |
+| **SO31-A · Grabar la pantalla** | El pedido del navegador, la barra «Grabando» abajo y el corte en el tope |
+| **SO32 · El pedido con su video** | El video en el primer mensaje y el visor |
+| **SO33 · Configuración › Soporte** | Las zonas «Video» y «Pedidos cerrados», en la página de SO63 (fase 6) |
+| **SO34 · Celular** | «Nuevo pedido» y el pedido a 390, sólo con «Adjuntar video» |
+| **SO35 · Borrar un pedido** | El tacho, lo apagado, la confirmación y «Eliminado en Jira» |
+
+### Nuevo pedido, una pantalla propia (SO30-B)
+
+Reemplaza el diálogo de SO2, también para el pedido sin video (JT38).
+
+- **La ruta** es `/soporte/nuevo`, y las migas dicen «Inicio / Soporte / Nuevo pedido». La abren tres botones:
+  - «Nuevo pedido», en la banda de «Mis pedidos» y en su vacío;
+  - «Reportar el problema», en el aviso (JT60), que la llena con «Problema», la pantalla y el código.
+- **La banda:** «Nuevo pedido al soporte» y, a la derecha, Cancelar y Enviar.
+  - Los dos vuelven a la pantalla de antes: a «Mis pedidos», o a la del aviso.
+  - Al enviar sale el aviso de SO3: «Enviamos el pedido SOP-132.» o «Guardamos el pedido…».
+- **Las zonas** son `Surface` con su banda, con un renglón por dato y una línea entre renglones, en este orden:
+  1. «El pedido»: Tipo, Título y «Qué pasó» o «Qué necesitás», como en SO2.
+  2. Los parecidos de la fase 4 (SO40-A), cuando los hay.
+  3. «Capturas»: «Adjuntar» en la banda y las miniaturas con su ×, como en SO2.
+  4. «Video»: «Grabar la pantalla» y «Adjuntar video» en la banda.
+  5. «Lo que le llega al soporte»: el `DataList` de SO2, con «Lo ordena» de la fase 5 (SO50-A).
+- **Lo cargado** queda en memoria mientras se graba y al pasar a otra pantalla de la app. Se pierde al recargar.
+- **Los errores** van como en SO2, en el aviso de abajo. Sin el permiso de pedir ayuda, se ve `ForbiddenPage` con el
+  título «Soporte» (SP1-B).
+
+### La zona «Video»
+
+| Estado | Qué se ve |
+| --- | --- |
+| Vacío | Sólo la banda, con «Grabar la pantalla» (con el punto rojo) y «Adjuntar video» |
+| Con video | La miniatura 16:9 (126 × 70 px a la escala del escritorio), con el primer cuadro, ▶, la duración y su ×. Debajo, el nombre: «Grabación de la pantalla» o el del archivo. Los dos botones, apagados con «Ya hay un video en el pedido.» |
+| Pesa más que el tope | Debajo de la banda, en rojo: «El video pesa 140 MB y el tope es de 100 MB.». No se agrega |
+| Subiendo | Al tocar Enviar: una barra en la miniatura y «Subiendo el video… 45 %» en Enviar (`Button pending`); después, «Enviando…» |
+| No se pudo subir | El aviso de abajo: «No pudimos subir el video.» y «Al volver a enviar, sigue desde donde quedó.». Lo cargado queda |
+| Sin almacenamiento privado | La zona no aparece |
+
+- **Un video por pedido,** de hasta el tope de Configuración (SO33), en MP4, MOV o WebM. «Adjuntar video» abre el
+  selector de videos (`accept="video/*"`). Quitarlo no pregunta.
+- **Sube al tocar Enviar,** antes del alta: pide el permiso, sube en partes y después manda el alta con la clave.
+
+### Grabar la pantalla (SO31-A)
+
+- **Aparece** sólo si el navegador puede grabar (`getDisplayMedia` y `MediaRecorder`), así que no en el celular (JT33).
+- **Al tocarlo,** el navegador pregunta qué compartir y ofrece primero la pestaña de la app. Si la persona cancela, todo
+  queda como estaba.
+- **Mientras graba,** la persona va a la pantalla donde pasa el problema. Abajo al centro, en toda la app, se ve una
+  barra oscura con «● Grabando 0:42 de 5:00» y «Detener». No graba audio.
+- **Se corta** en cuatro casos: al tocar «Detener», al dejar de compartir desde el navegador, o al llegar al tope de
+  duración o de tamaño. Vuelve a «Nuevo pedido» con el video en su zona. Si cortó un tope, el aviso dice «La grabación
+  llegó a los 5 minutos.».
+- **El formato:** MP4 si el navegador lo graba, y si no WebM.
+
+### El pedido con su video (SO32)
+
+En la conversación (SO6-A), el primer mensaje suma la miniatura del video después de las capturas, con ▶ y la duración.
+La miniatura abre el visor de fotos con el video: pausa, la barra de avance, pantalla completa y × para cerrar.
+
+### Configuración › Soporte (SO33)
+
+La página de SO63 (fase 6) pide el permiso «Configuración» y suma dos zonas como las de WhatsApp, cada dato con su (i):
+
+| Zona | Dato | Valores |
+| --- | --- | --- |
+| Video | Tamaño máximo de un video | MB, de 1 a 100; 100 por omisión |
+| Video | Duración máxima de una grabación | Minutos, de 1 a 10; 5 por omisión |
+| Pedidos cerrados | Borrar los pedidos cerrados después de | Días, de 1 a 3.650; 90 por omisión |
+
+Un valor fuera de rango marca su cuadro con «Ingresá un número entre 1 y 100.» y no se manda.
+
+### Borrar un pedido (SO35)
+
+- **El tacho** va en el encabezado del pedido (SO6-A), a la izquierda de ↑ ↓ ×, separado por una línea. Para el lector
+  dice «Borrar el pedido». Aparece en los pedidos propios y, con «Borrar pedidos de la empresa», en todos.
+- **Habilitado** con el pedido «Resuelto» o «Eliminado en Jira». Si no, queda apagado con «Se puede borrar cuando el
+  pedido está cerrado en Jira.» (`DisabledReason`).
+- **La confirmación,** abierta hasta la respuesta:
+  - el título «¿Borrar el pedido SOP-99?»;
+  - el texto «Se borran de la app el pedido, sus capturas, su video y la conversación. El ticket sigue en Jira.»;
+  - Cancelar y «Borrar», en rojo.
+- **Después,** el panel se cierra, la fila sale de la lista y el aviso dice «Borramos el pedido SOP-99.».
+- **«Eliminado en Jira»** es un estado más: va en `Badge outline` y último en el filtro «Estado».
+
+### En el celular (SO34)
+
+- «Nuevo pedido» ocupa la pantalla, con las zonas una debajo de otra y Cancelar y Enviar al pie, los dos del mismo
+  ancho.
+- No tiene «Grabar la pantalla»: «Adjuntar video» abre la galería o la cámara.
+- El pedido a pantalla completa (SO8) lleva la miniatura del video en el primer mensaje.
+
+### Lo que se fijó al registrar la fase 3
+
+- **Un video por pedido, sin audio:** lo que pasó se cuenta en «Qué pasó».
+- **Sube al enviar, no al elegirlo,** así no sube nada que después se descarte.
+- **El navegador ofrece la pestaña de la app,** para no grabar otras ventanas.
+- **El motivo de los botones apagados** va sobre ellos (MA1-A), no al lado.
+
+### Correspondencia con `shared/ui` (fase 3)
+
+| Parte | Pieza |
+| --- | --- |
+| La pantalla y su banda | `Page` con `actions`: Cancelar y Enviar, con `Button pending` |
+| Las zonas | `Surface` con el título y las acciones en la banda; `FormField`, `Picker`, `Input` y `Textarea` |
+| Las capturas | `useFileChoice`, `ImageThumbnails`, `AttachButton` y `FileProblems`, como en SO2 |
+| La miniatura del video | Nueva en `shared/ui`, junto a `ImageThumbnails`: 16:9, con ▶, la duración y su × |
+| La barra «Grabando» | Nueva, en el caparazón de la app (`layouts`), para que siga al cambiar de pantalla |
+| El visor | `PhotoViewer`, que suma el video |
+| Lo apagado y la confirmación | `DisabledReason`, y `ConfirmDialog` con `pending` |
+| El estado | `Badge` |
+| Configuración | La página de SO63, con el patrón de la de WhatsApp (`SettingsReview`, revisión y 409) |
 
 ## La fase 4: pedidos parecidos (SO40-A, SO41, SO42 y SO43)
 
