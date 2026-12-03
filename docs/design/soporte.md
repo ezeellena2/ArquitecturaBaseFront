@@ -586,10 +586,10 @@ tableros `SO60-Reportar` (forma A), `SO61-Arreglo` (forma A), `SO62-Sistema` (fo
   `detail`), en «No se pudo cargar la pantalla», sin Soporte prendido o sin `helpdesk.request`. Tampoco en el aviso del
   envío de «Nuevo pedido»: ese error es del propio Soporte.
 - **El aviso con el botón** queda hasta que se cierra, como todo aviso con acción, en vez de irse a los 10 s.
-- **Al tocarlo,** se cierra el aviso y se abre «Nuevo pedido» encima de la misma pantalla, sin salir de ella ni perder
-  lo cargado: «Problema», el título y «Qué pasó» vacíos, y el foco en Tipo, como siempre. En «Lo que se envía»,
-  «Pantalla» es la actual (en el tablero, «Respuestas») y «Último error», el código de ese aviso. Al cerrarlo, el foco
-  vuelve adonde estaba.
+- **Al tocarlo,** se cierra el aviso y la app lleva a «Nuevo pedido», que desde la fase 3 es una pantalla propia
+  (JT38, SO30-B), con «Problema», el título y «Qué pasó» vacíos. En «Lo que se envía», «Pantalla» es la del error (en
+  el tablero, «Respuestas») y «Último error», el código de ese aviso. Al cancelar o enviar, vuelve a la pantalla del
+  error. SO60 dibujaba el diálogo encima de la pantalla: lo reemplazó JT38.
 - **El envío,** sus errores y el aviso de éxito, como SO2 y SO3.
 
 ### «¿Se arregló?» (SO61-A)
@@ -646,7 +646,7 @@ tableros `SO60-Reportar` (forma A), `SO61-Arreglo` (forma A), `SO62-Sistema` (fo
 ### Lo que se fijó al registrar la fase 6
 
 - **El texto del aviso no cambia** (SO60-A): sirve igual en una instalación sin Soporte.
-- **La pantalla es la actual,** no la anterior a Soporte: desde el aviso no se entra a Soporte.
+- **La pantalla es la del error,** la anterior a «Nuevo pedido», como en cualquier pedido.
 - **«Se arregló» es el botón principal,** porque es lo que se espera después de una corrección.
 - **Lo que sigue pasando es obligatorio:** sin eso, el soporte no sabe qué mirar.
 - **«Se arregló.» y «Sigue pasando. …» se ven como mensajes** de quien pidió: lo que se ve es lo que le llega al
@@ -659,7 +659,7 @@ tableros `SO60-Reportar` (forma A), `SO61-Arreglo` (forma A), `SO62-Sistema` (fo
 | Parte | Pieza |
 | --- | --- |
 | El botón del aviso | `notify` con `action`. Un registro en `shared/lib`, como `supportContext`, que Soporte llena cuando está prendido y la persona puede pedir ayuda: así `shared` no importa la feature |
-| El diálogo desde el aviso | `NewRequestDialog`, con la pantalla y el código que recibe, montado por Soporte en el caparazón (`layouts`) |
+| Ir a «Nuevo pedido» desde el aviso | La navegación a la pantalla «Nuevo pedido» de la fase 3, con el tipo y el código del aviso, y la vuelta a la pantalla del error |
 | La pregunta y sus botones | `Button` (`outline` y el primario), al pie del cuerpo de `SidePanelFrame`, donde va «Tu respuesta» |
 | Lo que sigue pasando | `FormField` con la etiqueta a la vista, `Textarea` y `Button pending` |
 | El pedido «Sistema» | `MessageBubble` del lado de quien pidió, con un tono gris (si la pieza no lo tiene, se suma) |
