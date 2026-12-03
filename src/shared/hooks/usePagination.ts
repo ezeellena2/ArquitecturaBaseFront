@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo } from "react";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 import { toggledSort, type SortKind } from "@/shared/lib/sort";
 import { useQueryUpdate } from "./useQueryUpdate";
 
@@ -18,11 +18,14 @@ export function usePagination(configuredSize?: number, waitForDefault = false, d
   const search = params.get("search") ?? undefined;
 
   const update = useQueryUpdate();
+  const { key } = useLocation();
 
-  // Fijar el tamaño al abrir evita que un cambio general altere un listado ya abierto.
+  // Fijar el tamaño al abrir evita que un cambio general altere un listado ya abierto. Se vuelve a mirar en cada navegación
+  // (`key`): otra del mismo momento (↑ ↓ o × de un panel junto a la lista) sale con la dirección confirmada, todavía sin el
+  // tamaño, y pisa la que lo fijaba sin cambiar esa dirección (AB-174).
   useEffect(() => {
     if (ready && (waitForDefault || configuredSize !== undefined) && !params.has("pageSize")) update({ pageSize: String(pageSize) });
-  }, [ready, waitForDefault, configuredSize, params, pageSize, update]);
+  }, [ready, waitForDefault, configuredSize, params, pageSize, update, key]);
 
   const setPage = useCallback((next: number) => update({ page: next === 1 ? undefined : String(next) }), [update]);
   const setPageSize = useCallback((next: number) => update({ pageSize: String(next), page: undefined }), [update]);

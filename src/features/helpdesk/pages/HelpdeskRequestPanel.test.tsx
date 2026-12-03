@@ -203,7 +203,8 @@ describe("Moving through the list and closing (SO6-A, SO7-A)", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/soporte/" + newsRow.id));
     await user.keyboard("{Escape}");
     await waitFor(() => expect(router.state.location.pathname).toBe("/soporte"));
-    expect(router.state.location.search).toBe("?sort=title");
+    // ↑ ↓ and closing keep the address of the list: the order and the size the list fixed on opening, as in every list (AB-174).
+    await waitFor(() => expect(router.state.location.search).toBe("?sort=title&pageSize=20"));
     expect(screen.queryByRole("region", { name: "Pedido" })).not.toBeInTheDocument();
     expect(within(screen.getByRole("table")).getByRole("link", { name: "No guarda el formulario" })).toHaveFocus();
   });

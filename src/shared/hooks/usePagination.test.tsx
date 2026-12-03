@@ -1,6 +1,6 @@
-import { renderHook, act } from "@testing-library/react";
-import { MemoryRouter, useSearchParams } from "react-router";
-import type { ReactNode } from "react";
+import { renderHook, act, render } from "@testing-library/react";
+import { MemoryRouter, RouterProvider, createMemoryRouter, useNavigate, useSearchParams } from "react-router";
+import { useEffect, useState, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { usePagination } from "./usePagination";
 
@@ -83,5 +83,31 @@ describe("usePagination", () => {
     expect(result.current.sort).toBe("-lastSubmittedAtUtc");
     expect(result.current.page).toBe(1);
     expect(result.current.search).toBe("ana");
+  });
+
+  // AB-174: the size is fixed when the general one arrives. A panel next to the list (↑ ↓ or ×) navigates in the same moment with
+  // the address it has, still without the size: the confirmed address does not change, and the size has to come back.
+  it("fixes the general size again when another navigation of the same moment leaves the address without it", async () => {
+    let arrive: (size: number) => void = () => {};
+    function ListWithPanel() {
+      const [configured, setConfigured] = useState<number>();
+      arrive = setConfigured;
+      usePagination(configured, true);
+      const [params] = useSearchParams();
+      const navigate = useNavigate();
+      const search = params.toString();
+      useEffect(() => {
+        if (configured !== undefined) void navigate({ pathname: "/soporte/b", search }, { replace: true });
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- the panel moves once, when the list is ready.
+      }, [configured]);
+      return null;
+    }
+    const router = createMemoryRouter([{ path: "*", element: <ListWithPanel /> }], { initialEntries: ["/soporte/a?sort=title"] });
+    render(<RouterProvider router={router} />);
+
+    await act(async () => arrive(20));
+
+    expect(router.state.location.pathname).toBe("/soporte/b");
+    expect(router.state.location.search).toBe("?sort=title&pageSize=20");
   });
 });
