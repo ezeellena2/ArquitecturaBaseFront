@@ -2,11 +2,13 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router";
 import { Sidebar } from "./components/Sidebar";
+import { ScreenRecordingBar } from "./components/ScreenRecordingBar";
 import { Topbar } from "./components/Topbar";
 import { useIsSigningOut } from "@/auth/signOutStatus";
 import { useProfileLanguageSync } from "@/auth/useLanguagePreference";
 import { useLocalStorage } from "@/shared/hooks/useLocalStorage";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
+import { resetScreenRecording } from "@/shared/lib/screenRecording";
 import { PageLoading } from "@/shared/ui/PageLoading";
 import { Spinner } from "@/shared/ui/Spinner";
 
@@ -29,6 +31,10 @@ export function AppLayout() {
   // El idioma guardado en la cuenta manda sobre el de este navegador, y acá es donde se aplica: apenas llega
   // el perfil, y para toda pantalla con sesión (sección 9 del spec de la Fase 4).
   useProfileLanguageSync();
+
+  useEffect(() => {
+    if (isSigningOut) resetScreenRecording();
+  }, [isSigningOut]);
 
   // Re Pág, Av Pág, Inicio, Fin, Espacio y las flechas mueven lo que tiene el foco, y el que scrollea es `main`: con
   // el foco en el menú, en la barra o en ninguna parte (al abrir una pantalla, o cuando se fue el botón que lo tenía)
@@ -131,6 +137,7 @@ export function AppLayout() {
             <Outlet />
           </Suspense>
         </main>
+        <ScreenRecordingBar />
       </div>
     </div>
   );

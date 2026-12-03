@@ -181,7 +181,13 @@
     },
     "signingOut": "Signing you out…",
     "signOutError": "We could not sign you out. Try again.",
-    "brandHome": "{{name}}, go to home"
+    "brandHome": "{{name}}, go to home",
+    "recording": {
+      "label": "Screen recording",
+      "status": "Recording",
+      "progress": "{{elapsed}} of {{max}}",
+      "stop": "Stop"
+    }
   },
   "files": {
     "download": "Download",

@@ -428,3 +428,19 @@ export function PlayIcon({ className }: IconProps) {
     </svg>
   );
 }
+/// Red dot for «Grabar la pantalla» and the global recording bar (SO30-B, SO31-A).
+export function RecordDotIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      <circle cx="12" cy="12" r="5.5" fill="var(--color-danger)" />
+    </svg>
+  );
+}
+/// Stop square for «Detener» in the global recording bar (SO31-A).
+export function StopIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <rect x="6.5" y="6.5" width="11" height="11" rx="1.5" />
+    </svg>
+  );
+}

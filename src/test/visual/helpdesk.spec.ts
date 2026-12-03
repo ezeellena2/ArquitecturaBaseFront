@@ -6,7 +6,8 @@ import { expect, test, type Page } from "@playwright/test";
 // in es/en at 1440, 390 and 320. The clock stays on 2026-12-01.
 const words = {
   es: { title: "Soporte", menu: "Menú de Ana Pérez", newRequest: "Nuevo pedido", dialog: "Nuevo pedido al soporte", subject: "Título",
-    what: "Qué pasó", send: "Enviar", cancel: "Cancelar", attach: "Adjuntar", attachVideo: "Adjuntar video",
+    what: "Qué pasó", send: "Enviar", cancel: "Cancelar", attach: "Adjuntar", recordScreen: "Grabar la pantalla", attachVideo: "Adjuntar video",
+    recording: "Grabando", recordingProgress: "0:42 de 5:00", stopRecording: "Detener", recordedName: "Grabación de la pantalla",
     videoFull: "Ya hay un video en el pedido.", videoTooLarge: "El video pesa 140 MB y el tope es de 100 MB.",
     uploadingVideo: "Subiendo el video… 50%", videoFailed: "No pudimos subir el video.", videoResume: "Al volver a enviar, sigue desde donde quedó.",
     requests: "Pedidos", emptyMine: "Todavía no le pediste nada al soporte",
@@ -19,7 +20,8 @@ const words = {
     noTicket: "Vas a poder responder cuando el pedido llegue al soporte.", replyText: "¿Saben si va a filtrar también las respuestas del Excel?",
     close: "Cerrar" },
   en: { title: "Support", menu: "Ana Pérez's menu", newRequest: "New request", dialog: "New request to the support", subject: "Title",
-    what: "What happened", send: "Send", cancel: "Cancel", attach: "Attach", attachVideo: "Attach video",
+    what: "What happened", send: "Send", cancel: "Cancel", attach: "Attach", recordScreen: "Record screen", attachVideo: "Attach video",
+    recording: "Recording", recordingProgress: "0:42 of 5:00", stopRecording: "Stop", recordedName: "Screen recording",
     videoFull: "There is already a video in the request.", videoTooLarge: "The video weighs 140 MB and the limit is 100 MB.",
     uploadingVideo: "Uploading the video… 50%", videoFailed: "We could not upload the video.", videoResume: "When you send again, it continues from where it left off.",
     requests: "Requests", emptyMine: "You have not asked the support for anything yet",
@@ -42,6 +44,14 @@ const requestIds = { withReplies: "0199c0de-0000-7000-8000-000000000004", withou
 
 /// Soporte in a scenario; `address` follows `/soporte`: the open request (`/<id>`) and the query string.
 async function open(page: Page, language: Language, width: number, scenario = "helpdesk", address = "") {
+  if (width < 640) {
+    // Mobile browsers have no `getDisplayMedia` (JT33 / SO34): only «Adjuntar video» is offered.
+    await page.addInitScript(() => {
+      if (typeof MediaDevices !== "undefined") {
+        Object.defineProperty(MediaDevices.prototype, "getDisplayMedia", { configurable: true, value: undefined });
+      }
+    });
+  }
   await page.clock.setFixedTime(new Date("2026-12-01T15:00:00Z"));
   await page.setViewportSize({ width, height: width < 768 ? 900 : 1000 });
   await page.goto(`/src/test/visual/index.html?screen=${encodeURIComponent("/soporte" + address)}&scenario=${scenario}&lang=${language}`);
@@ -115,12 +125,16 @@ for (const language of ["es", "en"] as const) {
       await fill(page, language);
       expect(await fitsWidth(page)).toBe(true);
       if (width < 640) {
-        // On the phone, Cancelar and Enviar sit at the foot with the same width (SO34).
+        // On the phone, no «Grabar la pantalla», and Cancelar and Enviar sit at the foot with the same width (SO34).
+        await expect(page.getByRole("button", { name: text.recordScreen, exact: true })).toHaveCount(0);
+        await expect(page.getByRole("button", { name: text.attachVideo, exact: true })).toBeVisible();
         const cancel = (await page.getByRole("button", { name: text.cancel, exact: true }).boundingBox())!;
         const send = (await page.getByRole("button", { name: text.send, exact: true }).boundingBox())!;
         expect(Math.abs(cancel.width - send.width)).toBeLessThanOrEqual(1);
         expect(Math.abs(cancel.y - send.y)).toBeLessThanOrEqual(1);
         expect(cancel.y + cancel.height).toBeGreaterThan(900 - 80);
+      } else {
+        await expect(page.getByRole("button", { name: text.recordScreen, exact: true })).toBeVisible();
       }
       await expect(page).toHaveScreenshot(`helpdesk-new-${language}-${width}.png`, { fullPage: true });
     });
@@ -412,5 +426,68 @@ for (const language of ["es", "en"] as const) {
     await expect(page.getByText(text.videoFailed)).toBeVisible();
     await expect(page.getByText(text.videoResume)).toBeVisible();
     await expect(page).toHaveScreenshot(`helpdesk-new-video-failed-${language}-1440.png`, { fullPage: true });
+  });
+
+  test(`«Grabar la pantalla» and the bar «Grabando» (SO31-A) in ${language}`, async ({ page }) => {
+    await page.addInitScript(() => {
+      class VisualTrack extends EventTarget {
+        stop() {}
+      }
+      class VisualMediaRecorder {
+        static isTypeSupported(mimeType: string) { return mimeType.startsWith("video/mp4"); }
+        readonly mimeType = "video/mp4";
+        state: "inactive" | "recording" = "inactive";
+        ondataavailable: ((event: { data: Blob }) => void) | null = null;
+        onstop: (() => void) | null = null;
+        start() {
+          this.state = "recording";
+          this.ondataavailable?.({ data: new Blob([new Uint8Array(2048)], { type: "video/mp4" }) });
+        }
+        stop() {
+          if (this.state === "inactive") return;
+          this.state = "inactive";
+          this.onstop?.();
+        }
+      }
+      const track = new VisualTrack();
+      Object.defineProperty(navigator, "mediaDevices", {
+        configurable: true,
+        value: { getDisplayMedia: async () => ({ getTracks: () => [track], getVideoTracks: () => [track] }) },
+      });
+      Object.assign(window, { MediaRecorder: VisualMediaRecorder });
+    });
+
+    await open(page, language, 1440);
+    await openNewRequest(page, language);
+    await page.getByLabel(text.subject, { exact: true }).fill(language === "es" ? "El Excel de respuestas sale sin la columna de fotos" : "The responses spreadsheet comes without the photos column");
+    await page.getByLabel(text.what, { exact: true }).fill(language === "es"
+      ? "Bajo el Excel de «Visita» y la columna de fotos viene vacía, aunque las respuestas tienen fotos."
+      : "I download the spreadsheet of «Visit» and the photos column is empty, although the responses have photos.");
+
+    await page.clock.setFixedTime(new Date("2026-12-01T15:00:00Z"));
+    await page.getByRole("button", { name: text.recordScreen, exact: true }).click();
+    await expect(page.getByText(text.recording, { exact: true })).toBeVisible();
+    // Move to another screen while recording: the bar stays centered at the bottom (SO31-A).
+    await page.getByRole("navigation", { name: language === "es" ? "Migas de pan" : "Breadcrumb" })
+      .getByRole("link", { name: text.title, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: text.title })).toBeVisible();
+
+    await page.clock.setFixedTime(new Date("2026-12-01T15:00:42Z"));
+    await expect(page.getByText(text.recordingProgress, { exact: true })).toBeVisible();
+    const stop = page.getByRole("button", { name: text.stopRecording, exact: true });
+    await expect(stop).toBeVisible();
+    const barBox = (await page.getByRole("region", { name: text.recordedName, exact: true }).boundingBox())!;
+    expect(Math.abs((barBox.x + barBox.width / 2) - 720)).toBeLessThan(16);
+    expect(barBox.y + barBox.height).toBeGreaterThan(1000 - 40);
+    await expect(page).toHaveScreenshot(`helpdesk-recording-${language}-1440.png`);
+
+    // Stopping returns to «Nuevo pedido» with the video in its zone, its 0:42 duration and both video buttons off.
+    await stop.click();
+    await expect(page.getByRole("heading", { level: 1, name: text.dialog })).toBeVisible();
+    await expect(page.getByText(text.recordedName, { exact: true })).toBeVisible();
+    await expect(page.getByText("0:42", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: text.recordScreen, exact: true })).toHaveAttribute("aria-disabled", "true");
+    await expect(page.getByRole("button", { name: text.attachVideo, exact: true })).toHaveAttribute("aria-disabled", "true");
+    await expect(page).toHaveScreenshot(`helpdesk-new-recorded-${language}-1440.png`, { fullPage: true });
   });
 }

@@ -11,7 +11,9 @@ import { useCountdown } from "@/shared/hooks/useCountdown";
 import { useFileChoice, type RejectedFile } from "@/shared/hooks/useFileChoice";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { useWaitText } from "@/shared/hooks/useWaitText";
+import i18nInstance from "@/shared/i18n";
 import { formatNumber, formatPercent } from "@/shared/lib/numberFormat";
+import { canRecordScreen, startScreenRecording, useScreenRecording } from "@/shared/lib/screenRecording";
 import { Button } from "@/shared/ui/button";
 import { DataList } from "@/shared/ui/DataList";
 import { DisabledReason } from "@/shared/ui/DisabledReason";
@@ -20,6 +22,7 @@ import { AttachButton, FileProblems, ImageThumbnails, VideoThumbnail } from "@/s
 import { ForbiddenPage } from "@/shared/ui/ForbiddenPage";
 import { FormField } from "@/shared/ui/FormField";
 import { FormSkeleton } from "@/shared/ui/FormSkeleton";
+import { RecordDotIcon } from "@/shared/ui/icons";
 import { Input } from "@/shared/ui/input";
 import { notify } from "@/shared/ui/notifications";
 import { Page } from "@/shared/ui/Page";
@@ -157,6 +160,9 @@ function NewRequestForm({ limits, onCancel }: { limits: HelpdeskLimits; onCancel
   });
 
   const busy = uploadingProgress !== null || send.isPending;
+  const { active: activeRecording } = useScreenRecording();
+  const isRecording = activeRecording !== null;
+  const controlsDisabled = busy || isRecording;
 
   const choice = useFileChoice({
     files: draft.files,
@@ -164,7 +170,7 @@ function NewRequestForm({ limits, onCancel }: { limits: HelpdeskLimits; onCancel
     accept: limits.acceptedTypes,
     maxBytes: limits.maxCaptureBytes,
     maxFiles: limits.maxCaptures,
-    disabled: busy,
+    disabled: controlsDisabled,
   });
 
   const megabytes = (bytes: number) => formatNumber(bytes / 1024 / 1024, i18n.language, { maximumFractionDigits: 1 });
@@ -204,9 +210,46 @@ function NewRequestForm({ limits, onCancel }: { limits: HelpdeskLimits; onCancel
     updateNewRequestDraft({ video: null });
   }
 
+  async function recordScreen() {
+    if (controlsDisabled || draft.video !== null) return;
+    setVideoProblem(null);
+    setServerErrors(previous => ({ ...previous, videoKey: [] }));
+    await startScreenRecording({
+      maxSeconds: limits.maxRecordingSeconds,
+      maxBytes: limits.maxVideoBytes,
+      returnPath: "/soporte/nuevo",
+      onComplete: result => {
+        const language = i18nInstance.language;
+        updateNewRequestDraft({
+          video: {
+            file: result.file,
+            name: i18nInstance.t("helpdesk:dialog.recordedVideoName"),
+            durationSeconds: result.durationSeconds,
+            upload: createVideoUploadState(),
+          },
+        });
+        if (result.reason === "duration") {
+          const minutes = Math.max(1, Math.round(result.maxSeconds / 60));
+          notify({
+            id: "helpdesk:recording-limit",
+            kind: "info",
+            message: i18nInstance.t("helpdesk:dialog.recordingTimeLimit", { count: minutes }),
+          });
+        } else if (result.reason === "size") {
+          const max = formatNumber(result.maxBytes / 1024 / 1024, language, { maximumFractionDigits: 1 });
+          notify({
+            id: "helpdesk:recording-limit",
+            kind: "info",
+            message: i18nInstance.t("helpdesk:dialog.recordingSizeLimit", { max }),
+          });
+        }
+      },
+    });
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (wait.isRunning || busy) return;
+    if (wait.isRunning || controlsDisabled) return;
     setChecked(true);
     const first = problems.title ? ids.title : problems.description ? ids.description : undefined;
     if (first) { document.getElementById(first)?.focus(); return; }
@@ -263,15 +306,33 @@ function NewRequestForm({ limits, onCancel }: { limits: HelpdeskLimits; onCancel
   const shownVideoError = videoProblem ?? serverErrors.videoKey?.[0] ?? null;
   const hasVideoStorage = limits.maxVideoBytes > 0;
   const hasVideoBody = draft.video !== null || Boolean(shownVideoError);
+  const showRecordScreen = canRecordScreen() && limits.maxRecordingSeconds > 0;
 
-  const attachVideoButton = draft.video !== null && !busy ? (
+  const recordScreenButton = showRecordScreen ? (
+    draft.video !== null && !controlsDisabled ? (
+      <DisabledReason reason={t("dialog.videoFull")}>
+        <Button type="button" variant="outline" size={phone ? "touch" : "sm"} disabled>
+          <RecordDotIcon />
+          {t("dialog.recordScreen")}
+        </Button>
+      </DisabledReason>
+    ) : (
+      <Button type="button" variant="outline" size={phone ? "touch" : "sm"} disabled={controlsDisabled}
+        onClick={() => void recordScreen()}>
+        <RecordDotIcon />
+        {t("dialog.recordScreen")}
+      </Button>
+    )
+  ) : null;
+
+  const attachVideoButton = draft.video !== null && !controlsDisabled ? (
     <DisabledReason reason={t("dialog.videoFull")}>
       <Button id={ids.attachVideo} type="button" variant="outline" size={phone ? "touch" : "sm"} disabled>
         {t("dialog.attachVideo")}
       </Button>
     </DisabledReason>
   ) : (
-    <Button id={ids.attachVideo} type="button" variant="outline" size={phone ? "touch" : "sm"} disabled={busy}
+    <Button id={ids.attachVideo} type="button" variant="outline" size={phone ? "touch" : "sm"} disabled={controlsDisabled}
       onClick={() => videoPickerRef.current?.click()}>
       {t("dialog.attachVideo")}
     </Button>
@@ -282,13 +343,13 @@ function NewRequestForm({ limits, onCancel }: { limits: HelpdeskLimits; onCancel
     : send.isPending ? t("dialog.sending") : t("dialog.send");
 
   const cancelButton = (touch: boolean) => (
-    <Button type="button" variant="outline" size={touch ? "touch" : "default"} disabled={busy} onClick={onCancel}>
+    <Button type="button" variant="outline" size={touch ? "touch" : "default"} disabled={controlsDisabled} onClick={onCancel}>
       {t("common:actions.cancel")}
     </Button>
   );
   const sendButton = (touch: boolean) => (
     <DisabledReason reason={wait.isRunning ? t("common:code.retryIn", { wait: waitText(wait.seconds) }) : null} className={touch ? "grid w-full" : undefined}>
-      <Button type="submit" form={formId} size={touch ? "touch" : "default"} disabled={wait.isRunning} pending={busy}>
+      <Button type="submit" form={formId} size={touch ? "touch" : "default"} disabled={wait.isRunning || isRecording} pending={busy}>
         {sendLabel}
       </Button>
     </DisabledReason>
@@ -344,7 +405,7 @@ function NewRequestForm({ limits, onCancel }: { limits: HelpdeskLimits; onCancel
         {hasVideoStorage ? (
           <div>
             <Input ref={videoPickerRef} type="file" hidden tabIndex={-1} accept="video/*" onChange={chooseVideo} />
-            <Surface title={t("dialog.video")} actions={attachVideoButton}>
+            <Surface title={t("dialog.video")} actions={<>{recordScreenButton}{attachVideoButton}</>}>
               {hasVideoBody ? (
                 <div className="flex flex-col gap-2 p-4">
                   {draft.video ? (
@@ -356,7 +417,7 @@ function NewRequestForm({ limits, onCancel }: { limits: HelpdeskLimits; onCancel
                       progressLabel={t("dialog.uploadingVideoLabel")}
                       removeLabel={t("dialog.removeVideo", { name: draft.video.name })}
                       onRemove={removeVideo}
-                      disabled={busy}
+                      disabled={controlsDisabled}
                     />
                   ) : null}
                   {shownVideoError ? <p role="alert" className="text-sm text-[var(--color-danger)]">{shownVideoError}</p> : null}

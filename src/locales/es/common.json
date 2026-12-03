@@ -181,7 +181,13 @@
     },
     "signingOut": "Cerrando sesión…",
     "signOutError": "No pudimos cerrar la sesión. Probá de nuevo.",
-    "brandHome": "{{name}}, ir al inicio"
+    "brandHome": "{{name}}, ir al inicio",
+    "recording": {
+      "label": "Grabación de la pantalla",
+      "status": "Grabando",
+      "progress": "{{elapsed}} de {{max}}",
+      "stop": "Detener"
+    }
   },
   "files": {
     "download": "Descargar",
