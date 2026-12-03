@@ -1,4 +1,4 @@
-# Soporte: los tableros elegidos (SO1, SO2, SO3, SO5, SO6-A, SO7-A y SO8)
+# Soporte: los tableros elegidos (SO1, SO2, SO3, SO5, SO6-A, SO7-A, SO8 y los de la fase 4)
 
 Fecha: **2026-11-29**. Una persona de cualquier empresa le cuenta un problema o le pide una mejora al soporte de quien
 provee la app, desde una sección «Soporte». Cada pedido termina siendo un ticket en el Jira del proveedor, con la
@@ -10,7 +10,8 @@ Origen: el lienzo aparte [Soporte](https://claude.ai/artifact/6r6nDpTdQ5MuBwBaFq
 `SO2-Nuevo`, `SO3-Enviado` y `SO5-Celular`. El lienzo es privado y puede cambiar fuera de Git: este documento congela lo
 elegido. SO4, el pedido desde el asistente, espera la primera etapa del motor del
 [ADR 0034](../../../ArquitecturaBase/docs/decisions/0034-acciones-del-asistente.md). SO6-A, SO7-A y SO8 son la fase 2,
-elegidos el 2026-12-02: están en [la fase 2](#la-fase-2-ver-la-respuesta-so6-a-so7-a-y-so8).
+elegidos el 2026-12-02: están en [la fase 2](#la-fase-2-ver-la-respuesta-so6-a-so7-a-y-so8). SO40-A, SO41, SO42 y SO43 son la fase 4,
+elegidos el 2026-12-02: están en [la fase 4](#la-fase-4-pedidos-parecidos-so40-a-so41-so42-y-so43).
 
 | Tablero | Qué define |
 | --- | --- |
@@ -299,3 +300,125 @@ Estado: elegido y registrado el 2026-12-02, antes de programar, y programado con
 2026-12-02, con sus escenas en `src/test/visual/helpdesk.spec.ts`, también a 390 y 320 px. En el celular, el × del panel
 mide 30 px, como ↑ y ↓, y no los 44 del tablero: se arregla en `SidePanelFrame` (`shared/ui`). Falta pasar los tableros
 al lienzo del sistema visual.
+
+## La fase 4: pedidos parecidos (SO40-A, SO41, SO42 y SO43)
+
+Fecha: **2026-12-02**. Mientras alguien escribe un pedido nuevo, «Nuevo pedido» le muestra los pedidos abiertos de su
+empresa que se parecen. Si el problema es el mismo, abre ese pedido y toca «A mí también me pasa»: suma un comentario al
+ticket que ya existe, en lugar de otro ticket, y sigue el pedido como si fuera suyo. El titular eligió **SO40-A** el
+2026-12-02 y descartó SO40-B (elegir el pedido en el mismo diálogo, que dejaba sumarse sin verlo). Las decisiones son
+JT40 a JT42 de
+[G.0](../../../ArquitecturaBase/docs/plans/integraciones/estudio-2026-10-22.md#g0-el-soporte-de-la-app-2026-11-29) y la
+[enmienda del ADR 0036](../../../ArquitecturaBase/docs/decisions/0036-soporte-como-modulo-opcional.md#enmienda-2026-12-02-la-fase-4-pedidos-parecidos).
+
+Origen: el lienzo aparte [Soporte · fase 4: pedidos parecidos](https://claude.ai/artifact/RWFkVST38aQVqayDkmyP7d),
+tableros `SO40-Parecidos` (forma A), `SO41-Sumarse`, `SO42-Seguidos` y `SO43-Celular`.
+
+| Tablero | Qué define |
+| --- | --- |
+| **SO40-A · Los parecidos** | La tabla de pedidos parecidos en «Nuevo pedido», debajo del título, y cómo se abre cada uno |
+| **SO41 · «A mí también me pasa»** | El pedido de un compañero en el panel, el diálogo para sumarse y lo que pasa después |
+| **SO42 · Los que seguís** | «Mis pedidos» con los pedidos que se siguen y la columna «Pidió» siempre |
+| **SO43 · Celular** | El diálogo con los parecidos y el pedido de un compañero, a 390 px |
+
+### Los parecidos en «Nuevo pedido» (SO40-A)
+
+- **Dónde:** entre «Título» y la descripción, con la etiqueta «Pedidos parecidos». Aparecen mientras se escribe el
+  título, desde 3 letras y con una espera corta. Mientras busca, el aro ocupa su lugar; sin parecidos, la zona no se ve.
+- **Cuáles:** hasta 3 pedidos abiertos de la empresa («Recibido» o «En curso»), los más parecidos primero, también los
+  propios y los que ya se siguen. Los da `GET api/helpdesk/requests/similar`.
+- **La tabla,** sin paginado ni orden:
+
+| Columna | Qué va en la celda |
+| --- | --- |
+| N° | El número del ticket (`SOP-101`) |
+| Título | El título, cortado con `CellText` si no entra. Es el enlace que abre el pedido |
+| Estado | «Recibido» (`outline`) o «En curso» (`secondary`), en `Badge` |
+
+- **Abrir uno:** el enlace cierra el diálogo y abre el pedido en el panel de la fase 2 (`/soporte/<id>`). Lo escrito en
+  el diálogo se pierde, como al cerrarlo.
+- El resto del diálogo no cambia (SO2).
+
+### El pedido de un compañero y sumarse (SO41)
+
+- **El panel** es el de SO6-A, con el pedido entero: el encabezado con quién lo pidió, la descripción con sus capturas y
+  la conversación. Si el pedido no está en la lista (no es propio ni se sigue), va sin ↑ ↓ ni la posición.
+- **Al pie, en lugar de «Tu respuesta»,** el botón principal «A mí también me pasa», a la derecha. Está en un pedido
+  abierto que no es propio ni se sigue, también para quien ve «De todos».
+- **El diálogo «A mí también me pasa»** (32rem): «Contá lo tuyo (opcional)», un `Textarea` de hasta 4.000 caracteres, y
+  lo que se envía en `DataList`: «Le llega a» (Soporte de la app, en SOP-101), «Tu nombre», «Tu correo», «Pantalla»,
+  «Versión» y, si hubo uno, «Último error». Abajo, Cancelar y «Sumarme».
+  - Mientras se envía, `Button pending` con «Sumándote…», sin atenuar.
+  - Al terminar, el diálogo se cierra y el aviso dice «Te sumaste a SOP-101.». El panel muestra la adhesión al final de
+    la conversación, con «· Enviando», y «Tu respuesta» en lugar del botón. La lista vuelve a leer y el pedido aparece en
+    «Míos».
+  - Un 5xx o una falla de red deja el diálogo abierto con lo escrito y el aviso de abajo con el texto común de lo
+    incierto; el pedido vuelve a leer. Un 409 (ya se sumó, o el pedido dejó de estar abierto) cierra el diálogo, dice el
+    motivo en el aviso y vuelve a leer el pedido. Un 403, como en SO2.
+- **La conversación:** la gente de la empresa a la derecha, en verde, con su nombre debajo («Vos» para uno mismo), y el
+  soporte a la izquierda, en blanco, como en SO6. Una adhesión dice «A mí también me pasa.» seguido de lo que se
+  escribió.
+
+### Mis pedidos con los que seguís (SO42)
+
+- **«Míos»** trae los propios y los que se siguen; «De todos», como antes.
+- **«Pidió» va siempre,** también en «Míos», con el nombre de quien pidió.
+- **Lo nuevo** de un pedido que se sigue es de quien lo sigue: el punto aparece con un comentario del soporte o un cambio
+  de estado desde la última vez que lo abrió, y se borra al abrirlo, sólo para él.
+- Abierto, un pedido que se sigue se ve como uno propio: con ↑ ↓, la posición y «Tu respuesta».
+
+### En el celular (SO43)
+
+- El diálogo ocupa la pantalla; la tabla de parecidos lleva las mismas columnas, con filas de 44 px.
+- El pedido de un compañero ocupa la pantalla, con «A mí también me pasa» al pie, a todo el ancho.
+- Desde 320 px, las mismas piezas.
+
+### Lo que se fijó al registrar la fase 4
+
+- **Sin botón con texto en las filas:** «A mí también me pasa» va en el pedido abierto, no en la tabla de parecidos.
+- **La tabla lleva número, título y estado:** el tipo y la fecha no entran en el ancho del diálogo, y el título alcanza
+  para reconocer el problema.
+- **Sin texto cuando no hay parecidos:** la zona no aparece ([leyendas](visual-baseline.md#leyendas-y-carga--2026-11-01)).
+- **«Contá lo tuyo» es opcional:** sumarse vale sin texto.
+- **El panel sin ↑ ↓** cuando el pedido no está en la lista: no hay anterior ni siguiente.
+- **«Pidió» siempre:** con pedidos que se siguen, «Míos» mezcla los propios y los de otros.
+- **Los datos del caso** (pantalla, versión y último error) llegan sólo a Jira, como los del pedido: en la app, la
+  adhesión es un mensaje más.
+
+### Correspondencia con `shared/ui` (fase 4)
+
+| Parte | Pieza |
+| --- | --- |
+| Los parecidos | La etiqueta de `FormField`, `DataTable` sin paginado ni orden, con `CellText` y el enlace en Título y `Badge` en Estado; `Spinner` mientras busca |
+| Abrir el pedido | El enlace a `/soporte/<id>`; `SidePanelFrame` sin navegación cuando el pedido no está en la lista |
+| «A mí también me pasa» | `Button` al pie del cuerpo de `SidePanelFrame`, donde va «Tu respuesta» |
+| El diálogo | `Dialog`, `DialogContent` (`mobileFullscreen`), `FormField`, `Textarea`, `DataList` y `Button pending` |
+| Los avisos | `notify` (`success`, `error`) |
+| La conversación | `MessageBubble`, con el nombre de quien escribió |
+
+Estado: elegido y registrado el 2026-12-02, antes de programar. Falta programarlo con AB-205 (subtareas AB-206 a
+AB-210), después del back (AB-189).
+
+## La fase 5: la IA en «Lo que se envía» (SO50-A)
+
+Fecha: **2026-12-02**. Al enviar un pedido, la IA de la instalación elige el componente y la prioridad del ticket en el
+Jira del proveedor, y la persona nunca ve la clasificación (JT50 a JT53 de
+[G.0](../../../ArquitecturaBase/docs/plans/integraciones/estudio-2026-10-22.md#g0-el-soporte-de-la-app-2026-11-29)). En
+pantalla sólo cambia «Nuevo pedido». Origen: el lienzo aparte
+[Soporte · fase 5: clasificación](https://claude.ai/artifact/4Xhw4ARzHEovFpvNmmDJxf), tablero SO50, con «Hoy», A y B.
+
+**SO50-A, elegido:** cuando la instalación clasifica (`classifies` en `GET api/helpdesk/limits`), «Lo que se envía» suma
+una fila justo después de «Le llega a»:
+
+| Etiqueta | Valor | En inglés |
+| --- | --- | --- |
+| Lo ordena | La IA de la app | Sorted by · The app's AI |
+
+- Es una fila más del mismo `DataList`, con la etiqueta en gris como las demás, sin ayuda ni leyenda.
+- Sin `classifies` (sin IA, o con la IA no disponible), el diálogo queda como en SO2.
+- No cambian el envío (SO3) ni la lista. Como el ticket espera a la IA, el número suele llegar después de la espera del
+  diálogo y se completa solo, como cuando Jira tarda.
+- Descartada **B**, «También lo lee: La IA de la app»: dice lo mismo, pero suena más alarmante.
+
+Estado: elegido y registrado el 2026-12-02, antes de programar. Falta programarlo: AB-200 (la API acepta `classifies`;
+se sube antes que el back) y AB-201 (la fila, sus escenas y este registro).
