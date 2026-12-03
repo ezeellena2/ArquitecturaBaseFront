@@ -422,12 +422,33 @@ Un valor fuera de rango marca su cuadro con «Ingresá un número entre 1 y 100.
 | La pantalla y su banda | `Page` con `actions`: Cancelar y Enviar, con `Button pending` |
 | Las zonas | `Surface` con el título y las acciones en la banda; `FormField`, `Picker`, `Input` y `Textarea` |
 | Las capturas | `useFileChoice`, `ImageThumbnails`, `AttachButton` y `FileProblems`, como en SO2 |
-| La miniatura del video | Nueva en `shared/ui`, junto a `ImageThumbnails`: 16:9, con ▶, la duración y su × |
-| La barra «Grabando» | Nueva, en el caparazón de la app (`layouts`), para que siga al cambiar de pantalla |
-| El visor | `PhotoViewer`, que suma el video |
-| Lo apagado y la confirmación | `DisabledReason`, y `ConfirmDialog` con `pending` |
-| El estado | `Badge` |
-| Configuración | La página de SO63, con el patrón de la de WhatsApp (`SettingsReview`, revisión y 409) |
+| La miniatura del video | `VideoThumbnail` en `shared/ui/FileChoice`, junto a `ImageThumbnails`: 16:9, con ▶, la duración, la barra de avance y su × |
+| La barra «Grabando» | `ScreenRecordingBar` en `layouts/components`, con el estado neutral en `shared/lib/screenRecording`, para que siga al cambiar de pantalla sin que `layouts` importe la feature |
+| El visor | `PhotoViewer`, que suma `<video controls playsInline>` sobre bytes privados (`Blob`) |
+| Lo apagado y la confirmación | `DisabledReason`, `SidePanelFrame.navigationActions` (con la línea vertical antes de ↑ ↓ × y `icon-touch` en el celular) y `ConfirmDialog` con `pending` |
+| El estado | `Badge` (`deleted` en `outline`) |
+| Configuración | `/configuracion/soporte` (`HelpdeskSettingsPage`), con el patrón de la de WhatsApp (`ComparisonTable`, revisión y 409) |
+
+Estado: elegido y registrado el 2026-12-02, antes de programar, y programado el 2026-12-03 con AB-226 (back) y AB-227
+(front: subtareas AB-237 y AB-239 a AB-243), con sus escenas en `src/test/visual/helpdesk.spec.ts` en es/en a 1440, 390 y
+320 px. Falta pasar los tableros al lienzo del sistema visual y hacer la prueba manual contra dev y en un celular real.
+
+### Cómo quedó (fase 3)
+
+- **«Nuevo pedido» en el celular (SO34):** como ahora es una pantalla propia (`/soporte/nuevo`, SO30-B) dentro de
+  `AppLayout` y no un diálogo modal, arriba lleva la barra de la app con las migas «Inicio / Soporte / Nuevo pedido» en
+  lugar de la × de cierre de un diálogo, y la salida es «Cancelar» en el pie adherido (junto a «Enviar», los dos del mismo
+  ancho y de 44 px). «Lo que le llega al soporte» conserva todas sus filas también en el celular, como fijó SO5 en la fase
+  1, en vez de resumirlas a dos renglones.
+- **Zonas de fases siguientes en SO30-B y SO33:** «Pedidos parecidos» (SO40-A, fase 4), «Lo ordena: La IA de la app»
+  (SO50-A, fase 5) y «Pedidos resueltos» en `/configuracion/soporte` (SO63, fase 6) quedan para sus respectivas fases.
+- **Miniatura y visor del video (SO30-B, SO32 y SO34):** `VideoThumbnail` muestra el primer cuadro y la duración cuando el
+  navegador decodifica los metadatos del archivo (o la duración medida al grabar la pantalla); con bytes sintéticos de
+  prueba sin pista de video queda el recuadro oscuro (`--color-sidebar`) con el círculo ▶ centrado. En el pedido abierto,
+  `PhotoViewer` reproduce los bytes privados leídos con `Authorization: Bearer` (`URL.createObjectURL`), porque los tokens
+  viven en memoria y un `<video src>` directo no mandaría credenciales.
+- **El tacho en el panel (SO35):** va en `SidePanelFrame.navigationActions` con la línea divisoria vertical antes de ↑ ↓ ×
+  y mide 44 × 44 px en el celular (`icon-touch`); al pie sigue la posición en la lista («4 de 4») de SO6-A.
 
 ## La fase 4: pedidos parecidos (SO40-A, SO41, SO42 y SO43)
 

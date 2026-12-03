@@ -363,7 +363,7 @@ function NewRequestForm({ limits, onCancel }: { limits: HelpdeskLimits; onCancel
             <div>
               <div className="w-full sm:w-56">
                 <FormField label={t("dialog.type")} error={serverErrors.type?.[0]}>
-                  <Picker id={ids.type} label={t("dialog.type")} disabled={busy}
+                  <Picker id={ids.type} label={t("dialog.type")} size={phone ? "touch" : "default"} disabled={busy}
                     options={(["problem", "improvement"] as const).map(option => ({ id: option, label: t("types." + option) }))}
                     value={draft.type} onChange={next => updateNewRequestDraft({ type: next === "improvement" ? "improvement" : "problem" })} />
                 </FormField>

@@ -151,11 +151,16 @@ for (const language of ["es", "en"] as const) {
       await fill(page, language);
       expect(await fitsWidth(page)).toBe(true);
       if (width < 640) {
-        // On the phone, no «Grabar la pantalla», and Cancelar and Enviar sit at the foot with the same width (SO34).
+        // On the phone, no «Grabar la pantalla», 44 px touch targets, and Cancelar and Enviar sit at the foot with the same width (SO34).
         await expect(page.getByRole("button", { name: text.recordScreen, exact: true })).toHaveCount(0);
-        await expect(page.getByRole("button", { name: text.attachVideo, exact: true })).toBeVisible();
+        const typePicker = (await page.getByRole("button", { name: new RegExp("^" + (language === "es" ? "Tipo" : "Type")) }).boundingBox())!;
+        expect(typePicker.height).toBeGreaterThanOrEqual(44);
+        const attachVideo = (await page.getByRole("button", { name: text.attachVideo, exact: true }).boundingBox())!;
+        expect(attachVideo.height).toBeGreaterThanOrEqual(44);
         const cancel = (await page.getByRole("button", { name: text.cancel, exact: true }).boundingBox())!;
         const send = (await page.getByRole("button", { name: text.send, exact: true }).boundingBox())!;
+        expect(cancel.height).toBeGreaterThanOrEqual(44);
+        expect(send.height).toBeGreaterThanOrEqual(44);
         expect(Math.abs(cancel.width - send.width)).toBeLessThanOrEqual(1);
         expect(Math.abs(cancel.y - send.y)).toBeLessThanOrEqual(1);
         expect(cancel.y + cancel.height).toBeGreaterThan(900 - 80);
@@ -587,4 +592,38 @@ for (const language of ["es", "en"] as const) {
     await expect(page.getByRole("region", { name: text.reviewChanges })).toBeVisible();
     await expect(page).toHaveScreenshot(`helpdesk-settings-conflict-${language}-1440.png`, { fullPage: true });
   });
+
+  for (const width of [390, 320]) {
+    test(`«Nuevo pedido» with video and the open request with video on the phone (SO34) in ${language} at ${width}px`, async ({ page }) => {
+      await open(page, language, width);
+      await openNewRequest(page, language);
+      await page.getByLabel(text.subject, { exact: true }).fill(language === "es"
+        ? "La foto no se adjunta desde el celular"
+        : "The photo does not attach from the phone");
+      await page.getByLabel(text.what, { exact: true }).fill(language === "es"
+        ? "Elijo la foto, aparece cargando y después la pregunta queda vacía."
+        : "I choose the photo, it shows loading and then the question stays empty.");
+      await expect(page.getByRole("button", { name: text.recordScreen, exact: true })).toHaveCount(0);
+      const videoInput = page.locator('input[type="file"][accept="video/*"]');
+      await expect(videoInput).toHaveCount(1);
+      await videoInput.setInputFiles({ name: "IMG_4521.MOV", mimeType: "video/quicktime", buffer: Buffer.alloc(2048, 7) });
+      await expect(page.getByText("IMG_4521.MOV", { exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: text.attachVideo, exact: true })).toHaveAttribute("aria-disabled", "true");
+      expect(await fitsWidth(page)).toBe(true);
+      await expect(page).toHaveScreenshot(`helpdesk-new-video-${language}-${width}.png`, { fullPage: true });
+
+      // SO34 right side: the open request at full screen on the phone with its video thumbnail in the first message.
+      await page.getByRole("button", { name: text.cancel, exact: true }).click();
+      await expect(page.getByRole("heading", { level: 1, name: text.title })).toBeVisible();
+      await page.getByRole("table").getByRole("cell", { name: "SOP-99", exact: true }).click();
+      const panel = page.getByRole("dialog", { name: text.panel, exact: true });
+      await expect(panel.getByRole("button", { name: text.openVideo, exact: true })).toBeVisible();
+      const trash = (await panel.getByRole("button", { name: text.deleteAction, exact: true }).boundingBox())!;
+      expect(trash.width).toBeGreaterThanOrEqual(44);
+      expect(trash.height).toBeGreaterThanOrEqual(44);
+      expect(await fitsWidth(page)).toBe(true);
+      expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      await expect(page).toHaveScreenshot(`helpdesk-request-video-phone-${language}-${width}.png`);
+    });
+  }
 }
