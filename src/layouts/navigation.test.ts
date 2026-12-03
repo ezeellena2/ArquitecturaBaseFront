@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { branchOf, forms, isFormsPath, isAdministrationPath, parentLinkOf } from "./navigation";
+import { administration, branchOf, forms, isFormsPath, isAdministrationPath, isBranch, parentLinkOf } from "./navigation";
 
 describe("parentLinkOf", () => {
   it("finds the menu link a child route hangs from", () => {
@@ -92,4 +92,14 @@ it("hangs an open received document from its inbox", () => {
   expect(forms.items.find(item => "to" in item && item.to === "/formularios/documentos")).toMatchObject({ permission: "formdocuments.read" });
   expect(parentLinkOf("/formularios/documentos/0199b0c0-0000-7000-8000-000000000005")?.to).toBe("/formularios/documentos");
   expect(isFormsPath("/formularios/documentos/0199b0c0-0000-7000-8000-000000000005")).toBe(true);
+});
+
+// SO33 (ADR 0036): Configuración › Soporte asks for `settings.manage` and the `helpdesk` module, and lives under Configuración.
+it("places Configuración › Soporte in Administration with settings.manage and the helpdesk module", () => {
+  const settingsBranch = administration.items.find(item => isBranch(item) && item.labelKey === "navigation.settings");
+  const entry = settingsBranch && isBranch(settingsBranch) ? settingsBranch.children.find(link => link.to === "/configuracion/soporte") : undefined;
+  expect(entry).toMatchObject({ labelKey: "navigation.helpdeskSettings", permission: "settings.manage", feature: "helpdesk" });
+  expect(branchOf("/configuracion/soporte")?.labelKey).toBe("navigation.settings");
+  expect(parentLinkOf("/configuracion/soporte")).toBeUndefined();
+  expect(isAdministrationPath("/configuracion/soporte")).toBe(true);
 });

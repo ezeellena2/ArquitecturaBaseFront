@@ -131,5 +131,61 @@
   "sent": {
     "received": "We sent the request {{key}}.",
     "saved": "We saved the request. Its number shows in the list as soon as it arrives."
+  },
+  "settings": {
+    "title": "Support",
+    "unavailable": "Support settings unavailable",
+    "discard": "Discard",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "sections": {
+      "video": "Video",
+      "closedRequests": "Closed requests"
+    },
+    "fields": {
+      "maxVideoMiB": "Maximum size of a video",
+      "maxRecordingMinutes": "Maximum recording length",
+      "closedRequestRetentionDays": "Delete closed requests after"
+    },
+    "units": {
+      "maxVideoMiB": "MB",
+      "maxRecordingMinutes": "minutes",
+      "closedRequestRetentionDays": "days",
+      "maxVideoMiBValue": "{{count}} MB",
+      "maxRecordingMinutesValue_one": "{{count}} minute",
+      "maxRecordingMinutesValue_other": "{{count}} minutes",
+      "closedRequestRetentionDaysValue_one": "{{count}} day",
+      "closedRequestRetentionDaysValue_other": "{{count}} days"
+    },
+    "help": {
+      "maxVideoMiB": "Maximum size of each attached or recorded video in “New request”, from {{min}} to {{max}} MB.",
+      "maxRecordingMinutes": "Maximum duration of “Record screen” in “New request”, from {{min}} to {{max}} minutes.",
+      "closedRequestRetentionDays": "After how many days since it was closed in Jira the request, its screenshots, its video and the conversation are deleted from the app, from {{min}} to {{max}} days. The ticket stays in Jira."
+    },
+    "validation": {
+      "range": "Enter a number between {{min}} and {{max}}."
+    },
+    "feedback": {
+      "saved": "We saved the support settings.",
+      "uncertain": "We could not confirm the save. Review the current values before saving again.",
+      "conflict": "Someone else changed the support settings. Review the current values.",
+      "failed": "We could not save the support settings.",
+      "reviewFailed": "We could not read the current settings.",
+      "lateUncertain": "We could not confirm the save of the support settings. Review the current values.",
+      "lateFailed": "We could not save the support settings.",
+      "traceId": "Code to report: {{traceId}}"
+    },
+    "review": {
+      "action": "Review current values",
+      "reading": "Reading…",
+      "pending": "First review the current values and choose what to keep.",
+      "title": "Review changes",
+      "setting": "Setting",
+      "current": "Currently saved",
+      "mine": "My draft",
+      "useCurrent": "Use current values",
+      "keepMine": "Keep my changes",
+      "same": "What is saved is the same as your draft."
+    }
   }
 }

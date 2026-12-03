@@ -4,9 +4,9 @@ import { server } from "@/test/mocks/server";
 import { httpCohort } from "@/test/httpCohort";
 import { captureUploads } from "@/test/mocks/xhrUpload";
 import {
-  createHelpdeskRequest, deleteHelpdeskRequest, fetchHelpdeskCapture, fetchHelpdeskLimits, fetchHelpdeskRequest, fetchHelpdeskRequests,
-  readHelpdeskLimits, readHelpdeskMessage, readHelpdeskRequest, readHelpdeskRequestDetail, readHelpdeskRequestPage, readHelpdeskVideoUpload,
-  refreshHelpdeskRequests, replyToHelpdeskRequest, requestHelpdeskVideoUpload, type HelpdeskRequestDetail, type HelpdeskRequestPage,
+  createHelpdeskRequest, deleteHelpdeskRequest, fetchHelpdeskCapture, fetchHelpdeskLimits, fetchHelpdeskRequest, fetchHelpdeskRequests, fetchHelpdeskSettings,
+  readHelpdeskLimits, readHelpdeskMessage, readHelpdeskRequest, readHelpdeskRequestDetail, readHelpdeskRequestPage, readHelpdeskSettings, readHelpdeskVideoUpload,
+  refreshHelpdeskRequests, replyToHelpdeskRequest, requestHelpdeskVideoUpload, updateHelpdeskSettings, type HelpdeskRequestDetail, type HelpdeskRequestPage,
 } from "./helpdesk";
 
 const cohort = httpCohort("helpdesk");
@@ -20,10 +20,11 @@ it("qualifies the unchanged bodies of Soporte exported by the backend", () => {
     "helpdesk-reply-accepted.json", "helpdesk-settings.json"]);
 });
 
-it("reads the accepted request, the video upload grant, the limits and the pages of «Míos» and «De todos» as they come", () => {
+it("reads the accepted request, the video upload grant, the limits, the settings and the pages of «Míos» and «De todos» as they come", () => {
   expect(readHelpdeskRequest(cohort.json("helpdesk-request-accepted.json"))).toEqual(cohort.json("helpdesk-request-accepted.json"));
   expect(readHelpdeskVideoUpload(cohort.json("helpdesk-video-upload.json"))).toEqual(cohort.json("helpdesk-video-upload.json"));
   expect(readHelpdeskLimits(cohort.json("helpdesk-limits.json"))).toEqual(cohort.json("helpdesk-limits.json"));
+  expect(readHelpdeskSettings(cohort.json("helpdesk-settings.json"))).toEqual(cohort.json("helpdesk-settings.json"));
   const mine = readHelpdeskRequestPage(cohort.json("helpdesk-requests-mine.json"));
   expect(mine).toEqual(cohort.json("helpdesk-requests-mine.json"));
   // Who asked comes only with «De todos»; what is new, only when there is something.
@@ -59,6 +60,8 @@ it("rejects a body with a field or a value the contract does not have", () => {
   expect(() => readHelpdeskRequestDetail({ ...detail, captures: [{ ...detail.captures[0], contentType: "image/gif" }] })).toThrow();
   expect(() => readHelpdeskRequestDetail({ ...detail, messages: [{ ...detail.messages[0], author: "agent" }] })).toThrow();
   expect(() => readHelpdeskMessage({ ...(cohort.json("helpdesk-reply-accepted.json") as object), state: "pending" })).toThrow();
+  expect(() => readHelpdeskSettings({ ...(cohort.json("helpdesk-settings.json") as object), extra: true })).toThrow();
+  expect(() => readHelpdeskSettings({ ...(cohort.json("helpdesk-settings.json") as object), maxVideoMiB: 101 })).toThrow();
 });
 
 it("goes through the clients with the actual bodies and the names of the backend", async () => {
@@ -69,11 +72,18 @@ it("goes through the clients with the actual bodies and the names of the backend
       return cohort.response("helpdesk-requests-all.json");
     }),
     http.get("/api/helpdesk/limits", () => cohort.response("helpdesk-limits.json")),
+    http.get("/api/helpdesk/settings", () => cohort.response("helpdesk-settings.json")),
+    http.put("/api/helpdesk/settings", async ({ request }) => {
+      expect(await request.json()).toEqual({ expectedRevision: 0, maxVideoMiB: 80, maxRecordingMinutes: 5, closedRequestRetentionDays: 90 });
+      return HttpResponse.json({ maxVideoMiB: 80, maxRecordingMinutes: 5, closedRequestRetentionDays: 90, revision: 1 });
+    }),
     http.post("/api/helpdesk/videos", () => cohort.response("helpdesk-video-upload.json")),
   );
   const page = await fetchHelpdeskRequests({ page: 2, pageSize: 20, sort: "ticketNumber", search: "planilla", type: "problem", state: "sending", scope: "all" });
   expect(page.totalCount).toBe(2);
   expect((await fetchHelpdeskLimits()).maxCaptures).toBe(5);
+  expect((await fetchHelpdeskSettings()).maxVideoMiB).toBe(100);
+  expect((await updateHelpdeskSettings({ maxVideoMiB: 80, maxRecordingMinutes: 5, closedRequestRetentionDays: 90 }, 0)).revision).toBe(1);
   const grant = await requestHelpdeskVideoUpload();
   expect(grant.key).toMatch(/^helpdesk\/videos\//);
 

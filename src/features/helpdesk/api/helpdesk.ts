@@ -67,6 +67,19 @@ const videoUploadSchema = z.strictObject({
   uploadUrl: z.url(),
   expiresAtUtc: z.iso.datetime(),
 });
+export const helpdeskSettingFields = ["maxVideoMiB", "maxRecordingMinutes", "closedRequestRetentionDays"] as const;
+export type HelpdeskSettingField = (typeof helpdeskSettingFields)[number];
+export const helpdeskSettingsRanges: Record<HelpdeskSettingField, { readonly min: number; readonly max: number }> = {
+  maxVideoMiB: { min: 1, max: 100 },
+  maxRecordingMinutes: { min: 1, max: 10 },
+  closedRequestRetentionDays: { min: 1, max: 3650 },
+};
+const settingsSchema = z.strictObject({
+  maxVideoMiB: count.min(helpdeskSettingsRanges.maxVideoMiB.min).max(helpdeskSettingsRanges.maxVideoMiB.max),
+  maxRecordingMinutes: count.min(helpdeskSettingsRanges.maxRecordingMinutes.min).max(helpdeskSettingsRanges.maxRecordingMinutes.max),
+  closedRequestRetentionDays: count.min(helpdeskSettingsRanges.closedRequestRetentionDays.min).max(helpdeskSettingsRanges.closedRequestRetentionDays.max),
+  revision: count,
+});
 const detailSchema = z.strictObject({
   ...requestFields,
   requesterName: z.string().min(1),
@@ -89,6 +102,8 @@ export type HelpdeskRequestDetail = z.infer<typeof detailSchema>;
 export type HelpdeskCapture = HelpdeskRequestDetail["captures"][number];
 export type HelpdeskVideo = z.infer<typeof videoSchema>;
 export type HelpdeskVideoUpload = z.infer<typeof videoUploadSchema>;
+export type HelpdeskSettings = z.infer<typeof settingsSchema>;
+export type HelpdeskSettingValues = Omit<HelpdeskSettings, "revision">;
 export type HelpdeskMessage = z.infer<typeof messageSchema>;
 
 export const readHelpdeskRequest = (body: unknown): HelpdeskRequest => requestSchema.parse(body);
@@ -97,6 +112,7 @@ export const readHelpdeskLimits = (body: unknown): HelpdeskLimits => limitsSchem
 export const readHelpdeskRequestDetail = (body: unknown): HelpdeskRequestDetail => detailSchema.parse(body);
 export const readHelpdeskMessage = (body: unknown): HelpdeskMessage => messageSchema.parse(body);
 export const readHelpdeskVideoUpload = (body: unknown): HelpdeskVideoUpload => videoUploadSchema.parse(body);
+export const readHelpdeskSettings = (body: unknown): HelpdeskSettings => settingsSchema.parse(body);
 
 /** The filters of «Mis pedidos», with the names of the backend; what goes by default does not travel. */
 export interface HelpdeskRequestFilters {
@@ -139,6 +155,7 @@ export const helpdeskRequestQueryKey = (id: string) => [...helpdeskRequestDetail
 /** The bytes of a capture never change, so they stay apart from what a question to Jira reads again. */
 export const helpdeskCaptureQueryKey = (requestId: string, fileId: string) => [...helpdeskQueryKeyRoot, "capture", requestId, fileId] as const;
 export const helpdeskLimitsQueryKey = [...helpdeskQueryKeyRoot, "limits"] as const;
+export const helpdeskSettingsQueryKey = [...helpdeskQueryKeyRoot, "settings"] as const;
 
 export async function fetchHelpdeskRequests(query: HelpdeskRequestsQuery, signal?: AbortSignal): Promise<HelpdeskRequestPage> {
   const params = new URLSearchParams({ page: String(query.page), pageSize: String(query.pageSize) });
@@ -151,6 +168,14 @@ export async function fetchHelpdeskRequests(query: HelpdeskRequestsQuery, signal
 
 export async function fetchHelpdeskLimits(signal?: AbortSignal): Promise<HelpdeskLimits> {
   return readHelpdeskLimits(await api.get<unknown>("/api/helpdesk/limits", { signal }));
+}
+
+export async function fetchHelpdeskSettings(signal?: AbortSignal): Promise<HelpdeskSettings> {
+  return readHelpdeskSettings(await api.get<unknown>("/api/helpdesk/settings", { signal }));
+}
+
+export async function updateHelpdeskSettings(values: HelpdeskSettingValues, expectedRevision: number): Promise<HelpdeskSettings> {
+  return readHelpdeskSettings(await api.put<unknown>("/api/helpdesk/settings", { expectedRevision, ...values }));
 }
 
 /** Single-use SAS grant for uploading one video directly to private Storage before creating the request (JT34). */

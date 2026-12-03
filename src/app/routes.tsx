@@ -169,6 +169,11 @@ const branches: RouteObject[] = [
                     path: "/configuracion/formularios",
                     lazy: async () => ({ Component: (await import("@/features/business-forms/pages/FormSettingsPage")).FormSettingsPage }),
                   },
+                  // SO33 (ADR 0036): Configuración › Soporte asks for «Configuración», like General; the menu shows it only with the module.
+                  {
+                    path: "/configuracion/soporte",
+                    lazy: async () => ({ Component: (await import("@/features/helpdesk/pages/HelpdeskSettingsPage")).HelpdeskSettingsPage }),
+                  },
                   ...["idioma", "zona-horaria", "listados", "registro"].map(topic => ({
                     path: `/configuracion/${topic}`, element: <Navigate to="/configuracion" replace />,
                   })),

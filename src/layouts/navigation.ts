@@ -87,6 +87,8 @@ export const administration: NavigationPanel = {
       // CO1-B: what the AI and WhatsApp spent in a month, with either of the two zones; the page shows the ones each person can read.
       { labelKey: "navigation.usage", to: "/configuracion/consumo", icon: PreferencesIcon,
         access: [{ permission: "ai.read", feature: "assistant" }, { permission: "settings.manage", feature: "whatsapp" }] },
+      // SO33 (ADR 0036): the installation's settings of Soporte, for whoever manages the settings, only with the module installed.
+      { labelKey: "navigation.helpdeskSettings", to: "/configuracion/soporte", icon: PreferencesIcon, permission: "settings.manage", feature: "helpdesk" },
     ] },
   ],
 };

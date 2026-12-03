@@ -1,5 +1,6 @@
-import type { HelpdeskLimits, HelpdeskMessage, HelpdeskRequestDetail, HelpdeskRequestListItem, HelpdeskRequestPage, HelpdeskVideoUpload } from "@/features/helpdesk/api/helpdesk";
+import type { HelpdeskLimits, HelpdeskMessage, HelpdeskRequestDetail, HelpdeskRequestListItem, HelpdeskRequestPage, HelpdeskSettings, HelpdeskSettingValues, HelpdeskVideoUpload } from "@/features/helpdesk/api/helpdesk";
 import limits from "../fixtures/helpdesk-http/helpdesk-limits.json" with { type: "json" };
+import initialSettings from "../fixtures/helpdesk-http/helpdesk-settings.json" with { type: "json" };
 
 /**
  * Soporte (SO1, SO2, SO3, SO5, SO6-A, SO7-A and SO8) without a server. The limits are the body the backend exports (`fixtures/helpdesk-http`);
@@ -78,6 +79,7 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
     if (target) target.state = "deleted";
   }
   const everyone = scenario === "helpdesk-all";
+  let settings: HelpdeskSettings = { ...initialSettings };
   /// The own requests whose detail was read: the list no longer marks them.
   const seen = new Set<string>();
   /// A screenshot of the app as the person attached it: a band of the app and a box of color.
@@ -90,9 +92,19 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
     return new Response(await canvas.convertToBlob({ type: "image/png" }), { headers: { "Content-Type": "image/png" } });
   };
   return {
-    permissions: scenario === "helpdesk-denied" ? [] : everyone ? ["helpdesk.request", "helpdesk.readall"] : ["helpdesk.request"],
+    permissions: scenario === "helpdesk-denied" || scenario.startsWith("helpdesk-settings") ? [] : everyone ? ["helpdesk.request", "helpdesk.readall"] : ["helpdesk.request"],
     async handle(request: Request): Promise<Response | undefined> {
       const url = new URL(request.url);
+      if (url.pathname === "/api/helpdesk/settings") {
+        if (request.method === "GET") return json(settings satisfies HelpdeskSettings);
+        const { expectedRevision, ...values } = await request.json() as HelpdeskSettingValues & { expectedRevision: number };
+        if (scenario === "helpdesk-settings-conflict" && expectedRevision === 0) {
+          settings = { ...settings, maxVideoMiB: 60, revision: 1 };
+          return json({ status: 409, code: "Helpdesk.Settings.RevisionConflict" }, 409);
+        }
+        settings = { ...values, revision: settings.revision + 1 };
+        return json(settings satisfies HelpdeskSettings);
+      }
       if (url.pathname === "/api/helpdesk/limits") {
         if (scenario === "helpdesk-no-captures") return json({ ...limits, maxCaptures: 0, maxVideoBytes: 0, maxRecordingSeconds: 0, videoTypes: [] } satisfies HelpdeskLimits);
         return json(limits satisfies HelpdeskLimits);

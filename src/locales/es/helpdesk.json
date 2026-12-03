@@ -131,5 +131,61 @@
   "sent": {
     "received": "Enviamos el pedido {{key}}.",
     "saved": "Guardamos el pedido. El número aparece en la lista en cuanto llegue."
+  },
+  "settings": {
+    "title": "Soporte",
+    "unavailable": "Configuración de Soporte no disponible",
+    "discard": "Descartar",
+    "save": "Guardar cambios",
+    "saving": "Guardando…",
+    "sections": {
+      "video": "Video",
+      "closedRequests": "Pedidos cerrados"
+    },
+    "fields": {
+      "maxVideoMiB": "Tamaño máximo de un video",
+      "maxRecordingMinutes": "Duración máxima de una grabación",
+      "closedRequestRetentionDays": "Borrar los pedidos cerrados después de"
+    },
+    "units": {
+      "maxVideoMiB": "MB",
+      "maxRecordingMinutes": "minutos",
+      "closedRequestRetentionDays": "días",
+      "maxVideoMiBValue": "{{count}} MB",
+      "maxRecordingMinutesValue_one": "{{count}} minuto",
+      "maxRecordingMinutesValue_other": "{{count}} minutos",
+      "closedRequestRetentionDaysValue_one": "{{count}} día",
+      "closedRequestRetentionDaysValue_other": "{{count}} días"
+    },
+    "help": {
+      "maxVideoMiB": "Peso máximo de cada video adjunto o grabado en «Nuevo pedido», de {{min}} a {{max}} MB.",
+      "maxRecordingMinutes": "Tiempo máximo de «Grabar la pantalla» en «Nuevo pedido», de {{min}} a {{max}} minutos.",
+      "closedRequestRetentionDays": "A los cuántos días desde que se cerró en Jira se borran de la app el pedido, sus capturas, su video y la conversación, de {{min}} a {{max}} días. El ticket sigue en Jira."
+    },
+    "validation": {
+      "range": "Ingresá un número entre {{min}} y {{max}}."
+    },
+    "feedback": {
+      "saved": "Guardamos la configuración de Soporte.",
+      "uncertain": "No pudimos confirmar el guardado. Revisá los valores actuales antes de volver a guardar.",
+      "conflict": "Otra persona cambió la configuración de Soporte. Revisá los valores actuales.",
+      "failed": "No pudimos guardar la configuración de Soporte.",
+      "reviewFailed": "No pudimos consultar la configuración actual.",
+      "lateUncertain": "No pudimos confirmar el guardado de la configuración de Soporte. Revisá los valores actuales.",
+      "lateFailed": "No pudimos guardar la configuración de Soporte.",
+      "traceId": "Código para reportar: {{traceId}}"
+    },
+    "review": {
+      "action": "Revisar valores actuales",
+      "reading": "Consultando…",
+      "pending": "Primero revisá los valores actuales y elegí qué conservar.",
+      "title": "Revisar cambios",
+      "setting": "Ajuste",
+      "current": "Guardado actualmente",
+      "mine": "Mi borrador",
+      "useCurrent": "Usar valores actuales",
+      "keepMine": "Conservar mis cambios",
+      "same": "Lo guardado es igual a tu borrador."
+    }
   }
 }

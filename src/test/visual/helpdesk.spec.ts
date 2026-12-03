@@ -22,6 +22,10 @@ const words = {
     replyFailed: "No se pudo enviar", onItsWay: "Enviando", requestFailed: "No pudimos cargar el pedido",
     notFound: "No encontramos el pedido", reply: "Tu respuesta", answer: "Responder", answering: "Respondiendo…",
     noTicket: "Vas a poder responder cuando el pedido llegue al soporte.", replyText: "¿Saben si va a filtrar también las respuestas del Excel?",
+    maxVideo: "Tamaño máximo de un video", maxRecording: "Duración máxima de una grabación",
+    retentionDays: "Borrar los pedidos cerrados después de", saveSettings: "Guardar cambios",
+    videoRangeError: "Ingresá un número entre 1 y 100.", reviewSettings: "Revisar valores actuales",
+    reviewChanges: "Revisar cambios",
     close: "Cerrar" },
   en: { title: "Support", menu: "Ana Pérez's menu", newRequest: "New request", dialog: "New request to the support", subject: "Title",
     what: "What happened", send: "Send", cancel: "Cancel", attach: "Attach", recordScreen: "Record screen", attachVideo: "Attach video",
@@ -40,6 +44,10 @@ const words = {
     replyFailed: "Could not be sent", onItsWay: "Sending", requestFailed: "We could not load the request",
     notFound: "We could not find the request", reply: "Your reply", answer: "Reply", answering: "Replying…",
     noTicket: "You can reply once the request reaches support.", replyText: "Will it filter the responses in the spreadsheet too?",
+    maxVideo: "Maximum size of a video", maxRecording: "Maximum recording length",
+    retentionDays: "Delete closed requests after", saveSettings: "Save changes",
+    videoRangeError: "Enter a number between 1 and 100.", reviewSettings: "Review current values",
+    reviewChanges: "Review changes",
     close: "Close" },
 } as const;
 type Language = keyof typeof words;
@@ -84,6 +92,16 @@ async function capture(page: Page, name: string, fill: string) {
     return btoa(text);
   }, fill);
   return { name, mimeType: "image/png", buffer: Buffer.from(base64, "base64") };
+}
+
+async function openSettings(page: Page, language: Language, width: number, scenario = "helpdesk-settings") {
+  await page.clock.setFixedTime(new Date("2026-12-01T15:00:00Z"));
+  await page.setViewportSize({ width, height: width < 768 ? 900 : 1000 });
+  await page.goto(`/src/test/visual/index.html?screen=${encodeURIComponent("/configuracion/soporte")}&scenario=${scenario}&lang=${language}`);
+  await page.getByRole("button", { name: words[language].menu, exact: true }).waitFor({ state: "visible" });
+  await expect(page.getByRole("heading", { level: 1, name: words[language].title, exact: true })).toBeVisible();
+  await expect(page.getByRole("spinbutton", { name: new RegExp("^" + words[language].maxVideo) })).toHaveValue("100");
+  await page.evaluate(() => document.fonts.ready);
 }
 
 async function openNewRequest(page: Page, language: Language) {
@@ -544,5 +562,29 @@ for (const language of ["es", "en"] as const) {
     await expect(page.getByText(text.deletedNotice)).toBeVisible();
     await expect(panel).toHaveCount(0);
     await expect(page.getByRole("table").getByText("SOP-99")).toHaveCount(0);
+  });
+
+  for (const width of [1440, 390, 320]) {
+    test(`Configuración › Soporte (SO33) in ${language} at ${width}px`, async ({ page }) => {
+      await openSettings(page, language, width);
+      expect(await fitsWidth(page)).toBe(true);
+      await expect(page).toHaveScreenshot(`helpdesk-settings-${language}-${width}.png`, { fullPage: true });
+    });
+  }
+
+  test(`Configuración › Soporte out-of-range and 409 conflict (SO33) in ${language}`, async ({ page }) => {
+    await openSettings(page, language, 1440);
+    const maxVideo = page.getByRole("spinbutton", { name: new RegExp("^" + text.maxVideo) });
+    await maxVideo.fill("150");
+    await page.getByRole("button", { name: text.saveSettings, exact: true }).click();
+    await expect(page.getByText(text.videoRangeError, { exact: true })).toBeVisible();
+    await expect(page).toHaveScreenshot(`helpdesk-settings-range-${language}-1440.png`, { fullPage: true });
+
+    await openSettings(page, language, 1440, "helpdesk-settings-conflict");
+    await page.getByRole("spinbutton", { name: new RegExp("^" + text.retentionDays) }).fill("30");
+    await page.getByRole("button", { name: text.saveSettings, exact: true }).click();
+    await page.getByRole("main").getByRole("button", { name: text.reviewSettings, exact: true }).click();
+    await expect(page.getByRole("region", { name: text.reviewChanges })).toBeVisible();
+    await expect(page).toHaveScreenshot(`helpdesk-settings-conflict-${language}-1440.png`, { fullPage: true });
   });
 }
