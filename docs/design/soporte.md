@@ -663,3 +663,53 @@ tableros `SO60-Reportar` (forma A), `SO61-Arreglo` (forma A), `SO62-Sistema` (fo
 
 Estado: elegido y registrado el 2026-12-02, antes de programar. Lo programan AB-211 (back) y AB-212 (front, después
 del back), con sus escenas en `src/test/visual/helpdesk.spec.ts`. Falta pasar los tableros al lienzo del sistema visual.
+
+## La fase 7: pedidos por WhatsApp (SO70, SO71-A y SO72-A)
+
+Fecha: **2026-12-02**. Una persona le pide ayuda al soporte por el WhatsApp de su empresa, con un audio, una foto o un
+texto, y lo confirma en el chat (JT70 a JT74 de
+[G.0](../../../ArquitecturaBase/docs/plans/integraciones/estudio-2026-10-22.md#g0-el-soporte-de-la-app-2026-11-29) y la
+[enmienda del ADR 0036](../../../ArquitecturaBase/docs/decisions/0036-soporte-como-modulo-opcional.md#enmienda-2026-12-02-la-fase-7-pedidos-por-whatsapp)).
+El titular eligió **SO71-A** y **SO72-A** el 2026-12-02. Descartó SO71-B (el caso primero entre los casos propios) y
+SO72-B (una columna «Desde» en «Mis pedidos»).
+
+Origen: el lienzo aparte [Soporte · fase 7: WhatsApp](https://claude.ai/artifact/A194PUxaCD9ZVJd5UeBvGS), tableros
+`SO70-Conversacion`, `SO71-Casos` (forma A) y `SO72-Pedido` (forma A).
+
+| Tablero | Qué define |
+| --- | --- |
+| **SO70 · La conversación** | Lo que ve la persona en WhatsApp: el pedido propuesto con «Crear pedido» y «Cambiar algo», la pregunta del dato que falta, la respuesta con el número y los textos de lo que no sale. Son textos del asistente: los programa el back |
+| **SO71-A · El caso en «Asistente»** | La sección «De Soporte» en la pestaña «Casos» y «Pedir al soporte» en «Qué hacer» |
+| **SO72-A · El pedido en la app** | «Por WhatsApp» en el renglón gris del pedido |
+
+### El caso en «Asistente» (SO71-A)
+
+- **La sección «De Soporte · 1»** va entre «De los formularios» y «Siempre al final», sólo con Soporte instalado. Su
+  fila lleva el candado de lo fijo, «Cuenta un problema con la app o pide una mejora.» y «Cualquier entrada → Pedir al
+  soporte», y a la derecha «Activo». No se edita, no se mueve y no se quita. «Activo» se guarda con «Guardar», como los
+  demás casos, y el caso suma en la cuenta de la pestaña.
+- **«Pedir al soporte»** es la última opción de «Qué hacer» al armar un caso propio, sólo con Soporte instalado. No
+  lleva campos.
+- El chip de la acción lleva el ícono de Soporte del menú.
+
+### El pedido en la app (SO72-A)
+
+- Un pedido que llegó por WhatsApp suma «Por WhatsApp» al renglón gris del panel, después del tipo: «SOP-133 ·
+  Problema · Por WhatsApp · 02/12/2026, 10:05». «Mis pedidos» no cambia.
+- Lo demás es lo de cualquier pedido: la conversación arranca con lo que pasó y sus fotos, y se responde desde la app.
+
+### Lo que se fijó al registrar la fase 7
+
+- **Sin leyendas:** el caso fijo no explica que viene con Soporte; lo dice el candado, con su nombre para el lector.
+- **El origen** llega en el detalle del pedido (`origin`, `whatsapp`) y se omite cuando es de la app, como `hasNews`, así
+  el front de hoy no se rompe.
+- **El caso de Soporte** llega en la lectura del agente sólo con Soporte instalado, con su «Cuándo» en el idioma de quien
+  lee y si está activo; el `PUT` del agente guarda sólo si está activo.
+
+| Parte | Pieza |
+| --- | --- |
+| La sección y su fila | Las de «De los formularios» en la pestaña «Casos», con el candado de «Cualquier otra cosa» y el `Checkbox` de «Activo» |
+| «Pedir al soporte» en «Qué hacer» | El desplegable de acciones del editor del caso |
+| «Por WhatsApp» | El renglón gris del encabezado de `SidePanelFrame` |
+
+Estado: elegido y registrado el 2026-12-02, antes de programar.
