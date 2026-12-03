@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useMatch, useNavigate, useSearchParams } from "react-router";
+import { Link, useMatch, useNavigate, useSearchParams } from "react-router";
 import { useCurrentUser } from "@/auth/useCurrentUser";
 import { usePermissions } from "@/auth/usePermissions";
 import { ApiError } from "@/shared/api/ApiError";
@@ -23,7 +23,6 @@ import { dismissNotification, notify } from "@/shared/ui/notifications";
 import { fetchHelpdeskRequests, helpdeskRequestDetailsQueryKey, helpdeskRequestFilterKeys, helpdeskRequestListsQueryKey, helpdeskRequestsQueryKey,
   refreshHelpdeskRequests } from "../api/helpdesk";
 import { requestColumns } from "../columns";
-import { NewRequestDialog } from "../components/NewRequestDialog";
 import { RequestFilterBar } from "../components/RequestFilterBar";
 import { RequestPanel } from "../components/RequestPanel";
 
@@ -86,6 +85,7 @@ function useOpenRequest() {
   const search = params.toString();
   return {
     requestId,
+    returnTo: (requestId ? `${helpdeskPath}/${requestId}` : helpdeskPath) + (search ? `?${search}` : ""),
     path: (id: string) => ({ pathname: `${helpdeskPath}/${id}`, search }),
     open: (id: string) => navigate({ pathname: `${helpdeskPath}/${id}`, search }),
     move: (id: string, page: number) => {
@@ -112,10 +112,6 @@ export function HelpdeskPage() {
   const filters = useFilters(helpdeskRequestFilterKeys);
   const scope = useFilters(scopeKeys);
   const readsAll = has("helpdesk.readall");
-  // «Nuevo pedido» opens from the band and from the empty list; closing gives the focus back to the button that opened it or,
-  // if that one left with the empty list, to the band's.
-  const [creating, setCreating] = useState(false);
-  const band = useRef<HTMLButtonElement>(null);
   // A 403 of the open request takes the page away, as one of the list does.
   const [denied, setDenied] = useState(false);
   const deny = useCallback(() => setDenied(true), []);
@@ -172,11 +168,17 @@ export function HelpdeskPage() {
   const appliedCount = filters.active.length + (search ? 1 : 0);
   const filtered = appliedCount > 0;
 
+  const newRequestLink = (
+    <Button asChild>
+      <Link to="/soporte/nuevo" state={{ returnTo: opened.returnTo }}>{t("newRequest")}</Link>
+    </Button>
+  );
+
   return <div ref={container} tabIndex={-1} className="relative h-full min-h-0 outline-none">
     <div inert={mobile && !!opened.requestId} className="h-full overflow-y-auto">
       <Page title={t("title")} actions={<>
         <Button type="button" variant="outline" pending={refreshing} onClick={refresh}>{refreshing ? t("refreshing") : t("refresh")}</Button>
-        <Button ref={band} type="button" onClick={() => setCreating(true)}>{t("newRequest")}</Button>
+        {newRequestLink}
       </>}>
         <RequestFilterBar filters={filters} search={search ?? ""} onSearchChange={setSearch}
           scope={readsAll ? { value: everyone ? "all" : "mine", onChange: next => scope.setFilter("scope", next === "all" ? "all" : undefined) } : undefined}
@@ -192,11 +194,10 @@ export function HelpdeskPage() {
             emptyDescription={filtered ? t("empty.filteredDescription", { filters: t("filters.applied", { count: appliedCount }) }) : undefined}
             emptyAction={filtered
               ? <Button type="button" variant="outline" onClick={filters.clear}>{t("empty.clear")}</Button>
-              : <Button type="button" onClick={() => setCreating(true)}>{t("newRequest")}</Button>} />
+              : newRequestLink} />
           {data ? <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} totalPages={data.totalPages}
             hasPrevious={data.hasPrevious} hasNext={data.hasNext} onPageChange={setPage} onPageSizeChange={setPageSize} /> : null}
         </Surface>
-        {creating ? <NewRequestDialog fallbackFocus={band} onClose={() => setCreating(false)} onSent={() => setCreating(false)} /> : null}
       </Page>
     </div>
     {opened.requestId ? <RequestPanel requestId={opened.requestId} onDenied={deny} navigation={{

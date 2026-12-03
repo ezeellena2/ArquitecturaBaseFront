@@ -34,20 +34,20 @@ beforeEach(() => queryClient.clear());
 
 describe("Soporte", () => {
   // AB-163: entering it directly, the screen a request carries is Soporte itself.
-  it("shows its band with «Nuevo pedido» and «Inicio / Soporte», and a request from it carries «Soporte»", async () => {
+  it("shows its band with «Nuevo pedido» and «Inicio / Soporte», and `/soporte/nuevo` shows «Inicio / Soporte / Nuevo pedido»", async () => {
     setup();
     renderRouteWithProviders("/soporte");
     expect(await screen.findByRole("heading", { name: "Soporte", level: 1 })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Nuevo pedido" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Nuevo pedido" })).toHaveAttribute("href", "/soporte/nuevo");
     expect(await breadcrumbs()).toEqual(["Inicio", "Soporte"]);
     expect(supportContext().screen).toEqual({ name: "Soporte", path: "/soporte" });
   });
 
-  it("keeps its address and its name without the permission to ask for help", async () => {
+  it("keeps its address and its name «Soporte» without the permission to ask for help, also on `/soporte/nuevo`", async () => {
     setup(["users.read"]);
-    renderRouteWithProviders("/soporte");
+    renderRouteWithProviders("/soporte/nuevo");
     expect(await screen.findByRole("heading", { name: "Soporte", level: 1 })).toBeVisible();
     expect(screen.getByRole("heading", { name: "No tenés permiso" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Nuevo pedido" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Nuevo pedido" })).not.toBeInTheDocument();
   });
 });

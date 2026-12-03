@@ -78,8 +78,8 @@ describe("Mis pedidos (SO1)", () => {
     expect(headers(table)).toEqual(["Novedad", "N°", "Enviado", "Tipo", "Título", "Estado"]);
     // The number in grey while the ticket does not exist, and the date and time in the person's zone.
     expect(rows(table)).toEqual([
-      ["", "—", "02/12/2026, 13:06", "Mejora", "Exportar a planilla", "Enviando"],
-      ["", "SOP-131", "02/12/2026, 13:06", "Problema", "No guarda el formulario", "En curso"],
+      ["", "—", "03/12/2026, 10:35", "Mejora", "Exportar a planilla", "Enviando"],
+      ["", "SOP-131", "03/12/2026, 10:35", "Problema", "No guarda el formulario", "En curso"],
     ]);
     // Without «Ver los pedidos de la empresa» there is no scope to choose.
     expect(screen.queryByRole("button", { name: /^Pedidos / })).not.toBeInTheDocument();
@@ -138,14 +138,14 @@ describe("Mis pedidos (SO1)", () => {
     setup({ list: () => HttpResponse.json(emptyPage) });
     renderRouteWithProviders("/soporte");
     expect(await screen.findByRole("heading", { name: "Todavía no le pediste nada al soporte" })).toBeVisible();
-    expect(screen.getAllByRole("button", { name: "Nuevo pedido" })).toHaveLength(2);
+    expect(screen.getAllByRole("link", { name: "Nuevo pedido" })).toHaveLength(2);
   });
 
   it("says there are no requests yet with «De todos»", async () => {
     setup({ permissions: readAll, list: () => HttpResponse.json(emptyPage) });
     renderRouteWithProviders("/soporte?scope=all");
     expect(await screen.findByRole("heading", { name: "Todavía no hay pedidos" })).toBeVisible();
-    expect(screen.getAllByRole("button", { name: "Nuevo pedido" })).toHaveLength(2);
+    expect(screen.getAllByRole("link", { name: "Nuevo pedido" })).toHaveLength(2);
   });
 
   it("says no request matches, how many filters there are and offers to clear them", async () => {
@@ -217,7 +217,7 @@ describe("Lo nuevo y «Actualizar» (SO7-A)", () => {
     expect(rows(await screen.findByRole("table"))).toHaveLength(2);
     const refreshing = await screen.findByRole("button", { name: "Actualizando…" });
     expect(refreshing).toBeDisabled();
-    expect(refreshing.compareDocumentPosition(screen.getAllByRole("button", { name: "Nuevo pedido" })[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(refreshing.compareDocumentPosition(screen.getAllByRole("link", { name: "Nuevo pedido" })[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await waitFor(() => expect(refreshes).toBe(1));
     const before = reads.length;
     jira.answer();
@@ -289,7 +289,7 @@ describe("Lo nuevo y «Actualizar» (SO7-A)", () => {
     const table = await screen.findByRole("table");
     expect(within(table).getAllByRole("row").slice(1).map(row => row.getAttribute("aria-selected"))).toEqual([null, null]);
     await user.click(within(table).getByText("No guarda el formulario"));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/soporte/01a23781-bf50-7b95-acb9-5567629abd8a"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/soporte/01a23c1f-3506-729f-9f1b-5f9c437fec9b"));
     expect(address(router)).toEqual({ type: "problem", sort: "title", page: "2", pageSize: "20" });
     await waitFor(() => expect(within(screen.getByRole("table")).getAllByRole("row").slice(1).map(row => row.getAttribute("aria-selected"))).toEqual(["false", "true"]));
     expect(screen.getByRole("heading", { name: "Soporte", level: 1 })).toBeVisible();

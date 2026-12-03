@@ -86,7 +86,7 @@ export function RequestPanel({ requestId, navigation, onDenied }: { requestId: s
   return <SidePanelFrame {...frame} title={shown.title} loading={!current} navigation={{ ...navigation, busy: navigation.busy || !current }}
     status={<Badge variant={requestStateVariant[shown.state]}>{t("states." + shown.state)}</Badge>}
     subtitle={line.filter(Boolean).join(" · ")}>
-    <RequestConversation key={shown.id} request={shown} timeZone={zone} />
-    {shown.isMine ? <RequestReply key={shown.id} request={shown} /> : null}
+    <RequestConversation key={"conversation:" + shown.id} request={shown} timeZone={zone} />
+    {shown.isMine ? <RequestReply key={"reply:" + shown.id} request={shown} /> : null}
   </SidePanelFrame>;
 }

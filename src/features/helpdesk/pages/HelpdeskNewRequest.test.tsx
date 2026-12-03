@@ -11,6 +11,7 @@ import { server } from "@/test/mocks/server";
 import { captureUploads } from "@/test/mocks/xhrUpload";
 import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
 import type { HelpdeskLimits, HelpdeskRequestPage } from "../api/helpdesk";
+import { resetNewRequestDraft } from "../newRequestDraft";
 
 vi.mock("react-oidc-context", async () => {
   const actual = await vi.importActual<typeof import("react-oidc-context")>("react-oidc-context");
@@ -35,10 +36,9 @@ function setup({ list, limits }: { list?: () => HelpdeskRequestPage; limits?: Pa
 
 async function openFromBand(user: ReturnType<typeof userEvent.setup>) {
   await screen.findByRole("table");
-  await user.click(screen.getAllByRole("button", { name: "Nuevo pedido" })[0]);
-  const dialog = await screen.findByRole("dialog", { name: "Nuevo pedido al soporte" });
-  await within(dialog).findByRole("button", { name: "Tipo Problema" });
-  return dialog;
+  await user.click(screen.getAllByRole("link", { name: "Nuevo pedido" })[0]);
+  await screen.findByRole("heading", { level: 1, name: "Nuevo pedido al soporte" });
+  await screen.findByRole("button", { name: "Tipo Problema" });
 }
 
 /// The piece to choose opens with the keyboard, like the other Radix lists in the tests, and a click chooses.
@@ -48,39 +48,48 @@ async function choose(user: ReturnType<typeof userEvent.setup>, trigger: HTMLEle
   await user.click(await within(await screen.findByRole("listbox")).findByRole("option", { name: option }));
 }
 
-const terms = (dialog: HTMLElement) => within(dialog).getAllByRole("term").map(term => term.textContent);
-const definition = (dialog: HTMLElement, term: string) => within(dialog).getAllByRole("term").find(item => item.textContent === term)?.nextElementSibling?.textContent;
-const picker = () => document.querySelector<HTMLInputElement>('[role="dialog"] input[type="file"]')!;
+const breadcrumbs = async () => within(await screen.findByRole("navigation", { name: "Migas de pan" })).getAllByRole("listitem").map(item => item.textContent);
+const terms = (zone: HTMLElement) => within(zone).getAllByRole("term").map(term => term.textContent);
+const definition = (zone: HTMLElement, term: string) => within(zone).getAllByRole("term").find(item => item.textContent === term)?.nextElementSibling?.textContent;
+const picker = () => document.querySelector<HTMLInputElement>('input[type="file"][accept*="image/png"]')!;
 
 beforeEach(() => {
   queryClient.clear();
+  resetNewRequestDraft();
   // jsdom has no object URLs: the thumbnail of a capture gets a fake one.
   vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:capture");
   vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-describe("Nuevo pedido (SO2)", () => {
+describe("Nuevo pedido, pantalla propia (SO30-B)", () => {
   // The register lives in memory for the whole run of this file: this test goes first, before any error is remembered.
-  it("sends the request in multipart with the names of the contract, without lastTraceId when there was no error", async () => {
+  it("opens `/soporte/nuevo` with its breadcrumbs and its three zones, sends the request in multipart and goes back to the list", async () => {
     setup();
     const sends = captureUploads([{ status: 202, body: cohort.json("helpdesk-request-accepted.json") }]);
     const user = userEvent.setup();
     rememberScreen("Respuestas", "/formularios/0199a0c0-0000-7000-8000-000000000001/respuestas?search=x");
-    renderRouteWithProviders("/soporte");
-    const dialog = await openFromBand(user);
-    expect(terms(dialog)).toEqual(["Le llega a", "Tu nombre", "Tu correo", "Pantalla", "Versión"]);
-    expect(definition(dialog, "Le llega a")).toBe("Soporte de la app");
-    expect(definition(dialog, "Tu nombre")).toBe("Ana");
-    expect(definition(dialog, "Tu correo")).toBe("ana@example.com");
-    expect(definition(dialog, "Pantalla")).toBe("Respuestas");
-    expect(definition(dialog, "Versión")).toBe((cohort.json("helpdesk-limits.json") as HelpdeskLimits).version);
+    const { router } = renderRouteWithProviders("/soporte?type=problem&pageSize=20");
+    await openFromBand(user);
+    expect(router.state.location.pathname).toBe("/soporte/nuevo");
+    expect(await breadcrumbs()).toEqual(["Inicio", "Soporte", "Nuevo pedido"]);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-    await user.type(within(dialog).getByLabelText("Título"), "No guarda el formulario");
-    await user.type(within(dialog).getByLabelText("Qué pasó"), "Toco Guardar y no pasa nada.");
+    expect(screen.getByRole("region", { name: "El pedido" })).toBeVisible();
+    const capturesZone = screen.getByRole("region", { name: "Capturas" });
+    const sentZone = screen.getByRole("region", { name: "Lo que le llega al soporte" });
+    expect(terms(sentZone)).toEqual(["Le llega a", "Tu nombre", "Tu correo", "Pantalla", "Versión"]);
+    expect(definition(sentZone, "Le llega a")).toBe("Soporte de la app");
+    expect(definition(sentZone, "Tu nombre")).toBe("Ana");
+    expect(definition(sentZone, "Tu correo")).toBe("ana@example.com");
+    expect(definition(sentZone, "Pantalla")).toBe("Respuestas");
+    expect(definition(sentZone, "Versión")).toBe((cohort.json("helpdesk-limits.json") as HelpdeskLimits).version);
+
+    await user.type(screen.getByLabelText("Título"), "No guarda el formulario");
+    await user.type(screen.getByLabelText("Qué pasó"), "Toco Guardar y no pasa nada.");
     await user.upload(picker(), new File(["capture"], "pantalla.png", { type: "image/png" }));
-    expect(within(dialog).getByRole("img", { name: "pantalla.png" })).toBeVisible();
-    await user.click(within(dialog).getByRole("button", { name: "Enviar" }));
+    expect(within(capturesZone).getByRole("img", { name: "pantalla.png" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Enviar" }));
     await waitFor(() => expect(sends).toHaveLength(1));
     const body = sends[0].body;
     expect(sends[0].url).toBe("/api/helpdesk/requests");
@@ -88,6 +97,8 @@ describe("Nuevo pedido (SO2)", () => {
     expect(Object.fromEntries([...body.entries()].filter(([key]) => key !== "files"))).toEqual({ type: "problem", title: "No guarda el formulario",
       description: "Toco Guardar y no pasa nada.", screenName: "Respuestas", screenPath: "/formularios/0199a0c0-0000-7000-8000-000000000001/respuestas" });
     expect((body.get("files") as File).name).toBe("pantalla.png");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/soporte"));
+    expect(router.state.location.search).toBe("?type=problem&pageSize=20");
   });
 
   it("carries the traceId of the last error, and says it in «Último error»", async () => {
@@ -96,13 +107,14 @@ describe("Nuevo pedido (SO2)", () => {
     const user = userEvent.setup();
     rememberTraceId(traceId);
     renderRouteWithProviders("/soporte");
-    const dialog = await openFromBand(user);
-    expect(terms(dialog)).toEqual(["Le llega a", "Tu nombre", "Tu correo", "Pantalla", "Versión", "Último error"]);
-    expect(definition(dialog, "Último error")).toBe(traceId);
-    await choose(user, within(dialog).getByRole("button", { name: "Tipo Problema" }), "Mejora");
-    await user.type(within(dialog).getByLabelText("Título"), "Exportar a planilla");
-    await user.type(within(dialog).getByLabelText("Qué necesitás"), "Bajar la lista en una planilla.");
-    await user.click(within(dialog).getByRole("button", { name: "Enviar" }));
+    await openFromBand(user);
+    const sentZone = screen.getByRole("region", { name: "Lo que le llega al soporte" });
+    expect(terms(sentZone)).toEqual(["Le llega a", "Tu nombre", "Tu correo", "Pantalla", "Versión", "Último error"]);
+    expect(definition(sentZone, "Último error")).toBe(traceId);
+    await choose(user, screen.getByRole("button", { name: "Tipo Problema" }), "Mejora");
+    await user.type(screen.getByLabelText("Título"), "Exportar a planilla");
+    await user.type(screen.getByLabelText("Qué necesitás"), "Bajar la lista en una planilla.");
+    await user.click(screen.getByRole("button", { name: "Enviar" }));
     await waitFor(() => expect(sends).toHaveLength(1));
     expect(sends[0].body.get("type")).toBe("improvement");
     expect(sends[0].body.get("lastTraceId")).toBe(traceId);
@@ -111,32 +123,31 @@ describe("Nuevo pedido (SO2)", () => {
   it("opens with the focus on «Tipo», at «Problema», and names the description by the type", async () => {
     setup();
     const user = userEvent.setup();
-    renderRouteWithProviders("/soporte");
-    const dialog = await openFromBand(user);
-    const type = within(dialog).getByRole("button", { name: "Tipo Problema" });
+    renderRouteWithProviders("/soporte/nuevo");
+    const type = await screen.findByRole("button", { name: "Tipo Problema" });
     await waitFor(() => expect(type).toHaveFocus());
-    expect(within(dialog).getByLabelText("Qué pasó")).toBeVisible();
+    expect(screen.getByLabelText("Qué pasó")).toBeVisible();
     // The title goes in one line and without a placeholder, as the description.
-    expect(within(dialog).getByLabelText("Título").tagName).toBe("INPUT");
-    expect(within(dialog).getByLabelText("Título")).not.toHaveAttribute("placeholder");
-    expect(within(dialog).getByLabelText("Qué pasó")).not.toHaveAttribute("placeholder");
+    expect(screen.getByLabelText("Título").tagName).toBe("INPUT");
+    expect(screen.getByLabelText("Título")).not.toHaveAttribute("placeholder");
+    expect(screen.getByLabelText("Qué pasó")).not.toHaveAttribute("placeholder");
     await choose(user, type, "Mejora");
-    expect(await within(dialog).findByLabelText("Qué necesitás")).toBeVisible();
-    expect(within(dialog).queryByLabelText("Qué pasó")).not.toBeInTheDocument();
+    expect(await screen.findByLabelText("Qué necesitás")).toBeVisible();
+    expect(screen.queryByLabelText("Qué pasó")).not.toBeInTheDocument();
   });
 
   it("checks on sending: what is missing says «Completá este dato.» under its field, without calling the server", async () => {
     setup();
     const sends = captureUploads([{ status: 202, body: cohort.json("helpdesk-request-accepted.json") }]);
     const user = userEvent.setup();
-    renderRouteWithProviders("/soporte");
-    const dialog = await openFromBand(user);
-    // «Enviar» is on from the start, as in every new record.
-    const send = within(dialog).getByRole("button", { name: "Enviar" });
+    renderRouteWithProviders("/soporte/nuevo");
+    await screen.findByRole("button", { name: "Tipo Problema" });
+    const send = screen.getByRole("button", { name: "Enviar" });
     expect(send).toBeEnabled();
     await user.click(send);
-    expect(within(dialog).getByLabelText("Título")).toHaveAccessibleDescription("Completá este dato.");
-    expect(within(dialog).getByLabelText("Qué pasó")).toHaveAccessibleDescription("Completá este dato.");
+    expect(screen.getByLabelText("Título")).toHaveAccessibleDescription("Completá este dato.");
+    expect(screen.getByLabelText("Qué pasó")).toHaveAccessibleDescription("Completá este dato.");
+    expect(screen.getByLabelText("Título")).toHaveFocus();
     expect(sends).toHaveLength(0);
   });
 
@@ -144,56 +155,82 @@ describe("Nuevo pedido (SO2)", () => {
     setup();
     const sends = captureUploads([{ status: 202, body: cohort.json("helpdesk-request-accepted.json") }]);
     const user = userEvent.setup();
-    renderRouteWithProviders("/soporte");
-    const dialog = await openFromBand(user);
-    fireEvent.change(within(dialog).getByLabelText("Título"), { target: { value: "x".repeat(121) } });
-    fireEvent.change(within(dialog).getByLabelText("Qué pasó"), { target: { value: "x".repeat(4001) } });
-    await user.click(within(dialog).getByRole("button", { name: "Enviar" }));
-    expect(within(dialog).getByLabelText("Título")).toHaveAccessibleDescription("Escribí hasta 120 caracteres.");
-    expect(within(dialog).getByLabelText("Qué pasó")).toHaveAccessibleDescription("Escribí hasta 4.000 caracteres.");
+    renderRouteWithProviders("/soporte/nuevo");
+    await screen.findByRole("button", { name: "Tipo Problema" });
+    fireEvent.change(screen.getByLabelText("Título"), { target: { value: "x".repeat(121) } });
+    fireEvent.change(screen.getByLabelText("Qué pasó"), { target: { value: "x".repeat(4001) } });
+    await user.click(screen.getByRole("button", { name: "Enviar" }));
+    expect(screen.getByLabelText("Título")).toHaveAccessibleDescription("Escribí hasta 120 caracteres.");
+    expect(screen.getByLabelText("Qué pasó")).toHaveAccessibleDescription("Escribí hasta 4.000 caracteres.");
     expect(sends).toHaveLength(0);
   });
 
   it("leaves «Adjuntar» off with its reason when the installation keeps no screenshots", async () => {
     setup({ limits: { maxCaptures: 0 } });
-    const user = userEvent.setup();
-    renderRouteWithProviders("/soporte");
-    const dialog = await openFromBand(user);
-    const attach = within(dialog).getByRole("button", { name: "Adjuntar" });
+    renderRouteWithProviders("/soporte/nuevo");
+    const attach = await screen.findByRole("button", { name: "Adjuntar" });
     expect(attach).toHaveAttribute("aria-disabled", "true");
     expect(attach).toHaveAccessibleDescription("Esta instalación no guarda capturas.");
   });
 
-  it("closes without asking and gives the focus back to the band's «Nuevo pedido»", async () => {
+  it("keeps what was loaded in memory when going to another screen, and clears it on «Cancelar» without asking", async () => {
     setup();
     const user = userEvent.setup();
-    renderRouteWithProviders("/soporte");
-    const dialog = await openFromBand(user);
-    await user.type(within(dialog).getByLabelText("Título"), "Algo");
-    await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    const { router } = renderRouteWithProviders("/soporte");
+    await openFromBand(user);
+    await user.type(screen.getByLabelText("Título"), "Algo sin enviar");
+    await user.type(screen.getByLabelText("Qué pasó"), "Detalle que queda en memoria.");
+    await user.upload(picker(), new File(["capture"], "captura.png", { type: "image/png" }));
+
+    // Leaving through the breadcrumbs keeps the draft in memory without a confirmation dialog.
+    await user.click(within(await screen.findByRole("navigation", { name: "Migas de pan" })).getByRole("link", { name: "Soporte" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Soporte" })).toBeVisible();
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Nuevo pedido" })[0]).toHaveFocus();
+
+    // Coming back restores everything.
+    await openFromBand(user);
+    expect(screen.getByLabelText("Título")).toHaveValue("Algo sin enviar");
+    expect(screen.getByLabelText("Qué pasó")).toHaveValue("Detalle que queda en memoria.");
+    expect(screen.getByRole("img", { name: "captura.png" })).toBeVisible();
+
+    // «Cancelar» goes back to the previous screen and clears the draft.
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/soporte"));
+    await openFromBand(user);
+    expect(screen.getByLabelText("Título")).toHaveValue("");
+    expect(screen.getByLabelText("Qué pasó")).toHaveValue("");
   });
 
-  it("opens from the empty list too and, once its button is gone, gives the focus to the band's «Nuevo pedido»", async () => {
+  it("opens from the empty list too and returns to «Mis pedidos» after sending, or to the screen of a reported error", async () => {
     const mine = cohort.json("helpdesk-requests-mine.json") as HelpdeskRequestPage;
-    // Empty until the request goes, however many times the list is read before (the question to Jira reads it again too).
-    const sends = captureUploads([{ status: 202, body: cohort.json("helpdesk-request-accepted.json") }]);
+    const sends = captureUploads([
+      { status: 202, body: cohort.json("helpdesk-request-accepted.json") },
+      { status: 202, body: cohort.json("helpdesk-request-accepted.json") },
+    ]);
     setup({ list: () => sends.length > 0 ? mine : emptyPage });
+    server.use(http.get("/api/users", () => HttpResponse.json({ items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0, hasPrevious: false, hasNext: false })));
     const user = userEvent.setup();
-    renderRouteWithProviders("/soporte");
+    const { router } = renderRouteWithProviders("/soporte");
     await screen.findByRole("heading", { name: "Todavía no le pediste nada al soporte" });
     await screen.findByRole("button", { name: "Actualizar" });
-    const [band, empty] = screen.getAllByRole("button", { name: "Nuevo pedido" });
+    const [, empty] = screen.getAllByRole("link", { name: "Nuevo pedido" });
     await user.click(empty);
-    const dialog = await screen.findByRole("dialog", { name: "Nuevo pedido al soporte" });
-    await user.type(await within(dialog).findByLabelText("Título"), "No guarda el formulario");
-    await user.type(within(dialog).getByLabelText("Qué pasó"), "Toco Guardar y no pasa nada.");
-    await user.click(within(dialog).getByRole("button", { name: "Enviar" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await user.type(await screen.findByLabelText("Título"), "No guarda el formulario");
+    await user.type(screen.getByLabelText("Qué pasó"), "Toco Guardar y no pasa nada.");
+    await user.click(screen.getByRole("button", { name: "Enviar" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/soporte"));
     expect(sends).toHaveLength(1);
     await screen.findByRole("table");
-    expect(band).toHaveFocus();
+
+    // «Reportar el problema» (JT38 / SO60-A): opens `/soporte/nuevo` with «Problema», that screen and that traceId, and Cancelar goes back to it.
+    const reportTraceId = "00-11111111111111111111111111111111-2222222222222222-01";
+    await act(() => router.navigate("/soporte/nuevo", {
+      state: { returnTo: "/soporte?scope=all", type: "problem", screen: { name: "Usuarios", path: "/usuarios" }, lastTraceId: reportTraceId },
+    }));
+    const sentZone = await screen.findByRole("region", { name: "Lo que le llega al soporte" });
+    expect(definition(sentZone, "Pantalla")).toBe("Usuarios");
+    expect(definition(sentZone, "Último error")).toBe(reportTraceId);
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(router.state.location.pathname + router.state.location.search).toBe("/soporte?scope=all&pageSize=20"));
   });
 });

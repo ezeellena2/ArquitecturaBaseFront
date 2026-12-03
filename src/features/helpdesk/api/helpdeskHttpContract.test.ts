@@ -14,9 +14,10 @@ const cohort = httpCohort("helpdesk");
 it("qualifies the unchanged bodies of Soporte exported by the backend", () => {
   const provenance = cohort.verify();
   expect(provenance.sources.map(source => source.path.split("/").at(-1))).toEqual(["HelpdeskRequestEndpointsTests.cs", "HelpdeskRequestListTests.cs",
-    "HelpdeskRequestDetailTests.cs", "HelpdeskReplyTests.cs"]);
-  expect(provenance.captures.map(capture => capture.name)).toEqual(["helpdesk-request-accepted.json", "helpdesk-limits.json", "helpdesk-requests-mine.json",
-    "helpdesk-requests-all.json", "helpdesk-request-detail.json", "helpdesk-reply-accepted.json"]);
+    "HelpdeskRequestDetailTests.cs", "HelpdeskReplyTests.cs", "HelpdeskSettingsEndpointsTests.cs"]);
+  expect(provenance.captures.map(capture => capture.name)).toEqual(["helpdesk-request-accepted.json", "helpdesk-video-upload.json", "helpdesk-limits.json",
+    "helpdesk-requests-mine.json", "helpdesk-requests-all.json", "helpdesk-request-detail.json", "helpdesk-request-detail-video.json",
+    "helpdesk-reply-accepted.json", "helpdesk-settings.json"]);
 });
 
 it("reads the accepted request, the limits and the pages of «Míos» and «De todos» as they come", () => {
@@ -33,11 +34,14 @@ it("reads the accepted request, the limits and the pages of «Míos» and «De t
     .toEqual([[null, "sending", "Bruno Pruebas", false], ["SOP-140", "resolved", "Ana Pruebas", true]]);
 });
 
-it("reads the request with its captures and its conversation, and the accepted reply, as they come", () => {
+it("reads the request with its captures, its video and its conversation, and the accepted reply, as they come", () => {
   const detail = readHelpdeskRequestDetail(cohort.json("helpdesk-request-detail.json"));
   expect(detail).toEqual(cohort.json("helpdesk-request-detail.json"));
-  expect([detail.ticketKey, detail.state, detail.isMine, detail.captures.map(capture => capture.contentType)])
-    .toEqual(["SOP-24943582", "inProgress", true, ["image/png", "image/png"]]);
+  expect([detail.ticketKey?.startsWith("SOP-"), detail.state, detail.isMine, detail.video, detail.captures.map(capture => capture.contentType)])
+    .toEqual([true, "inProgress", true, null, ["image/png", "image/png"]]);
+  const withVideo = readHelpdeskRequestDetail(cohort.json("helpdesk-request-detail-video.json"));
+  expect(withVideo).toEqual(cohort.json("helpdesk-request-detail-video.json"));
+  expect(withVideo.video?.contentType).toBe("video/mp4");
   // The support's message has no state; the reply of whoever asked, the one of its delivery.
   expect(detail.messages.map(message => [message.author, message.state])).toEqual([["support", null], ["requester", "sending"]]);
   expect(readHelpdeskMessage(cohort.json("helpdesk-reply-accepted.json"))).toEqual(cohort.json("helpdesk-reply-accepted.json"));

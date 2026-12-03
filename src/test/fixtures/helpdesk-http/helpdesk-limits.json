@@ -1,1 +1,1 @@
-{"maxCaptures":5,"maxCaptureBytes":5242880,"acceptedTypes":["image/png","image/jpeg"],"maxTitleLength":120,"maxDescriptionLength":4000,"version":"a03733df22bbf7bb77547ef894ac890ffb727ba6"}
+{"maxCaptures":5,"maxCaptureBytes":5242880,"acceptedTypes":["image/png","image/jpeg"],"maxVideoBytes":104857600,"maxRecordingSeconds":300,"videoTypes":["video/mp4","video/quicktime","video/webm"],"maxTitleLength":120,"maxDescriptionLength":4000,"version":"b08c03bf69eb006037b531879fc0fc39898b1f4b"}

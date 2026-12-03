@@ -43,6 +43,9 @@ const limitsSchema = z.strictObject({
   maxCaptures: count,
   maxCaptureBytes: count,
   acceptedTypes: z.array(z.string().min(1)),
+  maxVideoBytes: count,
+  maxRecordingSeconds: count,
+  videoTypes: z.array(z.string().min(1)),
   maxTitleLength: count.min(1),
   maxDescriptionLength: count.min(1),
   version: z.string().min(1),
@@ -55,6 +58,10 @@ const messageSchema = z.strictObject({
   createdAtUtc: z.iso.datetime(),
   state: z.enum(["sending", "sent", "failed"]).nullable(),
 });
+const videoSchema = z.strictObject({
+  id: z.uuid(),
+  contentType: z.enum(["video/mp4", "video/quicktime", "video/webm"]),
+});
 const detailSchema = z.strictObject({
   ...requestFields,
   requesterName: z.string().min(1),
@@ -63,6 +70,7 @@ const detailSchema = z.strictObject({
   description: z.string().min(1),
   /** The id of each capture is the one of its file, which opens with `fetchHelpdeskCapture`. */
   captures: z.array(z.strictObject({ id: z.uuid(), contentType: z.enum(["image/png", "image/jpeg"]) })),
+  video: videoSchema.nullable(),
   messages: z.array(messageSchema),
 });
 
@@ -74,6 +82,7 @@ export type HelpdeskRequestPage = z.infer<typeof pageSchema>;
 export type HelpdeskLimits = z.infer<typeof limitsSchema>;
 export type HelpdeskRequestDetail = z.infer<typeof detailSchema>;
 export type HelpdeskCapture = HelpdeskRequestDetail["captures"][number];
+export type HelpdeskVideo = z.infer<typeof videoSchema>;
 export type HelpdeskMessage = z.infer<typeof messageSchema>;
 
 export const readHelpdeskRequest = (body: unknown): HelpdeskRequest => requestSchema.parse(body);

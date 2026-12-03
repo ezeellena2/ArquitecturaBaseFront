@@ -11,17 +11,24 @@ const traceId = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
 afterEach(() => vi.restoreAllMocks());
 
 describe("supportContext", () => {
-  it("keeps the screen opened before Soporte, with its path without what follows ? or #", async () => {
+  it("keeps the screen opened before Soporte, also after going to «Nuevo pedido» (`/soporte/nuevo`)", async () => {
     const { rememberScreen, supportContext } = await fresh();
     rememberScreen("Usuarios", "/usuarios?search=ana#fila");
     rememberScreen("Soporte", "/soporte");
+    rememberScreen("Nuevo pedido", "/soporte/nuevo");
     expect(supportContext().screen).toEqual({ name: "Usuarios", path: "/usuarios" });
   });
 
-  it("keeps «Soporte» when the person entered it directly", async () => {
+  it("keeps «Soporte» when the person entered `/soporte` or `/soporte/nuevo` directly", async () => {
     const { rememberScreen, supportContext } = await fresh();
     rememberScreen("Soporte", "/soporte");
+    rememberScreen("Nuevo pedido", "/soporte/nuevo");
     expect(supportContext().screen).toEqual({ name: "Soporte", path: "/soporte" });
+
+    const directNew = await fresh();
+    directNew.rememberScreen("Soporte", "/soporte/nuevo");
+    directNew.rememberScreen("Nuevo pedido", "/soporte/nuevo");
+    expect(directNew.supportContext().screen).toEqual({ name: "Soporte", path: "/soporte" });
   });
 
   it("keeps the screen before while the current one only changes its query or its name", async () => {

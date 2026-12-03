@@ -70,6 +70,8 @@
   "tooLong": "Write up to {{max}} characters.",
   "dialog": {
     "title": "New request to the support",
+    "requestSection": "The request",
+    "sentSection": "What reaches support",
     "type": "Type",
     "subject": "Title",
     "whatHappened": "What happened",

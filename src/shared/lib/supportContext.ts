@@ -11,16 +11,25 @@ export interface SupportScreen {
 
 /// The shape of the traceId that ProblemDetails carries (W3C) and the server validates: another one would end in a 400.
 const traceIdFormat = /^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$/;
+const isSupportPath = (path: string) => path === "/soporte" || path.startsWith("/soporte/");
 
 let current: SupportScreen | null = null;
 let previous: SupportScreen | null = null;
 let lastTraceId: string | null = null;
 
-/// The screen being shown. When its path changes, the one shown until then becomes the previous; the same path with another
-/// query or another name (the leaf of its breadcrumbs arrived) only renames it.
+/// The screen being shown. Moving inside Soporte (`/soporte`, `/soporte/<id>`, `/soporte/nuevo`) keeps the screen opened before
+/// entering Soporte; entering `/soporte` or `/soporte/nuevo` directly keeps «Soporte» (`/soporte`).
 export function rememberScreen(name: string, path: string): void {
-  const screen: SupportScreen = { name, path: path.split(/[?#]/, 1)[0] };
-  if (current !== null && current.path !== screen.path) previous = current;
+  const cleanPath = path.split(/[?#]/, 1)[0];
+  if (isSupportPath(cleanPath)) {
+    if (current !== null && !isSupportPath(current.path)) previous = current;
+    if (cleanPath === "/soporte" || current === null) {
+      current = { name: cleanPath === "/soporte" ? name : current?.name ?? name, path: "/soporte" };
+    }
+    return;
+  }
+  const screen: SupportScreen = { name, path: cleanPath };
+  if (current !== null && current.path !== screen.path && !isSupportPath(current.path)) previous = current;
   current = screen;
 }
 
@@ -29,8 +38,8 @@ export function rememberTraceId(value: unknown): void {
   if (typeof value === "string" && traceIdFormat.test(value)) lastTraceId = value;
 }
 
-/// What a request carries: the screen before the current one (Soporte) or, if the person entered Soporte directly, the current
-/// one; and the traceId of the last error, if there was one.
+/// What a request carries: the screen before entering Soporte or, if the person entered Soporte directly, «Soporte»;
+/// and the traceId of the last error, if there was one.
 export function supportContext(): { screen: SupportScreen | null; lastTraceId: string | null } {
   return { screen: previous ?? current, lastTraceId };
 }

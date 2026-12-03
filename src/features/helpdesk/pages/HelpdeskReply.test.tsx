@@ -87,10 +87,10 @@ describe("«Tu respuesta» (SO6-A)", () => {
     expect(box).toHaveFocus();
     expect(box).not.toHaveAccessibleDescription();
     expect(messages(region)).toHaveLength(3);
-    expect(messages(region)[2]).toHaveTextContent(/^Gracias, quedo atentaVos ·\s*19:03\s*Enviando$/);
+    expect(messages(region)[2]).toHaveTextContent(/^Gracias, quedo atentaVos ·\s*10:35\s*Enviando$/);
     // The read every 2 s takes it to sent; nothing else says it.
     await act(() => vi.advanceTimersByTimeAsync(2000));
-    await waitFor(() => expect(messages(region)[2]).toHaveTextContent(/^Gracias, quedo atentaVos ·\s*19:03$/));
+    await waitFor(() => expect(messages(region)[2]).toHaveTextContent(/^Gracias, quedo atentaVos ·\s*10:35$/));
     expect(notice()).toBeNull();
   });
 
@@ -150,7 +150,7 @@ describe("«Tu respuesta» (SO6-A)", () => {
     setup({ permissions: ["helpdesk.request", "helpdesk.readall"], detail: () => HttpResponse.json({ ...request, isMine: false, requesterName: "Bruno Pruebas" }) });
     renderRouteWithProviders("/soporte/" + request.id);
     const region = await panel();
-    expect(await within(region).findByText("SOP-24943582 · Mejora · Bruno Pruebas · 02/12/2026, 13:06")).toBeVisible();
+    expect(await within(region).findByText(`${exported.ticketKey} · Mejora · Bruno Pruebas · 03/12/2026, 10:37`)).toBeVisible();
     expect(within(region).queryByRole("textbox", { name: "Tu respuesta" })).not.toBeInTheDocument();
     expect(within(region).queryByRole("button", { name: "Responder" })).not.toBeInTheDocument();
   });
@@ -201,7 +201,7 @@ describe("«Tu respuesta» (SO6-A)", () => {
     const user = userEvent.setup();
     const { region, box } = await reply(user);
     await waitFor(() => expect(box).toHaveValue(""));
-    expect(messages(region)[2]).toHaveTextContent(/^Gracias, quedo atentaVos ·\s*19:03\s*Enviando$/);
+    expect(messages(region)[2]).toHaveTextContent(/^Gracias, quedo atentaVos ·\s*10:35\s*Enviando$/);
     expect(notice()).toHaveTextContent(/^No pudimos confirmar el resultado/);
   });
 

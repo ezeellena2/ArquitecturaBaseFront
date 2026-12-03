@@ -71,25 +71,25 @@ describe("El pedido (SO6-A)", () => {
     expect(await within(region).findByRole("heading", { level: 2, name: "Exportar a planilla" })).toBeVisible();
     expect(within(region).getByText("En curso")).toBeVisible();
     // The number, the type and the date and time it was sent, in the person's zone; who asked only when it is someone else.
-    expect(within(region).getByText("SOP-24943582 · Mejora · 02/12/2026, 13:06")).toBeVisible();
+    expect(within(region).getByText(`${exported.ticketKey} · Mejora · 03/12/2026, 10:37`)).toBeVisible();
     // The list stays in sight next to the panel.
     expect(screen.getByRole("heading", { level: 1, name: "Soporte" })).toBeVisible();
 
     const conversation = within(region).getByLabelText("Conversación");
-    expect(within(conversation).getByText("02/12/2026")).toBeVisible();
+    expect(within(conversation).getByText("03/12/2026")).toBeVisible();
     const [request, support, reply] = messages(region);
     // The request itself goes first, on the side of whoever asked, with its captures, which open.
     expect(request).toHaveAccessibleName("Mensaje saliente");
     expect(request).toHaveTextContent("Lo que necesito es exportar.");
-    expect(request).toHaveTextContent(/Vos ·\s*13:06$/);
+    expect(request).toHaveTextContent(/Vos ·\s*10:37$/);
     expect(within(request).getAllByRole("button", { name: /^Ver la captura \d/ })).toHaveLength(2);
     // The support on the other side.
     expect(support).toHaveAccessibleName("Mensaje recibido");
     expect(support).toHaveTextContent("Ya lo estamos viendo");
-    expect(support).toHaveTextContent(/Soporte ·\s*13:05$/);
+    expect(support).toHaveTextContent(/Soporte ·\s*10:36$/);
     // A reply that did not reach Jira yet says so after the hour.
     expect(reply).toHaveAccessibleName("Mensaje saliente");
-    expect(reply).toHaveTextContent(/^Gracias, quedo atentaVos ·\s*13:06\s*Enviando$/);
+    expect(reply).toHaveTextContent(/^Gracias, quedo atentaVos ·\s*10:37\s*Enviando$/);
   });
 
   it("opens a capture of the request in the viewer", async () => {
@@ -107,10 +107,10 @@ describe("El pedido (SO6-A)", () => {
     setup({ permissions: ["helpdesk.request", "helpdesk.readall"], detail: () => HttpResponse.json({ ...exported, isMine: false, requesterName: "Bruno Pruebas" }) });
     renderRouteWithProviders("/soporte/" + exported.id);
     const region = await panel();
-    expect(await within(region).findByText("SOP-24943582 · Mejora · Bruno Pruebas · 02/12/2026, 13:06")).toBeVisible();
+    expect(await within(region).findByText(`${exported.ticketKey} · Mejora · Bruno Pruebas · 03/12/2026, 10:37`)).toBeVisible();
     const [request, , reply] = messages(region);
-    expect(request).toHaveTextContent(/Bruno Pruebas ·\s*13:06$/);
-    expect(reply).toHaveTextContent(/Bruno Pruebas ·\s*13:06\s*Enviando$/);
+    expect(request).toHaveTextContent(/Bruno Pruebas ·\s*10:37$/);
+    expect(reply).toHaveTextContent(/Bruno Pruebas ·\s*10:37\s*Enviando$/);
     expect(within(region).queryByText(/Vos/)).not.toBeInTheDocument();
   });
 
@@ -118,9 +118,9 @@ describe("El pedido (SO6-A)", () => {
     setup({ detail: () => HttpResponse.json({ ...exported, ticketKey: null, state: "sending", captures: [], messages: [] }) });
     renderRouteWithProviders("/soporte/" + exported.id);
     const region = await panel();
-    expect(await within(region).findByText("Mejora · 02/12/2026, 13:06")).toBeVisible();
+    expect(await within(region).findByText("Mejora · 03/12/2026, 10:37")).toBeVisible();
     expect(messages(region)).toHaveLength(1);
-    expect(messages(region)[0]).toHaveTextContent(/^Lo que necesito es exportar\.Vos ·\s*13:06\s*Enviando$/);
+    expect(messages(region)[0]).toHaveTextContent(/^Lo que necesito es exportar\.Vos ·\s*10:37\s*Enviando$/);
   });
 
   it("reads the request again every 2 s while a reply is being sent, and stops when it is settled, also when it failed", async () => {
@@ -138,7 +138,7 @@ describe("El pedido (SO6-A)", () => {
     failed = true;
     await act(() => vi.advanceTimersByTimeAsync(2000));
     // A failed reply says so in the danger tone of the delivery; it is retried by itself, in the server.
-    await waitFor(() => expect(messages(region)[2]).toHaveTextContent(/Vos ·\s*13:06\s*No se pudo enviar$/));
+    await waitFor(() => expect(messages(region)[2]).toHaveTextContent(/Vos ·\s*10:37\s*No se pudo enviar$/));
     const after = reads.length;
     await act(() => vi.advanceTimersByTimeAsync(6000));
     expect(reads.length).toBe(after);
@@ -196,7 +196,7 @@ describe("Moving through the list and closing (SO6-A, SO7-A)", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/soporte/" + newsRow.id));
     region = await panel();
     expect(await within(region).findByRole("heading", { level: 2, name: "No guarda el formulario" })).toBeVisible();
-    expect(within(region).getByText("SOP-131 · Problema · 02/12/2026, 13:06")).toBeVisible();
+    expect(within(region).getByText("SOP-131 · Problema · 03/12/2026, 10:37")).toBeVisible();
     await user.keyboard("{ArrowUp}");
     await waitFor(() => expect(router.state.location.pathname).toBe("/soporte/" + sendingRow.id));
     await user.keyboard("{ArrowDown}");

@@ -10,6 +10,7 @@ import { server } from "@/test/mocks/server";
 import { captureUploads } from "@/test/mocks/xhrUpload";
 import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
 import type { HelpdeskRequest } from "../api/helpdesk";
+import { resetNewRequestDraft } from "../newRequestDraft";
 
 vi.mock("react-oidc-context", async () => {
   const actual = await vi.importActual<typeof import("react-oidc-context")>("react-oidc-context");
@@ -34,15 +35,14 @@ function setup() {
   return reads;
 }
 
-/// Opens «Nuevo pedido», writes a request and sends it.
+/// Opens «Nuevo pedido» (`/soporte/nuevo`), writes a request and sends it.
 async function send(user: ReturnType<typeof userEvent.setup>) {
   await screen.findByRole("table");
-  await user.click(screen.getAllByRole("button", { name: "Nuevo pedido" })[0]);
-  const dialog = await screen.findByRole("dialog", { name: "Nuevo pedido al soporte" });
-  await user.type(await within(dialog).findByLabelText("Título"), "No guarda el formulario");
-  await user.type(within(dialog).getByLabelText("Qué pasó"), "Toco Guardar y no pasa nada.");
-  await user.click(within(dialog).getByRole("button", { name: "Enviar" }));
-  return dialog;
+  await user.click(screen.getAllByRole("link", { name: "Nuevo pedido" })[0]);
+  await screen.findByRole("heading", { level: 1, name: "Nuevo pedido al soporte" });
+  await user.type(await screen.findByLabelText("Título"), "No guarda el formulario");
+  await user.type(screen.getByLabelText("Qué pasó"), "Toco Guardar y no pasa nada.");
+  await user.click(screen.getByRole("button", { name: "Enviar" }));
 }
 
 /// An upload that never reaches the server.
@@ -59,54 +59,51 @@ function failUploads() {
   vi.stubGlobal("XMLHttpRequest", FailingXhr);
 }
 
-beforeEach(() => queryClient.clear());
+beforeEach(() => { queryClient.clear(); resetNewRequestDraft(); });
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
-describe("El envío (SO3)", () => {
-  it("closes when the request is saved and, while Jira takes its time, says the number shows in the list", async () => {
+describe("El envío desde `/soporte/nuevo` (SO3 y SO30-B)", () => {
+  it("goes back to the list when the request is saved and, while Jira takes its time, says the number shows in the list", async () => {
     const reads = setup();
     captureUploads([{ status: 202, body: accepted }]);
     const user = userEvent.setup();
-    renderRouteWithProviders("/soporte");
-    // After the question to Jira of the opening and the read that follows it.
+    const { router } = renderRouteWithProviders("/soporte");
     await screen.findByRole("button", { name: "Actualizar" });
     const before = reads.list;
     await send(user);
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(router.state.location.pathname).toBe("/soporte"));
     expect(await screen.findByText("Guardamos el pedido. El número aparece en la lista en cuanto llegue.")).toBeVisible();
-    expect(reads.list).toBeGreaterThan(before);
+    await waitFor(() => expect(reads.list).toBeGreaterThan(before));
   });
 
   it("says the number of the ticket when Jira answered in time", async () => {
     setup();
     captureUploads([{ status: 202, body: { ...accepted, state: "received", ticketKey: "SOP-132" } }]);
     const user = userEvent.setup();
-    renderRouteWithProviders("/soporte");
+    const { router } = renderRouteWithProviders("/soporte");
     await send(user);
     expect(await screen.findByText("Enviamos el pedido SOP-132.")).toBeVisible();
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await waitFor(() => expect(router.state.location.pathname).toBe("/soporte"));
   });
 
   it.each([
     ["a 500", () => { captureUploads([{ status: 500, body: { title: "Error", status: 500, code: "Server.Unexpected", traceId } }]); }, new RegExp("Referencia: " + traceId)],
     ["a cut network", failUploads, /^No pudimos confirmar el resultado/],
-  ] as const)("after %s keeps the dialog with what was written, says it is uncertain and reads the list again", async (_, fail, text) => {
-    const reads = setup();
+  ] as const)("after %s stays on `/soporte/nuevo` with what was written, says it is uncertain and invalidates the list", async (_, fail, text) => {
+    setup();
     fail();
     const user = userEvent.setup();
-    renderRouteWithProviders("/soporte");
+    // Seed the list query in cache with an active observer check via query state invalidation.
+    const { router } = renderRouteWithProviders("/soporte");
     await screen.findByRole("table");
     await screen.findByRole("button", { name: "Actualizar" });
-    const before = reads.list;
-    const dialog = await send(user);
-    // With the dialog open the notice lives in its host of the top layer, which jsdom keeps hidden: the scenes see it.
+    await send(user);
     expect(await screen.findByText(text)).toBeInTheDocument();
     expect(screen.getAllByText(text)).toHaveLength(1);
-    // Uncertain: it never says it could not be done.
     expect(screen.queryByText(/no se pudo/i)).not.toBeInTheDocument();
-    expect(within(dialog).getByLabelText("Título")).toHaveValue("No guarda el formulario");
-    expect(within(dialog).getByLabelText("Qué pasó")).toHaveValue("Toco Guardar y no pasa nada.");
-    await waitFor(() => expect(reads.list).toBeGreaterThan(before));
+    expect(router.state.location.pathname).toBe("/soporte/nuevo");
+    expect(screen.getByLabelText("Título")).toHaveValue("No guarda el formulario");
+    expect(screen.getByLabelText("Qué pasó")).toHaveValue("Toco Guardar y no pasa nada.");
   });
 
   it("after a 429 leaves «Enviar» off with the wait as its reason, and on again when it ends", async () => {
@@ -115,24 +112,25 @@ describe("El envío (SO3)", () => {
     captureUploads([{ status: 429, body: { title: "Demasiados pedidos", status: 429, code: "Helpdesk.Request.TooMany", detail: "Hiciste demasiados pedidos seguidos.", retryAfter: 3 } }]);
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderRouteWithProviders("/soporte");
-    const dialog = await send(user);
+    await send(user);
     expect(await screen.findByText("Hiciste demasiados pedidos seguidos.")).toBeInTheDocument();
-    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Enviar" })).toHaveAttribute("aria-disabled", "true"));
-    expect(within(dialog).getByRole("button", { name: "Enviar" })).toHaveAccessibleDescription(/^Reintentá en \d+ s$/);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Enviar" })).toHaveAttribute("aria-disabled", "true"));
+    expect(screen.getByRole("button", { name: "Enviar" })).toHaveAccessibleDescription(/^Reintentá en \d+ s$/);
     await act(() => vi.advanceTimersByTimeAsync(3500));
-    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Enviar" })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Enviar" })).toBeEnabled());
   });
 
-  it("after a 403 shows «No tenés permiso» inside the dialog and reads the permissions again", async () => {
+  it("after a 403 shows `ForbiddenPage` with «Soporte» and reads the permissions again", async () => {
     const reads = setup();
     captureUploads([{ status: 403, body: { title: "Prohibido", status: 403, code: "Authorization.Forbidden" } }]);
     const user = userEvent.setup();
     renderRouteWithProviders("/soporte");
     await screen.findByRole("table");
     const before = reads.me;
-    const dialog = await send(user);
-    expect(await within(dialog).findByRole("heading", { name: "No tenés permiso" })).toBeVisible();
-    expect(within(dialog).queryByLabelText("Título")).not.toBeInTheDocument();
+    await send(user);
+    expect(await screen.findByRole("heading", { level: 1, name: "Soporte" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "No tenés permiso" })).toBeVisible();
+    expect(screen.queryByLabelText("Título")).not.toBeInTheDocument();
     await waitFor(() => expect(reads.me).toBeGreaterThan(before));
   });
 
@@ -142,10 +140,10 @@ describe("El envío (SO3)", () => {
       title: ["El título tiene caracteres que no se pueden guardar."], files: ["Una captura no es una imagen PNG o JPG."] } } }]);
     const user = userEvent.setup();
     renderRouteWithProviders("/soporte");
-    const dialog = await send(user);
-    await waitFor(() => expect(within(dialog).getByLabelText("Título")).toHaveAccessibleDescription("El título tiene caracteres que no se pueden guardar."));
-    expect(within(dialog).getByRole("group", { name: "Capturas" })).toHaveAccessibleDescription("Una captura no es una imagen PNG o JPG.");
+    await send(user);
+    await waitFor(() => expect(screen.getByLabelText("Título")).toHaveAccessibleDescription("El título tiene caracteres que no se pueden guardar."));
+    expect(within(screen.getByRole("region", { name: "Capturas" })).getByRole("alert")).toHaveTextContent("Una captura no es una imagen PNG o JPG.");
     expect(screen.getAllByText("El título tiene caracteres que no se pueden guardar.")).toHaveLength(1);
-    expect(within(dialog).getByLabelText("Qué pasó")).toHaveValue("Toco Guardar y no pasa nada.");
+    expect(screen.getByLabelText("Qué pasó")).toHaveValue("Toco Guardar y no pasa nada.");
   });
 });

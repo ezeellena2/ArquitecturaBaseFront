@@ -34,11 +34,12 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
   // What each request says and its conversation, by date; the ids of the messages and the captures follow the request's.
   const support = (id: string, createdAtUtc: string, text: string) => ({ id, author: "support" as const, text, createdAtUtc, state: null });
   const reply = (id: string, createdAtUtc: string, text: string, state: "sending" | "sent" | "failed") => ({ id, author: "requester" as const, text, createdAtUtc, state });
-  const conversations: Record<string, Pick<HelpdeskRequestDetail, "description" | "captures" | "messages">> = {
+  const conversations: Record<string, Pick<HelpdeskRequestDetail, "description" | "captures" | "video" | "messages">> = {
     "0199c0de-0000-7000-8000-000000000004": {
       description: es ? "Necesitamos filtrar las respuestas por la fecha en que se cargaron, no sólo por la fecha en que se enviaron."
         : "We need to filter the responses by the date they were loaded, not only by the date they were sent.",
       captures: [{ id: "0199c0de-0000-7000-8000-000000000041", contentType: "image/png" }, { id: "0199c0de-0000-7000-8000-000000000042", contentType: "image/png" }],
+      video: null,
       messages: [
         support("0199c0de-0000-7000-8000-000000000043", "2026-11-13T13:12:00Z", es ? "Gracias, Ana. ¿Lo necesitás en la lista de respuestas o también en el Excel?"
           : "Thanks, Ana. Do you need it in the list of responses or in the spreadsheet too?"),
@@ -50,16 +51,16 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
     },
     "0199c0de-0000-7000-8000-000000000001": {
       description: es ? "Al abrir la pregunta de ubicación, el mapa queda en gris y no muestra el punto." : "When I open the location question, the map stays grey and does not show the point.",
-      captures: [{ id: "0199c0de-0000-7000-8000-000000000011", contentType: "image/png" }], messages: [],
+      captures: [{ id: "0199c0de-0000-7000-8000-000000000011", contentType: "image/png" }], video: null, messages: [],
     },
     "0199c0de-0000-7000-8000-000000000006": {
       description: es ? "Bajo el Excel de «Visita» y la columna de fotos viene vacía, aunque las respuestas tienen fotos."
         : "I download the spreadsheet of «Visit» and the photos column is empty, although the responses have photos.",
-      captures: [], messages: [],
+      captures: [], video: null, messages: [],
     },
     "0199c0de-0000-7000-8000-000000000005": {
       description: es ? "Al publicar el formulario en WhatsApp aparece «Algo salió mal» y no se publica." : "Publishing the form on WhatsApp shows «Something went wrong» and it is not published.",
-      captures: [], messages: [support("0199c0de-0000-7000-8000-000000000051", "2026-11-28T18:20:00Z", es ? "Gracias, Juan. Lo estamos revisando." : "Thanks, Juan. We are looking into it.")],
+      captures: [], video: null, messages: [support("0199c0de-0000-7000-8000-000000000051", "2026-11-28T18:20:00Z", es ? "Gracias, Juan. Lo estamos revisando." : "Thanks, Juan. We are looking into it.")],
     },
   };
   const everyone = scenario === "helpdesk-all";

@@ -90,11 +90,14 @@ const branches: RouteObject[] = [
                 lazy: async () => ({ Component: (await import("@/features/profile/pages/ProfilePage")).ProfilePage }),
               },
               {
-                // SO1 (ADR 0036): whoever can ask for help; the menu shows «Soporte» only with the module installed. A request
-                // opens in the same page, next to the list (`/soporte/<id>`, SO7-A).
+                // SO1 (ADR 0036): whoever can ask for help; the menu shows «Soporte» only with the module installed. «Nuevo pedido»
+                // is its own page (`/soporte/nuevo`, SO30-B), and a request opens next to the list (`/soporte/<id>`, SO7-A).
                 element: <ProtectedRoute permission="helpdesk.request" />,
-                children: [{ path: "/soporte", lazy: async () => ({ Component: (await import("@/features/helpdesk/pages/HelpdeskPage")).HelpdeskPage }),
-                  children: [{ path: ":requestId", element: null }] }],
+                children: [
+                  { path: "/soporte/nuevo", lazy: async () => ({ Component: (await import("@/features/helpdesk/pages/NewRequestPage")).NewRequestPage }) },
+                  { path: "/soporte", lazy: async () => ({ Component: (await import("@/features/helpdesk/pages/HelpdeskPage")).HelpdeskPage }),
+                    children: [{ path: ":requestId", element: null }] },
+                ],
               },
               {
                 element: <ProtectedRoute permission="whatsapp.read" />,

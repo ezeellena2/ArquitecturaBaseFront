@@ -62,23 +62,19 @@ async function capture(page: Page, name: string, fill: string) {
   return { name, mimeType: "image/png", buffer: Buffer.from(base64, "base64") };
 }
 
-async function openDialog(page: Page, language: Language) {
-  // The band's, which goes first.
-  await page.getByRole("button", { name: words[language].newRequest, exact: true }).first().click();
-  const dialog = page.getByRole("dialog", { name: words[language].dialog });
-  await expect(dialog.getByLabel(words[language].subject, { exact: true })).toBeVisible();
-  return dialog;
+async function openNewRequest(page: Page, language: Language) {
+  await page.getByRole("link", { name: words[language].newRequest, exact: true }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: words[language].dialog })).toBeVisible();
+  await expect(page.getByLabel(words[language].subject, { exact: true })).toBeVisible();
 }
 
 async function fill(page: Page, language: Language) {
-  const dialog = page.getByRole("dialog", { name: words[language].dialog });
-  await dialog.getByLabel(words[language].subject, { exact: true }).fill(language === "es" ? "El Excel de respuestas sale sin la columna de fotos" : "The responses spreadsheet comes without the photos column");
-  await dialog.getByLabel(words[language].what, { exact: true }).fill(language === "es"
+  await page.getByLabel(words[language].subject, { exact: true }).fill(language === "es" ? "El Excel de respuestas sale sin la columna de fotos" : "The responses spreadsheet comes without the photos column");
+  await page.getByLabel(words[language].what, { exact: true }).fill(language === "es"
     ? "Bajo el Excel de «Visita» y la columna de fotos viene vacía, aunque las respuestas tienen fotos."
     : "I download the spreadsheet of «Visit» and the photos column is empty, although the responses have photos.");
-  await page.locator('[role="dialog"] input[type="file"]').setInputFiles([await capture(page, "planilla.png", "#285a3d"), await capture(page, "respuesta.png", "#7a5c2e")]);
-  await expect(dialog.getByRole("img", { name: "respuesta.png" })).toBeVisible();
-  return dialog;
+  await page.locator('input[type="file"][accept*="image/png"]').setInputFiles([await capture(page, "planilla.png", "#285a3d"), await capture(page, "respuesta.png", "#7a5c2e")]);
+  await expect(page.getByRole("img", { name: "respuesta.png" })).toBeVisible();
 }
 
 for (const language of ["es", "en"] as const) {
@@ -98,7 +94,7 @@ for (const language of ["es", "en"] as const) {
         // The band: «Soporte» and, under it on the right, «Actualizar» and «Nuevo pedido», on one line (SO8).
         const title = (await page.getByRole("heading", { level: 1, name: text.title }).boundingBox())!;
         const refresh = (await page.getByRole("button", { name: text.refresh, exact: true }).boundingBox())!;
-        const create = (await page.getByRole("button", { name: text.newRequest, exact: true }).first().boundingBox())!;
+        const create = (await page.getByRole("link", { name: text.newRequest, exact: true }).first().boundingBox())!;
         expect(refresh.y).toBeGreaterThanOrEqual(title.y + title.height);
         expect(Math.abs(refresh.y - create.y)).toBeLessThanOrEqual(1);
         expect(refresh.x + refresh.width).toBeLessThan(create.x);
@@ -107,20 +103,20 @@ for (const language of ["es", "en"] as const) {
       await expect(page).toHaveScreenshot(`helpdesk-${language}-${width}.png`, { fullPage: true });
     });
 
-    test(`the dialog «Nuevo pedido» with screenshots in ${language} at ${width}px`, async ({ page }) => {
+    test(`the page «Nuevo pedido» with screenshots (SO30-B) in ${language} at ${width}px`, async ({ page }) => {
       await open(page, language, width);
-      await openDialog(page, language);
-      const dialog = await fill(page, language);
+      await openNewRequest(page, language);
+      await fill(page, language);
       expect(await fitsWidth(page)).toBe(true);
       if (width < 640) {
-        // Full screen, with Cancelar and Enviar at the foot and of the same width (SO5).
-        const cancel = (await dialog.getByRole("button", { name: text.cancel, exact: true }).boundingBox())!;
-        const send = (await dialog.getByRole("button", { name: text.send, exact: true }).boundingBox())!;
+        // On the phone, Cancelar and Enviar sit at the foot with the same width (SO34).
+        const cancel = (await page.getByRole("button", { name: text.cancel, exact: true }).boundingBox())!;
+        const send = (await page.getByRole("button", { name: text.send, exact: true }).boundingBox())!;
         expect(Math.abs(cancel.width - send.width)).toBeLessThanOrEqual(1);
         expect(Math.abs(cancel.y - send.y)).toBeLessThanOrEqual(1);
         expect(cancel.y + cancel.height).toBeGreaterThan(900 - 80);
       }
-      await expect(page).toHaveScreenshot(`helpdesk-dialog-${language}-${width}.png`);
+      await expect(page).toHaveScreenshot(`helpdesk-new-${language}-${width}.png`, { fullPage: true });
     });
   }
 
@@ -298,36 +294,36 @@ for (const language of ["es", "en"] as const) {
       const { status, body } = await new Promise<{ status: number; body: unknown }>(resolve => { answer = (status, body) => resolve({ status, body }); });
       await route.fulfill({ status, json: body });
     });
-    let dialog = await openDialog(page, language);
-    await dialog.getByRole("button", { name: text.send, exact: true }).click();
-    await expect(dialog.getByText(text.required).first()).toBeVisible();
-    await expect(page).toHaveScreenshot(`helpdesk-dialog-errors-${language}-1440.png`);
+    await openNewRequest(page, language);
+    await page.getByRole("button", { name: text.send, exact: true }).click();
+    await expect(page.getByText(text.required).first()).toBeVisible();
+    await expect(page).toHaveScreenshot(`helpdesk-new-errors-${language}-1440.png`, { fullPage: true });
     await fill(page, language);
-    await dialog.getByRole("button", { name: text.send, exact: true }).click();
-    await expect(dialog.getByRole("button", { name: text.sending })).toBeVisible();
-    await expect(page).toHaveScreenshot(`helpdesk-dialog-sending-${language}-1440.png`);
+    await page.getByRole("button", { name: text.send, exact: true }).click();
+    await expect(page.getByRole("button", { name: text.sending })).toBeVisible();
+    await expect(page).toHaveScreenshot(`helpdesk-new-sending-${language}-1440.png`, { fullPage: true });
     // Too many requests: «Enviar» waits, with the notice of the server.
     answer(429, { title: "Too many", status: 429, code: "Helpdesk.Request.TooMany", detail: text.wait, retryAfter: 600 });
     await expect(page.getByText(text.wait)).toBeVisible();
-    await expect(dialog.getByRole("button", { name: text.send, exact: true })).toHaveAttribute("aria-disabled", "true");
-    await expect(page).toHaveScreenshot(`helpdesk-dialog-wait-${language}-1440.png`);
+    await expect(page.getByRole("button", { name: text.send, exact: true })).toHaveAttribute("aria-disabled", "true");
+    await expect(page).toHaveScreenshot(`helpdesk-new-wait-${language}-1440.png`, { fullPage: true });
 
-    // Without the permission any more: the body of the dialog says so.
+    // Without the permission any more: ForbiddenPage with «Soporte».
     await open(page, language, 1440);
-    dialog = await openDialog(page, language);
+    await openNewRequest(page, language);
     await fill(page, language);
-    await dialog.getByRole("button", { name: text.send, exact: true }).click();
+    await page.getByRole("button", { name: text.send, exact: true }).click();
     answer(403, { title: "Forbidden", status: 403, code: "Authorization.Forbidden" });
-    await expect(dialog.getByRole("heading", { name: text.forbidden })).toBeVisible();
-    await expect(page).toHaveScreenshot(`helpdesk-dialog-forbidden-${language}-1440.png`);
+    await expect(page.getByRole("heading", { name: text.forbidden })).toBeVisible();
+    await expect(page).toHaveScreenshot(`helpdesk-new-forbidden-${language}-1440.png`, { fullPage: true });
 
-    // Saved, and Jira answered in time: the dialog closes with the number in the notice.
+    // Saved, and Jira answered in time: goes back to «Mis pedidos» with the number in the notice.
     await open(page, language, 1440);
-    dialog = await openDialog(page, language);
+    await openNewRequest(page, language);
     await fill(page, language);
-    await dialog.getByRole("button", { name: text.send, exact: true }).click();
+    await page.getByRole("button", { name: text.send, exact: true }).click();
     answer(202, { id: "0199c0de-0000-7000-8000-000000000007", ticketKey: "SOP-132", type: "problem", title: "x", createdAtUtc: "2026-12-01T15:00:00Z", state: "received" });
     await expect(page.getByText(text.sent)).toBeVisible();
-    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1, name: text.title })).toBeVisible();
   });
 }

@@ -70,6 +70,8 @@
   "tooLong": "Escribí hasta {{max}} caracteres.",
   "dialog": {
     "title": "Nuevo pedido al soporte",
+    "requestSection": "El pedido",
+    "sentSection": "Lo que le llega al soporte",
     "type": "Tipo",
     "subject": "Título",
     "whatHappened": "Qué pasó",
