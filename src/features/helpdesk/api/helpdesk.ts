@@ -62,6 +62,11 @@ const videoSchema = z.strictObject({
   id: z.uuid(),
   contentType: z.enum(["video/mp4", "video/quicktime", "video/webm"]),
 });
+const videoUploadSchema = z.strictObject({
+  key: z.string().min(1),
+  uploadUrl: z.url(),
+  expiresAtUtc: z.iso.datetime(),
+});
 const detailSchema = z.strictObject({
   ...requestFields,
   requesterName: z.string().min(1),
@@ -83,6 +88,7 @@ export type HelpdeskLimits = z.infer<typeof limitsSchema>;
 export type HelpdeskRequestDetail = z.infer<typeof detailSchema>;
 export type HelpdeskCapture = HelpdeskRequestDetail["captures"][number];
 export type HelpdeskVideo = z.infer<typeof videoSchema>;
+export type HelpdeskVideoUpload = z.infer<typeof videoUploadSchema>;
 export type HelpdeskMessage = z.infer<typeof messageSchema>;
 
 export const readHelpdeskRequest = (body: unknown): HelpdeskRequest => requestSchema.parse(body);
@@ -90,6 +96,7 @@ export const readHelpdeskRequestPage = (body: unknown): HelpdeskRequestPage => p
 export const readHelpdeskLimits = (body: unknown): HelpdeskLimits => limitsSchema.parse(body);
 export const readHelpdeskRequestDetail = (body: unknown): HelpdeskRequestDetail => detailSchema.parse(body);
 export const readHelpdeskMessage = (body: unknown): HelpdeskMessage => messageSchema.parse(body);
+export const readHelpdeskVideoUpload = (body: unknown): HelpdeskVideoUpload => videoUploadSchema.parse(body);
 
 /** The filters of «Mis pedidos», with the names of the backend; what goes by default does not travel. */
 export interface HelpdeskRequestFilters {
@@ -119,6 +126,7 @@ export interface HelpdeskRequestSend {
   readonly screenPath: string;
   readonly lastTraceId: string | null;
   readonly files: readonly File[];
+  readonly videoKey?: string | null;
 }
 
 export const helpdeskQueryKeyRoot = ["helpdesk"] as const;
@@ -143,6 +151,11 @@ export async function fetchHelpdeskRequests(query: HelpdeskRequestsQuery, signal
 
 export async function fetchHelpdeskLimits(signal?: AbortSignal): Promise<HelpdeskLimits> {
   return readHelpdeskLimits(await api.get<unknown>("/api/helpdesk/limits", { signal }));
+}
+
+/** Single-use SAS grant for uploading one video directly to private Storage before creating the request (JT34). */
+export async function requestHelpdeskVideoUpload(): Promise<HelpdeskVideoUpload> {
+  return readHelpdeskVideoUpload(await api.post<unknown>("/api/helpdesk/videos", undefined));
 }
 
 /**
@@ -185,5 +198,6 @@ export async function createHelpdeskRequest(send: HelpdeskRequestSend): Promise<
   body.append("screenPath", send.screenPath);
   if (send.lastTraceId !== null) body.append("lastTraceId", send.lastTraceId);
   for (const file of send.files) body.append("files", file);
+  if (send.videoKey) body.append("videoKey", send.videoKey);
   return readHelpdeskRequest(await api.upload<unknown>("/api/helpdesk/requests", body, () => {}));
 }

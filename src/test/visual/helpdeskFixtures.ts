@@ -1,4 +1,4 @@
-import type { HelpdeskLimits, HelpdeskMessage, HelpdeskRequestDetail, HelpdeskRequestListItem, HelpdeskRequestPage } from "@/features/helpdesk/api/helpdesk";
+import type { HelpdeskLimits, HelpdeskMessage, HelpdeskRequestDetail, HelpdeskRequestListItem, HelpdeskRequestPage, HelpdeskVideoUpload } from "@/features/helpdesk/api/helpdesk";
 import limits from "../fixtures/helpdesk-http/helpdesk-limits.json" with { type: "json" };
 
 /**
@@ -79,7 +79,21 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
     permissions: scenario === "helpdesk-denied" ? [] : everyone ? ["helpdesk.request", "helpdesk.readall"] : ["helpdesk.request"],
     async handle(request: Request): Promise<Response | undefined> {
       const url = new URL(request.url);
-      if (url.pathname === "/api/helpdesk/limits") return json(scenario === "helpdesk-no-captures" ? { ...limits, maxCaptures: 0 } : limits satisfies HelpdeskLimits);
+      if (url.pathname === "/api/helpdesk/limits") {
+        if (scenario === "helpdesk-no-captures") return json({ ...limits, maxCaptures: 0, maxVideoBytes: 0, maxRecordingSeconds: 0, videoTypes: [] } satisfies HelpdeskLimits);
+        return json(limits satisfies HelpdeskLimits);
+      }
+      if (url.pathname === "/api/helpdesk/videos" && request.method === "POST") {
+        const grant: HelpdeskVideoUpload = {
+          key: "helpdesk/videos/0199c0de-0000-7000-8000-0000000000a1/0199c0de-0000-7000-8000-0000000000b1",
+          uploadUrl: new URL("/__visual/helpdesk-video?sv=2024-11-04&sig=fake", request.url).toString(),
+          expiresAtUtc: "2026-12-01T16:00:00Z",
+        };
+        return json(grant);
+      }
+      if (url.pathname === "/__visual/helpdesk-video" && request.method === "PUT") {
+        return new Response(null, { status: 201 });
+      }
       if (url.pathname === "/api/helpdesk/refresh" && request.method === "POST") {
         if (scenario === "helpdesk-refreshing") return new Promise<Response>(() => {});
         if (scenario === "helpdesk-jira-down") return json({ title: "Error", status: 500, code: "Helpdesk.Sync.JiraUnavailable", traceId: "00-7d3c1a5e9b2f4c6d8e0a1b2c3d4e5f60-1a2b3c4d5e6f7a8b-01",

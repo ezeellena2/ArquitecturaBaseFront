@@ -420,3 +420,11 @@ export function ImageIcon(props: IconProps) { return <Icon {...props}><rect x="4
 /// faltan», and «Restaurar» an option that would be deleted on Save.
 export function SparklesIcon({ className }: IconProps) { return <Sparkles className={className} strokeWidth={1.75} aria-hidden="true" />; }
 export function UndoIcon({ className }: IconProps) { return <Undo2 className={className} strokeWidth={1.75} aria-hidden="true" />; }
+/// Play indicator on a video thumbnail (SO30-B, SO32, SO34).
+export function PlayIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M8 5.5v13l11-6.5-11-6.5Z" />
+    </svg>
+  );
+}

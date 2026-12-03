@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { useCurrentUser } from "@/auth/useCurrentUser";
@@ -11,12 +11,12 @@ import { useCountdown } from "@/shared/hooks/useCountdown";
 import { useFileChoice, type RejectedFile } from "@/shared/hooks/useFileChoice";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { useWaitText } from "@/shared/hooks/useWaitText";
-import { formatNumber } from "@/shared/lib/numberFormat";
+import { formatNumber, formatPercent } from "@/shared/lib/numberFormat";
 import { Button } from "@/shared/ui/button";
 import { DataList } from "@/shared/ui/DataList";
 import { DisabledReason } from "@/shared/ui/DisabledReason";
 import { EmptyState } from "@/shared/ui/EmptyState";
-import { AttachButton, FileProblems, ImageThumbnails } from "@/shared/ui/FileChoice";
+import { AttachButton, FileProblems, ImageThumbnails, VideoThumbnail } from "@/shared/ui/FileChoice";
 import { ForbiddenPage } from "@/shared/ui/ForbiddenPage";
 import { FormField } from "@/shared/ui/FormField";
 import { FormSkeleton } from "@/shared/ui/FormSkeleton";
@@ -30,21 +30,29 @@ import {
   createHelpdeskRequest, fetchHelpdeskLimits, helpdeskLimitsQueryKey, helpdeskRequestListsQueryKey, type HelpdeskLimits,
 } from "../api/helpdesk";
 import {
-  openNewRequestDraft, resetNewRequestDraft, updateNewRequestDraft, useNewRequestDraft, type NewRequestNavigationState,
+  openNewRequestDraft, resetNewRequestDraft, resetNewRequestVideoUpload, updateNewRequestDraft, useNewRequestDraft,
+  type NewRequestNavigationState,
 } from "../newRequestDraft";
+import { createVideoUploadState, uploadHelpdeskVideo, VideoUploadError } from "../videoUpload";
 
 type Problems = { title?: string; description?: string };
 
 /// The fields of the page where a 400 of the server goes; anything else goes to the notice.
-const visibleFields = ["type", "title", "description", "files"];
+const visibleFields = ["type", "title", "description", "files", "videoKey"];
 /// One notice for what happened with a send; a new one takes its place.
 const feedbackId = "helpdesk:new-request";
 
+function isAcceptedVideo(file: File, acceptedTypes: readonly string[]): boolean {
+  if (acceptedTypes.includes(file.type)) return true;
+  if (!file.type) return /\.(mp4|mov|webm)$/i.test(file.name);
+  return false;
+}
+
 /**
  * «Nuevo pedido al soporte» (`/soporte/nuevo`, SO30-B and SO34): its own screen with «Inicio / Soporte / Nuevo pedido» in the
- * breadcrumbs, Cancelar and Enviar in the band (at the foot on the phone), and one `Surface` per zone («El pedido», «Capturas» and
- * «Lo que le llega al soporte»). What is loaded stays in memory when moving to another screen of the app and is cleared on reload,
- * Cancelar or Enviar.
+ * breadcrumbs, Cancelar and Enviar in the band (at the foot on the phone), and one `Surface` per zone («El pedido», «Capturas»,
+ * «Video» and «Lo que le llega al soporte»). What is loaded stays in memory when moving to another screen of the app and is cleared
+ * on reload, Cancelar or Enviar.
  */
 export function NewRequestPage() {
   const { t } = useTranslation(["helpdesk", "common"]);
@@ -76,7 +84,7 @@ export function NewRequestPage() {
             <EmptyState embedded title={t("dialog.limitsFailed")}
               action={<Button type="button" variant="outline" onClick={() => void limits.refetch()}>{t("common:actions.retry")}</Button>} />
           </Surface>
-          : <FormSkeleton zones={[{ fields: 3, stacked: true }, { rows: 1 }, { rows: 2 }]} />}
+          : <FormSkeleton zones={[{ fields: 3, stacked: true }, { rows: 1 }, { rows: 1 }, { rows: 2 }]} />}
       </Page>
     );
   }
@@ -96,7 +104,11 @@ function NewRequestForm({ limits, onCancel }: { limits: HelpdeskLimits; onCancel
   // It checks on sending; after the first try, while it is corrected.
   const [checked, setChecked] = useState(false);
   const formId = useId();
-  const ids = { type: useId(), title: useId(), description: useId() };
+  const ids = { type: useId(), title: useId(), description: useId(), attachVideo: useId() };
+  const videoPickerRef = useRef<HTMLInputElement>(null);
+  const focusAttachOnClearedRef = useRef(false);
+  const [videoProblem, setVideoProblem] = useState<string | null>(null);
+  const [uploadingProgress, setUploadingProgress] = useState<number | null>(null);
   // What the server said of the last send: its errors in their fields, its wait and its lack of permission (SO3 / SO30-B).
   const [serverErrors, setServerErrors] = useState<Record<string, string[]>>({});
   const [forbidden, setForbidden] = useState(false);
@@ -107,6 +119,13 @@ function NewRequestForm({ limits, onCancel }: { limits: HelpdeskLimits; onCancel
 
   // The focus goes to «Tipo» when the form shows, also if the limits arrived after the page opened.
   useEffect(() => document.getElementById(ids.type)?.focus(), [ids.type]);
+
+  useEffect(() => {
+    if (focusAttachOnClearedRef.current && draft.video === null) {
+      focusAttachOnClearedRef.current = false;
+      document.getElementById(ids.attachVideo)?.focus();
+    }
+  }, [draft.video, ids.attachVideo]);
 
   const send = useMutation({
     mutationFn: createHelpdeskRequest,
@@ -127,6 +146,7 @@ function NewRequestForm({ limits, onCancel }: { limits: HelpdeskLimits; onCancel
     // request may have been saved, so the list is invalidated and the notice never says it could not be done.
     onError: error => {
       const feedback = errorFeedback(error, { writing: true, fields: visibleFields });
+      if (feedback.fields.videoKey) resetNewRequestVideoUpload();
       setServerErrors(feedback.fields);
       if (feedback.kind === "forbidden") { setForbidden(true); reread(); return; }
       if (feedback.kind === "session" || feedback.kind === "cancelled" || feedback.kind === "fields") return;
@@ -136,13 +156,15 @@ function NewRequestForm({ limits, onCancel }: { limits: HelpdeskLimits; onCancel
     },
   });
 
+  const busy = uploadingProgress !== null || send.isPending;
+
   const choice = useFileChoice({
     files: draft.files,
     onChange: files => updateNewRequestDraft({ files }),
     accept: limits.acceptedTypes,
     maxBytes: limits.maxCaptureBytes,
     maxFiles: limits.maxCaptures,
-    disabled: send.isPending,
+    disabled: busy,
   });
 
   const megabytes = (bytes: number) => formatNumber(bytes / 1024 / 1024, i18n.language, { maximumFractionDigits: 1 });
@@ -156,12 +178,63 @@ function NewRequestForm({ limits, onCancel }: { limits: HelpdeskLimits; onCancel
     description: (checked ? problems.description : undefined) ?? serverErrors.description?.[0],
   };
 
-  function submit(event: FormEvent) {
+  function chooseVideo(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || busy || draft.video !== null) return;
+    setServerErrors(previous => ({ ...previous, videoKey: [] }));
+    if (file.size > limits.maxVideoBytes) {
+      setVideoProblem(t("dialog.videoSize", { size: megabytes(file.size), max: megabytes(limits.maxVideoBytes) }));
+      return;
+    }
+    if (!isAcceptedVideo(file, limits.videoTypes)) {
+      setVideoProblem(t("dialog.videoType"));
+      return;
+    }
+    setVideoProblem(null);
+    updateNewRequestDraft({
+      video: { file, name: file.name, upload: createVideoUploadState() },
+    });
+  }
+
+  function removeVideo() {
+    setVideoProblem(null);
+    setServerErrors(previous => ({ ...previous, videoKey: [] }));
+    focusAttachOnClearedRef.current = true;
+    updateNewRequestDraft({ video: null });
+  }
+
+  async function submit(event: FormEvent) {
     event.preventDefault();
-    if (wait.isRunning || send.isPending) return;
+    if (wait.isRunning || busy) return;
     setChecked(true);
     const first = problems.title ? ids.title : problems.description ? ids.description : undefined;
     if (first) { document.getElementById(first)?.focus(); return; }
+
+    let videoKey: string | null = null;
+    if (draft.video) {
+      setServerErrors({});
+      setUploadingProgress(0);
+      try {
+        videoKey = await uploadHelpdeskVideo(draft.video.file, draft.video.upload, {
+          onProgress: setUploadingProgress,
+        });
+      } catch (error) {
+        setUploadingProgress(null);
+        if (error instanceof VideoUploadError) {
+          notify({ id: feedbackId, kind: "error", message: t("dialog.videoUploadFailed"), description: t("dialog.videoUploadResume") });
+          return;
+        }
+        const feedback = errorFeedback(error, { writing: true, fields: visibleFields });
+        if (feedback.kind === "forbidden") { setForbidden(true); reread(); return; }
+        if (feedback.kind === "session" || feedback.kind === "cancelled") return;
+        if (feedback.kind === "wait") restart(Math.max(1, feedback.retryAfterSeconds ?? 60));
+        notify({ id: feedbackId, kind: "error", message: feedback.detail ?? t("common:states.error") });
+        return;
+      }
+      setUploadingProgress(null);
+    }
+
     send.mutate({
       type: draft.type,
       title: draft.title.trim(),
@@ -170,6 +243,7 @@ function NewRequestForm({ limits, onCancel }: { limits: HelpdeskLimits; onCancel
       screenPath: screen.path,
       lastTraceId: draft.lastTraceId,
       files: draft.files,
+      videoKey,
     });
   }
 
@@ -186,29 +260,49 @@ function NewRequestForm({ limits, onCancel }: { limits: HelpdeskLimits; onCancel
 
   const filesError = serverErrors.files?.[0];
   const hasCapturesBody = choice.files.length > 0 || choice.problems.length > 0 || Boolean(filesError);
+  const shownVideoError = videoProblem ?? serverErrors.videoKey?.[0] ?? null;
+  const hasVideoStorage = limits.maxVideoBytes > 0;
+  const hasVideoBody = draft.video !== null || Boolean(shownVideoError);
+
+  const attachVideoButton = draft.video !== null && !busy ? (
+    <DisabledReason reason={t("dialog.videoFull")}>
+      <Button id={ids.attachVideo} type="button" variant="outline" size={phone ? "touch" : "sm"} disabled>
+        {t("dialog.attachVideo")}
+      </Button>
+    </DisabledReason>
+  ) : (
+    <Button id={ids.attachVideo} type="button" variant="outline" size={phone ? "touch" : "sm"} disabled={busy}
+      onClick={() => videoPickerRef.current?.click()}>
+      {t("dialog.attachVideo")}
+    </Button>
+  );
+
+  const sendLabel = uploadingProgress !== null
+    ? t("dialog.uploadingVideo", { percent: formatPercent(uploadingProgress, i18n.language) })
+    : send.isPending ? t("dialog.sending") : t("dialog.send");
 
   const cancelButton = (touch: boolean) => (
-    <Button type="button" variant="outline" size={touch ? "touch" : "default"} disabled={send.isPending} onClick={onCancel}>
+    <Button type="button" variant="outline" size={touch ? "touch" : "default"} disabled={busy} onClick={onCancel}>
       {t("common:actions.cancel")}
     </Button>
   );
   const sendButton = (touch: boolean) => (
     <DisabledReason reason={wait.isRunning ? t("common:code.retryIn", { wait: waitText(wait.seconds) }) : null} className={touch ? "grid w-full" : undefined}>
-      <Button type="submit" form={formId} size={touch ? "touch" : "default"} disabled={wait.isRunning} pending={send.isPending}>
-        {send.isPending ? t("dialog.sending") : t("dialog.send")}
+      <Button type="submit" form={formId} size={touch ? "touch" : "default"} disabled={wait.isRunning} pending={busy}>
+        {sendLabel}
       </Button>
     </DisabledReason>
   );
 
   return (
     <Page title={t("dialog.title")} actions={phone ? undefined : <>{cancelButton(false)}{sendButton(false)}</>}>
-      <form id={formId} noValidate className="flex flex-col gap-4" onSubmit={submit}>
+      <form id={formId} noValidate className="flex flex-col gap-4" onSubmit={event => void submit(event)}>
         <Surface title={t("dialog.requestSection")}>
           <div className="flex flex-col divide-y divide-[var(--color-border)] [&>*]:px-4 [&>*]:py-3">
             <div>
               <div className="w-full sm:w-56">
                 <FormField label={t("dialog.type")} error={serverErrors.type?.[0]}>
-                  <Picker id={ids.type} label={t("dialog.type")} disabled={send.isPending}
+                  <Picker id={ids.type} label={t("dialog.type")} disabled={busy}
                     options={(["problem", "improvement"] as const).map(option => ({ id: option, label: t("types." + option) }))}
                     value={draft.type} onChange={next => updateNewRequestDraft({ type: next === "improvement" ? "improvement" : "problem" })} />
                 </FormField>
@@ -216,13 +310,13 @@ function NewRequestForm({ limits, onCancel }: { limits: HelpdeskLimits; onCancel
             </div>
             <div>
               <FormField label={t("dialog.subject")} error={shown.title}>
-                <Input id={ids.title} className="sm:max-w-xl" disabled={send.isPending} value={draft.title}
+                <Input id={ids.title} className="sm:max-w-xl" disabled={busy} value={draft.title}
                   onChange={event => updateNewRequestDraft({ title: event.target.value })} />
               </FormField>
             </div>
             <div>
               <FormField label={draft.type === "problem" ? t("dialog.whatHappened") : t("dialog.whatYouNeed")} error={shown.description}>
-                <Textarea id={ids.description} rows={4} className="sm:max-w-xl" disabled={send.isPending} value={draft.description}
+                <Textarea id={ids.description} rows={4} className="sm:max-w-xl" disabled={busy} value={draft.description}
                   onChange={event => updateNewRequestDraft({ description: event.target.value })} />
               </FormField>
             </div>
@@ -245,6 +339,32 @@ function NewRequestForm({ limits, onCancel }: { limits: HelpdeskLimits; onCancel
             ) : null}
           </Surface>
         </div>
+
+        {/* One video per request (SO30-B and SO34); hidden when the installation has no private storage. */}
+        {hasVideoStorage ? (
+          <div>
+            <Input ref={videoPickerRef} type="file" hidden tabIndex={-1} accept="video/*" onChange={chooseVideo} />
+            <Surface title={t("dialog.video")} actions={attachVideoButton}>
+              {hasVideoBody ? (
+                <div className="flex flex-col gap-2 p-4">
+                  {draft.video ? (
+                    <VideoThumbnail
+                      blob={draft.video.file}
+                      name={draft.video.name}
+                      durationSeconds={draft.video.durationSeconds}
+                      progress={uploadingProgress}
+                      progressLabel={t("dialog.uploadingVideoLabel")}
+                      removeLabel={t("dialog.removeVideo", { name: draft.video.name })}
+                      onRemove={removeVideo}
+                      disabled={busy}
+                    />
+                  ) : null}
+                  {shownVideoError ? <p role="alert" className="text-sm text-[var(--color-danger)]">{shownVideoError}</p> : null}
+                </div>
+              ) : null}
+            </Surface>
+          </div>
+        ) : null}
 
         <Surface title={t("dialog.sentSection")} padded>
           <DataList items={sent} />

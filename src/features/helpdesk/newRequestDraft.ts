@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { supportContext, type SupportScreen } from "@/shared/lib/supportContext";
 import type { HelpdeskRequestType } from "./api/helpdesk";
+import { createVideoUploadState, type VideoUploadState } from "./videoUpload";
 
 /// What an entry point («Mis pedidos» or «Reportar el problema», JT38 / SO60-A) passes in `location.state` when opening `/soporte/nuevo`.
 export interface NewRequestNavigationState {
@@ -10,6 +11,13 @@ export interface NewRequestNavigationState {
   readonly lastTraceId?: string | null;
 }
 
+export interface NewRequestVideo {
+  readonly file: File;
+  readonly name: string;
+  readonly durationSeconds?: number;
+  readonly upload: VideoUploadState;
+}
+
 export interface NewRequestDraft {
   readonly userId: string | null;
   readonly initialized: boolean;
@@ -17,6 +25,7 @@ export interface NewRequestDraft {
   readonly title: string;
   readonly description: string;
   readonly files: readonly File[];
+  readonly video: NewRequestVideo | null;
   readonly returnTo: string;
   readonly screen: SupportScreen | null;
   readonly lastTraceId: string | null;
@@ -29,6 +38,7 @@ const emptyDraft: NewRequestDraft = {
   title: "",
   description: "",
   files: [],
+  video: null,
   returnTo: "/soporte",
   screen: null,
   lastTraceId: null,
@@ -103,8 +113,14 @@ export function openNewRequestDraft(userId: string | null, navigation: NewReques
   emit();
 }
 
-export function updateNewRequestDraft(patch: Partial<Pick<NewRequestDraft, "type" | "title" | "description" | "files">>): void {
+export function updateNewRequestDraft(patch: Partial<Pick<NewRequestDraft, "type" | "title" | "description" | "files" | "video">>): void {
   draft = { ...draft, initialized: true, ...patch };
+  emit();
+}
+
+export function resetNewRequestVideoUpload(): void {
+  if (!draft.video) return;
+  draft = { ...draft, video: { ...draft.video, upload: createVideoUploadState() } };
   emit();
 }
 

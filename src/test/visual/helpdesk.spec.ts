@@ -6,7 +6,10 @@ import { expect, test, type Page } from "@playwright/test";
 // in es/en at 1440, 390 and 320. The clock stays on 2026-12-01.
 const words = {
   es: { title: "Soporte", menu: "Menú de Ana Pérez", newRequest: "Nuevo pedido", dialog: "Nuevo pedido al soporte", subject: "Título",
-    what: "Qué pasó", send: "Enviar", cancel: "Cancelar", attach: "Adjuntar", requests: "Pedidos", emptyMine: "Todavía no le pediste nada al soporte",
+    what: "Qué pasó", send: "Enviar", cancel: "Cancelar", attach: "Adjuntar", attachVideo: "Adjuntar video",
+    videoFull: "Ya hay un video en el pedido.", videoTooLarge: "El video pesa 140 MB y el tope es de 100 MB.",
+    uploadingVideo: "Subiendo el video… 50%", videoFailed: "No pudimos subir el video.", videoResume: "Al volver a enviar, sigue desde donde quedó.",
+    requests: "Pedidos", emptyMine: "Todavía no le pediste nada al soporte",
     noMatches: "Ningún pedido coincide", loadFailed: "No pudimos cargar los pedidos", forbidden: "No tenés permiso",
     required: "Completá este dato.", sending: "Enviando…", sent: "Enviamos el pedido SOP-132.", wait: "Hiciste demasiados pedidos seguidos.",
     removeType: "Quitar el filtro Tipo", refresh: "Actualizar", refreshing: "Actualizando…", hasNews: "Con novedades",
@@ -16,7 +19,10 @@ const words = {
     noTicket: "Vas a poder responder cuando el pedido llegue al soporte.", replyText: "¿Saben si va a filtrar también las respuestas del Excel?",
     close: "Cerrar" },
   en: { title: "Support", menu: "Ana Pérez's menu", newRequest: "New request", dialog: "New request to the support", subject: "Title",
-    what: "What happened", send: "Send", cancel: "Cancel", attach: "Attach", requests: "Requests", emptyMine: "You have not asked the support for anything yet",
+    what: "What happened", send: "Send", cancel: "Cancel", attach: "Attach", attachVideo: "Attach video",
+    videoFull: "There is already a video in the request.", videoTooLarge: "The video weighs 140 MB and the limit is 100 MB.",
+    uploadingVideo: "Uploading the video… 50%", videoFailed: "We could not upload the video.", videoResume: "When you send again, it continues from where it left off.",
+    requests: "Requests", emptyMine: "You have not asked the support for anything yet",
     noMatches: "No request matches", loadFailed: "We could not load the requests", forbidden: "You don't have permission",
     required: "Fill in this field.", sending: "Sending…", sent: "We sent the request SOP-132.", wait: "You made too many requests in a row.",
     removeType: "Remove the Type filter", refresh: "Refresh", refreshing: "Refreshing…", hasNews: "With news",
@@ -325,5 +331,86 @@ for (const language of ["es", "en"] as const) {
     answer(202, { id: "0199c0de-0000-7000-8000-000000000007", ticketKey: "SOP-132", type: "problem", title: "x", createdAtUtc: "2026-12-01T15:00:00Z", state: "received" });
     await expect(page.getByText(text.sent)).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: text.title })).toBeVisible();
+  });
+
+  test(`the zone «Video» and its upload states (SO30-B) in ${language}`, async ({ page }) => {
+    await open(page, language, 1440);
+    await openNewRequest(page, language);
+    await page.getByLabel(text.subject, { exact: true }).fill(language === "es" ? "La vista previa queda en blanco" : "The preview stays blank");
+    await page.getByLabel(text.what, { exact: true }).fill(language === "es" ? "Abro el documento y no carga." : "I open the document and it does not load.");
+
+    // Oversized video: error below the band, without adding it.
+    await page.evaluate(() => {
+      const input = document.querySelector<HTMLInputElement>('input[type="file"][accept="video/*"]')!;
+      const huge = new File(["x"], "pesado.mp4", { type: "video/mp4" });
+      Object.defineProperty(huge, "size", { value: 140 * 1024 * 1024 });
+      const transfer = new DataTransfer();
+      transfer.items.add(huge);
+      input.files = transfer.files;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await expect(page.getByRole("alert")).toHaveText(text.videoTooLarge);
+    await expect(page).toHaveScreenshot(`helpdesk-new-video-too-large-${language}-1440.png`, { fullPage: true });
+
+    // Attached video (6 MiB -> 2 blocks of 4 MiB + 2 MiB): thumbnail with ×, and «Adjuntar video» off with its reason.
+    await page.evaluate(() => {
+      const input = document.querySelector<HTMLInputElement>('input[type="file"][accept="video/*"]')!;
+      const clip = new File([new Uint8Array(6 * 1024 * 1024)], "demostracion.mp4", { type: "video/mp4" });
+      const transfer = new DataTransfer();
+      transfer.items.add(clip);
+      input.files = transfer.files;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await expect(page.getByText("demostracion.mp4")).toBeVisible();
+    const attachVideo = page.getByRole("button", { name: text.attachVideo, exact: true });
+    await expect(attachVideo).toHaveAttribute("aria-disabled", "true");
+    await attachVideo.locator("..").hover();
+    await expect(page.getByRole("tooltip")).toHaveText(text.videoFull);
+    await page.mouse.move(10, 10, { steps: 5 });
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
+    await expect(page).toHaveScreenshot(`helpdesk-new-video-${language}-1440.png`, { fullPage: true });
+
+    // Uploading: block 0 completes (4 MiB of 8 MiB = 50 %) while block 1 waits -> progress bar + «Subiendo el video… 50%».
+    await page.getByRole("button", { name: language === "es" ? "Quitar demostracion.mp4" : "Remove demostracion.mp4", exact: true }).click();
+    await page.evaluate(() => {
+      const input = document.querySelector<HTMLInputElement>('input[type="file"][accept="video/*"]')!;
+      const clip = new File([new Uint8Array(8 * 1024 * 1024)], "demostracion.mp4", { type: "video/mp4" });
+      const transfer = new DataTransfer();
+      transfer.items.add(clip);
+      input.files = transfer.files;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    await page.evaluate(() => {
+      let blockIndex = 0;
+      const previous = window.fetch.bind(window);
+      window.fetch = async (input, init) => {
+        const raw = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+        const parsed = new URL(raw, location.origin);
+        if (parsed.pathname === "/__visual/helpdesk-video") {
+          if (parsed.searchParams.get("comp") === "block") {
+            const current = blockIndex++;
+            if (current === 0) return new Response(null, { status: 201 });
+            const status = await new Promise<number>(resolve => {
+              Object.assign(window, { __finishVideoBlock: resolve });
+            });
+            return new Response(null, { status });
+          }
+          return new Response(null, { status: 201 });
+        }
+        return previous(input, init);
+      };
+    });
+
+    await page.getByRole("button", { name: text.send, exact: true }).click();
+    await expect(page.getByRole("button", { name: text.uploadingVideo, exact: true })).toBeVisible();
+    await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "50");
+    await expect(page).toHaveScreenshot(`helpdesk-new-video-uploading-${language}-1440.png`, { fullPage: true });
+
+    // Block 1 fails (403 from Storage): notice says it could not upload and resumes on retry.
+    await page.evaluate(() => (window as unknown as { __finishVideoBlock: (status: number) => void }).__finishVideoBlock(403));
+    await expect(page.getByText(text.videoFailed)).toBeVisible();
+    await expect(page.getByText(text.videoResume)).toBeVisible();
+    await expect(page).toHaveScreenshot(`helpdesk-new-video-failed-${language}-1440.png`, { fullPage: true });
   });
 }

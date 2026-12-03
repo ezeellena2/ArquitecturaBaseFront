@@ -5,8 +5,8 @@ import { httpCohort } from "@/test/httpCohort";
 import { captureUploads } from "@/test/mocks/xhrUpload";
 import {
   createHelpdeskRequest, fetchHelpdeskCapture, fetchHelpdeskLimits, fetchHelpdeskRequest, fetchHelpdeskRequests, readHelpdeskLimits, readHelpdeskMessage,
-  readHelpdeskRequest, readHelpdeskRequestDetail, readHelpdeskRequestPage, refreshHelpdeskRequests, replyToHelpdeskRequest,
-  type HelpdeskRequestDetail, type HelpdeskRequestPage,
+  readHelpdeskRequest, readHelpdeskRequestDetail, readHelpdeskRequestPage, readHelpdeskVideoUpload, refreshHelpdeskRequests, replyToHelpdeskRequest,
+  requestHelpdeskVideoUpload, type HelpdeskRequestDetail, type HelpdeskRequestPage,
 } from "./helpdesk";
 
 const cohort = httpCohort("helpdesk");
@@ -20,8 +20,9 @@ it("qualifies the unchanged bodies of Soporte exported by the backend", () => {
     "helpdesk-reply-accepted.json", "helpdesk-settings.json"]);
 });
 
-it("reads the accepted request, the limits and the pages of «Míos» and «De todos» as they come", () => {
+it("reads the accepted request, the video upload grant, the limits and the pages of «Míos» and «De todos» as they come", () => {
   expect(readHelpdeskRequest(cohort.json("helpdesk-request-accepted.json"))).toEqual(cohort.json("helpdesk-request-accepted.json"));
+  expect(readHelpdeskVideoUpload(cohort.json("helpdesk-video-upload.json"))).toEqual(cohort.json("helpdesk-video-upload.json"));
   expect(readHelpdeskLimits(cohort.json("helpdesk-limits.json"))).toEqual(cohort.json("helpdesk-limits.json"));
   const mine = readHelpdeskRequestPage(cohort.json("helpdesk-requests-mine.json"));
   expect(mine).toEqual(cohort.json("helpdesk-requests-mine.json"));
@@ -68,21 +69,25 @@ it("goes through the clients with the actual bodies and the names of the backend
       return cohort.response("helpdesk-requests-all.json");
     }),
     http.get("/api/helpdesk/limits", () => cohort.response("helpdesk-limits.json")),
+    http.post("/api/helpdesk/videos", () => cohort.response("helpdesk-video-upload.json")),
   );
   const page = await fetchHelpdeskRequests({ page: 2, pageSize: 20, sort: "ticketNumber", search: "planilla", type: "problem", state: "sending", scope: "all" });
   expect(page.totalCount).toBe(2);
   expect((await fetchHelpdeskLimits()).maxCaptures).toBe(5);
+  const grant = await requestHelpdeskVideoUpload();
+  expect(grant.key).toMatch(/^helpdesk\/videos\//);
 
   // The send has files: it is observed at XMLHttpRequest, as the browser sends it.
   const sends = captureUploads([{ status: 202, body: cohort.json("helpdesk-request-accepted.json") }]);
   try {
     const capture = new File(["capture"], "pantalla.png", { type: "image/png" });
     const accepted = await createHelpdeskRequest({ type: "problem", title: "No guarda el formulario", description: "Toco Guardar y no pasa nada.",
-      screenName: "Respuestas", screenPath: "/formularios/abc/respuestas", lastTraceId: null, files: [capture] });
+      screenName: "Respuestas", screenPath: "/formularios/abc/respuestas", lastTraceId: null, files: [capture], videoKey: grant.key });
     expect(accepted).toMatchObject({ state: "sending", ticketKey: null });
     expect(sends.map(send => send.url)).toEqual(["/api/helpdesk/requests"]);
-    expect([...sends[0].body.keys()]).toEqual(["type", "title", "description", "screenName", "screenPath", "files"]);
+    expect([...sends[0].body.keys()]).toEqual(["type", "title", "description", "screenName", "screenPath", "files", "videoKey"]);
     expect((sends[0].body.get("files") as File).name).toBe("pantalla.png");
+    expect(sends[0].body.get("videoKey")).toBe(grant.key);
   } finally { vi.unstubAllGlobals(); }
 });
 
