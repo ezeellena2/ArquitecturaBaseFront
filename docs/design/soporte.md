@@ -1,4 +1,4 @@
-# Soporte: los tableros elegidos (SO1, SO2, SO3, SO5, SO6-A, SO7-A, SO8 y los de la fase 4)
+# Soporte: los tableros elegidos (SO1, SO2, SO3, SO5, SO6-A, SO7-A, SO8 y los de las fases 4 y 6)
 
 Fecha: **2026-11-29**. Una persona de cualquier empresa le cuenta un problema o le pide una mejora al soporte de quien
 provee la app, desde una sección «Soporte». Cada pedido termina siendo un ticket en el Jira del proveedor, con la
@@ -422,3 +422,116 @@ una fila justo después de «Le llega a»:
 
 Estado: elegido y registrado el 2026-12-02, antes de programar. Falta programarlo: AB-200 (la API acepta `classifies`;
 se sube antes que el back) y AB-201 (la fila, sus escenas y este registro).
+
+## La fase 6: reportar el problema y el cierre (SO60-A, SO61-A, SO62-A, SO63 y SO64)
+
+Fecha: **2026-12-02**. Un error con código ofrece «Reportar el problema»; quien pidió confirma si se arregló o lo
+reabre; y una falla que nadie vio llega sola como un pedido «Sistema». El titular eligió **SO60-A**, **SO61-A** y
+**SO62-A** el 2026-12-02. Descartó SO60-B (acortar el texto del aviso), SO61-B (escribir lo que sigue pasando en un
+diálogo) y SO62-B (los datos de la falla arriba, en una lista de datos). Las decisiones son JT60 a JT65 de
+[G.0](../../../ArquitecturaBase/docs/plans/integraciones/estudio-2026-10-22.md#g0-el-soporte-de-la-app-2026-11-29) y la
+[enmienda del ADR 0036](../../../ArquitecturaBase/docs/decisions/0036-soporte-como-modulo-opcional.md#enmienda-2026-12-02-la-fase-6-reportar-el-problema-y-el-cierre).
+
+Origen: el lienzo aparte [Soporte · fase 6: reportar y cerrar](https://claude.ai/artifact/LuxrTCtjNM8AJfAmVcgKf4),
+tableros `SO60-Reportar` (forma A), `SO61-Arreglo` (forma A), `SO62-Sistema` (forma A), `SO63-Configuracion` y
+`SO64-Celular`, sobre la lista de base `Lista`.
+
+| Tablero | Qué define |
+| --- | --- |
+| **SO60-A · «Reportar el problema»** | El botón en el aviso que trae código y el diálogo que abre |
+| **SO61-A · «¿Se arregló?»** | La pregunta al pie del pedido resuelto, «Sigue pasando» y sus estados |
+| **SO62-A · El pedido «Sistema»** | Su fila en «De todos» y su panel |
+| **SO63 · Configuración › Soporte** | El plazo para confirmar |
+| **SO64 · Celular** | El aviso y la pregunta a 390 px |
+
+### «Reportar el problema» (SO60-A)
+
+- **Dónde:** en el aviso de abajo (`notify`, `error`) cuyo texto trae un código con la forma W3C (`00-…-…-01`). Son el
+  5xx de una lectura («Ocurrió un error inesperado. Si el problema continúa, informá el código …») y el guardado
+  incierto («No pudimos confirmar… Referencia: …»). Va como la acción del aviso, a la derecha del texto y antes del ×.
+  El texto no cambia.
+- **Dónde no:** sin código (sin conexión o «El servicio no responde»), en el error de una regla (el que trae su
+  `detail`), en «No se pudo cargar la pantalla», sin Soporte prendido o sin `helpdesk.request`. Tampoco en el aviso del
+  envío de «Nuevo pedido»: ese error es del propio Soporte.
+- **El aviso con el botón** queda hasta que se cierra, como todo aviso con acción, en vez de irse a los 10 s.
+- **Al tocarlo,** se cierra el aviso y se abre «Nuevo pedido» encima de la misma pantalla, sin salir de ella ni perder
+  lo cargado: «Problema», el título y «Qué pasó» vacíos, y el foco en Tipo, como siempre. En «Lo que se envía»,
+  «Pantalla» es la actual (en el tablero, «Respuestas») y «Último error», el código de ese aviso. Al cerrarlo, el foco
+  vuelve adonde estaba.
+- **El envío,** sus errores y el aviso de éxito, como SO2 y SO3.
+
+### «¿Se arregló?» (SO61-A)
+
+- **Cuándo:** en el panel de un pedido «Resuelto», para quien lo pidió y sólo en un «Problema», mientras no contestó
+  desde que se resolvió y no venció el plazo de SO63. Lo dice el servidor: el panel no calcula fechas.
+- **Dónde:** al pie del panel, en el lugar de «Tu respuesta»: «¿Se arregló?» a la izquierda y, a la derecha, «Sigue
+  pasando» (`outline`) y «Se arregló» (primario).
+- **«Se arregló»** manda «Se arregló.» como un mensaje de quien pidió. Aparece abajo con «· Enviando» hasta que llega a
+  Jira, y vuelve «Tu respuesta». El pedido sigue «Resuelto».
+- **«Sigue pasando»** cambia el pie, ahí mismo, por «Qué sigue pasando» (la etiqueta a la vista), la caja de texto con
+  el foco, «Cancelar» y «Enviar». Es obligatorio («Completá este dato.») y admite hasta 4.000 caracteres. Al enviar, el
+  mensaje «Sigue pasando. …» aparece abajo con «· Enviando» y vuelve «Tu respuesta». Cuando Jira lo confirma, el pedido
+  pasa a «Recibido», en el panel y en su fila. «Cancelar» vuelve a la pregunta.
+
+| Estado | Qué se ve |
+| --- | --- |
+| Resuelto, sin contestar | La pregunta con sus dos botones |
+| Escribiendo lo que sigue pasando | La etiqueta, la caja, «Cancelar» y «Enviar» |
+| Enviando | El mensaje con «· Enviando» y «Tu respuesta» |
+| Reabierto | «Recibido» en el encabezado y en la fila |
+| Se arregló | El mensaje «Se arregló.» y «Tu respuesta» |
+| Venció el plazo | «Tu respuesta», sin la pregunta |
+| Una mejora resuelta | «Tu respuesta», sin la pregunta |
+
+### El pedido «Sistema» (SO62-A)
+
+- **En la lista,** sólo con «De todos»: «Sistema» en «Pidió», en gris, y el título «Falla en ‹dónde›: ‹tipo›». No
+  lleva el punto de lo nuevo, porque nadie lo pidió.
+- **El panel:** el encabezado de siempre, con «Sistema» en el renglón gris («SOP-140 · Problema · Sistema ·
+  02/12/2026, 03:14»). El primer mensaje va a la derecha y en gris, con un renglón para «Dónde», «Falla», «Código» y
+  «Versión», y «Sistema · 03:14» debajo. Lo del soporte va a la izquierda, como siempre.
+- **Si vuelve a pasar** después de «Resuelto», suma a la derecha «Volvió a pasar. Código: …» y el pedido pasa a
+  «Recibido».
+- **Sin «Tu respuesta» ni «¿Se arregló?»,** porque nadie lo pidió.
+
+### Configuración › Soporte (SO63)
+
+- Una página del módulo, `/configuracion/soporte`, como las de WhatsApp y Formularios: «Soporte» en el menú de
+  Administración, con `settings.manage` y sólo con el módulo prendido. Las migas dicen «Inicio / Configuración /
+  Soporte».
+- La banda: «Soporte», con «Descartar» y «Guardar cambios», apagados mientras no hay cambios.
+- Una zona, «Pedidos resueltos», con «Esperar la confirmación», el número (7 por omisión) y «días después de resuelto».
+  Debajo, en gris: «De 1 a 90 días. Pasado el plazo, «¿Se arregló?» deja de aparecer y el pedido queda como
+  arreglado.». Fuera del rango, «Tiene que ser de 1 a 90.» en rojo.
+- Guardar, el 409 y «Revisar cambios», como en la configuración de Formularios.
+
+### En el celular (SO64)
+
+- El aviso ocupa el ancho, con el texto arriba y «Reportar el problema» abajo a la derecha, de 44 px.
+- En el pedido a pantalla completa, «¿Se arregló?» va al pie, con los dos botones del mismo ancho y de 44 px.
+- Desde 320 px, las mismas piezas.
+
+### Lo que se fijó al registrar la fase 6
+
+- **El texto del aviso no cambia** (SO60-A): sirve igual en una instalación sin Soporte.
+- **La pantalla es la actual,** no la anterior a Soporte: desde el aviso no se entra a Soporte.
+- **«Se arregló» es el botón principal,** porque es lo que se espera después de una corrección.
+- **Lo que sigue pasando es obligatorio:** sin eso, el soporte no sabe qué mirar.
+- **«Se arregló.» y «Sigue pasando. …» se ven como mensajes** de quien pidió: lo que se ve es lo que le llega al
+  soporte.
+- **El gris del mensaje «Sistema»** lo distingue del verde de una persona.
+- **Sin leyendas:** ni un recorrido guiado, ni una guía, ni un texto que explique la pregunta (JT65).
+
+### Correspondencia con `shared/ui` (fase 6)
+
+| Parte | Pieza |
+| --- | --- |
+| El botón del aviso | `notify` con `action`. Un registro en `shared/lib`, como `supportContext`, que Soporte llena cuando está prendido y la persona puede pedir ayuda: así `shared` no importa la feature |
+| El diálogo desde el aviso | `NewRequestDialog`, con la pantalla y el código que recibe, montado por Soporte en el caparazón (`layouts`) |
+| La pregunta y sus botones | `Button` (`outline` y el primario), al pie del cuerpo de `SidePanelFrame`, donde va «Tu respuesta» |
+| Lo que sigue pasando | `FormField` con la etiqueta a la vista, `Textarea` y `Button pending` |
+| El pedido «Sistema» | `MessageBubble` del lado de quien pidió, con un tono gris (si la pieza no lo tiene, se suma) |
+| Configuración › Soporte | Las piezas de la página de Formularios: `Page`, `Surface`, `Input type="number"`, `DisabledReason` y «Revisar cambios» |
+
+Estado: elegido y registrado el 2026-12-02, antes de programar. Lo programan AB-211 (back) y AB-212 (front, después
+del back), con sus escenas en `src/test/visual/helpdesk.spec.ts`. Falta pasar los tableros al lienzo del sistema visual.
