@@ -38,6 +38,8 @@ export function RequestReply({ request }: { request: HelpdeskRequestDetail }) {
   // One notice for what happened with a reply to this request; the next one takes its place.
   const noticeId = "helpdesk:reply:" + request.id;
   const noTicket = request.state === "sending" || request.state === "failed";
+  const deletedTicket = request.state === "deleted";
+  const off = noTicket || deletedTicket;
   // What was sent leaves the box only while it is still what the box says.
   const clear = (sent: string) => setText(current => current.trim() === sent ? "" : current);
   const send = useMutation({
@@ -76,7 +78,7 @@ export function RequestReply({ request }: { request: HelpdeskRequestDetail }) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (noTicket || send.isPending) return;
+    if (off || send.isPending) return;
     setChecked(true);
     if (problem) { box.current?.focus(); return; }
     send.mutate({ text: trimmed, known: new Set(request.messages.map(message => message.id)) });
@@ -86,11 +88,11 @@ export function RequestReply({ request }: { request: HelpdeskRequestDetail }) {
     {/* The box is named for the reader only, as the board draws it: its label stays out of sight. */}
     <div className="[&_label]:sr-only">
       <FormField label={t("reply.label")} error={error}>
-        <Textarea ref={box} className="max-h-40" value={text} disabled={noTicket} onChange={event => setText(event.target.value)} />
+        <Textarea ref={box} className="max-h-40" value={text} disabled={off} onChange={event => setText(event.target.value)} />
       </FormField>
     </div>
     <div className="flex justify-end">
-      <DisabledReason reason={noTicket ? t("reply.noTicket") : null} className="max-sm:w-full">
+      <DisabledReason reason={noTicket ? t("reply.noTicket") : deletedTicket ? t("reply.ticketDeleted") : null} className="max-sm:w-full">
         <Button type="submit" size={phone ? "touch" : "default"} className="max-sm:w-full" pending={send.isPending}>
           {t(send.isPending ? "reply.sending" : "reply.send")}
         </Button>

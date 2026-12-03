@@ -23,7 +23,8 @@
     "received": "Recibido",
     "inProgress": "En curso",
     "resolved": "Resuelto",
-    "failed": "No se pudo enviar"
+    "failed": "No se pudo enviar",
+    "deleted": "Eliminado en Jira"
   },
   "filters": {
     "search": "Buscar en títulos",
@@ -58,13 +59,29 @@
     "notFound": "No encontramos el pedido",
     "capture": "Captura {{number}}",
     "openCapture": "Ver la captura {{number}}",
-    "captureFile": "captura-{{number}}.{{extension}}"
+    "captureFile": "captura-{{number}}.{{extension}}",
+    "video": "Video",
+    "openVideo": "Ver el video",
+    "videoFile": "video.{{extension}}",
+    "attachmentPosition": "Archivo {{index}} de {{count}}"
+  },
+  "delete": {
+    "action": "Borrar el pedido",
+    "onlyClosed": "Se puede borrar cuando el pedido está cerrado en Jira.",
+    "confirmTitleKey": "¿Borrar el pedido {{key}}?",
+    "confirmTitle": "¿Borrar el pedido?",
+    "confirmDescription": "Se borran de la app el pedido, sus capturas, su video y la conversación. El ticket sigue en Jira.",
+    "confirm": "Borrar",
+    "deleting": "Borrando…",
+    "deletedKey": "Borramos el pedido {{key}}.",
+    "deleted": "Borramos el pedido."
   },
   "reply": {
     "label": "Tu respuesta",
     "send": "Responder",
     "sending": "Respondiendo…",
-    "noTicket": "Vas a poder responder cuando el pedido llegue al soporte."
+    "noTicket": "Vas a poder responder cuando el pedido llegue al soporte.",
+    "ticketDeleted": "El ticket ya no existe en Jira."
   },
   "required": "Completá este dato.",
   "tooLong": "Escribí hasta {{max}} caracteres.",

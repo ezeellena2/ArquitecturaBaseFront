@@ -268,7 +268,7 @@ describe("Lo nuevo y «Actualizar» (SO7-A)", () => {
     expect(within(sending).queryByRole("img", { name: "Con novedades" })).not.toBeInTheDocument();
   });
 
-  it("filters by the five states of the ticket, in their order", async () => {
+  it("filters by the six states of the ticket, in their order", async () => {
     setup();
     const user = userEvent.setup();
     const { router } = renderRouteWithProviders("/soporte");
@@ -276,7 +276,7 @@ describe("Lo nuevo y «Actualizar» (SO7-A)", () => {
     await act(async () => { button.focus(); });
     await user.keyboard("{Enter}");
     const options = within(await screen.findByRole("listbox")).getAllByRole("option");
-    expect(options.map(option => option.textContent)).toEqual(["Todos los estados", "Enviando", "Recibido", "En curso", "Resuelto", "No se pudo enviar"]);
+    expect(options.map(option => option.textContent)).toEqual(["Todos los estados", "Enviando", "Recibido", "En curso", "Resuelto", "No se pudo enviar", "Eliminado en Jira"]);
     await user.click(within(screen.getByRole("listbox")).getByRole("option", { name: "Resuelto" }));
     await waitFor(() => expect(address(router)).toEqual({ pageSize: "20", state: "resolved" }));
   });

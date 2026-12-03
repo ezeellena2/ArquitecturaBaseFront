@@ -23,7 +23,8 @@
     "received": "Received",
     "inProgress": "In progress",
     "resolved": "Resolved",
-    "failed": "Could not be sent"
+    "failed": "Could not be sent",
+    "deleted": "Deleted in Jira"
   },
   "filters": {
     "search": "Search in titles",
@@ -58,13 +59,29 @@
     "notFound": "We could not find the request",
     "capture": "Screenshot {{number}}",
     "openCapture": "View screenshot {{number}}",
-    "captureFile": "screenshot-{{number}}.{{extension}}"
+    "captureFile": "screenshot-{{number}}.{{extension}}",
+    "video": "Video",
+    "openVideo": "View video",
+    "videoFile": "video.{{extension}}",
+    "attachmentPosition": "File {{index}} of {{count}}"
+  },
+  "delete": {
+    "action": "Delete request",
+    "onlyClosed": "It can be deleted once the request is closed in Jira.",
+    "confirmTitleKey": "Delete request {{key}}?",
+    "confirmTitle": "Delete the request?",
+    "confirmDescription": "The request, its screenshots, its video and the conversation are deleted from the app. The ticket stays in Jira.",
+    "confirm": "Delete",
+    "deleting": "Deleting…",
+    "deletedKey": "We deleted the request {{key}}.",
+    "deleted": "We deleted the request."
   },
   "reply": {
     "label": "Your reply",
     "send": "Reply",
     "sending": "Replying…",
-    "noTicket": "You can reply once the request reaches support."
+    "noTicket": "You can reply once the request reaches support.",
+    "ticketDeleted": "The ticket no longer exists in Jira."
   },
   "required": "Fill in this field.",
   "tooLong": "Write up to {{max}} characters.",

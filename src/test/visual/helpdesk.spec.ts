@@ -15,7 +15,11 @@ const words = {
     required: "Completá este dato.", sending: "Enviando…", sent: "Enviamos el pedido SOP-132.", wait: "Hiciste demasiados pedidos seguidos.",
     removeType: "Quitar el filtro Tipo", refresh: "Actualizar", refreshing: "Actualizando…", hasNews: "Con novedades",
     jiraDown: "No pudimos consultar al soporte: lo que ves puede no estar al día.", panel: "Pedido", conversation: "Conversación",
-    capture: "Ver la captura 1", replyFailed: "No se pudo enviar", onItsWay: "Enviando", requestFailed: "No pudimos cargar el pedido",
+    capture: "Ver la captura 1", openVideo: "Ver el video", videoViewer: "Video",
+    deleteAction: "Borrar el pedido", deleteOnlyClosed: "Se puede borrar cuando el pedido está cerrado en Jira.",
+    deleteTitle: "¿Borrar el pedido SOP-99?", deleteConfirm: "Borrar", deletedNotice: "Borramos el pedido SOP-99.",
+    deletedInJira: "Eliminado en Jira",
+    replyFailed: "No se pudo enviar", onItsWay: "Enviando", requestFailed: "No pudimos cargar el pedido",
     notFound: "No encontramos el pedido", reply: "Tu respuesta", answer: "Responder", answering: "Respondiendo…",
     noTicket: "Vas a poder responder cuando el pedido llegue al soporte.", replyText: "¿Saben si va a filtrar también las respuestas del Excel?",
     close: "Cerrar" },
@@ -29,7 +33,11 @@ const words = {
     required: "Fill in this field.", sending: "Sending…", sent: "We sent the request SOP-132.", wait: "You made too many requests in a row.",
     removeType: "Remove the Type filter", refresh: "Refresh", refreshing: "Refreshing…", hasNews: "With news",
     jiraDown: "We could not reach support: what you see may not be up to date.", panel: "Request", conversation: "Conversation",
-    capture: "View screenshot 1", replyFailed: "Could not be sent", onItsWay: "Sending", requestFailed: "We could not load the request",
+    capture: "View screenshot 1", openVideo: "View video", videoViewer: "Video",
+    deleteAction: "Delete request", deleteOnlyClosed: "It can be deleted once the request is closed in Jira.",
+    deleteTitle: "Delete request SOP-99?", deleteConfirm: "Delete", deletedNotice: "We deleted the request SOP-99.",
+    deletedInJira: "Deleted in Jira",
+    replyFailed: "Could not be sent", onItsWay: "Sending", requestFailed: "We could not load the request",
     notFound: "We could not find the request", reply: "Your reply", answer: "Reply", answering: "Replying…",
     noTicket: "You can reply once the request reaches support.", replyText: "Will it filter the responses in the spreadsheet too?",
     close: "Close" },
@@ -40,7 +48,7 @@ type Language = keyof typeof words;
 const unsettled = new Set(["helpdesk-loading", "helpdesk-denied", "helpdesk-refreshing", "helpdesk-request-loading"]);
 /// The requests of the double that the panel scenes open.
 const requestIds = { withReplies: "0199c0de-0000-7000-8000-000000000004", withoutReplies: "0199c0de-0000-7000-8000-000000000001",
-  sending: "0199c0de-0000-7000-8000-000000000006", juans: "0199c0de-0000-7000-8000-000000000005" };
+  sending: "0199c0de-0000-7000-8000-000000000006", juans: "0199c0de-0000-7000-8000-000000000005", closed: "0199c0de-0000-7000-8000-000000000002" };
 
 /// Soporte in a scenario; `address` follows `/soporte`: the open request (`/<id>`) and the query string.
 async function open(page: Page, language: Language, width: number, scenario = "helpdesk", address = "") {
@@ -489,5 +497,52 @@ for (const language of ["es", "en"] as const) {
     await expect(page.getByRole("button", { name: text.recordScreen, exact: true })).toHaveAttribute("aria-disabled", "true");
     await expect(page.getByRole("button", { name: text.attachVideo, exact: true })).toHaveAttribute("aria-disabled", "true");
     await expect(page).toHaveScreenshot(`helpdesk-new-recorded-${language}-1440.png`, { fullPage: true });
+  });
+
+  test(`the video in the request and deleting a closed request (SO32 and SO35) in ${language}`, async ({ page }) => {
+    const panel = page.getByRole("region", { name: text.panel, exact: true });
+
+    // SO32: the video thumbnail after the captures in the first bubble, and PhotoViewer with <video controls>.
+    await open(page, language, 1440, "helpdesk-video", "/" + requestIds.withReplies);
+    await expect(panel.getByRole("button", { name: text.capture, exact: true })).toBeVisible();
+    const openVideo = panel.getByRole("button", { name: text.openVideo, exact: true });
+    await expect(openVideo).toBeVisible();
+    // On an open request, the trash icon is off with its reason.
+    const disabledTrash = panel.getByRole("button", { name: text.deleteAction, exact: true });
+    await expect(disabledTrash).toHaveAttribute("aria-disabled", "true");
+    await disabledTrash.locator("..").hover();
+    await expect(page.getByRole("tooltip")).toHaveText(text.deleteOnlyClosed);
+    await page.mouse.move(10, 10, { steps: 5 });
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
+    await expect(page).toHaveScreenshot(`helpdesk-request-video-${language}-1440.png`, { fullPage: true });
+
+    await openVideo.click();
+    const viewer = page.getByRole("dialog", { name: text.videoViewer, exact: true });
+    await expect(viewer.locator("video[controls]")).toBeVisible();
+    await expect(page).toHaveScreenshot(`helpdesk-video-viewer-${language}-1440.png`);
+    await page.keyboard.press("Escape");
+    await expect(viewer).toHaveCount(0);
+
+    // SO35: «Eliminado en Jira» (`Badge outline`) and trash enabled.
+    await open(page, language, 1440, "helpdesk-deleted", "/" + requestIds.closed);
+    await expect(panel.getByText(text.deletedInJira, { exact: true })).toBeVisible();
+    await expect(panel.getByRole("button", { name: text.deleteAction, exact: true })).toBeEnabled();
+    await expect(page).toHaveScreenshot(`helpdesk-request-deleted-${language}-1440.png`, { fullPage: true });
+
+    // SO35: resolved request (`SOP-99`) -> trash enabled, confirmation dialog, deletion closes panel and notifies.
+    await open(page, language, 1440, "helpdesk", "/" + requestIds.closed);
+    const trash = panel.getByRole("button", { name: text.deleteAction, exact: true });
+    await expect(trash).toBeEnabled();
+    await expect(page).toHaveScreenshot(`helpdesk-request-resolved-${language}-1440.png`, { fullPage: true });
+
+    await trash.click();
+    const confirm = page.getByRole("dialog", { name: text.deleteTitle, exact: true });
+    await expect(confirm).toBeVisible();
+    await expect(page).toHaveScreenshot(`helpdesk-delete-confirm-${language}-1440.png`);
+
+    await confirm.getByRole("button", { name: text.deleteConfirm, exact: true }).click();
+    await expect(page.getByText(text.deletedNotice)).toBeVisible();
+    await expect(panel).toHaveCount(0);
+    await expect(page.getByRole("table").getByText("SOP-99")).toHaveCount(0);
   });
 }

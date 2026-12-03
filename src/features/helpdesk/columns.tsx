@@ -9,7 +9,7 @@ type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 /// The state in `Badge` as in «Documentos recibidos» (SO1), in the list and in the panel; the green is only for «Resuelto» (SO7-A).
 export const requestStateVariant: Record<HelpdeskRequestState, "outline" | "secondary" | "success" | "danger"> = {
-  sending: "outline", received: "outline", inProgress: "secondary", resolved: "success", failed: "danger" };
+  sending: "outline", received: "outline", inProgress: "secondary", resolved: "success", failed: "danger", deleted: "outline" };
 
 /// The columns of «Mis pedidos» (SO1 and SO7-A), in their order, one datum each; the id of each one that orders is the backend's
 /// field to order by. «Pidió» only with «De todos». `requestPath` is where the title of a row opens its request.

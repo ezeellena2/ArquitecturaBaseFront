@@ -97,3 +97,14 @@ it("keeps the icon size and the line against the list on a computer", () => {
   for (const name of ["Anterior", "Siguiente", "Cerrar"]) expect(screen.getByRole("button", { name })).toHaveClass("size-7.5");
   expect(screen.getByRole("region", { name: "Detalle de la respuesta" })).toHaveClass("border-l");
 });
+
+it("places navigationActions right before ↑ ↓ × separated by a divider", () => {
+  renderWithProviders(
+    <SidePanelFrame {...texts} title="SOP-99" navigation={navigation} navigationActions={<Button size="icon" aria-label="Borrar el pedido">x</Button>}>
+      <p>Pedido</p>
+    </SidePanelFrame>,
+  );
+  const trash = screen.getByRole("button", { name: "Borrar el pedido" });
+  const previous = screen.getByRole("button", { name: "Anterior" });
+  expect(precedes(trash, previous)).toBe(true);
+});

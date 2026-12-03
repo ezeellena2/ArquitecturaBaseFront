@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type ComponentProps } from "react";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { formatDateTimeInZone } from "@/shared/lib/dateTime";
 import { renderWithProviders } from "@/test/utils/renderWithProviders";
 import { Button } from "./button";
@@ -64,4 +64,23 @@ it("moves with the arrows, closes with Escape and gives the focus back to what o
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   await waitFor(() => expect(screen.getByRole("button", { name: "Ver fotos" })).toHaveFocus());
+});
+
+it("plays a video blob with native controls and revokes its URL on close", async () => {
+  const createSpy = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:video-viewer");
+  const revokeSpy = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  try {
+    const videoBlob = new Blob(["mp4"], { type: "video/mp4" });
+    const view = renderWithProviders(<Viewer title="Video" name="video.mp4" count={1} blob={videoBlob} description="Archivo 1 de 1" />);
+    const dialog = await screen.findByRole("dialog", { name: "Video" });
+    const video = dialog.querySelector("video");
+    expect(video).not.toBeNull();
+    expect(video).toHaveAttribute("controls");
+    expect(video).toHaveAttribute("aria-label", "video.mp4");
+    view.unmount();
+    expect(revokeSpy).toHaveBeenCalledWith("blob:video-viewer");
+  } finally {
+    createSpy.mockRestore();
+    revokeSpy.mockRestore();
+  }
 });

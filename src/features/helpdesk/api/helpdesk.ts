@@ -8,8 +8,8 @@ import { api } from "@/shared/api/httpClient";
 
 const count = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 const requestType = z.enum(["problem", "improvement"]);
-/** `sending` and `failed` are the delivery to Jira; `received`, `inProgress` and `resolved`, the category of the ticket. */
-const requestState = z.enum(["sending", "received", "inProgress", "resolved", "failed"]);
+/** `sending` and `failed` are the delivery to Jira; `received`, `inProgress`, `resolved` and `deleted`, the ticket in Jira. */
+const requestState = z.enum(["sending", "received", "inProgress", "resolved", "failed", "deleted"]);
 
 const requestFields = {
   id: z.uuid(),
@@ -162,11 +162,16 @@ export async function requestHelpdeskVideoUpload(): Promise<HelpdeskVideoUpload>
  * Asks the support's Jira what changed, at most once a minute in each installation (within the minute it answers what the
  * previous one did). 204; if Jira does not answer, a 500 with `Helpdesk.Sync.JiraUnavailable` and what is kept stays as it was.
  */
-export async function refreshHelpdeskRequests(signal?: AbortSignal): Promise<void> {
-  await api.post<void>("/api/helpdesk/refresh", undefined, { signal });
+export async function refreshHelpdeskRequests(requestId?: string, signal?: AbortSignal): Promise<void> {
+  await api.post<void>("/api/helpdesk/refresh", requestId ? { requestId } : undefined, { signal });
 }
 
 const requestPath = (id: string) => "/api/helpdesk/requests/" + encodeURIComponent(id);
+
+/** Deletes a closed or Jira-deleted request from the installation (SO35 / JT35-JT36). 204; 409 if still open. */
+export async function deleteHelpdeskRequest(id: string): Promise<void> {
+  await api.delete<void>(requestPath(id));
+}
 
 /** The request and its conversation; 404 if it does not exist or is someone else's without `helpdesk.readall`. */
 export async function fetchHelpdeskRequest(id: string, signal?: AbortSignal): Promise<HelpdeskRequestDetail> {

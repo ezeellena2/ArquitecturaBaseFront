@@ -4,9 +4,9 @@ import { server } from "@/test/mocks/server";
 import { httpCohort } from "@/test/httpCohort";
 import { captureUploads } from "@/test/mocks/xhrUpload";
 import {
-  createHelpdeskRequest, fetchHelpdeskCapture, fetchHelpdeskLimits, fetchHelpdeskRequest, fetchHelpdeskRequests, readHelpdeskLimits, readHelpdeskMessage,
-  readHelpdeskRequest, readHelpdeskRequestDetail, readHelpdeskRequestPage, readHelpdeskVideoUpload, refreshHelpdeskRequests, replyToHelpdeskRequest,
-  requestHelpdeskVideoUpload, type HelpdeskRequestDetail, type HelpdeskRequestPage,
+  createHelpdeskRequest, deleteHelpdeskRequest, fetchHelpdeskCapture, fetchHelpdeskLimits, fetchHelpdeskRequest, fetchHelpdeskRequests,
+  readHelpdeskLimits, readHelpdeskMessage, readHelpdeskRequest, readHelpdeskRequestDetail, readHelpdeskRequestPage, readHelpdeskVideoUpload,
+  refreshHelpdeskRequests, replyToHelpdeskRequest, requestHelpdeskVideoUpload, type HelpdeskRequestDetail, type HelpdeskRequestPage,
 } from "./helpdesk";
 
 const cohort = httpCohort("helpdesk");
@@ -97,9 +97,11 @@ it("asks Jira, opens the request and its capture, and replies with the routes of
   // The bytes of a capture are not exported: these only show that they arrive as they are.
   const image = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
   const refreshes: string[] = [];
+  const deletedIds: string[] = [];
   server.use(
     http.post("/api/helpdesk/refresh", async ({ request }) => { refreshes.push(await request.text()); return new HttpResponse(null, { status: 204 }); }),
     http.get("/api/helpdesk/requests/:id", ({ params }) => { expect(params.id).toBe(detail.id); return cohort.response("helpdesk-request-detail.json"); }),
+    http.delete("/api/helpdesk/requests/:id", ({ params }) => { deletedIds.push(String(params.id)); return new HttpResponse(null, { status: 204 }); }),
     http.get("/api/helpdesk/requests/:id/captures/:fileId", ({ params }) => {
       expect(params).toEqual({ id: detail.id, fileId: capture.id });
       return new HttpResponse(image, { headers: { "content-type": capture.contentType } });
@@ -111,11 +113,14 @@ it("asks Jira, opens the request and its capture, and replies with the routes of
     }),
   );
   await expect(refreshHelpdeskRequests()).resolves.toBeUndefined();
-  expect(refreshes).toEqual([""]);
+  await expect(refreshHelpdeskRequests(detail.id)).resolves.toBeUndefined();
+  expect(refreshes).toEqual(["", JSON.stringify({ requestId: detail.id })]);
   expect(await fetchHelpdeskRequest(detail.id)).toEqual(detail);
   const blob = await fetchHelpdeskCapture(detail.id, capture.id);
   expect([blob.type, new Uint8Array(await blob.arrayBuffer())]).toEqual(["image/png", image]);
   expect(await replyToHelpdeskRequest(detail.id, "Gracias, quedo atenta")).toEqual(cohort.json("helpdesk-reply-accepted.json"));
+  await expect(deleteHelpdeskRequest(detail.id)).resolves.toBeUndefined();
+  expect(deletedIds).toEqual([detail.id]);
 });
 
 it("leaves out of the address what goes by default", async () => {

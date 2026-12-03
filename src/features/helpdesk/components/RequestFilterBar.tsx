@@ -42,7 +42,7 @@ export function RequestFilterBar({ filters, search, onSearchChange, scope, colum
           options={(["problem", "improvement"] as const).map(type => ({ id: type, label: t("types." + type) }))}
           value={values.type ?? ""} onChange={type => choose("type", type)} />
         <Picker trigger="button" label={t("filters.state")} first={{ id: "", label: t("filters.allStates") }}
-          options={(["sending", "received", "inProgress", "resolved", "failed"] as const).map(state => ({ id: state, label: t("states." + state) }))}
+          options={(["sending", "received", "inProgress", "resolved", "failed", "deleted"] as const).map(state => ({ id: state, label: t("states." + state) }))}
           value={values.state ?? ""} onChange={state => choose("state", state)} />
         {scope ? <Picker trigger="button" label={t("filters.scope")}
           options={[{ id: "mine", label: t("filters.mine") }, { id: "all", label: t("filters.everyone") }]}

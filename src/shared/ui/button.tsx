@@ -14,6 +14,8 @@ const buttonVariants = cva(
         // Opens a confirmation before taking something away: red, without the weight of the final action.
         "destructive-outline":
           "border border-destructive/40 bg-background text-destructive hover:bg-destructive/10 focus-visible:ring-destructive/20",
+        "destructive-ghost":
+          "text-destructive hover:bg-destructive/10 focus-visible:ring-destructive/20",
         outline:
           "border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
@@ -35,6 +37,7 @@ const buttonVariants = cva(
         "icon-xs": "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-6.5",
         "icon-lg": "size-9",
+        "icon-touch": "size-11",
       },
     },
     defaultVariants: {

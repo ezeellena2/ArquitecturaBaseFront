@@ -39,7 +39,7 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
       description: es ? "Necesitamos filtrar las respuestas por la fecha en que se cargaron, no sólo por la fecha en que se enviaron."
         : "We need to filter the responses by the date they were loaded, not only by the date they were sent.",
       captures: [{ id: "0199c0de-0000-7000-8000-000000000041", contentType: "image/png" }, { id: "0199c0de-0000-7000-8000-000000000042", contentType: "image/png" }],
-      video: null,
+      video: scenario === "helpdesk-video" ? { id: "0199c0de-0000-7000-8000-000000000049", contentType: "video/mp4" } : null,
       messages: [
         support("0199c0de-0000-7000-8000-000000000043", "2026-11-13T13:12:00Z", es ? "Gracias, Ana. ¿Lo necesitás en la lista de respuestas o también en el Excel?"
           : "Thanks, Ana. Do you need it in the list of responses or in the spreadsheet too?"),
@@ -62,7 +62,21 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
       description: es ? "Al publicar el formulario en WhatsApp aparece «Algo salió mal» y no se publica." : "Publishing the form on WhatsApp shows «Something went wrong» and it is not published.",
       captures: [], video: null, messages: [support("0199c0de-0000-7000-8000-000000000051", "2026-11-28T18:20:00Z", es ? "Gracias, Juan. Lo estamos revisando." : "Thanks, Juan. We are looking into it.")],
     },
+    "0199c0de-0000-7000-8000-000000000002": {
+      description: es ? "Elijo la foto, aparece cargando y después la pregunta queda vacía."
+        : "I choose the photo, it shows loading and then the question stays empty.",
+      captures: [],
+      video: { id: "0199c0de-0000-7000-8000-000000000021", contentType: "video/mp4" },
+      messages: [
+        support("0199c0de-0000-7000-8000-000000000022", "2026-10-30T16:40:00Z", es ? "Gracias. ¿Pasa con cualquier foto o sólo con las de la cámara?"
+          : "Thanks. Does it happen with any photo or only with camera photos?"),
+      ],
+    },
   };
+  if (scenario === "helpdesk-deleted") {
+    const target = requests.find(item => item.id === "0199c0de-0000-7000-8000-000000000002");
+    if (target) target.state = "deleted";
+  }
   const everyone = scenario === "helpdesk-all";
   /// The own requests whose detail was read: the list no longer marks them.
   const seen = new Set<string>();
@@ -109,9 +123,20 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
         return json(message satisfies HelpdeskMessage, 202);
       }
       const opened = /^\/api\/helpdesk\/requests\/([^/]+)(?:\/captures\/([^/]+))?$/.exec(url.pathname);
+      if (opened && request.method === "DELETE") {
+        const [, id] = opened;
+        const index = requests.findIndex(item => item.id === id);
+        if (index >= 0) requests.splice(index, 1);
+        return new Response(null, { status: 204 });
+      }
       if (opened && request.method === "GET") {
         const [, id, fileId] = opened;
-        if (fileId) return capture(fileId.endsWith("42") ? "#7a5c2e" : "#285a3d");
+        if (fileId) {
+          if (fileId.endsWith("21") || fileId.endsWith("49")) {
+            return new Response(new Uint8Array([0x00, 0x00, 0x00, 0x18]), { headers: { "Content-Type": "video/mp4" } });
+          }
+          return capture(fileId.endsWith("42") ? "#7a5c2e" : "#285a3d");
+        }
         if (scenario === "helpdesk-request-loading") return new Promise<Response>(() => {});
         if (scenario === "helpdesk-request-error") return json({ title: "Error", status: 500, code: "Server.Unexpected", traceId: "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01" }, 500);
         const row = requests.find(item => item.id === id);

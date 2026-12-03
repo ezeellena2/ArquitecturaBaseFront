@@ -49,10 +49,10 @@ function useRefresh(requestId: string | undefined) {
   const { t } = useTranslation(["helpdesk", "common"]);
   const client = useQueryClient();
   const { mutate, isIdle, isPending } = useMutation({
-    mutationFn: () => refreshHelpdeskRequests(),
+    mutationFn: (target: string | undefined) => refreshHelpdeskRequests(target),
     onSettled: () => Promise.all([client.invalidateQueries({ queryKey: helpdeskRequestListsQueryKey }), client.invalidateQueries({ queryKey: helpdeskRequestDetailsQueryKey })]),
   });
-  const refresh = useCallback(() => mutate(undefined, {
+  const refresh = useCallback((target: string | undefined) => mutate(target, {
     onSuccess: () => dismissNotification(refreshNoticeId),
     onError: error => {
       const feedback = errorFeedback(error);
@@ -69,10 +69,10 @@ function useRefresh(requestId: string | undefined) {
     if (asked.current === opened) return;
     const first = asked.current === null;
     asked.current = opened;
-    if (first || requestId) refresh();
+    if (first || requestId) refresh(requestId);
   }, [requestId, refresh]);
   useEffect(() => () => dismissNotification(refreshNoticeId), []);
-  return { refresh, refreshing: isIdle || isPending };
+  return { refresh: () => refresh(requestId), refreshing: isIdle || isPending };
 }
 
 /// The request open in its panel (`/soporte/<id>`, SO7-A): its row or its title opens it with the filters, the order and the page

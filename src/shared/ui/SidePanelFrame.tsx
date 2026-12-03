@@ -22,9 +22,11 @@ export interface SidePanelNavigation {
  * takes the screen as a dialog. Its owner names it (`label`, the accessible name) and says what failed when moving could not read
  * the list (`failedLabel`, above «Reintentar»).
  */
-export function SidePanelFrame({ title, label, failedLabel, status, subtitle, navigation, children, actions, loading, footer, flush = false }: {
+export function SidePanelFrame({ title, label, failedLabel, status, subtitle, navigation, children, actions, navigationActions, loading, footer, flush = false }: {
   title: string; label: string; failedLabel: string; loading?: boolean; status?: ReactNode; subtitle?: ReactNode; navigation: SidePanelNavigation;
   children: ReactNode; actions?: ReactNode;
+  /** Icon actions placed right before ↑ ↓ × in the top-right bar, separated by a vertical line (the trash icon of SO35). */
+  navigationActions?: ReactNode;
   /** Actions fixed at the foot, out of the scroll (a received document, DOC5-A); on a computer the position goes on their left. */
   footer?: ReactNode;
   /**
@@ -86,6 +88,12 @@ export function SidePanelFrame({ title, label, failedLabel, status, subtitle, na
           {actions ? <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">{actions}</div> : null}
         </div>
         <div className={cn("flex shrink-0 items-center gap-2", mobile && "gap-0")}>
+          {navigationActions ? (
+            <>
+              <div className="flex items-center">{navigationActions}</div>
+              <span aria-hidden="true" className={cn("h-4 w-px bg-[var(--color-border)]", mobile && "mx-1")} />
+            </>
+          ) : null}
           {/* The keyboard shortcuts go in the tooltips, not at the foot (decision of 2026-10-31); the phone has no keyboard. */}
           <ActionTooltip label={t(mobile ? "sidePanel.previous" : "sidePanel.previousShortcut")}><span className="inline-flex"><Button ref={previous} type="button" variant="ghost" size="icon" className={touch} aria-label={t("sidePanel.previous")} aria-keyshortcuts={mobile ? undefined : "ArrowUp"} disabled={!navigation.previous || navigation.busy} onClick={() => navigation.onMove(-1)}><ArrowUpIcon className="size-4"/></Button></span></ActionTooltip>
           <ActionTooltip label={t(mobile ? "sidePanel.next" : "sidePanel.nextShortcut")}><span className="inline-flex"><Button ref={next} type="button" variant="ghost" size="icon" className={touch} aria-label={t("sidePanel.next")} aria-keyshortcuts={mobile ? undefined : "ArrowDown"} disabled={!navigation.next || navigation.busy} onClick={() => navigation.onMove(1)}><ArrowDownIcon className="size-4"/></Button></span></ActionTooltip>

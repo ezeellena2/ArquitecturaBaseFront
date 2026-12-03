@@ -1,15 +1,26 @@
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCurrentUser } from "@/auth/useCurrentUser";
+import { usePermissions } from "@/auth/usePermissions";
+import { useRereadAfterForbidden } from "@/auth/useRereadAfterForbidden";
 import { ApiError } from "@/shared/api/ApiError";
+import { errorFeedback, operationalErrorMessage } from "@/shared/api/errorFeedback";
+import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { formatDateTimeInZone } from "@/shared/lib/dateTime";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 import { EmptyState } from "@/shared/ui/EmptyState";
+import { IconButton } from "@/shared/ui/IconButton";
+import { TrashIcon } from "@/shared/ui/icons";
+import { notify } from "@/shared/ui/notifications";
 import { SidePanelFrame, type SidePanelNavigation } from "@/shared/ui/SidePanelFrame";
 import { Spinner } from "@/shared/ui/Spinner";
-import { fetchHelpdeskRequest, helpdeskRequestListsQueryKey, helpdeskRequestQueryKey, type HelpdeskRequestDetail, type HelpdeskRequestPage } from "../api/helpdesk";
+import {
+  deleteHelpdeskRequest, fetchHelpdeskRequest, helpdeskRequestListsQueryKey, helpdeskRequestQueryKey, type HelpdeskRequestDetail,
+  type HelpdeskRequestPage,
+} from "../api/helpdesk";
 import { requestStateVariant } from "../columns";
 import { RequestConversation } from "./RequestConversation";
 import { RequestReply } from "./RequestReply";
@@ -17,6 +28,7 @@ import { RequestReply } from "./RequestReply";
 /// While the request or a reply is «Enviando», the request is read again with the interval of the list (SO1), so its number and the
 /// delivery of the reply show by themselves; it stops when nothing is left on its way.
 const sendingRefetchMs = 2000;
+const deleteNoticeId = "helpdesk:delete";
 
 const onItsWay = (request: HelpdeskRequestDetail | null | undefined) =>
   !!request && (request.state === "sending" || request.messages.some(message => message.state === "sending"));
@@ -51,19 +63,62 @@ function useRequestDetail(requestId: string) {
 }
 
 /**
- * The request open next to «Mis pedidos» (SO6-A), with the frame of «Documentos recibidos»: ↑ ↓ go through the list and × or Escape
- * close it. The header is its title with its state and, in grey, the number (once it exists), the type, who asked (only when it is
- * someone else) and when it was sent. The body is its conversation, which fills the panel, and, in a request of whoever opens it,
- * «Tu respuesta» at its foot. It goes in the body and not in the frame's `footer`, a row of actions with the position on their left:
- * so the box takes the whole width and, while another request arrives, it is dimmed and out of reach with the rest. A 403 takes the
- * whole page away (`onDenied`), as the list does.
+ * The request open next to «Mis pedidos» (SO6-A, SO32 and SO35), with the frame of «Documentos recibidos»: ↑ ↓ go through the list,
+ * × or Escape close it, and the trash icon on the left of ↑ ↓ × deletes a closed or Jira-deleted request.
  */
 export function RequestPanel({ requestId, navigation, onDenied }: { requestId: string; navigation: SidePanelNavigation; onDenied: () => void }) {
   const { t, i18n } = useTranslation(["helpdesk", "common"]);
   const { data: user } = useCurrentUser();
+  const { has } = usePermissions();
+  const reread = useRereadAfterForbidden();
+  const client = useQueryClient();
+  const mobile = useMediaQuery("(width < 640px)");
   const detail = useRequestDetail(requestId);
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const denied = detail.error instanceof ApiError && detail.error.status === 403;
   useEffect(() => { if (denied) onDenied(); }, [denied, onDenied]);
+
+  const remove = useMutation({
+    mutationFn: ({ id }: { id: string; ticketKey: string | null }) => deleteHelpdeskRequest(id),
+    onSuccess: async (_data, { id, ticketKey }) => {
+      setConfirmingDeleteId(null);
+      client.removeQueries({ queryKey: helpdeskRequestQueryKey(id) });
+      await client.invalidateQueries({ queryKey: helpdeskRequestListsQueryKey });
+      notify({
+        id: deleteNoticeId,
+        kind: "success",
+        message: ticketKey ? t("delete.deletedKey", { key: ticketKey }) : t("delete.deleted"),
+      });
+      navigation.onClose();
+    },
+    onError: async (error, { id, ticketKey }) => {
+      if (error instanceof ApiError && error.status === 404) {
+        setConfirmingDeleteId(null);
+        client.removeQueries({ queryKey: helpdeskRequestQueryKey(id) });
+        await client.invalidateQueries({ queryKey: helpdeskRequestListsQueryKey });
+        notify({
+          id: deleteNoticeId,
+          kind: "success",
+          message: ticketKey ? t("delete.deletedKey", { key: ticketKey }) : t("delete.deleted"),
+        });
+        navigation.onClose();
+        return;
+      }
+      const feedback = errorFeedback(error, { writing: true });
+      if (feedback.kind === "session" || feedback.kind === "cancelled") return;
+      setConfirmingDeleteId(null);
+      if (feedback.kind === "forbidden") { reread(); onDenied(); return; }
+      await Promise.all([
+        client.invalidateQueries({ queryKey: helpdeskRequestQueryKey(id) }),
+        client.invalidateQueries({ queryKey: helpdeskRequestListsQueryKey }),
+      ]);
+      notify({
+        id: deleteNoticeId,
+        kind: "error",
+        message: feedback.kind === "uncertain" ? operationalErrorMessage(error, t) : feedback.detail ?? t("common:states.error"),
+      });
+    },
+  });
 
   const frame = { label: t("panel.label"), failedLabel: t("loadFailed"), flush: true };
   const shown = detail.data;
@@ -83,10 +138,44 @@ export function RequestPanel({ requestId, navigation, onDenied }: { requestId: s
   const zone = user?.timeZoneId;
   // «SOP-99 · Problema · 30/10/2026, 13:05»: the grey line of the panel of «Documentos recibidos» (DOC5-A).
   const line = [shown.ticketKey, t("types." + shown.type), shown.isMine ? null : shown.requesterName, formatDateTimeInZone(shown.createdAtUtc, i18n.language, zone)];
-  return <SidePanelFrame {...frame} title={shown.title} loading={!current} navigation={{ ...navigation, busy: navigation.busy || !current }}
-    status={<Badge variant={requestStateVariant[shown.state]}>{t("states." + shown.state)}</Badge>}
-    subtitle={line.filter(Boolean).join(" · ")}>
-    <RequestConversation key={"conversation:" + shown.id} request={shown} timeZone={zone} />
-    {shown.isMine ? <RequestReply key={"reply:" + shown.id} request={shown} /> : null}
-  </SidePanelFrame>;
+  const showDelete = shown.isMine || has("helpdesk.delete");
+  const canDelete = shown.state === "resolved" || shown.state === "deleted";
+  const confirming = confirmingDeleteId === shown.id;
+
+  const deleteAction = showDelete ? (
+    <IconButton
+      variant="destructive-ghost"
+      size={mobile ? "icon-touch" : "icon"}
+      label={t("delete.action")}
+      disabled={!canDelete || !current}
+      disabledLabel={!canDelete && current ? t("delete.onlyClosed") : undefined}
+      onClick={() => setConfirmingDeleteId(shown.id)}
+    >
+      <TrashIcon className="size-4" />
+    </IconButton>
+  ) : null;
+
+  return <>
+    <SidePanelFrame {...frame} title={shown.title} loading={!current} navigation={{ ...navigation, busy: navigation.busy || !current }}
+      navigationActions={deleteAction}
+      status={<Badge variant={requestStateVariant[shown.state]}>{t("states." + shown.state)}</Badge>}
+      subtitle={line.filter(Boolean).join(" · ")}>
+      <RequestConversation key={"conversation:" + shown.id} request={shown} timeZone={zone} />
+      {shown.isMine ? <RequestReply key={"reply:" + shown.id} request={shown} /> : null}
+    </SidePanelFrame>
+    {showDelete ? (
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={open => setConfirmingDeleteId(open ? shown.id : null)}
+        title={shown.ticketKey ? t("delete.confirmTitleKey", { key: shown.ticketKey }) : t("delete.confirmTitle")}
+        description={t("delete.confirmDescription")}
+        confirmLabel={t("delete.confirm")}
+        destructive
+        actionSize={mobile ? "touch" : "default"}
+        pending={remove.isPending}
+        pendingLabel={t("delete.deleting")}
+        onConfirm={() => remove.mutate({ id: shown.id, ticketKey: shown.ticketKey })}
+      />
+    ) : null}
+  </>;
 }

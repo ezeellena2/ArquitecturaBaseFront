@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import { savePrivateBlob } from "@/shared/hooks/usePrivateFormFile";
 import { calendarDateInZone, formatDateInZone, formatDateTimeInZone, formatTimeInZone } from "@/shared/lib/dateTime";
 import { formatFileSize } from "@/shared/lib/fileSize";
+import { Button } from "@/shared/ui/button";
+import { VideoThumbnail } from "@/shared/ui/FileChoice";
 import { AlertTriangleIcon } from "@/shared/ui/icons";
 import { MessageBubble, MessageDateDivider, type MessageDeliveryState } from "@/shared/ui/MessageBubble";
 import { MessageHistory } from "@/shared/ui/MessageHistory";
@@ -11,7 +13,10 @@ import { PhotoThumbnail } from "@/shared/ui/PhotoThumbnail";
 import { PhotoViewer } from "@/shared/ui/PhotoViewer";
 import { PrivateImage } from "@/shared/ui/PrivateImage";
 import { Spinner } from "@/shared/ui/Spinner";
-import { fetchHelpdeskCapture, helpdeskCaptureQueryKey, type HelpdeskCapture, type HelpdeskMessage, type HelpdeskRequestDetail } from "../api/helpdesk";
+import {
+  fetchHelpdeskCapture, helpdeskCaptureQueryKey, type HelpdeskCapture, type HelpdeskMessage, type HelpdeskRequestDetail,
+  type HelpdeskVideo,
+} from "../api/helpdesk";
 
 /** A bubble: the request itself or a message of its conversation. */
 interface Entry {
@@ -21,24 +26,32 @@ interface Entry {
   atUtc: string;
   /** Only what is on its way or failed shows its delivery. */
   delivery: HelpdeskMessage["state"];
-  withCaptures: boolean;
+  withAttachments: boolean;
+}
+
+type RequestAttachment =
+  | { readonly kind: "capture"; readonly number: number; readonly file: HelpdeskCapture }
+  | { readonly kind: "video"; readonly file: HelpdeskVideo };
+
+function videoExtension(contentType: HelpdeskVideo["contentType"]): string {
+  if (contentType === "video/quicktime") return "mov";
+  if (contentType === "video/webm") return "webm";
+  return "mp4";
 }
 
 /**
- * The conversation of a request (SO6-A), with the shape of the app's WhatsApp chat: its background, the date of each day and a bubble
- * per message, starting at the bottom, in the last one. The request goes first, with its captures; then the support's comments and the
- * replies, by date. Whoever asked goes on the right, as «Vos» or by their name when it is someone else; the support, on the left. A
- * request or a reply on its way says «Enviando» after the hour, and one that failed, «No se pudo enviar» in the tone of a failed
- * delivery (the server retries it).
+ * The conversation of a request (SO6-A and SO32), with the shape of the app's WhatsApp chat: its background, the date of each day
+ * and a bubble per message, starting at the bottom, in the last one. The request goes first, with its captures and its video; then
+ * the support's comments and the replies, by date.
  */
 export function RequestConversation({ request, timeZone }: { request: HelpdeskRequestDetail; timeZone: string | undefined }) {
   const { t, i18n } = useTranslation("helpdesk");
   const language = i18n.language;
   const viewport = useRef<HTMLDivElement>(null);
   const entries: Entry[] = [
-    { id: request.id, author: "requester", text: request.description, atUtc: request.createdAtUtc, withCaptures: true,
+    { id: request.id, author: "requester", text: request.description, atUtc: request.createdAtUtc, withAttachments: true,
       delivery: request.state === "sending" || request.state === "failed" ? request.state : null },
-    ...request.messages.map(message => ({ id: message.id, author: message.author, text: message.text, atUtc: message.createdAtUtc, delivery: message.state, withCaptures: false })),
+    ...request.messages.map(message => ({ id: message.id, author: message.author, text: message.text, atUtc: message.createdAtUtc, delivery: message.state, withAttachments: false })),
   ];
   const count = entries.length;
   // It starts at the bottom and goes back there when a message arrives.
@@ -46,6 +59,8 @@ export function RequestConversation({ request, timeZone }: { request: HelpdeskRe
   const deliveries: Partial<Record<NonNullable<Entry["delivery"]>, { state: MessageDeliveryState; label: string }>> = {
     sending: { state: "pending", label: t("panel.sending") }, failed: { state: "failed", label: t("panel.failed") } };
   const requester = request.isMine ? t("panel.you") : request.requesterName;
+  const hasAttachments = request.captures.length > 0 || request.video !== null;
+
   return <MessageHistory ref={viewport} label={t("panel.conversation")}>
     {/* A short conversation sits at the bottom too, over the last message. */}
     <div className="flex min-h-full flex-col justify-end">
@@ -58,28 +73,57 @@ export function RequestConversation({ request, timeZone }: { request: HelpdeskRe
             author={entry.author === "requester" ? requester : t("panel.support")} timestamp={entry.atUtc}
             timeLabel={formatTimeInZone(entry.atUtc, language, timeZone)} dateLabel={formatDateTimeInZone(entry.atUtc, language, timeZone)}
             delivery={entry.delivery ? deliveries[entry.delivery] : undefined}
-            attachment={entry.withCaptures && request.captures.length ? <RequestCaptures requestId={request.id} captures={request.captures} /> : undefined} />
+            attachment={entry.withAttachments && hasAttachments
+              ? <RequestAttachments requestId={request.id} captures={request.captures} video={request.video} />
+              : undefined} />
         </Fragment>;
       })}
     </div>
   </MessageHistory>;
 }
 
-/** The bytes of a capture, read once with the visibility of its request (private, like the photos of Formularios). */
-function useCapture(requestId: string, capture: HelpdeskCapture) {
+/** The bytes of a capture or video, read once with the visibility of its request. */
+function useAttachmentBlob(requestId: string, fileId: string) {
   return useQuery({
-    queryKey: helpdeskCaptureQueryKey(requestId, capture.id), queryFn: ({ signal }) => fetchHelpdeskCapture(requestId, capture.id, signal), staleTime: Infinity,
+    queryKey: helpdeskCaptureQueryKey(requestId, fileId),
+    queryFn: ({ signal }) => fetchHelpdeskCapture(requestId, fileId, signal),
+    staleTime: Infinity,
   });
 }
 
-/** The captures of the request in thumbnails inside its bubble; one opens the viewer, which goes through all of them. */
-function RequestCaptures({ requestId, captures }: { requestId: string; captures: readonly HelpdeskCapture[] }) {
+/** The captures and the video of the request in thumbnails inside its first bubble; clicking any opens PhotoViewer (SO32). */
+function RequestAttachments({
+  requestId, captures, video,
+}: {
+  requestId: string;
+  captures: readonly HelpdeskCapture[];
+  video: HelpdeskVideo | null;
+}) {
   const [open, setOpen] = useState<number | null>(null);
-  const thumbnails = (selected?: number) => captures.map((capture, index) => <CaptureThumbnail key={capture.id} requestId={requestId} capture={capture}
-    number={index + 1} selected={selected === undefined ? undefined : selected === index} onOpen={() => setOpen(index)} />);
+  const items: RequestAttachment[] = [
+    ...captures.map((file, index): RequestAttachment => ({ kind: "capture", number: index + 1, file })),
+    ...(video ? [{ kind: "video", file: video } satisfies RequestAttachment] : []),
+  ];
+
+  const thumbnails = (selected?: number) => items.map((item, index) => item.kind === "capture"
+    ? <CaptureThumbnail key={item.file.id} requestId={requestId} capture={item.file} number={item.number}
+      selected={selected === undefined ? undefined : selected === index} onOpen={() => setOpen(index)} />
+    : <RequestVideoThumbnail key={item.file.id} requestId={requestId} video={item.file}
+      selected={selected === undefined ? undefined : selected === index} onOpen={() => setOpen(index)} />);
+
   return <>
     <div className="mt-2 flex flex-wrap gap-2">{thumbnails()}</div>
-    {open !== null ? <CaptureViewer requestId={requestId} captures={captures} index={open} thumbnails={thumbnails(open)} onIndex={setOpen} onClose={() => setOpen(null)} /> : null}
+    {open !== null ? (
+      <AttachmentViewer
+        requestId={requestId}
+        items={items}
+        hasVideo={video !== null}
+        index={open}
+        thumbnails={thumbnails(open)}
+        onIndex={setOpen}
+        onClose={() => setOpen(null)}
+      />
+    ) : null}
   </>;
 }
 
@@ -87,7 +131,7 @@ function CaptureThumbnail({ requestId, capture, number, selected, onOpen }: {
   requestId: string; capture: HelpdeskCapture; number: number; selected?: boolean; onOpen: () => void;
 }) {
   const { t } = useTranslation(["helpdesk", "common"]);
-  const query = useCapture(requestId, capture);
+  const query = useAttachmentBlob(requestId, capture.id);
   // While it loads its place turns, as every wait does, and its name already says «Cargando…».
   const state = query.data ? "" : " · " + t(query.isPending ? "common:files.loading" : "common:files.unavailable");
   return <PhotoThumbnail label={t("panel.openCapture", { number }) + state} selected={selected} onClick={onOpen}>
@@ -96,14 +140,59 @@ function CaptureThumbnail({ requestId, capture, number, selected, onOpen }: {
   </PhotoThumbnail>;
 }
 
-function CaptureViewer({ requestId, captures, index, thumbnails, onIndex, onClose }: {
-  requestId: string; captures: readonly HelpdeskCapture[]; index: number; thumbnails: ReactNode; onIndex: (index: number) => void; onClose: () => void;
+function RequestVideoThumbnail({ requestId, video, selected, onOpen }: {
+  requestId: string; video: HelpdeskVideo; selected?: boolean; onOpen: () => void;
+}) {
+  const { t } = useTranslation(["helpdesk", "common"]);
+  const query = useAttachmentBlob(requestId, video.id);
+  const state = query.data ? "" : " · " + t(query.isPending ? "common:files.loading" : "common:files.unavailable");
+  const label = t("panel.openVideo") + state;
+
+  if (!query.data) {
+    return (
+      <Button type="button" variant="outline" aria-label={label} aria-pressed={selected} onClick={onOpen}>
+        {query.isPending ? <Spinner decorative /> : <AlertTriangleIcon className="size-5" />}
+      </Button>
+    );
+  }
+
+  return <VideoThumbnail blob={query.data} size="compact" openLabel={label} onOpen={onOpen} />;
+}
+
+function AttachmentViewer({
+  requestId, items, hasVideo, index, thumbnails, onIndex, onClose,
+}: {
+  requestId: string;
+  items: readonly RequestAttachment[];
+  hasVideo: boolean;
+  index: number;
+  thumbnails: ReactNode;
+  onIndex: (index: number) => void;
+  onClose: () => void;
 }) {
   const { t, i18n } = useTranslation("helpdesk");
-  const capture = captures[index];
-  const query = useCapture(requestId, capture);
-  const name = t("panel.captureFile", { number: index + 1, extension: capture.contentType === "image/png" ? "png" : "jpg" });
-  return <PhotoViewer title={t("panel.capture", { number: index + 1 })} name={name} size={query.data ? formatFileSize(query.data.size, i18n.language) : ""}
-    index={index} count={captures.length} blob={query.data} loading={query.isPending} thumbnails={thumbnails} onIndex={onIndex} onClose={onClose}
-    onDownload={() => { if (query.data) savePrivateBlob(query.data, name); }} />;
+  const item = items[index]!;
+  const query = useAttachmentBlob(requestId, item.file.id);
+  const title = item.kind === "capture" ? t("panel.capture", { number: item.number }) : t("panel.video");
+  const name = item.kind === "capture"
+    ? t("panel.captureFile", { number: item.number, extension: item.file.contentType === "image/png" ? "png" : "jpg" })
+    : t("panel.videoFile", { extension: videoExtension(item.file.contentType) });
+  const description = hasVideo ? t("panel.attachmentPosition", { index: index + 1, count: items.length }) : undefined;
+
+  return (
+    <PhotoViewer
+      title={title}
+      name={name}
+      size={query.data ? formatFileSize(query.data.size, i18n.language) : ""}
+      index={index}
+      count={items.length}
+      blob={query.data}
+      loading={query.isPending}
+      thumbnails={thumbnails}
+      description={description}
+      onIndex={onIndex}
+      onClose={onClose}
+      onDownload={() => { if (query.data) savePrivateBlob(query.data, name); }}
+    />
+  );
 }
