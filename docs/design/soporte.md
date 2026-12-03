@@ -442,16 +442,20 @@ JT40 a JT42 de
 Origen: el lienzo aparte [Soporte · fase 4: pedidos parecidos](https://claude.ai/artifact/RWFkVST38aQVqayDkmyP7d),
 tableros `SO40-Parecidos` (forma A), `SO41-Sumarse`, `SO42-Seguidos` y `SO43-Celular`.
 
+**Desde la fase 3 (JT38, SO30-B), «Nuevo pedido» es una pantalla propia** (`/soporte/nuevo`): los parecidos son su
+zona «Pedidos parecidos», entre «El pedido» y «Capturas», y lo cargado queda en memoria al abrir un parecido y volver.
+SO40 los dibujó sobre el diálogo de SO2; donde esta sección dice «el diálogo» de «Nuevo pedido», vale esa pantalla.
+
 | Tablero | Qué define |
 | --- | --- |
-| **SO40-A · Los parecidos** | La tabla de pedidos parecidos en «Nuevo pedido», debajo del título, y cómo se abre cada uno |
+| **SO40-A · Los parecidos** | La zona de pedidos parecidos en «Nuevo pedido» y cómo se abre cada uno |
 | **SO41 · «A mí también me pasa»** | El pedido de un compañero en el panel, el diálogo para sumarse y lo que pasa después |
 | **SO42 · Los que seguís** | «Mis pedidos» con los pedidos que se siguen y la columna «Pidió» siempre |
 | **SO43 · Celular** | El diálogo con los parecidos y el pedido de un compañero, a 390 px |
 
 ### Los parecidos en «Nuevo pedido» (SO40-A)
 
-- **Dónde:** entre «Título» y la descripción, con la etiqueta «Pedidos parecidos». Aparecen mientras se escribe el
+- **Dónde:** la zona «Pedidos parecidos» de la pantalla «Nuevo pedido», entre «El pedido» y «Capturas» (SO30-B). Aparecen mientras se escribe el
   título, desde 3 letras y con una espera corta. Mientras busca, el aro ocupa su lugar; sin parecidos, la zona no se ve.
 - **Cuáles:** hasta 3 pedidos abiertos de la empresa («Recibido» o «En curso»), los más parecidos primero, también los
   propios y los que ya se siguen. Los da `GET api/helpdesk/requests/similar`.
@@ -463,9 +467,9 @@ tableros `SO40-Parecidos` (forma A), `SO41-Sumarse`, `SO42-Seguidos` y `SO43-Cel
 | Título | El título, cortado con `CellText` si no entra. Es el enlace que abre el pedido |
 | Estado | «Recibido» (`outline`) o «En curso» (`secondary`), en `Badge` |
 
-- **Abrir uno:** el enlace cierra el diálogo y abre el pedido en el panel de la fase 2 (`/soporte/<id>`). Lo escrito en
-  el diálogo se pierde, como al cerrarlo.
-- El resto del diálogo no cambia (SO2).
+- **Abrir uno:** el enlace abre el pedido en el panel de la fase 2 (`/soporte/<id>`). Lo cargado en «Nuevo pedido»
+  queda en memoria, como al pasar a otra pantalla (SO30-B).
+- El resto de «Nuevo pedido» es el de la fase 3 (SO30-B).
 
 ### El pedido de un compañero y sumarse (SO41)
 
@@ -497,7 +501,7 @@ tableros `SO40-Parecidos` (forma A), `SO41-Sumarse`, `SO42-Seguidos` y `SO43-Cel
 
 ### En el celular (SO43)
 
-- El diálogo ocupa la pantalla; la tabla de parecidos lleva las mismas columnas, con filas de 44 px.
+- «Nuevo pedido» ocupa la pantalla (SO30-B); la tabla de parecidos lleva las mismas columnas, con filas de 44 px.
 - El pedido de un compañero ocupa la pantalla, con «A mí también me pasa» al pie, a todo el ancho.
 - Desde 320 px, las mismas piezas.
 
@@ -517,7 +521,7 @@ tableros `SO40-Parecidos` (forma A), `SO41-Sumarse`, `SO42-Seguidos` y `SO43-Cel
 
 | Parte | Pieza |
 | --- | --- |
-| Los parecidos | La etiqueta de `FormField`, `DataTable` sin paginado ni orden, con `CellText` y el enlace en Título y `Badge` en Estado; `Spinner` mientras busca |
+| Los parecidos | Una zona `Surface` con su banda, como las de SO30-B, con `DataTable` sin paginado ni orden, con `CellText` y el enlace en Título y `Badge` en Estado; `Spinner` mientras busca |
 | Abrir el pedido | El enlace a `/soporte/<id>`; `SidePanelFrame` sin navegación cuando el pedido no está en la lista |
 | «A mí también me pasa» | `Button` al pie del cuerpo de `SidePanelFrame`, donde va «Tu respuesta» |
 | El diálogo | `Dialog`, `DialogContent` (`mobileFullscreen`), `FormField`, `Textarea`, `DataList` y `Button pending` |
