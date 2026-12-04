@@ -22,6 +22,7 @@ import {
 interface Entry {
   id: string;
   author: HelpdeskMessage["author"];
+  authorName: string;
   text: string;
   atUtc: string;
   /** Only what is on its way or failed shows its delivery. */
@@ -48,17 +49,29 @@ export function RequestConversation({ request, timeZone }: { request: HelpdeskRe
   const { t, i18n } = useTranslation("helpdesk");
   const language = i18n.language;
   const viewport = useRef<HTMLDivElement>(null);
+  const requester = request.isMine ? t("panel.you") : request.requesterName;
   const entries: Entry[] = [
-    { id: request.id, author: "requester", text: request.description, atUtc: request.createdAtUtc, withAttachments: true,
+    { id: request.id, author: "requester", authorName: requester, text: request.description, atUtc: request.createdAtUtc, withAttachments: true,
       delivery: request.state === "sending" || request.state === "failed" ? request.state : null },
-    ...request.messages.map(message => ({ id: message.id, author: message.author, text: message.text, atUtc: message.createdAtUtc, delivery: message.state, withAttachments: false })),
+    ...request.messages.map(message => ({
+      id: message.id,
+      author: message.author,
+      authorName: message.author === "support"
+        ? t("panel.support")
+        : message.isMine ? t("panel.you") : message.authorName ?? requester,
+      text: message.kind === "meToo"
+        ? (message.text ? `${t("join.prefix")} ${message.text}` : t("join.prefix"))
+        : message.text,
+      atUtc: message.createdAtUtc,
+      delivery: message.state,
+      withAttachments: false,
+    })),
   ];
   const count = entries.length;
   // It starts at the bottom and goes back there when a message arrives.
   useLayoutEffect(() => { const node = viewport.current; if (node) node.scrollTop = node.scrollHeight; }, [count]);
   const deliveries: Partial<Record<NonNullable<Entry["delivery"]>, { state: MessageDeliveryState; label: string }>> = {
     sending: { state: "pending", label: t("panel.sending") }, failed: { state: "failed", label: t("panel.failed") } };
-  const requester = request.isMine ? t("panel.you") : request.requesterName;
   const hasAttachments = request.captures.length > 0 || request.video !== null;
 
   return <MessageHistory ref={viewport} label={t("panel.conversation")}>
@@ -70,7 +83,7 @@ export function RequestConversation({ request, timeZone }: { request: HelpdeskRe
         return <Fragment key={entry.id}>
           {newDay ? <MessageDateDivider date={day} label={formatDateInZone(entry.atUtc, language, timeZone)} /> : null}
           <MessageBubble direction={entry.author === "requester" ? "outgoing" : "incoming"} text={entry.text}
-            author={entry.author === "requester" ? requester : t("panel.support")} timestamp={entry.atUtc}
+            author={entry.authorName} timestamp={entry.atUtc}
             timeLabel={formatTimeInZone(entry.atUtc, language, timeZone)} dateLabel={formatDateTimeInZone(entry.atUtc, language, timeZone)}
             delivery={entry.delivery ? deliveries[entry.delivery] : undefined}
             attachment={entry.withAttachments && hasAttachments

@@ -30,6 +30,10 @@ const words = {
     requestSection: "El pedido", similarSection: "Pedidos parecidos", capturesSection: "Capturas",
     similarTitle: "Los totales del tablero no cierran",
     similarFirst: "Los totales del tablero no coinciden con la planilla",
+    joinAction: "A mí también me pasa", joinWhat: "Contá lo tuyo (opcional)", joinSubmit: "Sumarme",
+    joinRecipient: "Soporte de la app, en SOP-101",
+    joinText: "En el resumen mensual los totales tampoco coinciden con la planilla.",
+    joinedNotice: "Te sumaste a SOP-101.", previous: "Anterior", next: "Siguiente",
     close: "Cerrar" },
   en: { title: "Support", menu: "Ana Pérez's menu", newRequest: "New request", dialog: "New request to the support", subject: "Title",
     what: "What happened", send: "Send", cancel: "Cancel", attach: "Attach", recordScreen: "Record screen", attachVideo: "Attach video",
@@ -56,6 +60,10 @@ const words = {
     requestSection: "The request", similarSection: "Similar requests", capturesSection: "Screenshots",
     similarTitle: "The dashboard totals do not add up",
     similarFirst: "The dashboard totals do not match the spreadsheet",
+    joinAction: "This happens to me too", joinWhat: "Tell your case (optional)", joinSubmit: "Join",
+    joinRecipient: "The app's support, on SOP-101",
+    joinText: "In the monthly summary the totals do not match the spreadsheet either.",
+    joinedNotice: "You joined SOP-101.", previous: "Previous", next: "Next",
     close: "Close" },
 } as const;
 type Language = keyof typeof words;
@@ -64,7 +72,8 @@ type Language = keyof typeof words;
 const unsettled = new Set(["helpdesk-loading", "helpdesk-denied", "helpdesk-refreshing", "helpdesk-request-loading"]);
 /// The requests of the double that the panel scenes open.
 const requestIds = { withReplies: "0199c0de-0000-7000-8000-000000000004", withoutReplies: "0199c0de-0000-7000-8000-000000000001",
-  sending: "0199c0de-0000-7000-8000-000000000006", juans: "0199c0de-0000-7000-8000-000000000005", closed: "0199c0de-0000-7000-8000-000000000002" };
+  sending: "0199c0de-0000-7000-8000-000000000006", juans: "0199c0de-0000-7000-8000-000000000005", closed: "0199c0de-0000-7000-8000-000000000002",
+  colleague: "0199c0de-0000-7000-8000-000000000008" };
 
 /// Soporte in a scenario; `address` follows `/soporte`: the open request (`/<id>`) and the query string.
 async function open(page: Page, language: Language, width: number, scenario = "helpdesk", address = "") {
@@ -675,5 +684,35 @@ for (const language of ["es", "en"] as const) {
     await expect(panel.getByRole("heading", { level: 2, name: text.similarFirst, exact: true })).toBeVisible();
     await openNewRequest(page, language);
     await expect(page.getByLabel(text.subject, { exact: true })).toHaveValue(text.similarTitle);
+  });
+
+  test(`the colleague's request and «A mí también me pasa» (SO41) in ${language}`, async ({ page }) => {
+    const panel = page.getByRole("region", { name: text.panel, exact: true });
+    await open(page, language, 1440, "helpdesk", "/" + requestIds.colleague);
+    await expect(panel.getByText("SOP-101 · ", { exact: false })).toContainText("Laura Ríos");
+    await expect(panel.getByRole("button", { name: text.capture, exact: true })).toBeVisible();
+    await expect(panel.getByRole("button", { name: text.previous, exact: true })).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: text.next, exact: true })).toHaveCount(0);
+    const joinButton = panel.getByRole("button", { name: text.joinAction, exact: true });
+    await expect(joinButton).toBeVisible();
+    await expect(page).toHaveScreenshot(`helpdesk-colleague-${language}-1440.png`, { fullPage: true });
+
+    await joinButton.click();
+    const dialog = page.getByRole("dialog", { name: text.joinAction, exact: true });
+    await expect(dialog.getByText(text.joinRecipient, { exact: true })).toBeVisible();
+    await dialog.getByLabel(text.joinWhat, { exact: true }).fill(text.joinText);
+    await expect(page).toHaveScreenshot(`helpdesk-join-dialog-${language}-1440.png`);
+
+    await dialog.getByRole("button", { name: text.joinSubmit, exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText(text.joinedNotice, { exact: true })).toBeVisible();
+    await expect(page.getByRole("row", { selected: true })).toContainText("SOP-101");
+    await expect(panel.getByRole("button", { name: text.previous, exact: true })).toBeVisible();
+    await expect(panel.getByRole("button", { name: text.next, exact: true })).toBeVisible();
+    await expect(panel.getByRole("article").last()).toContainText(text.joinText);
+    await expect(panel.getByRole("article").last()).toContainText(text.onItsWay);
+    const replyBox = panel.getByRole("textbox", { name: text.reply, exact: true });
+    await expect(replyBox).toBeFocused();
+    await expect(page).toHaveScreenshot(`helpdesk-joined-${language}-1440.png`, { fullPage: true });
   });
 }

@@ -203,6 +203,7 @@ export function HelpdeskPage() {
     {opened.requestId ? <RequestPanel requestId={opened.requestId} onDenied={deny} navigation={{
       selectionId: opened.requestId, previous: index > 0 || index === 0 && (data?.page ?? 1) > 1, next: index >= 0 && (index < items.length - 1 || (data?.page ?? 1) < totalPages),
       busy: motion.busy, position: index >= 0 && data ? (data.page - 1) * data.pageSize + index + 1 : undefined, count: index >= 0 ? data?.totalCount : undefined,
+      unlisted: data !== undefined && index < 0,
       onMove: direction => { void motion.move(direction); }, onClose: opened.close, error: motion.error, onRetry: motion.error ? motion.retry : undefined,
     }} /> : null}
   </div>;

@@ -45,6 +45,9 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
   // What each request says and its conversation, by date; the ids of the messages and the captures follow the request's.
   const support = (id: string, createdAtUtc: string, text: string) => ({ id, author: "support" as const, text, createdAtUtc, state: null });
   const reply = (id: string, createdAtUtc: string, text: string, state: "sending" | "sent" | "failed") => ({ id, author: "requester" as const, text, createdAtUtc, state });
+  const adhesion = (id: string, createdAtUtc: string, authorName: string, text: string, state: "sending" | "sent" | "failed", isMine = false): HelpdeskMessage => ({
+    id, author: "requester", authorName, ...(isMine ? { isMine: true as const } : {}), kind: "meToo", text, createdAtUtc, state,
+  });
   const conversations: Record<string, Pick<HelpdeskRequestDetail, "description" | "captures" | "video" | "messages">> = {
     "0199c0de-0000-7000-8000-000000000004": {
       description: es ? "Necesitamos filtrar las respuestas por la fecha en que se cargaron, no sólo por la fecha en que se enviaron."
@@ -89,8 +92,10 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
       captures: [{ id: "0199c0de-0000-7000-8000-000000000081", contentType: "image/png" }],
       video: null,
       messages: [
-        support("0199c0de-0000-7000-8000-000000000082", "2026-11-29T12:10:00Z", es ? "Gracias, Laura. Estamos revisando el redondeo por fila."
+        support("0199c0de-0000-7000-8000-000000000082", "2026-11-28T19:10:00Z", es ? "Gracias, Laura. Estamos revisando el redondeo por fila."
           : "Thanks, Laura. We are checking the per-row rounding."),
+        adhesion("0199c0de-0000-7000-8000-000000000083", "2026-11-29T12:12:00Z", "Jorge Díaz",
+          es ? "En el reporte semanal el total del mes tampoco cierra." : "In the weekly report the monthly total does not add up either.", "sent"),
       ],
     },
     "0199c0de-0000-7000-8000-000000000009": {
@@ -105,8 +110,10 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
   }
   const everyone = scenario === "helpdesk-all";
   let settings: HelpdeskSettings = { ...initialSettings };
-  /// The own requests whose detail was read: the list no longer marks them.
+  /// The own or followed requests whose detail was read: the list no longer marks them.
   const seen = new Set<string>();
+  /// Requests Ana joined with «A mí también me pasa» (SO41).
+  const followed = new Set<string>();
   /// A screenshot of the app as the person attached it: a band of the app and a box of color.
   const capture = async (fill: string) => {
     const canvas = new OffscreenCanvas(320, 200);
@@ -160,6 +167,21 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
           : [];
         return json(matches);
       }
+      const joined = /^\/api\/helpdesk\/requests\/([^/]+)\/joins$/.exec(url.pathname);
+      if (joined && request.method === "POST") {
+        const [, id] = joined;
+        const { text } = await request.json() as { text?: string | null };
+        followed.add(id);
+        const colleague = similarRequests.find(item => item.id === id);
+        if (colleague && !requests.some(item => item.id === id)) {
+          const insertAt = requests.findIndex(item => item.createdAtUtc < colleague.createdAtUtc);
+          if (insertAt < 0) requests.push(colleague);
+          else requests.splice(insertAt, 0, colleague);
+        }
+        const message = adhesion("0199c0de-0000-7000-8000-000000000089", "2026-12-01T15:00:00Z", "Ana Pérez", (text ?? "").trim(), "sending", true);
+        conversations[id]?.messages.push(message);
+        return json(message satisfies HelpdeskMessage, 202);
+      }
       const replied = /^\/api\/helpdesk\/requests\/([^/]+)\/replies$/.exec(url.pathname);
       if (replied && request.method === "POST") {
         if (scenario === "helpdesk-replying") return new Promise<Response>(() => {});
@@ -189,17 +211,19 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
         const conversation = conversations[id];
         const isOpen = row?.state === "received" || row?.state === "inProgress";
         const isMine = row?.requesterName === "Ana Pérez";
-        if (scenario === "helpdesk-request-missing" || !row || !conversation || !everyone && !isMine && !isOpen) {
+        const isFollowing = followed.has(id);
+        if (scenario === "helpdesk-request-missing" || !row || !conversation || !everyone && !isMine && !isFollowing && !isOpen) {
           return json({ title: es ? "No encontrado" : "Not found", status: 404, code: "Helpdesk.Request.NotFound", detail: es ? "No encontramos el pedido." : "We could not find the request." }, 404);
         }
-        // Reading their own request clears what was new for whoever asked, as the server does.
-        if (isMine) seen.add(id);
+        // Reading their own or followed request clears what was new for whoever opens it, as the server does.
+        if (isMine || isFollowing) seen.add(id);
         return json({
           id, ticketKey: row.ticketKey, type: row.type, title: row.title, createdAtUtc: row.createdAtUtc, state: row.state,
           ...(scenario === "helpdesk-whatsapp" ? { origin: "whatsapp" as const } : {}),
           requesterName: row.requesterName!, isMine,
-          ...(!isMine && isOpen ? { canJoin: true as const } : {}),
-          ...(isMine && row.ticketKey && row.state !== "deleted" ? { canReply: true as const } : {}),
+          ...(isFollowing ? { isFollowing: true as const } : {}),
+          ...(!isMine && !isFollowing && isOpen ? { canJoin: true as const } : {}),
+          ...((isMine || isFollowing) && row.ticketKey && row.state !== "deleted" ? { canReply: true as const } : {}),
           ...conversation,
         } satisfies HelpdeskRequestDetail);
       }
@@ -213,7 +237,7 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
       const type = url.searchParams.get("type");
       const state = url.searchParams.get("state");
       const items = scenario === "helpdesk-empty" ? [] : requests
-        .filter(item => all || item.requesterName === "Ana Pérez")
+        .filter(item => all || item.requesterName === "Ana Pérez" || followed.has(item.id))
         .filter(item => (!type || item.type === type) && (!state || item.state === state) && (!search || item.title.toLocaleLowerCase().includes(search)))
         .map(item => ({ ...item, requesterName: all ? item.requesterName : null, hasNews: seen.has(item.id) ? undefined : item.hasNews }));
       const pageSize = Number(url.searchParams.get("pageSize") ?? 20);

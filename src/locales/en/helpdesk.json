@@ -86,6 +86,16 @@
     "noTicket": "You can reply once the request reaches support.",
     "ticketDeleted": "The ticket no longer exists in Jira."
   },
+  "join": {
+    "action": "This happens to me too",
+    "title": "This happens to me too",
+    "whatHappened": "Tell your case (optional)",
+    "recipientValue": "The app's support, on {{key}}",
+    "submit": "Join",
+    "joining": "Joining…",
+    "joined": "You joined {{key}}.",
+    "prefix": "This happens to me too."
+  },
   "required": "Fill in this field.",
   "tooLong": "Write up to {{max}} characters.",
   "dialog": {

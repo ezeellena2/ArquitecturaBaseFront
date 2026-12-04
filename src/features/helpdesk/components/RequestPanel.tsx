@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCurrentUser } from "@/auth/useCurrentUser";
 import { usePermissions } from "@/auth/usePermissions";
@@ -22,6 +22,7 @@ import {
   type HelpdeskRequestPage,
 } from "../api/helpdesk";
 import { requestStateVariant } from "../columns";
+import { JoinRequestDialog } from "./JoinRequestDialog";
 import { RequestConversation } from "./RequestConversation";
 import { RequestReply } from "./RequestReply";
 
@@ -49,7 +50,9 @@ function useRequestDetail(requestId: string) {
     queryFn: async ({ signal }) => {
       try {
         const request = await fetchHelpdeskRequest(requestId, signal);
-        if (request.isMine) client.setQueriesData<HelpdeskRequestPage>({ queryKey: helpdeskRequestListsQueryKey }, page => page && withoutNews(page, request.id));
+        if (request.isMine || request.isFollowing) {
+          client.setQueriesData<HelpdeskRequestPage>({ queryKey: helpdeskRequestListsQueryKey }, page => page && withoutNews(page, request.id));
+        }
         return request;
       } catch (error) {
         if (error instanceof ApiError && error.status === 404) return null;
@@ -75,6 +78,9 @@ export function RequestPanel({ requestId, navigation, onDenied }: { requestId: s
   const mobile = useMediaQuery("(width < 640px)");
   const detail = useRequestDetail(requestId);
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
+  const [joiningId, setJoiningId] = useState<string | null>(null);
+  const [focusReplyForId, setFocusReplyForId] = useState<string | null>(null);
+  const replyInputRef = useRef<HTMLTextAreaElement>(null);
   const denied = detail.error instanceof ApiError && detail.error.status === 403;
   useEffect(() => { if (denied) onDenied(); }, [denied, onDenied]);
 
@@ -122,6 +128,15 @@ export function RequestPanel({ requestId, navigation, onDenied }: { requestId: s
 
   const frame = { label: t("panel.label"), failedLabel: t("loadFailed"), flush: true };
   const shown = detail.data;
+  const showReply = Boolean(shown && (shown.isMine || shown.isFollowing || shown.canReply));
+
+  useLayoutEffect(() => {
+    if (shown && focusReplyForId === shown.id && showReply && replyInputRef.current) {
+      replyInputRef.current.focus();
+      setFocusReplyForId(null);
+    }
+  }, [focusReplyForId, shown, showReply]);
+
   if (!shown) return <SidePanelFrame {...frame} title={t("panel.label")} navigation={navigation} loading={detail.isPending}>
     {detail.isPending
       // The ring in the place of the conversation, on its background.
@@ -147,6 +162,9 @@ export function RequestPanel({ requestId, navigation, onDenied }: { requestId: s
   const showDelete = shown.isMine || has("helpdesk.delete");
   const canDelete = shown.state === "resolved" || shown.state === "deleted";
   const confirming = confirmingDeleteId === shown.id;
+  const showJoin = !showReply && Boolean(shown.canJoin);
+  const unlisted = Boolean(navigation.unlisted && !shown.isMine && !shown.isFollowing);
+  const joining = joiningId === shown.id && showJoin;
 
   const deleteAction = showDelete ? (
     <IconButton
@@ -162,13 +180,33 @@ export function RequestPanel({ requestId, navigation, onDenied }: { requestId: s
   ) : null;
 
   return <>
-    <SidePanelFrame {...frame} title={shown.title} loading={!current} navigation={{ ...navigation, busy: navigation.busy || !current }}
+    <SidePanelFrame {...frame} title={shown.title} loading={!current} navigation={{ ...navigation, unlisted, busy: navigation.busy || !current }}
       navigationActions={deleteAction}
       status={<Badge variant={requestStateVariant[shown.state]}>{t("states." + shown.state)}</Badge>}
       subtitle={line.filter(Boolean).join(" · ")}>
       <RequestConversation key={"conversation:" + shown.id} request={shown} timeZone={zone} />
-      {shown.isMine ? <RequestReply key={"reply:" + shown.id} request={shown} /> : null}
+      {showReply ? (
+        <RequestReply key={"reply:" + shown.id} request={shown} inputRef={replyInputRef} />
+      ) : showJoin ? (
+        <div className="flex shrink-0 justify-end border-t border-[var(--color-border)] px-4 py-3">
+          <Button type="button" size={mobile ? "touch" : "default"} className="max-sm:w-full" onClick={() => setJoiningId(shown.id)}>
+            {t("join.action")}
+          </Button>
+        </div>
+      ) : null}
     </SidePanelFrame>
+    {joining ? (
+      <JoinRequestDialog
+        key={"join:" + shown.id}
+        request={shown}
+        onClose={() => setJoiningId(null)}
+        onJoined={() => {
+          setJoiningId(null);
+          setFocusReplyForId(shown.id);
+        }}
+        onFocusReply={() => replyInputRef.current?.focus()}
+      />
+    ) : null}
     {showDelete ? (
       <ConfirmDialog
         open={confirming}

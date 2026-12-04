@@ -108,3 +108,14 @@ it("places navigationActions right before ↑ ↓ × separated by a divider", ()
   const previous = screen.getByRole("button", { name: "Anterior" });
   expect(precedes(trash, previous)).toBe(true);
 });
+
+it("hides ↑ ↓ and the position when the open item is unlisted (SO41)", () => {
+  renderWithProviders(
+    <SidePanelFrame {...texts} title="SOP-101" navigation={{ ...navigation, unlisted: true }}>
+      <p>Pedido de compañero</p>
+    </SidePanelFrame>,
+  );
+  expect(screen.queryByRole("button", { name: "Anterior" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Siguiente" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Cerrar" })).toBeVisible();
+});

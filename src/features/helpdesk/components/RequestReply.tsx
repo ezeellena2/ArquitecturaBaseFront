@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { useRereadAfterForbidden } from "@/auth/useRereadAfterForbidden";
 import { ApiError } from "@/shared/api/ApiError";
@@ -24,12 +24,13 @@ interface ReplySend {
  * («Enviando» or «No se pudo enviar») the box and «Responder» are off, with the reason on «Responder». The panel mounts one per
  * request, so what is written goes with its request.
  */
-export function RequestReply({ request }: { request: HelpdeskRequestDetail }) {
+export function RequestReply({ request, inputRef }: { request: HelpdeskRequestDetail; inputRef?: RefObject<HTMLTextAreaElement | null> }) {
   const { t } = useTranslation(["helpdesk", "common"]);
   const client = useQueryClient();
   const reread = useRereadAfterForbidden();
   const phone = useMediaQuery("(width < 640px)");
-  const box = useRef<HTMLTextAreaElement>(null);
+  const ownBox = useRef<HTMLTextAreaElement>(null);
+  const box = inputRef ?? ownBox;
   const [text, setText] = useState("");
   // It checks on replying; after the first try, while it is corrected.
   const [checked, setChecked] = useState(false);

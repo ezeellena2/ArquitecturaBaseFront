@@ -104,7 +104,17 @@ describe("El pedido (SO6-A)", () => {
   });
 
   it("names who asked instead of «Vos» in someone else's request", async () => {
-    setup({ permissions: ["helpdesk.request", "helpdesk.readall"], detail: () => HttpResponse.json({ ...exported, isMine: false, requesterName: "Bruno Pruebas" }) });
+    setup({
+      permissions: ["helpdesk.request", "helpdesk.readall"],
+      detail: () => HttpResponse.json({
+        ...exported,
+        isMine: false,
+        canReply: undefined,
+        requesterName: "Bruno Pruebas",
+        messages: exported.messages.map(message =>
+          message.author === "requester" ? { ...message, authorName: "Bruno Pruebas", isMine: undefined } : message),
+      }),
+    });
     renderRouteWithProviders("/soporte/" + exported.id);
     const region = await panel();
     expect(await within(region).findByText(`${exported.ticketKey} · Mejora · Bruno Pruebas · 04/12/2026, 11:04`)).toBeVisible();

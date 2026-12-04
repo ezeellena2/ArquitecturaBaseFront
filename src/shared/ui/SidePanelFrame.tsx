@@ -15,6 +15,8 @@ export interface SidePanelNavigation {
   error?: unknown; onRetry?: () => unknown; retrying?: boolean;
   /** The position in the words of its list («1 de 2 por aprobar»); without it, «1 de 2». */
   positionLabel?: string;
+  /** When the open item does not belong to the list behind the panel (a colleague's request, SO41): hides ↑ ↓ and the position. */
+  unlisted?: boolean;
 }
 
 /**
@@ -55,7 +57,7 @@ export function SidePanelFrame({ title, label, failedLabel, status, subtitle, na
     const active = document.activeElement;
     if ((!navigation.previous && navigationFocus.current === "previous" && (active === previous.current || active === document.body)) || (!navigation.next && navigationFocus.current === "next" && (active === next.current || active === document.body))) panel.current?.focus();
   }, [loading, navigation.previous, navigation.next]);
-  const position = navigation.position !== undefined && navigation.count !== undefined
+  const position = !navigation.unlisted && navigation.position !== undefined && navigation.count !== undefined
     ? navigation.positionLabel ?? t("sidePanel.position", { position: navigation.position, count: navigation.count }) : null;
   const interaction = {
     ref: (node: HTMLElement | null) => { panel.current = node; },
@@ -70,6 +72,7 @@ export function SidePanelFrame({ title, label, failedLabel, status, subtitle, na
       const dialog = target?.closest('[role="dialog"]');
       if (dialog && dialog !== panel.current) return;
       if (event.key === "Escape") { event.preventDefault(); navigation.onClose(); }
+      if (navigation.unlisted) return;
       // A region that scrolls with the keyboard (the photo of a document, brought closer) keeps the arrows for itself.
       if ((event.key === "ArrowUp" || event.key === "ArrowDown") && target?.closest('[role="tablist"],[role="region"][tabindex="0"]')) return;
       if (event.key === "ArrowUp" && navigation.previous && !navigation.busy) { event.preventDefault(); navigation.onMove(-1); }
@@ -95,8 +98,10 @@ export function SidePanelFrame({ title, label, failedLabel, status, subtitle, na
             </>
           ) : null}
           {/* The keyboard shortcuts go in the tooltips, not at the foot (decision of 2026-10-31); the phone has no keyboard. */}
-          <ActionTooltip label={t(mobile ? "sidePanel.previous" : "sidePanel.previousShortcut")}><span className="inline-flex"><Button ref={previous} type="button" variant="ghost" size="icon" className={touch} aria-label={t("sidePanel.previous")} aria-keyshortcuts={mobile ? undefined : "ArrowUp"} disabled={!navigation.previous || navigation.busy} onClick={() => navigation.onMove(-1)}><ArrowUpIcon className="size-4"/></Button></span></ActionTooltip>
-          <ActionTooltip label={t(mobile ? "sidePanel.next" : "sidePanel.nextShortcut")}><span className="inline-flex"><Button ref={next} type="button" variant="ghost" size="icon" className={touch} aria-label={t("sidePanel.next")} aria-keyshortcuts={mobile ? undefined : "ArrowDown"} disabled={!navigation.next || navigation.busy} onClick={() => navigation.onMove(1)}><ArrowDownIcon className="size-4"/></Button></span></ActionTooltip>
+          {!navigation.unlisted ? <>
+            <ActionTooltip label={t(mobile ? "sidePanel.previous" : "sidePanel.previousShortcut")}><span className="inline-flex"><Button ref={previous} type="button" variant="ghost" size="icon" className={touch} aria-label={t("sidePanel.previous")} aria-keyshortcuts={mobile ? undefined : "ArrowUp"} disabled={!navigation.previous || navigation.busy} onClick={() => navigation.onMove(-1)}><ArrowUpIcon className="size-4"/></Button></span></ActionTooltip>
+            <ActionTooltip label={t(mobile ? "sidePanel.next" : "sidePanel.nextShortcut")}><span className="inline-flex"><Button ref={next} type="button" variant="ghost" size="icon" className={touch} aria-label={t("sidePanel.next")} aria-keyshortcuts={mobile ? undefined : "ArrowDown"} disabled={!navigation.next || navigation.busy} onClick={() => navigation.onMove(1)}><ArrowDownIcon className="size-4"/></Button></span></ActionTooltip>
+          </> : null}
           <ActionTooltip label={t(mobile ? "actions.close" : "sidePanel.closeShortcut")}><Button type="button" variant="ghost" size="icon" className={touch} aria-label={t("actions.close")} aria-keyshortcuts={mobile ? undefined : "Escape"} onClick={navigation.onClose}><CloseIcon className="size-4"/></Button></ActionTooltip>
         </div>
       </div>

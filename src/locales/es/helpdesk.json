@@ -86,6 +86,16 @@
     "noTicket": "Vas a poder responder cuando el pedido llegue al soporte.",
     "ticketDeleted": "El ticket ya no existe en Jira."
   },
+  "join": {
+    "action": "A mí también me pasa",
+    "title": "A mí también me pasa",
+    "whatHappened": "Contá lo tuyo (opcional)",
+    "recipientValue": "Soporte de la app, en {{key}}",
+    "submit": "Sumarme",
+    "joining": "Sumándote…",
+    "joined": "Te sumaste a {{key}}.",
+    "prefix": "A mí también me pasa."
+  },
   "required": "Completá este dato.",
   "tooLong": "Escribí hasta {{max}} caracteres.",
   "dialog": {

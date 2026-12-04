@@ -147,7 +147,10 @@ describe("«Tu respuesta» (SO6-A)", () => {
   });
 
   it("has no box in someone else's request", async () => {
-    setup({ permissions: ["helpdesk.request", "helpdesk.readall"], detail: () => HttpResponse.json({ ...request, isMine: false, requesterName: "Bruno Pruebas" }) });
+    setup({
+      permissions: ["helpdesk.request", "helpdesk.readall"],
+      detail: () => HttpResponse.json({ ...request, isMine: false, canReply: undefined, requesterName: "Bruno Pruebas" }),
+    });
     renderRouteWithProviders("/soporte/" + request.id);
     const region = await panel();
     expect(await within(region).findByText(`${exported.ticketKey} · Mejora · Bruno Pruebas · 04/12/2026, 11:04`)).toBeVisible();
