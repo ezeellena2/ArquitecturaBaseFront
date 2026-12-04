@@ -82,6 +82,8 @@ const settingsSchema = z.strictObject({
 });
 const detailSchema = z.strictObject({
   ...requestFields,
+  /** Only when the request arrived by WhatsApp (SO72-A); omitted for requests created in the app. */
+  origin: z.literal("whatsapp").optional(),
   requesterName: z.string().min(1),
   /** Whether it is of whoever opens it; someone else's request is read only with `helpdesk.readall`. */
   isMine: z.boolean(),
@@ -94,6 +96,7 @@ const detailSchema = z.strictObject({
 
 export type HelpdeskRequestType = z.infer<typeof requestType>;
 export type HelpdeskRequestState = z.infer<typeof requestState>;
+export type HelpdeskRequestOrigin = NonNullable<HelpdeskRequestDetail["origin"]>;
 export type HelpdeskRequest = z.infer<typeof requestSchema>;
 export type HelpdeskRequestListItem = z.infer<typeof listItemSchema>;
 export type HelpdeskRequestPage = z.infer<typeof pageSchema>;

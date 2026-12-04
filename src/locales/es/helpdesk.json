@@ -18,6 +18,9 @@
     "problem": "Problema",
     "improvement": "Mejora"
   },
+  "origins": {
+    "whatsapp": "Por WhatsApp"
+  },
   "states": {
     "sending": "Enviando",
     "received": "Recibido",

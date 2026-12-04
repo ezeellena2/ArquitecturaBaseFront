@@ -17,7 +17,7 @@ it("qualifies the unchanged bodies of Soporte exported by the backend", () => {
     "HelpdeskRequestDetailTests.cs", "HelpdeskReplyTests.cs", "HelpdeskSettingsEndpointsTests.cs"]);
   expect(provenance.captures.map(capture => capture.name)).toEqual(["helpdesk-request-accepted.json", "helpdesk-video-upload.json", "helpdesk-limits.json",
     "helpdesk-requests-mine.json", "helpdesk-requests-all.json", "helpdesk-request-detail.json", "helpdesk-request-detail-video.json",
-    "helpdesk-reply-accepted.json", "helpdesk-settings.json"]);
+    "helpdesk-request-detail-whatsapp.json", "helpdesk-reply-accepted.json", "helpdesk-settings.json"]);
 });
 
 it("reads the accepted request, the video upload grant, the limits, the settings and the pages of «Míos» and «De todos» as they come", () => {
@@ -44,6 +44,10 @@ it("reads the request with its captures, its video and its conversation, and the
   const withVideo = readHelpdeskRequestDetail(cohort.json("helpdesk-request-detail-video.json"));
   expect(withVideo).toEqual(cohort.json("helpdesk-request-detail-video.json"));
   expect(withVideo.video?.contentType).toBe("video/mp4");
+  const fromWhatsApp = readHelpdeskRequestDetail(cohort.json("helpdesk-request-detail-whatsapp.json"));
+  expect(fromWhatsApp).toEqual(cohort.json("helpdesk-request-detail-whatsapp.json"));
+  expect(fromWhatsApp.origin).toBe("whatsapp");
+  expect("origin" in detail).toBe(false);
   // The support's message has no state; the reply of whoever asked, the one of its delivery.
   expect(detail.messages.map(message => [message.author, message.state])).toEqual([["support", null], ["requester", "sending"]]);
   expect(readHelpdeskMessage(cohort.json("helpdesk-reply-accepted.json"))).toEqual(cohort.json("helpdesk-reply-accepted.json"));
@@ -53,10 +57,13 @@ it("rejects a body with a field or a value the contract does not have", () => {
   expect(() => readHelpdeskLimits({ ...(cohort.json("helpdesk-limits.json") as object), extra: true })).toThrow();
   expect(() => readHelpdeskRequest({ ...(cohort.json("helpdesk-request-accepted.json") as object), state: "pending" })).toThrow();
   const mine = cohort.json("helpdesk-requests-mine.json") as HelpdeskRequestPage;
-  // `hasNews` only comes when it is true.
+  // `hasNews` only comes when it is true; «Mis pedidos» does not carry `origin` (SO72-A).
   expect(() => readHelpdeskRequestPage({ ...mine, items: [{ ...mine.items[0], hasNews: false }] })).toThrow();
+  expect(() => readHelpdeskRequestPage({ ...mine, items: [{ ...mine.items[0], origin: "whatsapp" }] })).toThrow();
   const detail = cohort.json("helpdesk-request-detail.json") as HelpdeskRequestDetail;
   expect(() => readHelpdeskRequestDetail({ ...detail, extra: true })).toThrow();
+  expect(() => readHelpdeskRequestDetail({ ...detail, origin: null })).toThrow();
+  expect(() => readHelpdeskRequestDetail({ ...detail, origin: "app" })).toThrow();
   expect(() => readHelpdeskRequestDetail({ ...detail, captures: [{ ...detail.captures[0], contentType: "image/gif" }] })).toThrow();
   expect(() => readHelpdeskRequestDetail({ ...detail, messages: [{ ...detail.messages[0], author: "agent" }] })).toThrow();
   expect(() => readHelpdeskMessage({ ...(cohort.json("helpdesk-reply-accepted.json") as object), state: "pending" })).toThrow();

@@ -26,6 +26,7 @@ const words = {
     retentionDays: "Borrar los pedidos cerrados después de", saveSettings: "Guardar cambios",
     videoRangeError: "Ingresá un número entre 1 y 100.", reviewSettings: "Revisar valores actuales",
     reviewChanges: "Revisar cambios",
+    whatsappSubtitle: "SOP-118 · Problema · Por WhatsApp · 20/11/2026, 15:40",
     close: "Cerrar" },
   en: { title: "Support", menu: "Ana Pérez's menu", newRequest: "New request", dialog: "New request to the support", subject: "Title",
     what: "What happened", send: "Send", cancel: "Cancel", attach: "Attach", recordScreen: "Record screen", attachVideo: "Attach video",
@@ -48,6 +49,7 @@ const words = {
     retentionDays: "Delete closed requests after", saveSettings: "Save changes",
     videoRangeError: "Enter a number between 1 and 100.", reviewSettings: "Review current values",
     reviewChanges: "Review changes",
+    whatsappSubtitle: "SOP-118 · Problem · Via WhatsApp · 11/20/2026, 3:40 PM",
     close: "Close" },
 } as const;
 type Language = keyof typeof words;
@@ -624,6 +626,26 @@ for (const language of ["es", "en"] as const) {
       expect(await fitsWidth(page)).toBe(true);
       expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
       await expect(page).toHaveScreenshot(`helpdesk-request-video-phone-${language}-${width}.png`);
+    });
+  }
+
+  for (const width of [1440, 390, 320]) {
+    test(`the request that arrived by WhatsApp (SO72-A) in ${language} at ${width}px`, async ({ page }) => {
+      await open(page, language, width, "helpdesk-whatsapp", width >= 640 ? "/" + requestIds.withoutReplies : "");
+      // «Mis pedidos» keeps its six columns unchanged (SO72-A).
+      await expect(page.getByRole("table").getByRole("columnheader")).toHaveCount(6);
+      if (width < 640) {
+        await page.getByRole("table").getByRole("cell", { name: "SOP-118", exact: true }).click();
+      }
+      const panel = page.getByRole(width < 640 ? "dialog" : "region", { name: text.panel, exact: true });
+      await expect(panel.getByText(text.whatsappSubtitle, { exact: true })).toBeVisible();
+      await expect(panel.getByRole("button", { name: text.capture, exact: true })).toBeVisible();
+      await expect(panel.getByRole("textbox", { name: text.reply, exact: true })).toBeEnabled();
+      if (width < 640) {
+        expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      }
+      expect(await fitsWidth(page)).toBe(true);
+      await expect(page).toHaveScreenshot(`helpdesk-request-whatsapp-${language}-${width}.png`, { fullPage: width >= 640 });
     });
   }
 }

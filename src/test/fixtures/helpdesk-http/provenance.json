@@ -1,80 +1,87 @@
 {
-  "schemaVersion": 1,
-  "artifactSet": "helpdesk",
-  "runId": "20261203-133658-2627d0556da442aca90aeb4e3afcc11c",
-  "generatedAtUtc": "2026-12-03T13:36:58.3945728Z",
-  "repositoryHead": "2e6d26ca545f3272c3442d91b1cbca6c00558d59",
-  "sourceState": [],
-  "command": "dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj -- --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskRequestEndpointsTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskRequestListTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskRequestDetailTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskReplyTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskSettingsEndpointsTests",
-  "producer": "HelpdeskRequestEndpointsTests, HelpdeskRequestListTests, HelpdeskRequestDetailTests, HelpdeskReplyTests and HelpdeskSettingsEndpointsTests",
-  "sources": [
-    {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/Helpdesk/HelpdeskRequestEndpointsTests.cs",
-      "sha256": "848542ff15a67480deae921da611dd39aaacb06ccedb558669e7bf361e0f2f3e"
-    },
-    {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/Helpdesk/HelpdeskRequestListTests.cs",
-      "sha256": "14248211e1d7ad01828467afa3e88629d53d4e2b05929112a097b2c033683d6b"
-    },
-    {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/Helpdesk/HelpdeskRequestDetailTests.cs",
-      "sha256": "1c607defd62aec7c738baeeec7c690525f0945851c9d547a2a76391720b2e0eb"
-    },
-    {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/Helpdesk/HelpdeskReplyTests.cs",
-      "sha256": "7c437069d179458d7808f771641261e9b4d0da47181209c8eb1ba877063792fb"
-    },
-    {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/Helpdesk/HelpdeskSettingsEndpointsTests.cs",
-      "sha256": "9ffd44aba02ae956ddf8047c663ab2a23387b230fd206eb45759e82e37c39b32"
-    }
-  ],
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; Jira not called; synthetic records and private files in memory",
-  "captures": [
-    {
-      "name": "helpdesk-request-accepted.json",
-      "length": 169,
-      "sha256": "b4c932ae86a2dc30a0ee9d1381dce1b2e298c55bfa1b6e18bd62ff815f6310d8"
-    },
-    {
-      "name": "helpdesk-video-upload.json",
-      "length": 388,
-      "sha256": "57f62af43c08c45f13dbf64c3dd462a37a025177b2d9bab30027b20ab9051edf"
-    },
-    {
-      "name": "helpdesk-limits.json",
-      "length": 298,
-      "sha256": "3bf1a0fcf02c13314a43534c10a905b6b0ae015ff6b39ecb7ad596217136b70c"
-    },
-    {
-      "name": "helpdesk-requests-mine.json",
-      "length": 505,
-      "sha256": "e10c89d8bd42111eb25708e1cf5d944901da82ade7d5df756466a4d299b1a6d2"
-    },
-    {
-      "name": "helpdesk-requests-all.json",
-      "length": 551,
-      "sha256": "a53920c0b659186af1c1c24e2597d29b88d41e96ee7169b44750be87067d80a9"
-    },
-    {
-      "name": "helpdesk-request-detail.json",
-      "length": 754,
-      "sha256": "9cdda38bd81735831b49540aeabf1bdd8b2c50e42d753de59dff5cbef7f2110b"
-    },
-    {
-      "name": "helpdesk-request-detail-video.json",
-      "length": 384,
-      "sha256": "2819af8399de2f55e02bcac3ded97799944c020489f326fdfb5e805c28b58eec"
-    },
-    {
-      "name": "helpdesk-reply-accepted.json",
-      "length": 153,
-      "sha256": "f3f2eb77e93d1d28db741ffd68a732a0d9cae18ae5542adc94f260e4cfe29d28"
-    },
-    {
-      "name": "helpdesk-settings.json",
-      "length": 88,
-      "sha256": "3f0f55fcde1492cf5ccd7310e565b9c35edb248b48e96ff7048da8b9f4abf426"
-    }
-  ]
+    "schemaVersion":  1,
+    "artifactSet":  "helpdesk",
+    "runId":  "20261204-052030-3b3f1bf01de8493b82556ccad4e376a6",
+    "generatedAtUtc":  "2026-12-04T05:20:30.5289051Z",
+    "repositoryHead":  "1c8d51db0614e37b1af0eab769ba9f3fad8601f7",
+    "sourceState":  [
+
+                    ],
+    "command":  "dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj -- --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskRequestEndpointsTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskRequestListTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskRequestDetailTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskReplyTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskSettingsEndpointsTests",
+    "producer":  "HelpdeskRequestEndpointsTests, HelpdeskRequestListTests, HelpdeskRequestDetailTests, HelpdeskReplyTests and HelpdeskSettingsEndpointsTests",
+    "sources":  [
+                    {
+                        "path":  "tests/ArquitecturaBase.Api.IntegrationTests/Modules/Helpdesk/HelpdeskRequestEndpointsTests.cs",
+                        "sha256":  "848542ff15a67480deae921da611dd39aaacb06ccedb558669e7bf361e0f2f3e"
+                    },
+                    {
+                        "path":  "tests/ArquitecturaBase.Api.IntegrationTests/Modules/Helpdesk/HelpdeskRequestListTests.cs",
+                        "sha256":  "14248211e1d7ad01828467afa3e88629d53d4e2b05929112a097b2c033683d6b"
+                    },
+                    {
+                        "path":  "tests/ArquitecturaBase.Api.IntegrationTests/Modules/Helpdesk/HelpdeskRequestDetailTests.cs",
+                        "sha256":  "6608497588a6fa17f8dd0f8980a554ba40b0523d36ef7a2aa1fe4169963edb56"
+                    },
+                    {
+                        "path":  "tests/ArquitecturaBase.Api.IntegrationTests/Modules/Helpdesk/HelpdeskReplyTests.cs",
+                        "sha256":  "7c437069d179458d7808f771641261e9b4d0da47181209c8eb1ba877063792fb"
+                    },
+                    {
+                        "path":  "tests/ArquitecturaBase.Api.IntegrationTests/Modules/Helpdesk/HelpdeskSettingsEndpointsTests.cs",
+                        "sha256":  "9ffd44aba02ae956ddf8047c663ab2a23387b230fd206eb45759e82e37c39b32"
+                    }
+                ],
+    "transport":  "Actual HTTP; PostgreSQL/Redis Testcontainers; Jira not called; synthetic records and private files in memory",
+    "captures":  [
+                     {
+                         "name":  "helpdesk-request-accepted.json",
+                         "length":  169,
+                         "sha256":  "542ebe4182ef0930a65e73b330059b8087bb80daa86c12add64d4a17db5aae2a"
+                     },
+                     {
+                         "name":  "helpdesk-video-upload.json",
+                         "length":  388,
+                         "sha256":  "859324d7689fd9236cac7cd101e35a66ccdc894c4c9528852988550af2f57653"
+                     },
+                     {
+                         "name":  "helpdesk-limits.json",
+                         "length":  298,
+                         "sha256":  "470f394c4884dd5035ab42974ff9019244a1b09f3ff43d1fe6946e4d4ae76bdb"
+                     },
+                     {
+                         "name":  "helpdesk-requests-mine.json",
+                         "length":  505,
+                         "sha256":  "ee09d0596a894edf520e9cbe196adc4d942494154492c40724d55a62e60485e3"
+                     },
+                     {
+                         "name":  "helpdesk-requests-all.json",
+                         "length":  551,
+                         "sha256":  "658e245bebe7139ea3ae7eb19bce98a2de5fe95a6614579fdb5deab14280f1ba"
+                     },
+                     {
+                         "name":  "helpdesk-request-detail.json",
+                         "length":  754,
+                         "sha256":  "51f3db70e88d2c2d6b33a14ef2d4653651a1a4f24d2d37b80dc00125a5f3d9a9"
+                     },
+                     {
+                         "name":  "helpdesk-request-detail-video.json",
+                         "length":  384,
+                         "sha256":  "ac44af9b3e4a228a851eaf669cab50c8ef05e7f9d41231849b49b2de5cba61f5"
+                     },
+                     {
+                         "name":  "helpdesk-request-detail-whatsapp.json",
+                         "length":  412,
+                         "sha256":  "5b80f8b63ab525abe34f9e4b5ddcbd16642365b7231886e77ea5b05f48bfb2fa"
+                     },
+                     {
+                         "name":  "helpdesk-reply-accepted.json",
+                         "length":  153,
+                         "sha256":  "31f90eea48f3adece7e28d67bfac5e3ab307bb8fd7c80c8319bdce1daeda9b6d"
+                     },
+                     {
+                         "name":  "helpdesk-settings.json",
+                         "length":  88,
+                         "sha256":  "3f0f55fcde1492cf5ccd7310e565b9c35edb248b48e96ff7048da8b9f4abf426"
+                     }
+                 ]
 }

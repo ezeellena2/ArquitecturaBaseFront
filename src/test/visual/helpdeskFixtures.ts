@@ -3,7 +3,8 @@ import limits from "../fixtures/helpdesk-http/helpdesk-limits.json" with { type:
 import initialSettings from "../fixtures/helpdesk-http/helpdesk-settings.json" with { type: "json" };
 
 /**
- * Soporte (SO1, SO2, SO3, SO5, SO6-A, SO7-A and SO8) without a server. The limits are the body the backend exports (`fixtures/helpdesk-http`);
+ * Soporte (SO1, SO2, SO3, SO5, SO6-A, SO7-A, SO8, SO30-B, SO31-A, SO32 to SO35 and SO72-A) without a server. The limits are the body
+ * the backend exports (`fixtures/helpdesk-http`);
  * the requests are a double written by hand with the shape of the exported pages, with titles of any business, the people of the
  * other scenes and the five states, two of Ana's with something new. `helpdesk` is whoever asks for help and `helpdesk-all` also
  * reads the requests of the company («De todos»). `helpdesk-loading` never answers the list, `helpdesk-empty` has no requests,
@@ -11,7 +12,8 @@ import initialSettings from "../fixtures/helpdesk-http/helpdesk-settings.json" w
  * `helpdesk-no-captures` keeps no screenshots. The question to Jira answers at once, except in `helpdesk-refreshing`, where it never
  * answers, and in `helpdesk-jira-down`, where Jira does not answer. The send goes by XMLHttpRequest, outside this fetch double:
  * each scene answers it. An open request (SO6-A) is a double with the shape of the exported detail: the conversation of SOP-104 with
- * a reply that failed, SOP-118 without replies, the one still «Enviando» and Juan's, seen with «De todos». `helpdesk-request-loading`
+ * a reply that failed, SOP-118 without replies (and with `origin: "whatsapp"` in `helpdesk-whatsapp`, SO72-A), the one still «Enviando»
+ * and Juan's, seen with «De todos». `helpdesk-request-loading`
  * never answers it, `helpdesk-request-error` fails with its code and `helpdesk-request-missing` does not find it. A reply is kept in
  * its conversation «Enviando», as if Jira had not taken it yet, except in `helpdesk-replying`, where it never gets an answer.
  */
@@ -159,8 +161,11 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
         const isMine = row.requesterName === "Ana Pérez";
         // Reading their own request clears what was new for whoever asked, as the server does.
         if (isMine) seen.add(id);
-        return json({ id, ticketKey: row.ticketKey, type: row.type, title: row.title, createdAtUtc: row.createdAtUtc, state: row.state,
-          requesterName: row.requesterName!, isMine, ...conversation } satisfies HelpdeskRequestDetail);
+        return json({
+          id, ticketKey: row.ticketKey, type: row.type, title: row.title, createdAtUtc: row.createdAtUtc, state: row.state,
+          ...(scenario === "helpdesk-whatsapp" ? { origin: "whatsapp" as const } : {}),
+          requesterName: row.requesterName!, isMine, ...conversation,
+        } satisfies HelpdeskRequestDetail);
       }
       if (url.pathname !== "/api/helpdesk/requests" || request.method !== "GET") return undefined;
       if (scenario === "helpdesk-loading") return new Promise<Response>(() => {});

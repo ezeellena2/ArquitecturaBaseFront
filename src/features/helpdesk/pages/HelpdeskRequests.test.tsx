@@ -78,8 +78,8 @@ describe("Mis pedidos (SO1)", () => {
     expect(headers(table)).toEqual(["Novedad", "N°", "Enviado", "Tipo", "Título", "Estado"]);
     // The number in grey while the ticket does not exist, and the date and time in the person's zone.
     expect(rows(table)).toEqual([
-      ["", "—", "03/12/2026, 10:35", "Mejora", "Exportar a planilla", "Enviando"],
-      ["", "SOP-131", "03/12/2026, 10:35", "Problema", "No guarda el formulario", "En curso"],
+      ["", "—", "04/12/2026, 2:14", "Mejora", "Exportar a planilla", "Enviando"],
+      ["", "SOP-131", "04/12/2026, 2:14", "Problema", "No guarda el formulario", "En curso"],
     ]);
     // Without «Ver los pedidos de la empresa» there is no scope to choose.
     expect(screen.queryByRole("button", { name: /^Pedidos / })).not.toBeInTheDocument();
@@ -284,12 +284,13 @@ describe("Lo nuevo y «Actualizar» (SO7-A)", () => {
   it("opens a request with a click on its row, with the filters, the order and the page in the address, and marks its row", async () => {
     setup();
     const user = userEvent.setup();
+    const mine = cohort.json("helpdesk-requests-mine.json") as HelpdeskRequestPage;
     // The size already in the address: the page does not add it while the test clicks.
     const { router } = renderRouteWithProviders("/soporte?type=problem&sort=title&page=2&pageSize=20");
     const table = await screen.findByRole("table");
     expect(within(table).getAllByRole("row").slice(1).map(row => row.getAttribute("aria-selected"))).toEqual([null, null]);
     await user.click(within(table).getByText("No guarda el formulario"));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/soporte/01a23c1f-3506-729f-9f1b-5f9c437fec9b"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/soporte/" + mine.items[1].id));
     expect(address(router)).toEqual({ type: "problem", sort: "title", page: "2", pageSize: "20" });
     await waitFor(() => expect(within(screen.getByRole("table")).getAllByRole("row").slice(1).map(row => row.getAttribute("aria-selected"))).toEqual(["false", "true"]));
     expect(screen.getByRole("heading", { name: "Soporte", level: 1 })).toBeVisible();

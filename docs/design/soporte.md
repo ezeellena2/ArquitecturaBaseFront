@@ -733,8 +733,21 @@ Origen: el lienzo aparte [Soporte · fase 7: WhatsApp](https://claude.ai/artifac
 
 | Parte | Pieza |
 | --- | --- |
-| La sección y su fila | Las de «De los formularios» en la pestaña «Casos», con el candado de «Cualquier otra cosa» y el `Checkbox` de «Activo» |
-| «Pedir al soporte» en «Qué hacer» | El desplegable de acciones del editor del caso |
-| «Por WhatsApp» | El renglón gris del encabezado de `SidePanelFrame` |
+| La sección y su fila | Las de «De los formularios» en la pestaña «Casos» (`AssistantCasesTab`), con el candado de «Cualquier otra cosa» y el `Checkbox` de «Activo» |
+| «Pedir al soporte» en «Qué hacer» | El `Picker` de acciones del editor del caso, con `HelpIcon` de `shared/ui/icons` |
+| «Por WhatsApp» | `RequestPanel` en el renglón gris (`subtitle`) de `SidePanelFrame` |
 
-Estado: elegido y registrado el 2026-12-02, antes de programar.
+Estado: elegido y registrado el 2026-12-02, antes de programar, y programado con AB-236 (back, 2026-12-03) y AB-238
+(front: subtareas AB-251 y AB-252, 2026-12-04), con sus escenas en `src/test/visual/assistantAgent.spec.ts` y
+`src/test/visual/helpdesk.spec.ts` en es/en a 1440, 390 y 320 px. Faltan pasar los tableros al lienzo del sistema
+visual, la calificación con el modelo real y la prueba manual en WhatsApp.
+
+### Cómo quedó (fase 7)
+
+- **El encabezado del pedido (SO72-A):** conserva el tacho en `SidePanelFrame.navigationActions` antes de ↑ ↓ × (apagado
+  con su motivo mientras el pedido sigue abierto) y la posición al pie («2 de 4»), que sumaron las fases 2 y 3 (SO6-A y
+  SO35) sobre la base sin tacho con que se dibujó SO72-A. «Por WhatsApp» (`Via WhatsApp` en inglés) va después del tipo y
+  antes de quién pidió (cuando se abre un pedido ajeno en «De todos») y de la fecha; «Mis pedidos» conserva sus seis
+  columnas.
+- **«Pedir al soporte» en «Asistente › Casos» (SO71-A):** usa `HelpIcon` de `shared/ui/icons`, sin que `features/whatsapp`
+  importe `features/helpdesk`.

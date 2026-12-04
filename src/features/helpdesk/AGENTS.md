@@ -1,8 +1,8 @@
 # Helpdesk: los pedidos al soporte de la app
 
-«Soporte» (`/soporte`, `/soporte/nuevo` y `/configuracion/soporte`, fases 1 a 3): «Mis pedidos», el pedido en su panel con su
-conversación, video y borrado de cerrados, la pantalla «Nuevo pedido» con zonas, subida directa de video y grabación de pantalla,
-y «Configuración › Soporte», iguales a los tableros SO1 a SO8 y SO30-B, SO31-A y SO32 a SO35 del
+«Soporte» (`/soporte`, `/soporte/nuevo` y `/configuracion/soporte`, fases 1 a 3 y 7): «Mis pedidos», el pedido en su panel con su
+conversación, video, origen «Por WhatsApp» y borrado de cerrados, la pantalla «Nuevo pedido» con zonas, subida directa de video y
+grabación de pantalla, y «Configuración › Soporte», iguales a los tableros SO1 a SO8, SO30-B, SO31-A, SO32 a SO35 y SO72-A del
 [diseño registrado](../../../docs/design/soporte.md). El contrato son los DTO del back, sus
 [reglas](../../../../ArquitecturaBase/docs/features/soporte.md) y los cuerpos que exporta a `src/test/fixtures/helpdesk-http`;
 las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-soporte-como-modulo-opcional.md).
@@ -15,7 +15,8 @@ las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-s
   `helpdesk.readall`; borrar un pedido ajeno cerrado pide `helpdesk.delete`; y `/configuracion/soporte` pide `settings.manage`
   con `feature: "helpdesk"` en Administración › Configuración. El servidor vuelve a decidir.
 - **El contrato** está en `api/helpdesk.ts`: guards zod estrictos contra los cuerpos exportados (`helpdeskHttpContract`,
-  cohorte `helpdesk` de `httpCohort`), sin completar ni normalizar cuerpos. El alta es multipart (`api.upload`) con `files` y
+  cohorte `helpdesk` de `httpCohort`), sin completar ni normalizar cuerpos. El detalle acepta `origin` opcional (`"whatsapp"`,
+  omitido en los pedidos de la app); el listado no lleva `origin`. El alta es multipart (`api.upload`) con `files` y
   `videoKey` opcional; el video sube antes directo al Storage con el permiso SAS de `POST api/helpdesk/videos`.
 - **«Mis pedidos» y «Actualizar» (SO1 y SO7-A)** (`pages/HelpdeskPage`, `columns`, `components/RequestFilterBar`): la búsqueda,
   `type`, `state`, `scope`, `sort`, `page` y `pageSize` viven en la dirección sin los valores por omisión (`mine`,
@@ -24,8 +25,9 @@ las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-s
   (`pending` con «Actualizando…»); si Jira falla, conserva lo guardado y avisa (`helpdesk:refresh`). «Estado» filtra los seis
   estados en el orden de la columna (`sending`, `received`, `inProgress`, `resolved`, `failed`, `deleted` en `Badge outline`).
   Mientras haya una fila «Enviando», la lista se relee cada 2 s.
-- **El pedido, su video y el borrado (SO6-A, SO32 y SO35)** (`components/RequestPanel`, `components/RequestConversation`,
-  `components/RequestReply`): `SidePanelFrame` con `flush` y `useSidePanelNavigation`. El primer mensaje muestra la descripción,
+- **El pedido, su video y el borrado (SO6-A, SO32, SO35 y SO72-A)** (`components/RequestPanel`, `components/RequestConversation`,
+  `components/RequestReply`): `SidePanelFrame` con `flush` y `useSidePanelNavigation`; el renglón gris suma «Por WhatsApp»
+  (`origins.whatsapp`) después del tipo cuando `origin === "whatsapp"`, sin cambiar «Mis pedidos». El primer mensaje muestra la descripción,
   las capturas (`PhotoThumbnail`) y después el video (`VideoThumbnail size="compact"`), que abren `PhotoViewer` sobre bytes
   privados (`fetchHelpdeskCapture`, con `<video controls playsInline>` para `video/*`). En `navigationActions` va el tacho
   (`destructive-ghost`, `icon-touch` en el celular) para pedidos propios o con `helpdesk.delete`: habilitado en `resolved` o

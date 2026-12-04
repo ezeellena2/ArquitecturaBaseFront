@@ -31,13 +31,13 @@ let refreshes = 0;
 
 /// Whoever opens Soporte with the module installed. The list is the exported page of «Míos»; `detail` answers each request
 /// (the exported conversation by default) and `refresh` the question to Jira (204 by default). The reads of each request are kept.
-function setup({ permissions = ["helpdesk.request"], detail, refresh }: { permissions?: readonly string[];
-  detail?: (id: string) => Response | Promise<Response>; refresh?: () => Response | Promise<Response> } = {}) {
+function setup({ permissions = ["helpdesk.request"], culture = "es", detail, refresh }: { permissions?: readonly string[];
+  culture?: "es" | "en"; detail?: (id: string) => Response | Promise<Response>; refresh?: () => Response | Promise<Response> } = {}) {
   const reads: string[] = [];
   server.use(
     http.post("/api/helpdesk/refresh", () => { refreshes++; return refresh ? refresh() : new HttpResponse(null, { status: 204 }); }),
-    http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions })),
-    http.get("/api/settings/presentation", () => HttpResponse.json({ appearance: initialAppearance, defaultCulture: "es",
+    http.get("/api/me", () => HttpResponse.json({ ...currentUser, culture, permissions })),
+    http.get("/api/settings/presentation", () => HttpResponse.json({ appearance: initialAppearance, defaultCulture: culture,
       defaultTimeZoneId: "America/Argentina/Buenos_Aires", defaultPageSize: 20, installedFeatures: ["helpdesk"] })),
     http.get("/api/helpdesk/requests", () => cohort.response("helpdesk-requests-mine.json")),
     http.get("/api/helpdesk/requests/:id", ({ params }) => {
@@ -71,25 +71,25 @@ describe("El pedido (SO6-A)", () => {
     expect(await within(region).findByRole("heading", { level: 2, name: "Exportar a planilla" })).toBeVisible();
     expect(within(region).getByText("En curso")).toBeVisible();
     // The number, the type and the date and time it was sent, in the person's zone; who asked only when it is someone else.
-    expect(within(region).getByText(`${exported.ticketKey} · Mejora · 03/12/2026, 10:37`)).toBeVisible();
+    expect(within(region).getByText(`${exported.ticketKey} · Mejora · 04/12/2026, 2:16`)).toBeVisible();
     // The list stays in sight next to the panel.
     expect(screen.getByRole("heading", { level: 1, name: "Soporte" })).toBeVisible();
 
     const conversation = within(region).getByLabelText("Conversación");
-    expect(within(conversation).getByText("03/12/2026")).toBeVisible();
+    expect(within(conversation).getByText("04/12/2026")).toBeVisible();
     const [request, support, reply] = messages(region);
     // The request itself goes first, on the side of whoever asked, with its captures, which open.
     expect(request).toHaveAccessibleName("Mensaje saliente");
     expect(request).toHaveTextContent("Lo que necesito es exportar.");
-    expect(request).toHaveTextContent(/Vos ·\s*10:37$/);
+    expect(request).toHaveTextContent(/Vos ·\s*2:16$/);
     expect(within(request).getAllByRole("button", { name: /^Ver la captura \d/ })).toHaveLength(2);
     // The support on the other side.
     expect(support).toHaveAccessibleName("Mensaje recibido");
     expect(support).toHaveTextContent("Ya lo estamos viendo");
-    expect(support).toHaveTextContent(/Soporte ·\s*10:36$/);
+    expect(support).toHaveTextContent(/Soporte ·\s*2:15$/);
     // A reply that did not reach Jira yet says so after the hour.
     expect(reply).toHaveAccessibleName("Mensaje saliente");
-    expect(reply).toHaveTextContent(/^Gracias, quedo atentaVos ·\s*10:37\s*Enviando$/);
+    expect(reply).toHaveTextContent(/^Gracias, quedo atentaVos ·\s*2:16\s*Enviando$/);
   });
 
   it("opens a capture of the request in the viewer", async () => {
@@ -107,20 +107,56 @@ describe("El pedido (SO6-A)", () => {
     setup({ permissions: ["helpdesk.request", "helpdesk.readall"], detail: () => HttpResponse.json({ ...exported, isMine: false, requesterName: "Bruno Pruebas" }) });
     renderRouteWithProviders("/soporte/" + exported.id);
     const region = await panel();
-    expect(await within(region).findByText(`${exported.ticketKey} · Mejora · Bruno Pruebas · 03/12/2026, 10:37`)).toBeVisible();
+    expect(await within(region).findByText(`${exported.ticketKey} · Mejora · Bruno Pruebas · 04/12/2026, 2:16`)).toBeVisible();
     const [request, , reply] = messages(region);
-    expect(request).toHaveTextContent(/Bruno Pruebas ·\s*10:37$/);
-    expect(reply).toHaveTextContent(/Bruno Pruebas ·\s*10:37\s*Enviando$/);
+    expect(request).toHaveTextContent(/Bruno Pruebas ·\s*2:16$/);
+    expect(reply).toHaveTextContent(/Bruno Pruebas ·\s*2:16\s*Enviando$/);
     expect(within(region).queryByText(/Vos/)).not.toBeInTheDocument();
+  });
+
+  // SO72-A (AB-252): a request created from WhatsApp adds «Por WhatsApp» / «Via WhatsApp» right after the type in the grey line,
+  // while «Mis pedidos» keeps its columns unchanged.
+  it("adds «Por WhatsApp» after the type in the grey line of a WhatsApp request in both languages, without changing «Mis pedidos»", async () => {
+    const i18n = (await import("@/shared/i18n")).default;
+    const fromWhatsApp = cohort.json("helpdesk-request-detail-whatsapp.json") as HelpdeskRequestDetail;
+    setup({ detail: () => cohort.response("helpdesk-request-detail-whatsapp.json") });
+    try {
+      const first = renderRouteWithProviders("/soporte/" + fromWhatsApp.id);
+      const region = await panel();
+      expect(await within(region).findByText(`${fromWhatsApp.ticketKey} · Problema · Por WhatsApp · 04/12/2026, 2:16`)).toBeVisible();
+      const headers = within(screen.getByRole("table")).getAllByRole("columnheader").map(header => header.textContent?.replace(/[↑↓↕]/g, "").trim());
+      expect(headers).toEqual(["Novedad", "N°", "Enviado", "Tipo", "Título", "Estado"]);
+      first.unmount();
+
+      await act(() => i18n.changeLanguage("en"));
+      queryClient.clear();
+      setup({ culture: "en", detail: () => cohort.response("helpdesk-request-detail-whatsapp.json") });
+      const second = renderRouteWithProviders("/soporte/" + fromWhatsApp.id);
+      const ownEnRegion = await screen.findByRole("region", { name: "Request" });
+      expect(await within(ownEnRegion).findByText(`${fromWhatsApp.ticketKey} · Problem · Via WhatsApp · 12/04/2026, 2:16 AM`)).toBeVisible();
+      second.unmount();
+
+      queryClient.clear();
+      setup({
+        culture: "en",
+        permissions: ["helpdesk.request", "helpdesk.readall"],
+        detail: () => HttpResponse.json({ ...fromWhatsApp, isMine: false, requesterName: "Bruno Pruebas" }),
+      });
+      renderRouteWithProviders("/soporte/" + fromWhatsApp.id);
+      const enRegion = await screen.findByRole("region", { name: "Request" });
+      expect(await within(enRegion).findByText(`${fromWhatsApp.ticketKey} · Problem · Via WhatsApp · Bruno Pruebas · 12/04/2026, 2:16 AM`)).toBeVisible();
+    } finally {
+      await act(() => i18n.changeLanguage("es"));
+    }
   });
 
   it("shows a request still «Enviando» without its number, with only the request and its state after the hour", async () => {
     setup({ detail: () => HttpResponse.json({ ...exported, ticketKey: null, state: "sending", captures: [], messages: [] }) });
     renderRouteWithProviders("/soporte/" + exported.id);
     const region = await panel();
-    expect(await within(region).findByText("Mejora · 03/12/2026, 10:37")).toBeVisible();
+    expect(await within(region).findByText("Mejora · 04/12/2026, 2:16")).toBeVisible();
     expect(messages(region)).toHaveLength(1);
-    expect(messages(region)[0]).toHaveTextContent(/^Lo que necesito es exportar\.Vos ·\s*10:37\s*Enviando$/);
+    expect(messages(region)[0]).toHaveTextContent(/^Lo que necesito es exportar\.Vos ·\s*2:16\s*Enviando$/);
   });
 
   it("reads the request again every 2 s while a reply is being sent, and stops when it is settled, also when it failed", async () => {
@@ -138,7 +174,7 @@ describe("El pedido (SO6-A)", () => {
     failed = true;
     await act(() => vi.advanceTimersByTimeAsync(2000));
     // A failed reply says so in the danger tone of the delivery; it is retried by itself, in the server.
-    await waitFor(() => expect(messages(region)[2]).toHaveTextContent(/Vos ·\s*10:37\s*No se pudo enviar$/));
+    await waitFor(() => expect(messages(region)[2]).toHaveTextContent(/Vos ·\s*2:16\s*No se pudo enviar$/));
     const after = reads.length;
     await act(() => vi.advanceTimersByTimeAsync(6000));
     expect(reads.length).toBe(after);
@@ -196,7 +232,7 @@ describe("Moving through the list and closing (SO6-A, SO7-A)", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/soporte/" + newsRow.id));
     region = await panel();
     expect(await within(region).findByRole("heading", { level: 2, name: "No guarda el formulario" })).toBeVisible();
-    expect(within(region).getByText("SOP-131 · Problema · 03/12/2026, 10:37")).toBeVisible();
+    expect(within(region).getByText("SOP-131 · Problema · 04/12/2026, 2:16")).toBeVisible();
     await user.keyboard("{ArrowUp}");
     await waitFor(() => expect(router.state.location.pathname).toBe("/soporte/" + sendingRow.id));
     await user.keyboard("{ArrowDown}");

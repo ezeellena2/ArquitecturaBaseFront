@@ -136,8 +136,14 @@ export function RequestPanel({ requestId, navigation, onDenied }: { requestId: s
 
   const current = !detail.isPlaceholderData;
   const zone = user?.timeZoneId;
-  // «SOP-99 · Problema · 30/10/2026, 13:05»: the grey line of the panel of «Documentos recibidos» (DOC5-A).
-  const line = [shown.ticketKey, t("types." + shown.type), shown.isMine ? null : shown.requesterName, formatDateTimeInZone(shown.createdAtUtc, i18n.language, zone)];
+  // «SOP-99 · Problema · 30/10/2026, 13:05» (or «SOP-133 · Problema · Por WhatsApp · 02/12/2026, 10:05», SO72-A).
+  const line = [
+    shown.ticketKey,
+    t("types." + shown.type),
+    shown.origin === "whatsapp" ? t("origins.whatsapp") : null,
+    shown.isMine ? null : shown.requesterName,
+    formatDateTimeInZone(shown.createdAtUtc, i18n.language, zone),
+  ];
   const showDelete = shown.isMine || has("helpdesk.delete");
   const canDelete = shown.state === "resolved" || shown.state === "deleted";
   const confirming = confirmingDeleteId === shown.id;
