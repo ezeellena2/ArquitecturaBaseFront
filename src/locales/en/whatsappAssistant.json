@@ -47,6 +47,7 @@
     "saveReason": "First review the other person's changes.",
     "readFailed": "We couldn't read what is currently saved.",
     "ownCases": "Own cases",
+    "supportCase": "Support case",
     "paused": "Paused"
   },
   "profile": {
@@ -100,6 +101,9 @@
     "ownEmpty": "There are no own cases yet.",
     "forms": "From the forms · {{count}}",
     "formsHelp": "They come from «When to offer it» of each form and are edited in the form. They go prefilled with what the message says.",
+    "support": "From Support · {{count}}",
+    "supportLock": "Comes with Support",
+    "supportActive": "From Support · Active",
     "last": "Always last",
     "lastHelp": "Whatever doesn't fit any case above lands here. It can't be removed, paused or moved.",
     "fallback": "Anything else",
@@ -170,7 +174,8 @@
     "DraftedReply": "Reply with the business information",
     "AskButtons": "Ask with buttons",
     "Handoff": "Hand off to a person",
-    "NoReply": "Don't reply"
+    "NoReply": "Don't reply",
+    "SupportRequest": "Ask support"
   },
   "actionHelp": {
     "SendForm": "The one you choose, prefilled with what the message says, as today.",
@@ -178,7 +183,8 @@
     "DraftedReply": "The AI drafts, only with what is loaded and within the limits.",
     "AskButtons": "Up to 3 options, each one with its destination.",
     "Handoff": "Marks the conversation and sends the profile message.",
-    "NoReply": "Sends nothing; the chat shows «No reply from the assistant», with the case it chose."
+    "NoReply": "Sends nothing; the chat shows «No reply from the assistant», with the case it chose.",
+    "SupportRequest": "Proposes the request in the chat and the person confirms it."
   },
   "inputTypes": {
     "Any": "Any input",

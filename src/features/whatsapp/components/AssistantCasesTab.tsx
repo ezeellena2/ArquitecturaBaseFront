@@ -12,7 +12,7 @@ import { InfoTip } from "@/shared/ui/InfoTip";
 import { Label } from "@/shared/ui/label";
 import { RowActions } from "@/shared/ui/RowActions";
 import { Surface } from "@/shared/ui/Surface";
-import type { AgentCulture, AgentForm } from "../api/assistantAgent";
+import type { AgentCulture, AgentForm, AgentSupportCase } from "../api/assistantAgent";
 import { agentLimits, caseKey, describeAction, emptyAction, formCases, hasIssuesUnder, type DraftAction, type DraftCase } from "../lib/assistantAgentDraft";
 import { AssistantActionTag } from "./AssistantActionTag";
 import { caseRowId, fallbackRowId } from "./assistantAgentParts";
@@ -21,16 +21,18 @@ const row = "grid grid-cols-[3rem_minmax(0,1fr)] gap-x-3 gap-y-2 px-4 py-3 sm:gr
 const focusable = "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
 /**
- * Casos (AS2): the list in the order the assistant chooses. Own cases, which move with ↑ ↓ and pause with «Activo»; the cases
- * of the forms, a fixed block that comes from their «Cuándo lo ofrece» and is edited in the form; and «Cualquier otra cosa», last.
+ * Casos (AS2 and SO71-A): the list in the order the assistant chooses. Own cases, which move with ↑ ↓ and pause with «Activo»; the
+ * cases of the forms, a fixed block that comes from their «Cuándo lo ofrece» and is edited in the form; «De Soporte · 1» when
+ * Support is installed (with its lock and its «Activo»); and «Cualquier otra cosa», last.
  * Each row says when, and under it, in grey, the input type, the action as a tag and its configuration.
  */
-export function AssistantCasesTab({ cases, fallback, forms, errors, culture, original, locked, canEditForms, addId, addRef, onAdd, onEdit, onEditFallback, onRemove, onMove, onActive }: {
-  cases: readonly DraftCase[]; fallback: DraftAction; forms: readonly AgentForm[]; errors: Readonly<Record<string, string>>; culture: AgentCulture; original: AgentCulture;
+export function AssistantCasesTab({ cases, supportCase, supportCaseActive, fallback, forms, errors, culture, original, locked, canEditForms, addId, addRef, onAdd, onEdit, onEditFallback, onRemove, onMove, onActive, onSupportActive }: {
+  cases: readonly DraftCase[]; supportCase?: AgentSupportCase; supportCaseActive: boolean; fallback: DraftAction; forms: readonly AgentForm[];
+  errors: Readonly<Record<string, string>>; culture: AgentCulture; original: AgentCulture;
   locked: boolean; canEditForms: boolean;
   /** «Nuevo caso» takes the focus when a case is removed. */
   addId: string; addRef: RefObject<HTMLButtonElement | null>; onAdd: () => void; onEdit: (id: string) => void; onEditFallback: () => void; onRemove: (id: string) => void;
-  onMove: (id: string, offset: -1 | 1) => void; onActive: (id: string, active: boolean) => void;
+  onMove: (id: string, offset: -1 | 1) => void; onActive: (id: string, active: boolean) => void; onSupportActive: (active: boolean) => void;
 }) {
   const { t } = useTranslation("whatsappAssistant");
   const list = useRef<HTMLOListElement>(null);
@@ -100,6 +102,21 @@ export function AssistantCasesTab({ cases, fallback, forms, errors, culture, ori
           </Button></div> : null}
         </li>;
       })}</ul>
+    </> : null}
+    {supportCase ? <>
+      {band(t("cases.support", { count: 1 }))}
+      <ul aria-label={t("cases.support", { count: 1 })} className="divide-y divide-[var(--color-border)]">
+        <li className={row}>
+          <span role="img" aria-label={t("cases.supportLock")} className="flex justify-end pt-0.5 text-[var(--color-content-muted)]"><LockIcon className="size-3.5" /></span>
+          <CaseText when={supportCase.when} active={supportCaseActive} input={t("inputTypes.Any")} kind="SupportRequest" label={t("actions.SupportRequest")} detail="" problem={null} />
+          <div className="col-span-2 flex items-center justify-end gap-3 sm:col-span-1 sm:items-start">
+            <div className="flex items-center gap-2">
+              <Checkbox id="agent-case-support-active" checked={supportCaseActive} disabled={locked} aria-label={t("cases.supportActive")} onCheckedChange={value => onSupportActive(value === true)} />
+              <Label htmlFor="agent-case-support-active" aria-hidden="true" className="font-normal">{t("cases.active")}</Label>
+            </div>
+          </div>
+        </li>
+      </ul>
     </> : null}
     {band(t("cases.last"), t("cases.lastHelp"))}
     <FallbackRow fallback={fallback} forms={forms} culture={culture} original={original} problem={hasIssuesUnder(errors, "fallback") ? t("cases.problems") : null} onEdit={onEditFallback} />

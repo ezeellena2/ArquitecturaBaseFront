@@ -162,7 +162,7 @@ function AgentEditorScreen({ initial, live, queryKey, actor, timeZone }: { initi
         <TabsList ref={tabList} aria-label={t("tabs.label")}>
           <TabsTrigger value="perfil">{t("tabs.profile")}{problems(keys.some(key => key.startsWith("profile.")))}</TabsTrigger>
           {knowledgeShown ? <TabsTrigger value="conocimiento">{t("tabs.knowledge")}</TabsTrigger> : null}
-          <TabsTrigger value="casos">{t("tabs.cases")}{" "}<Badge variant="secondary">{caseCount(draft, live.forms)}</Badge>{problems(keys.some(key => key.startsWith("case:") || key.startsWith("fallback")))}</TabsTrigger>
+          <TabsTrigger value="casos">{t("tabs.cases")}{" "}<Badge variant="secondary">{caseCount(draft, live.forms, Boolean(live.supportCase))}</Badge>{problems(keys.some(key => key.startsWith("case:") || key.startsWith("fallback")))}</TabsTrigger>
           <TabsTrigger value="limites">{t("tabs.limits")}{problems(keys.some(key => key.startsWith("limits.")))}</TabsTrigger>
         </TabsList>
         <TabsContent value="perfil" forceMount hidden={tab !== "perfil"}>
@@ -170,11 +170,12 @@ function AgentEditorScreen({ initial, live, queryKey, actor, timeZone }: { initi
         </TabsContent>
         {knowledgeShown ? <TabsContent value="conocimiento" forceMount hidden={tab !== "conocimiento"}><AssistantKnowledgeTab knowledge={live.knowledge} canEdit={has("ai.business.manage")} /></TabsContent> : null}
         <TabsContent value="casos" forceMount hidden={tab !== "casos"}>
-          <AssistantCasesTab cases={draft.cases} fallback={draft.fallback} forms={live.forms} errors={errors} culture={culture} original={original} locked={locked}
+          <AssistantCasesTab cases={draft.cases} supportCase={live.supportCase} supportCaseActive={draft.supportCaseActive ?? true} fallback={draft.fallback} forms={live.forms}
+            errors={errors} culture={culture} original={original} locked={locked}
             canEditForms={has("formtemplates.manage")} addId={casesAddId} addRef={addRef}
             onAdd={() => setEditing({ kind: "case", item: newCase(crypto.randomUUID()), number: null })} onEdit={editCase}
             onEditFallback={() => setEditing({ kind: "fallback", action: draft.fallback })}
-            onRemove={id => { editor.removeCase(id); addRef.current?.focus(); }} onMove={editor.moveCase} onActive={editor.setCaseActive} />
+            onRemove={id => { editor.removeCase(id); addRef.current?.focus(); }} onMove={editor.moveCase} onActive={editor.setCaseActive} onSupportActive={editor.setSupportCaseActive} />
         </TabsContent>
         <TabsContent value="limites" forceMount hidden={tab !== "limites"}>
           <AssistantLimitsTab limits={draft.limits} errors={errors} locked={locked} message={editor.message} onChange={editor.setLimits} />
@@ -185,7 +186,8 @@ function AgentEditorScreen({ initial, live, queryKey, actor, timeZone }: { initi
     {phone ? <div className="sticky bottom-0 z-10 -mx-5 -mb-4 mt-4 grid grid-cols-2 gap-2 border-t border-[var(--color-border)] bg-[var(--color-surface)] p-3">
       {discardButton(true)}{saveButton(true)}
     </div> : null}
-    {editing ? <AssistantCaseEditor key={editing.kind === "case" ? editing.item.id : "fallback"} target={editing} forms={live.forms} allowed={draft.limits.allowedActions}
+    {editing ? <AssistantCaseEditor key={editing.kind === "case" ? editing.item.id : "fallback"} target={editing} forms={live.forms}
+      allowed={editing.kind === "case" && live.supportCase ? [...draft.limits.allowedActions, "SupportRequest"] : draft.limits.allowedActions}
       culture={culture} original={original} errors={editing.kind === "case" ? issuesUnder(errors, caseKey(editing.item.id)) : fallbackErrors}
       attempted={editor.attempted} message={editor.message} focusFallback={addRef}
       onDone={value => { if (editing.kind === "case") editor.putCase(value); else editor.setFallback(value.action); }} onClose={() => setEditing(null)}

@@ -13,7 +13,7 @@ import { Label } from "@/shared/ui/label";
 import { Picker } from "@/shared/ui/Picker";
 import { Surface } from "@/shared/ui/Surface";
 import { Textarea } from "@/shared/ui/textarea";
-import { agentActionKinds } from "../api/assistantAgent";
+import { agentConfigurableActionKinds } from "../api/assistantAgent";
 import { agentLimits, type AgentIssue, type DraftLimits } from "../lib/assistantAgentDraft";
 import { actionIcons, limitsFieldId } from "./assistantAgentParts";
 
@@ -98,7 +98,7 @@ export function AssistantLimitsTab({ limits, errors, locked, message, onChange }
       </div>
       <div role="group" aria-labelledby={ids + "actions"} aria-describedby={errors["limits.allowedActions"] ? ids + "actions-error" : undefined} className="flex flex-col gap-1.5">
         <GroupLabel id={ids + "actions"} help={t("limits.allowedActionsHelp")}>{t("limits.allowedActions")}</GroupLabel>
-        <div className="grid gap-x-6 sm:grid-cols-2">{agentActionKinds.map(kind => {
+        <div className="grid gap-x-6 sm:grid-cols-2">{agentConfigurableActionKinds.map(kind => {
           const Icon = actionIcons[kind];
           const id = "agent-limits-action-" + kind;
           const checked = limits.allowedActions.includes(kind);

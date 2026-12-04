@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { agentActionKinds, type AgentAction, type AgentActionKind, type AgentButtonDestination, type AgentCulture, type AgentForm, type AgentInputType, type AgentTexts, type AssistantAgent, type AssistantAgentSaveRequest } from "../api/assistantAgent";
+import { agentConfigurableActionKinds, type AgentAction, type AgentActionKind, type AgentButtonDestination, type AgentConfigurableActionKind, type AgentCulture, type AgentForm, type AgentInputType, type AgentTexts, type AssistantAgent, type AssistantAgentSaveRequest } from "../api/assistantAgent";
 
 // The editor of the screen «Asistente» (AS1-A): the draft of the four tabs, what Guardar sends, what changed, what is wrong and
 // where, and how a conflict keeps what was edited. Pure: identities, the time and the translations come as parameters.
@@ -12,11 +12,11 @@ export interface DraftAction { kind: AgentActionKind | null; formDefinitionId: s
 export interface DraftCase { id: string; when: string; inputType: AgentInputType; isActive: boolean; action: DraftAction }
 export interface DraftProfile { name: string; introduction: string; tone: string; does: string; doesNot: string; handoffMessage: DraftTexts }
 /** The numbers stay as typed until they are saved; `declinedReofferDays` null is «Nunca» (RC2-B). */
-export interface DraftLimits { blockedTopics: string[]; cannotPromise: string; maxReplyLength: string; dailyReplyLimit: string; dailyOfferLimit: string; allowedActions: AgentActionKind[];
+export interface DraftLimits { blockedTopics: string[]; cannotPromise: string; maxReplyLength: string; dailyReplyLimit: string; dailyOfferLimit: string; allowedActions: AgentConfigurableActionKind[];
   maxSpreadsheetLoads: string; maxDocumentPages: string; declinedReofferDays: string | null }
-export interface AgentDraft { profile: DraftProfile; cases: DraftCase[]; fallback: DraftAction; limits: DraftLimits }
+export interface AgentDraft { profile: DraftProfile; cases: DraftCase[]; supportCaseActive?: boolean; fallback: DraftAction; limits: DraftLimits }
 /** What was last read or saved: the draft starts from it and Guardar sends its revision and its original language. */
-export type AgentConfig = Pick<AssistantAgent, "revision" | "originalCulture" | "profile" | "cases" | "fallback" | "limits">;
+export type AgentConfig = Pick<AssistantAgent, "revision" | "originalCulture" | "profile" | "cases" | "fallback" | "limits" | "supportCase">;
 export type ProfileField = Exclude<keyof DraftProfile, "handoffMessage">;
 
 /** The same limits as the server (`WhatsAppAssistantAgentLimits`). */
@@ -49,7 +49,10 @@ function draftAction(action: AgentAction): DraftAction {
 }
 
 export function configOf(agent: AssistantAgent): AgentConfig {
-  return { revision: agent.revision, originalCulture: agent.originalCulture, profile: agent.profile, cases: agent.cases, fallback: agent.fallback, limits: agent.limits };
+  return {
+    revision: agent.revision, originalCulture: agent.originalCulture, profile: agent.profile, cases: agent.cases,
+    fallback: agent.fallback, limits: agent.limits, ...(agent.supportCase ? { supportCase: agent.supportCase } : {}),
+  };
 }
 
 export function draftFromAgent(agent: AgentConfig): AgentDraft {
@@ -57,6 +60,7 @@ export function draftFromAgent(agent: AgentConfig): AgentDraft {
   return {
     profile: { name: profile.name, introduction: profile.introduction, tone: profile.tone, does: profile.does, doesNot: profile.doesNot, handoffMessage: draftTexts(profile.handoffMessage) },
     cases: agent.cases.map(item => ({ id: item.id, when: item.when, inputType: item.inputType, isActive: item.isActive, action: draftAction(item.action) })),
+    ...(agent.supportCase ? { supportCaseActive: agent.supportCase.isActive } : {}),
     fallback: draftAction(agent.fallback),
     limits: { blockedTopics: [...limits.blockedTopics], cannotPromise: limits.cannotPromise, maxReplyLength: String(limits.maxReplyLength), dailyReplyLimit: String(limits.dailyReplyLimit),
       dailyOfferLimit: String(limits.dailyOfferLimit), allowedActions: [...limits.allowedActions], maxSpreadsheetLoads: String(limits.maxSpreadsheetLoads),
@@ -66,7 +70,7 @@ export function draftFromAgent(agent: AgentConfig): AgentDraft {
 
 /** A blank language is not sent: the server keeps the original and an optional translation. */
 const ownTexts = (value: DraftTexts): AgentTexts => ({ es: value.es.trim() || null, en: value.en.trim() || null });
-const ordered = (kinds: readonly AgentActionKind[]) => agentActionKinds.filter(kind => kinds.includes(kind));
+const ordered = (kinds: readonly AgentConfigurableActionKind[]) => agentConfigurableActionKinds.filter(kind => kinds.includes(kind));
 export const destinationKind = (destination: AgentButtonDestination): AgentActionKind => destination === "SendForm" ? "SendForm" : destination === "ExactText" ? "ExactText" : "Handoff";
 
 /** Only what the action uses; the rest goes null, as the server asks. A draft without an action chosen does not reach here. */
@@ -80,7 +84,7 @@ export function actionBody(action: DraftAction): AgentAction {
     case "AskButtons": return { ...body, question: ownTexts(action.question), buttons: action.buttons.map(button => ({ title: ownTexts(button.title), destination: button.destination ?? "Handoff",
       formDefinitionId: button.destination === "SendForm" ? button.formDefinitionId : null, text: button.destination === "ExactText" ? ownTexts(button.text) : null })) };
     case "Handoff": return { ...body, handoffReason: action.handoffReason.trim() || null };
-    case "NoReply": return body;
+    case "NoReply": case "SupportRequest": return body;
   }
 }
 
@@ -92,6 +96,7 @@ export function saveRequest(draft: AgentDraft, baseline: AgentConfig): Assistant
     profile: { name: profile.name.trim(), introduction: profile.introduction.trim(), tone: profile.tone.trim(), does: profile.does.trim(), doesNot: profile.doesNot.trim(),
       handoffMessage: ownTexts(profile.handoffMessage) },
     cases: draft.cases.map(item => ({ id: item.id, when: item.when.trim(), inputType: item.inputType, isActive: item.isActive, action: actionBody(item.action) })),
+    ...(draft.supportCaseActive !== undefined ? { supportCaseActive: draft.supportCaseActive } : {}),
     fallback: actionBody(draft.fallback),
     limits: { blockedTopics: limits.blockedTopics.map(topic => topic.trim()), cannotPromise: limits.cannotPromise.trim(), maxReplyLength: Number(limits.maxReplyLength.trim()),
       dailyReplyLimit: Number(limits.dailyReplyLimit.trim()), dailyOfferLimit: Number(limits.dailyOfferLimit.trim()), allowedActions: ordered(limits.allowedActions),
@@ -106,6 +111,7 @@ const parts = (draft: AgentDraft) => ({
   "profile.name": draft.profile.name.trim(), "profile.introduction": draft.profile.introduction.trim(), "profile.tone": draft.profile.tone.trim(),
   "profile.does": draft.profile.does.trim(), "profile.doesNot": draft.profile.doesNot.trim(), "profile.handoffMessage": ownTexts(draft.profile.handoffMessage),
   cases: draft.cases.map(item => ({ id: item.id, when: item.when.trim(), inputType: item.inputType, isActive: item.isActive, action: actionSnapshot(item.action) })),
+  supportCaseActive: draft.supportCaseActive ?? null,
   fallback: actionSnapshot(draft.fallback),
   "limits.blockedTopics": draft.limits.blockedTopics.map(topic => topic.trim()), "limits.cannotPromise": draft.limits.cannotPromise.trim(),
   "limits.maxReplyLength": draft.limits.maxReplyLength.trim(), "limits.dailyReplyLimit": draft.limits.dailyReplyLimit.trim(),
@@ -124,10 +130,11 @@ export function mergeDrafts(mine: AgentDraft, base: AgentDraft, theirs: AgentDra
   const [m, b] = [parts(mine), parts(base)];
   const keep = (part: Part) => JSON.stringify(m[part]) !== JSON.stringify(b[part]);
   const from = (part: Part) => keep(part) ? mine : theirs;
+  const supportActive = from("supportCaseActive").supportCaseActive;
   return {
     profile: { name: from("profile.name").profile.name, introduction: from("profile.introduction").profile.introduction, tone: from("profile.tone").profile.tone,
       does: from("profile.does").profile.does, doesNot: from("profile.doesNot").profile.doesNot, handoffMessage: from("profile.handoffMessage").profile.handoffMessage },
-    cases: from("cases").cases, fallback: from("fallback").fallback,
+    cases: from("cases").cases, ...(supportActive !== undefined ? { supportCaseActive: supportActive } : {}), fallback: from("fallback").fallback,
     limits: { blockedTopics: from("limits.blockedTopics").limits.blockedTopics, cannotPromise: from("limits.cannotPromise").limits.cannotPromise,
       maxReplyLength: from("limits.maxReplyLength").limits.maxReplyLength, dailyReplyLimit: from("limits.dailyReplyLimit").limits.dailyReplyLimit,
       dailyOfferLimit: from("limits.dailyOfferLimit").limits.dailyOfferLimit, allowedActions: from("limits.allowedActions").limits.allowedActions,
@@ -206,7 +213,7 @@ export function validateAction(action: DraftAction, allowed: readonly AgentActio
       });
       break;
     }
-    case "NoReply": break;
+    case "NoReply": case "SupportRequest": break;
   }
   return issues;
 }
@@ -217,16 +224,17 @@ export function validateCase(item: DraftCase, allowed: readonly AgentActionKind[
 }
 
 /** Everything Guardar checks before sending, at the server's paths, with each case named by its id: moving it keeps its problems. */
-export function validateDraft(draft: AgentDraft, original: AgentCulture): AgentIssues {
+export function validateDraft(draft: AgentDraft, original: AgentCulture, supportInstalled = draft.supportCaseActive !== undefined): AgentIssues {
   const issues: AgentIssues = {};
   const { profile, limits } = draft;
+  const caseAllowed: readonly AgentActionKind[] = supportInstalled ? [...limits.allowedActions, "SupportRequest"] : limits.allowedActions;
   required(issues, "profile.name", profile.name, agentLimits.name);
   optional(issues, "profile.introduction", profile.introduction, agentLimits.introduction);
   optional(issues, "profile.tone", profile.tone, agentLimits.tone);
   optional(issues, "profile.does", profile.does, agentLimits.does);
   optional(issues, "profile.doesNot", profile.doesNot, agentLimits.doesNot);
   fixed(issues, "profile.handoffMessage", profile.handoffMessage, agentLimits.handoffMessage, original);
-  for (const item of draft.cases) validateCase(item, limits.allowedActions, original, caseKey(item.id), issues);
+  for (const item of draft.cases) validateCase(item, caseAllowed, original, caseKey(item.id), issues);
   validateAction(draft.fallback, limits.allowedActions, original, "fallback", issues);
   const seen = new Set<string>();
   limits.blockedTopics.forEach((topic, index) => {
@@ -276,9 +284,9 @@ export const textIn = (value: DraftTexts | AgentTexts | null, culture: AgentCult
 /** The original, shown as a datum under the field (never copied) while the menu is in the other language. */
 export const originalReference = (value: DraftTexts, culture: AgentCulture, original: AgentCulture) => culture !== original && value[original].trim() ? value[original].trim() : undefined;
 
-/** The cases of the list: own ones, the forms block («Cuándo lo ofrece») and «Cualquier otra cosa». */
+/** The cases of the list: own ones, the forms block («Cuándo lo ofrece»), the optional support case and «Cualquier otra cosa». */
 export const formCases = (forms: readonly AgentForm[]) => forms.filter(form => form.offerWhen?.trim());
-export const caseCount = (draft: AgentDraft, forms: readonly AgentForm[]) => draft.cases.length + formCases(forms).length + 1;
+export const caseCount = (draft: AgentDraft, forms: readonly AgentForm[], hasSupport = draft.supportCaseActive !== undefined) => draft.cases.length + formCases(forms).length + (hasSupport ? 1 : 0) + 1;
 
 /** How an action reads in a row: its label (with the form, to send one) and its configuration, in grey under it. */
 export function describeAction(t: TFunction<"whatsappAssistant">, action: DraftAction, forms: readonly AgentForm[], culture: AgentCulture, original: AgentCulture): { label: string; detail: string } {
@@ -294,6 +302,7 @@ export function describeAction(t: TFunction<"whatsappAssistant">, action: DraftA
     case "DraftedReply": return { label: t("actions.DraftedReply"), detail: quoted(action.instructions.trim()) };
     case "Handoff": return { label: t("actions.Handoff"), detail: quoted(action.handoffReason.trim()) };
     case "NoReply": return { label: t("actions.NoReply"), detail: "" };
+    case "SupportRequest": return { label: t("actions.SupportRequest"), detail: "" };
     case "AskButtons": {
       const buttons = action.buttons.map(button => {
         const title = textIn(button.title, culture, original) || "…";

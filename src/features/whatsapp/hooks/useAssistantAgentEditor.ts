@@ -38,7 +38,8 @@ export function useAssistantAgentEditor(initial: AssistantAgent, queryKey: reado
   const inFlight = useRef<AbortController | null>(null);
   const baseDraft = useMemo(() => draftFromAgent(baseline), [baseline]);
   const changed = useMemo(() => draftSnapshot(draft) !== draftSnapshot(baseDraft), [draft, baseDraft]);
-  const local = useMemo(() => attempted ? validateDraft(draft, baseline.originalCulture) : {}, [attempted, draft, baseline.originalCulture]);
+  const supportInstalled = Boolean(baseline.supportCase);
+  const local = useMemo(() => attempted ? validateDraft(draft, baseline.originalCulture, supportInstalled) : {}, [attempted, draft, baseline.originalCulture, supportInstalled]);
   const message = useMemo(() => (issue: AgentIssue) => {
     const text = t(issue.key, issue.values);
     return issue.culture && issue.culture !== culture ? t("otherLanguageError", { language: t("culturesInText." + issue.culture), message: text }) : text;
@@ -82,7 +83,7 @@ export function useAssistantAgentEditor(initial: AssistantAgent, queryKey: reado
   async function save(): Promise<readonly string[]> {
     if (!changed || inFlight.current || conflict || wait.isRunning) return [];
     setServerErrors({});
-    const issues = validateDraft(draft, baseline.originalCulture);
+    const issues = validateDraft(draft, baseline.originalCulture, supportInstalled);
     if (Object.keys(issues).length) { setAttempted(true); return Object.keys(issues); }
     const controller = begin("save");
     if (!controller) return [];
@@ -161,6 +162,7 @@ export function useAssistantAgentEditor(initial: AssistantAgent, queryKey: reado
     },
     moveCase(id: string, offset: -1 | 1) { setDraft(previous => ({ ...previous, cases: moveCase(previous.cases, id, offset) })); },
     setCaseActive(id: string, isActive: boolean) { setDraft(previous => ({ ...previous, cases: previous.cases.map(item => item.id === id ? { ...item, isActive } : item) })); },
+    setSupportCaseActive(supportCaseActive: boolean) { setDraft(previous => ({ ...previous, supportCaseActive })); },
     setFallback(action: DraftAction) {
       setDraft(previous => ({ ...previous, fallback: action }));
       clearServer(under("fallback"));

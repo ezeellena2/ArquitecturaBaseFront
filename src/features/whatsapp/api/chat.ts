@@ -18,7 +18,7 @@ const instant = z.string().datetime({ offset: true });
 const needsPersonSchema = z.strictObject({ reasonCode: z.string().min(1), reason: z.string().nullable(), atUtc: instant });
 export type NeedsPerson = z.infer<typeof needsPersonSchema>;
 const assistantReplySchema = z.strictObject({
-  kind: z.enum(["ExactText", "DraftedReply", "AskButtons", "Handoff", "NoReply", "SendForm"]), caseSource: z.enum(["Own", "Form", "Fallback"]),
+  kind: z.enum(["ExactText", "DraftedReply", "AskButtons", "Handoff", "NoReply", "SendForm", "SupportRequest"]), caseSource: z.enum(["Own", "Form", "Fallback"]),
   caseTitle: z.string().nullable(), reason: z.string(), used: z.array(z.string()), ordinal: z.number().int().min(1), count: z.number().int().min(1),
   handoffReasonCode: z.string().nullable(), handoffReason: z.string().nullable(), button: z.string().nullable(),
 }).refine(reply => reply.ordinal <= reply.count);

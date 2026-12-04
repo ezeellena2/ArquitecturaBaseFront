@@ -47,6 +47,7 @@
     "saveReason": "Primero revisá los cambios de la otra persona.",
     "readFailed": "No pudimos leer lo guardado actualmente.",
     "ownCases": "Casos propios",
+    "supportCase": "Caso de Soporte",
     "paused": "Pausado"
   },
   "profile": {
@@ -100,6 +101,9 @@
     "ownEmpty": "Todavía no hay casos propios.",
     "forms": "De los formularios · {{count}}",
     "formsHelp": "Salen de «Cuándo lo ofrece» de cada formulario y se editan en el formulario. Van prellenados con lo que diga el mensaje.",
+    "support": "De Soporte · {{count}}",
+    "supportLock": "Viene con Soporte",
+    "supportActive": "De Soporte · Activo",
     "last": "Siempre al final",
     "lastHelp": "Lo que no encaja en ningún caso de arriba cae acá. No se borra, no se pausa ni se mueve.",
     "fallback": "Cualquier otra cosa",
@@ -170,7 +174,8 @@
     "DraftedReply": "Responder con la información del negocio",
     "AskButtons": "Preguntar con botones",
     "Handoff": "Derivar a una persona",
-    "NoReply": "No responder"
+    "NoReply": "No responder",
+    "SupportRequest": "Pedir al soporte"
   },
   "actionHelp": {
     "SendForm": "El que elijas, prellenado con lo que diga el mensaje, como hoy.",
@@ -178,7 +183,8 @@
     "DraftedReply": "La IA redacta, solo con lo cargado y con los límites.",
     "AskButtons": "Hasta 3 opciones, cada una con su destino.",
     "Handoff": "Marca la conversación y le manda el mensaje del perfil.",
-    "NoReply": "No manda nada; en el chat queda «Sin respuesta del asistente», con el caso que eligió."
+    "NoReply": "No manda nada; en el chat queda «Sin respuesta del asistente», con el caso que eligió.",
+    "SupportRequest": "Propone el pedido en el chat y la persona lo confirma."
   },
   "inputTypes": {
     "Any": "Cualquier entrada",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AgentAction, AssistantAgent } from "../api/assistantAgent";
-import { caseKey, changedParts, configOf, describeAction, draftFromAgent, draftSnapshot, emptyAction, issuesUnder, mergeDrafts, moveCase, newButton, newCase, saveRequest, serverIssueKeys, testMessages, testMessagesIssue, textIn, validateDraft, type AgentDraft } from "./assistantAgentDraft";
+import { caseCount, caseKey, changedParts, configOf, describeAction, draftFromAgent, draftSnapshot, emptyAction, issuesUnder, mergeDrafts, moveCase, newButton, newCase, saveRequest, serverIssueKeys, testMessages, testMessagesIssue, textIn, validateDraft, type AgentDraft } from "./assistantAgentDraft";
 
 const none: AgentAction = { kind: "NoReply", formDefinitionId: null, text: null, instructions: null, question: null, buttons: null, handoffReason: null };
 const form = "0199a0c0-0000-7000-8000-0000000000f1";
@@ -152,7 +152,42 @@ describe("how a case reads", () => {
     expect(describeAction(t, { ...emptyAction("SendForm"), formDefinitionId: form }, agent.forms, "es", "es")).toEqual({ label: 'cases.sendNamed{"form":"Registrar visita"}', detail: "" });
     expect(describeAction(t, { ...emptyAction("ExactText"), text: { es: "Hola", en: "Hi" } }, agent.forms, "en", "es").detail).toBe('quoted{"text":"Hi"}');
     expect(describeAction(t, { ...emptyAction("ExactText"), text: { es: "Hola", en: "" } }, agent.forms, "en", "es").detail).toBe('quoted{"text":"Hola"}');
+    expect(describeAction(t, emptyAction("SupportRequest"), agent.forms, "es", "es")).toEqual({ label: "actions.SupportRequest", detail: "" });
     expect(textIn({ es: "Hola", en: " " }, "en", "es")).toBe("Hola");
+  });
+});
+
+describe("the support case and SupportRequest action", () => {
+  it("counts the support case, sends supportCaseActive only when present, validates SupportRequest by installation and merges conflicts", () => {
+    expect(caseCount(draftFromAgent(configOf(agent)), agent.forms, false)).toBe(4);
+    expect("supportCaseActive" in saveRequest(draftFromAgent(configOf(agent)), configOf(agent))).toBe(false);
+
+    const withoutSupport = draftFromAgent(configOf(agent));
+    withoutSupport.cases[0]!.action = emptyAction("SupportRequest");
+    expect(validateDraft(withoutSupport, "es", false)[caseKey(withoutSupport.cases[0]!.id) + ".action.kind"])
+      .toEqual({ key: "validation.actionNotAllowed" });
+
+    const withSupport: AssistantAgent = { ...agent, supportCase: { when: "Cuenta un problema con la app o pide una mejora.", isActive: true } };
+    const base = draftFromAgent(configOf(withSupport));
+    expect(caseCount(base, withSupport.forms, true)).toBe(5);
+    expect(saveRequest(base, configOf(withSupport))).toMatchObject({ supportCaseActive: true });
+
+    const edited: AgentDraft = {
+      ...base,
+      supportCaseActive: false,
+      cases: [{ ...base.cases[0]!, action: emptyAction("SupportRequest") }, base.cases[1]!],
+    };
+    expect(validateDraft(edited, "es", true)[caseKey(edited.cases[0]!.id) + ".action.kind"]).toBeUndefined();
+    expect(saveRequest(edited, configOf(withSupport))).toMatchObject({
+      supportCaseActive: false,
+      cases: [expect.objectContaining({ action: { ...none, kind: "SupportRequest" } }), expect.anything()],
+    });
+
+    const theirs = draftFromAgent(configOf({ ...withSupport, profile: { ...withSupport.profile, tone: "Cercano" } }));
+    const merged = mergeDrafts(edited, base, theirs);
+    expect(merged.supportCaseActive).toBe(false);
+    expect(merged.profile.tone).toBe("Cercano");
+    expect(changedParts(theirs, merged)).toContain("supportCaseActive");
   });
 });
 

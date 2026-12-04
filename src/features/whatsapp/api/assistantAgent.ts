@@ -7,18 +7,22 @@ const guid = z.string().uuid();
 const culture = z.enum(["es", "en"]);
 /** A fixed text that goes out as written: the agent's original language is required, the other one optional. */
 const texts = z.strictObject({ es: z.string().nullable(), en: z.string().nullable() });
-const actionKind = z.enum(["SendForm", "ExactText", "DraftedReply", "AskButtons", "Handoff", "NoReply"]);
+const configurableActionKind = z.enum(["SendForm", "ExactText", "DraftedReply", "AskButtons", "Handoff", "NoReply"]);
+const actionKind = z.enum(["SendForm", "ExactText", "DraftedReply", "AskButtons", "Handoff", "NoReply", "SupportRequest"]);
 const buttonDestination = z.enum(["SendForm", "ExactText", "Handoff"]);
 const inputType = z.enum(["Any", "Text", "Audio"]);
 const button = z.strictObject({ title: texts, destination: buttonDestination, formDefinitionId: guid.nullable(), text: texts.nullable() });
 /** An action of the closed menu with only what it uses: the rest comes null. */
 const action = z.strictObject({ kind: actionKind, formDefinitionId: guid.nullable(), text: texts.nullable(), instructions: z.string().nullable(),
   question: texts.nullable(), buttons: z.array(button).nullable(), handoffReason: z.string().nullable() });
+const fallbackAction = action.refine(value => value.kind !== "SupportRequest");
 const agentCase = z.strictObject({ id: guid, when: z.string(), inputType, isActive: z.boolean(), action });
+/** SO71-A: the built-in case that comes when Support is installed; omitted when Support is absent. */
+const supportCase = z.strictObject({ when: z.string().min(1), isActive: z.boolean() });
 const profile = z.strictObject({ name: z.string(), introduction: z.string(), tone: z.string(), does: z.string(), doesNot: z.string(), handoffMessage: texts });
 // RC2-B: forms per spreadsheet, pages of a PDF and the days to offer a declined form again (null: never).
 const limits = z.strictObject({ blockedTopics: z.array(z.string()), cannotPromise: z.string(), maxReplyLength: z.number().int(),
-  dailyReplyLimit: z.number().int(), dailyOfferLimit: z.number().int(), allowedActions: z.array(actionKind), maxSpreadsheetLoads: z.number().int(),
+  dailyReplyLimit: z.number().int(), dailyOfferLimit: z.number().int(), allowedActions: z.array(configurableActionKind), maxSpreadsheetLoads: z.number().int(),
   maxDocumentPages: z.number().int(), declinedReofferDays: z.number().int().nullable() });
 /** A published form the assistant can send; with `offerWhen`, it is a case of the forms block. */
 const form = z.strictObject({ definitionId: guid, name: z.string(), offerWhen: z.string().nullable() });
@@ -27,17 +31,19 @@ const section = z.strictObject({ key: z.enum(["Details", "Location", "Hours", "S
 const knowledge = z.strictObject({ availability: z.enum(["Available", "NotInstalled"]), revision: z.number().int().min(0),
   unansweredQuestions: z.number().int().min(0), sections: z.array(section) });
 const availability = z.strictObject({ state: z.enum(["available", "paused", "modelNotQualified", "notConfigured", "notInstalled"]) });
-const agent = z.strictObject({ revision: z.number().int().min(0), originalCulture: culture, profile, cases: z.array(agentCase), fallback: action, limits,
+const agent = z.strictObject({ revision: z.number().int().min(0), originalCulture: culture, profile, cases: z.array(agentCase), supportCase: supportCase.optional(), fallback: fallbackAction, limits,
   forms: z.array(form), knowledge, assistantAvailability: availability });
 
 export type AgentCulture = z.infer<typeof culture>;
 export type AgentTexts = z.infer<typeof texts>;
+export type AgentConfigurableActionKind = z.infer<typeof configurableActionKind>;
 export type AgentActionKind = z.infer<typeof actionKind>;
 export type AgentButtonDestination = z.infer<typeof buttonDestination>;
 export type AgentInputType = z.infer<typeof inputType>;
 export type AgentButton = z.infer<typeof button>;
 export type AgentAction = z.infer<typeof action>;
 export type AgentCase = z.infer<typeof agentCase>;
+export type AgentSupportCase = z.infer<typeof supportCase>;
 export type AgentProfile = z.infer<typeof profile>;
 export type AgentLimits = z.infer<typeof limits>;
 export type AgentForm = z.infer<typeof form>;
@@ -45,6 +51,8 @@ export type AgentKnowledgeSection = z.infer<typeof section>;
 export type AgentKnowledge = z.infer<typeof knowledge>;
 export type AgentAvailability = z.infer<typeof availability>["state"];
 export type AssistantAgent = z.infer<typeof agent>;
+/** The actions governed by «Acciones que puede usar» in Límites. */
+export const agentConfigurableActionKinds = configurableActionKind.options;
 /** The menu of «Qué hacer», in the order of the screen. */
 export const agentActionKinds = actionKind.options;
 
@@ -54,6 +62,7 @@ export interface AssistantAgentSaveRequest {
   originalCulture: AgentCulture;
   profile: AgentProfile;
   cases: AgentCase[];
+  supportCaseActive?: boolean;
   fallback: AgentAction;
   limits: AgentLimits;
 }

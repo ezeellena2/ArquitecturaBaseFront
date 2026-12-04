@@ -469,6 +469,100 @@ describe("the screen «Asistente»", () => {
     expect(screen.queryByRole("tab", { name: "Conocimiento" })).not.toBeInTheDocument();
     expect(tab(/Casos/)).toHaveAttribute("aria-selected", "true");
   });
+
+  // SO71-A (AB-251): without supportCase, neither «De Soporte · 1» nor «Pedir al soporte» in «Qué hacer» is shown.
+  it("hides «De Soporte · 1» and «Pedir al soporte» when supportCase does not arrive", async () => {
+    await open();
+    expect(screen.queryByRole("list", { name: "De Soporte · 1" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Viene con Soporte" })).not.toBeInTheDocument();
+    expect(tab(/Casos/)).toHaveAccessibleName("Casos 5");
+
+    await userEvent.click(screen.getByRole("button", { name: "Nuevo caso" }));
+    const editor = await screen.findByRole("dialog", { name: "Nuevo caso" });
+    await userEvent.click(within(editor).getByRole("button", { name: /^Qué hacer/ }));
+    const list = await screen.findByRole("listbox", { name: "Qué hacer" });
+    expect(within(list).queryByRole("option", { name: "Pedir al soporte" })).not.toBeInTheDocument();
+  });
+
+  // SO71-A (AB-251): «De Soporte · 1» between «De los formularios» and «Siempre al final», with the lock, its count and «Activo» saved on Guardar,
+  // and «Pedir al soporte» last in «Qué hacer» of an own case, without extra fields.
+  it("shows «De Soporte · 1» between the forms and «Siempre al final», saves its «Activo» and offers «Pedir al soporte» last in «Qué hacer»", { timeout: 15000 }, async () => {
+    current = { ...saved(), supportCase: { when: "Cuenta un problema con la app o pide una mejora.", isActive: true } };
+    server.use(http.put("/api/whatsapp/assistant-agent", async ({ request }) => {
+      const body = await request.json() as AssistantAgentSaveRequest & { supportCaseActive?: boolean };
+      writes.push(body);
+      current = {
+        ...asSaved(body),
+        supportCase: current.supportCase ? { ...current.supportCase, isActive: body.supportCaseActive ?? current.supportCase.isActive } : undefined,
+      };
+      return HttpResponse.json(current);
+    }));
+
+    await open();
+    expect(tab(/Casos/)).toHaveAccessibleName("Casos 6");
+
+    const forms = screen.getByRole("list", { name: "De los formularios · 1" });
+    const support = screen.getByRole("list", { name: "De Soporte · 1" });
+    const fallback = screen.getByText("Cualquier otra cosa").closest("#agent-case-fallback")!;
+    expect(forms.compareDocumentPosition(support)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(support.compareDocumentPosition(fallback)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+    expect(within(support).getByRole("img", { name: "Viene con Soporte" })).toBeInTheDocument();
+    expect(within(support).getByText("Cuenta un problema con la app o pide una mejora.")).toBeInTheDocument();
+    expect(within(support).getByText("Cualquier entrada")).toBeInTheDocument();
+    expect(within(support).getByText("Pedir al soporte")).toBeInTheDocument();
+    expect(within(support).queryByRole("button")).not.toBeInTheDocument();
+
+    const active = within(support).getByRole("checkbox", { name: "De Soporte · Activo" });
+    expect(active).toBeChecked();
+    await userEvent.click(active);
+    expect(active).not.toBeChecked();
+    expect(save()).toBeEnabled();
+
+    // «Pedir al soporte» is the last option of «Qué hacer» in an own case, with no extra fields, and is not offered in «Cualquier otra cosa».
+    await userEvent.click(screen.getByRole("button", { name: "Nuevo caso" }));
+    const editor = await screen.findByRole("dialog", { name: "Nuevo caso" });
+    await userEvent.click(within(editor).getByRole("textbox", { name: "Cuándo" }));
+    await userEvent.paste("Pide ayuda urgente por una pantalla que no abre.");
+    await userEvent.click(within(editor).getByRole("button", { name: /^Qué hacer/ }));
+    const list = await screen.findByRole("listbox", { name: "Qué hacer" });
+    expect(within(list).getAllByRole("option").map(option => option.querySelector("[id$='-label']")?.textContent)).toEqual([
+      "Mandar un formulario",
+      "Responder con un texto exacto",
+      "Responder con la información del negocio",
+      "Preguntar con botones",
+      "Derivar a una persona",
+      "No responder",
+      "Pedir al soporte",
+    ]);
+    await userEvent.click(within(list).getByRole("option", { name: "Pedir al soporte" }));
+    expect(within(editor).queryByRole("heading", { level: 3, name: "Pedir al soporte" })).not.toBeInTheDocument();
+    await userEvent.click(within(editor).getByRole("button", { name: "Listo" }));
+
+    await waitFor(() => expect(ownCases()).toHaveLength(4));
+    expect(tab(/Casos/)).toHaveAccessibleName("Casos 7");
+    expect(within(ownCases()[3]!).getByText("Pedir al soporte")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Editar «Cualquier otra cosa»" }));
+    const fallbackEditor = await screen.findByRole("dialog", { name: "Cualquier otra cosa" });
+    await userEvent.click(within(fallbackEditor).getByRole("button", { name: /^Qué hacer/ }));
+    const fallbackList = await screen.findByRole("listbox", { name: "Qué hacer" });
+    expect(within(fallbackList).queryByRole("option", { name: "Pedir al soporte" })).not.toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(within(fallbackEditor).getByRole("button", { name: "Cancelar" }));
+
+    await userEvent.click(save());
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]).toMatchObject({
+      supportCaseActive: false,
+      cases: expect.arrayContaining([
+        expect.objectContaining({
+          when: "Pide ayuda urgente por una pantalla que no abre.",
+          action: { ...none, kind: "SupportRequest" },
+        }),
+      ]),
+    });
+  });
 });
 
 describe("loading, waiting and permissions", () => {

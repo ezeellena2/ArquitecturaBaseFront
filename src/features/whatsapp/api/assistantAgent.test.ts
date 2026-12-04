@@ -30,10 +30,44 @@ describe("the assistant agent contract", () => {
     expect(await fetchAssistantAgent()).toStrictEqual(agent);
   });
 
+  it("reads the agent with the optional support case, saves supportCaseActive and accepts SupportRequest in own cases and tests", async () => {
+    const withSupport = {
+      ...agent,
+      cases: [{ id: "0199a0c0-0000-7000-8000-000000000001", when: "Pide ayuda al soporte.", inputType: "Any" as const, isActive: true,
+        action: { kind: "SupportRequest" as const, formDefinitionId: null, text: null, instructions: null, question: null, buttons: null, handoffReason: null } }],
+      supportCase: { when: "Cuenta un problema con la app o pide una mejora.", isActive: true },
+    };
+    server.use(http.get("/api/whatsapp/assistant-agent", () => HttpResponse.json(withSupport)));
+    expect(await fetchAssistantAgent()).toStrictEqual(withSupport);
+
+    let sent: unknown;
+    server.use(http.put("/api/whatsapp/assistant-agent", async ({ request }) => {
+      sent = await request.json();
+      return HttpResponse.json({ ...withSupport, revision: 4, supportCase: { ...withSupport.supportCase, isActive: false } });
+    }));
+    const savedAgent = await saveAssistantAgent({ ...save, cases: withSupport.cases, supportCaseActive: false } as AssistantAgentSaveRequest);
+    expect(savedAgent.supportCase).toEqual({ when: "Cuenta un problema con la app o pide una mejora.", isActive: false });
+    expect(sent).toStrictEqual({ ...save, cases: withSupport.cases, supportCaseActive: false });
+
+    const requestId = "0199a0c0-0000-7000-8000-0000000000a2", contactId = "0199a0c0-0000-7000-8000-0000000000c1";
+    server.use(http.get("/api/whatsapp/assistant-agent/tests/:id", () => HttpResponse.json({
+      requestId, state: "completed", failureCode: null, actions: [{
+        kind: "SupportRequest", caseSource: "Own", caseTitle: "Cuenta un problema con la app o pide una mejora.", reason: "", used: [],
+        text: "*Pedido al soporte de la app · Problema*\n*No exporta*", buttons: ["Crear pedido", "Cambiar algo"], form: null, handoffReasonCode: null, handoffReason: null,
+      }],
+    })));
+    expect((await fetchAssistantAgentTest(requestId, contactId)).actions[0]?.kind).toBe("SupportRequest");
+  });
+
   it.each([
     ["an unknown key", { ...agent, prompt: "PRIVATE" }],
     ["an unknown key of a case", { ...agent, cases: [{ ...agent.cases[0], priority: 1 }] }],
     ["an unknown action", { ...agent, fallback: { ...agent.fallback, kind: "Translate" } }],
+    ["SupportRequest in fallback", { ...agent, fallback: { ...agent.fallback, kind: "SupportRequest" } }],
+    ["SupportRequest in allowedActions", { ...agent, limits: { ...agent.limits, allowedActions: [...agent.limits.allowedActions, "SupportRequest"] } }],
+    ["a null supportCase", { ...agent, supportCase: null }],
+    ["an empty supportCase when", { ...agent, supportCase: { when: "", isActive: true } }],
+    ["an unknown key in supportCase", { ...agent, supportCase: { when: "Cuenta un problema.", isActive: true, prompt: "PRIVATE" } }],
     ["an unknown input type", { ...agent, cases: [{ ...agent.cases[0], inputType: "Photo" }] }],
     ["a text with a third language", { ...agent, profile: { ...agent.profile, handoffMessage: { es: "Hola", en: null, pt: "Olá" } } }],
     ["an action without one of its fields", { ...agent, fallback: { kind: "NoReply" } }],

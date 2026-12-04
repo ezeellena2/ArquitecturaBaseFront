@@ -1,13 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// «Asistente» of the WhatsApp panel with the boards AS1-A, AS2, AS3 and AS5 (adjusted on 2026-11-11): the cases with the editor at
-// the side, a new agent in Perfil with its notice, Límites, Conocimiento and Probar with a result, in es/en at 1440, 390 and 320.
-// The clock is fixed: the times of a test do not change.
+// «Asistente» of the WhatsApp panel with the boards AS1-A, AS2, AS3, AS5 (adjusted on 2026-11-11) and SO71-A: the cases with «De
+// Soporte · 1» and the editor at the side (including «Qué hacer» with «Pedir al soporte»), a new agent in Perfil with its notice,
+// Límites, Conocimiento and Probar with a result, in es/en at 1440, 390 and 320. The clock is fixed: the times of a test do not change.
 const words = {
-  es: { title: "Agente principal", cases: "Casos", profile: "Perfil", limits: "Límites", knowledge: "Conocimiento", edit: "Editar el caso 3", editor: "Caso 3", done: "Listo",
+  es: { title: "Agente principal", cases: "Casos", profile: "Perfil", limits: "Límites", knowledge: "Conocimiento", add: "Nuevo caso", newEditor: "Nuevo caso",
+    whatToDo: "Qué hacer", askSupport: "Pedir al soporte", supportCases: "De Soporte · 1", supportLock: "Viene con Soporte", edit: "Editar el caso 3", editor: "Caso 3", done: "Listo",
     test: "Probar", panel: "Probar el asistente", recipient: "Como si escribiera", messages: "Mensajes", actions: "Acciones, en orden (3)", notice: "El agente principal todavía no tiene perfil.",
     save: "Guardar", discard: "Descartar", tabs: "Partes del agente principal", menu: "Menú de Ana Pérez" },
-  en: { title: "Main agent", cases: "Cases", profile: "Profile", limits: "Limits", knowledge: "Knowledge", edit: "Edit case 3", editor: "Case 3", done: "Done",
+  en: { title: "Main agent", cases: "Cases", profile: "Profile", limits: "Limits", knowledge: "Knowledge", add: "New case", newEditor: "New case",
+    whatToDo: "What to do", askSupport: "Ask support", supportCases: "From Support · 1", supportLock: "Comes with Support", edit: "Edit case 3", editor: "Case 3", done: "Done",
     test: "Test", panel: "Test the assistant", recipient: "As if written by", messages: "Messages", actions: "Actions, in order (3)", notice: "The main agent doesn't have a profile yet.",
     save: "Save", discard: "Discard", tabs: "Parts of the main agent", menu: "Ana Pérez's menu" },
 } as const;
@@ -42,6 +44,12 @@ for (const language of ["es", "en"] as const) {
       // The tabs scroll sideways inside their own row; the page never does.
       expect(await fitsWidth(page)).toBe(true);
       await expect(page).toHaveScreenshot(`assistant-agent-cases-${language}-${width}.png`, { fullPage: true });
+      const support = page.getByRole("list", { name: text.supportCases });
+      await support.scrollIntoViewIfNeeded();
+      await expect(support.getByRole("img", { name: text.supportLock })).toBeVisible();
+      expect(await fitsWidth(page)).toBe(true);
+      if (width < 640) await expect(page).toHaveScreenshot(`assistant-agent-support-case-${language}-${width}.png`, { fullPage: true });
+      await page.getByRole("button", { name: text.edit, exact: true }).scrollIntoViewIfNeeded();
       await page.getByRole("button", { name: text.edit, exact: true }).click();
       const editor = page.getByRole("dialog", { name: text.editor });
       await expect(editor).toBeVisible();
@@ -51,6 +59,28 @@ for (const language of ["es", "en"] as const) {
       await page.keyboard.press("Escape");
       await expect(editor).toHaveCount(0);
       await expect(page.getByRole("button", { name: text.edit, exact: true })).toBeFocused();
+    });
+
+    test(`assistant support action in «Qué hacer» and absence without Support in ${language} at ${width}px`, async ({ page }) => {
+      await open(page, language, width);
+      await page.getByRole("button", { name: text.add, exact: true }).click();
+      const editor = page.getByRole("dialog", { name: text.newEditor });
+      await expect(editor).toBeVisible();
+      await editor.getByRole("button", { name: new RegExp("^" + text.whatToDo) }).click();
+      const list = page.getByRole("listbox", { name: text.whatToDo });
+      await expect(list).toBeVisible();
+      await expect(list.getByRole("option", { name: text.askSupport, exact: true })).toBeVisible();
+      expect(await fitsWidth(page)).toBe(true);
+      await expect(page).toHaveScreenshot(`assistant-agent-what-to-do-${language}-${width}.png`, { fullPage: true });
+
+      await open(page, language, width, "agent-without-support");
+      await expect(page.getByRole("list", { name: text.supportCases })).toHaveCount(0);
+      await page.getByRole("button", { name: text.add, exact: true }).click();
+      const withoutSupportEditor = page.getByRole("dialog", { name: text.newEditor });
+      await withoutSupportEditor.getByRole("button", { name: new RegExp("^" + text.whatToDo) }).click();
+      const withoutSupportList = page.getByRole("listbox", { name: text.whatToDo });
+      await expect(withoutSupportList).toBeVisible();
+      await expect(withoutSupportList.getByRole("option", { name: text.askSupport, exact: true })).toHaveCount(0);
     });
 
     test(`a new assistant opens in its profile in ${language} at ${width}px`, async ({ page }) => {

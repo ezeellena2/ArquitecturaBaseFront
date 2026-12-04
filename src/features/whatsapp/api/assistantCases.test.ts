@@ -26,9 +26,11 @@ it("reads today's thread without the new fields and invents none", async () => {
   expect(read.outgoing[0].assistantReply).toBeUndefined();
 });
 it("reads the mark, the why of a message and of an outgoing, and the lines of the thread as the server sends them", async () => {
-  const read = await readThread({ ...thread, contact: { ...contact, needsPerson }, messages: [{ ...message, assistantReply: reply }], outgoing: [{ ...outgoing, assistantReply: handoff }], assistantEvents: [event] });
+  const supportReply = { ...reply, kind: "SupportRequest", caseSource: "Own", caseTitle: "Cuenta un problema con la app o pide una mejora.", reason: "", used: [] };
+  const read = await readThread({ ...thread, contact: { ...contact, needsPerson }, messages: [{ ...message, assistantReply: reply }, { ...message, id: "019abcde-1000-7000-8000-000000000009", assistantReply: supportReply }], outgoing: [{ ...outgoing, assistantReply: handoff }], assistantEvents: [event] });
   expect(read.contact.needsPerson).toEqual(needsPerson);
   expect(read.messages[0].assistantReply).toEqual(reply);
+  expect(read.messages[1].assistantReply).toEqual(supportReply);
   expect(read.outgoing[0].assistantReply).toEqual(handoff);
   expect(read.assistantEvents).toEqual([event]);
 });
