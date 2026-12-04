@@ -34,8 +34,8 @@ const cohorts = {
   dashboard: ["forms-dashboard-http", "FORMS_DASHBOARD_HTTP_CONTRACT_INPUT", "dashboard"],
   documents: ["forms-documents-http", "FORMS_DOCUMENTS_HTTP_CONTRACT_INPUT", "documents"],
   whatsappAssistantAgent: ["whatsapp-assistant-agent-http", "WHATSAPP_ASSISTANT_AGENT_HTTP_CONTRACT_INPUT", "whatsapp-assistant-agent"],
-  // Soporte (AB-124, AB-173): the request (202), the limits, a page of «Míos» and another of «De todos», the request with its
-  // conversation and the reply (202).
+  // Soporte (AB-124, AB-173, AB-189, AB-226, AB-236): the request (202), video upload grant, limits, similar open requests, pages
+  // of «Míos» and «De todos», request details (own, colleague's, followed, video, WhatsApp), reply (202), join (202) and settings.
   helpdesk: ["helpdesk-http", "HELPDESK_HTTP_CONTRACT_INPUT", "helpdesk"],
 } as const;
 export type HttpCohort = keyof typeof cohorts;

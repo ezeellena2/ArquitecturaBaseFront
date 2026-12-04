@@ -1,15 +1,17 @@
 import { z } from "zod";
 import { api } from "@/shared/api/httpClient";
 
-// Soporte (ADR 0036, phases 1 and 2): the requests to the support of the app and their conversation. The contract is the
-// backend's DTO (`HelpdeskRequestResponse`, `HelpdeskRequestListItemResponse`, `HelpdeskRequestDetailResponse`,
-// `HelpdeskMessageResponse`, `HelpdeskLimitsResponse`) and the bodies it exports to `src/test/fixtures/helpdesk-http`; the
-// guards are strict, so a field that changes is an error and not a silent blank.
+// Soporte (ADR 0036, phases 1 to 4 and 7): the requests to the support of the app, the similar open requests, following/joining a
+// colleague's request and their conversation. The contract is the backend's DTO (`HelpdeskRequestResponse`,
+// `HelpdeskSimilarRequestResponse`, `HelpdeskRequestListItemResponse`, `HelpdeskRequestDetailResponse`, `HelpdeskMessageResponse`,
+// `HelpdeskLimitsResponse`) and the bodies it exports to `src/test/fixtures/helpdesk-http`; the guards are strict, so a field that
+// changes is an error and not a silent blank.
 
 const count = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 const requestType = z.enum(["problem", "improvement"]);
 /** `sending` and `failed` are the delivery to Jira; `received`, `inProgress`, `resolved` and `deleted`, the ticket in Jira. */
 const requestState = z.enum(["sending", "received", "inProgress", "resolved", "failed", "deleted"]);
+const similarRequestState = z.enum(["received", "inProgress"]);
 
 const requestFields = {
   id: z.uuid(),
@@ -22,11 +24,18 @@ const requestFields = {
 };
 
 const requestSchema = z.strictObject(requestFields);
+const similarItemSchema = z.strictObject({
+  id: z.uuid(),
+  ticketKey: z.string().min(1),
+  title: z.string().min(1),
+  state: similarRequestState,
+});
+const similarListSchema = z.array(similarItemSchema).max(3);
 const listItemSchema = z.strictObject({
   ...requestFields,
-  // Who asked comes only with «De todos» (`scope=all`).
+  // Who asked comes in «Míos» too since phase 4 (nullable so phase 2 bodies without it still pass).
   requesterName: z.string().min(1).nullable(),
-  /** Something new for whoever asked since they last opened it; it only comes when true, and only in their own requests. */
+  /** Something new for whoever lists since they last opened it (own or followed); it only comes when true. */
   hasNews: z.literal(true).optional(),
 });
 const pageSchema = z.strictObject({
@@ -50,14 +59,17 @@ const limitsSchema = z.strictObject({
   maxDescriptionLength: count.min(1),
   version: z.string().min(1),
 });
-/** A message of the conversation, in date order: the support's has no state; a reply of whoever asked, the one of its delivery. */
+/** A message of the conversation, in date order: the support's has no state; a reply or adhesion (`meToo`) carries its author and delivery. */
 const messageSchema = z.strictObject({
   id: z.uuid(),
   author: z.enum(["support", "requester"]),
-  text: z.string().min(1),
+  text: z.string(),
   createdAtUtc: z.iso.datetime(),
   state: z.enum(["sending", "sent", "failed"]).nullable(),
-});
+  authorName: z.string().min(1).optional(),
+  isMine: z.literal(true).optional(),
+  kind: z.literal("meToo").optional(),
+}).refine(message => message.kind === "meToo" || message.text.length > 0);
 const videoSchema = z.strictObject({
   id: z.uuid(),
   contentType: z.enum(["video/mp4", "video/quicktime", "video/webm"]),
@@ -85,8 +97,14 @@ const detailSchema = z.strictObject({
   /** Only when the request arrived by WhatsApp (SO72-A); omitted for requests created in the app. */
   origin: z.literal("whatsapp").optional(),
   requesterName: z.string().min(1),
-  /** Whether it is of whoever opens it; someone else's request is read only with `helpdesk.readall`. */
+  /** Whether it is of whoever opens it; an open request of the company or a followed one is also readable with `helpdesk.request`. */
   isMine: z.boolean(),
+  /** Only true when whoever opens it follows the request (`POST .../joins`, phase 4). */
+  isFollowing: z.literal(true).optional(),
+  /** Only true on an open request that is neither own nor already followed (SO41). */
+  canJoin: z.literal(true).optional(),
+  /** Only true when whoever opens it asked or follows the request and the ticket exists (SO42). */
+  canReply: z.literal(true).optional(),
   description: z.string().min(1),
   /** The id of each capture is the one of its file, which opens with `fetchHelpdeskCapture`. */
   captures: z.array(z.strictObject({ id: z.uuid(), contentType: z.enum(["image/png", "image/jpeg"]) })),
@@ -96,8 +114,11 @@ const detailSchema = z.strictObject({
 
 export type HelpdeskRequestType = z.infer<typeof requestType>;
 export type HelpdeskRequestState = z.infer<typeof requestState>;
+export type HelpdeskSimilarRequestState = z.infer<typeof similarRequestState>;
 export type HelpdeskRequestOrigin = NonNullable<HelpdeskRequestDetail["origin"]>;
+export type HelpdeskMessageKind = NonNullable<HelpdeskMessage["kind"]>;
 export type HelpdeskRequest = z.infer<typeof requestSchema>;
+export type HelpdeskSimilarRequest = z.infer<typeof similarItemSchema>;
 export type HelpdeskRequestListItem = z.infer<typeof listItemSchema>;
 export type HelpdeskRequestPage = z.infer<typeof pageSchema>;
 export type HelpdeskLimits = z.infer<typeof limitsSchema>;
@@ -110,6 +131,7 @@ export type HelpdeskSettingValues = Omit<HelpdeskSettings, "revision">;
 export type HelpdeskMessage = z.infer<typeof messageSchema>;
 
 export const readHelpdeskRequest = (body: unknown): HelpdeskRequest => requestSchema.parse(body);
+export const readSimilarHelpdeskRequests = (body: unknown): HelpdeskSimilarRequest[] => similarListSchema.parse(body);
 export const readHelpdeskRequestPage = (body: unknown): HelpdeskRequestPage => pageSchema.parse(body);
 export const readHelpdeskLimits = (body: unknown): HelpdeskLimits => limitsSchema.parse(body);
 export const readHelpdeskRequestDetail = (body: unknown): HelpdeskRequestDetail => detailSchema.parse(body);
@@ -148,10 +170,21 @@ export interface HelpdeskRequestSend {
   readonly videoKey?: string | null;
 }
 
+/** What «A mí también me pasa» sends to `POST api/helpdesk/requests/{id}/joins` (SO41 / JT42). */
+export interface HelpdeskRequestJoinSend {
+  readonly text?: string | null;
+  readonly screenName: string;
+  readonly screenPath: string;
+  readonly lastTraceId: string | null;
+}
+
 export const helpdeskQueryKeyRoot = ["helpdesk"] as const;
 /** Every page of «Mis pedidos»; a question to Jira reads them again. */
 export const helpdeskRequestListsQueryKey = [...helpdeskQueryKeyRoot, "requests"] as const;
 export const helpdeskRequestsQueryKey = (query: HelpdeskRequestsQuery) => [...helpdeskRequestListsQueryKey, query] as const;
+/** Open requests of the company similar to the title being written (`GET api/helpdesk/requests/similar`). */
+export const helpdeskSimilarRequestsQueryKey = [...helpdeskQueryKeyRoot, "similar"] as const;
+export const helpdeskSimilarQueryKey = (title: string) => [...helpdeskSimilarRequestsQueryKey, title] as const;
 /** Every open request with its conversation; a question to Jira reads them again too. */
 export const helpdeskRequestDetailsQueryKey = [...helpdeskQueryKeyRoot, "request"] as const;
 export const helpdeskRequestQueryKey = (id: string) => [...helpdeskRequestDetailsQueryKey, id] as const;
@@ -160,6 +193,8 @@ export const helpdeskCaptureQueryKey = (requestId: string, fileId: string) => [.
 export const helpdeskLimitsQueryKey = [...helpdeskQueryKeyRoot, "limits"] as const;
 export const helpdeskSettingsQueryKey = [...helpdeskQueryKeyRoot, "settings"] as const;
 
+export const helpdeskSimilarMinTitleLength = 3;
+
 export async function fetchHelpdeskRequests(query: HelpdeskRequestsQuery, signal?: AbortSignal): Promise<HelpdeskRequestPage> {
   const params = new URLSearchParams({ page: String(query.page), pageSize: String(query.pageSize) });
   for (const key of ["sort", "search", "type", "state", "scope"] as const) {
@@ -167,6 +202,11 @@ export async function fetchHelpdeskRequests(query: HelpdeskRequestsQuery, signal
     if (value) params.set(key, value);
   }
   return readHelpdeskRequestPage(await api.get<unknown>("/api/helpdesk/requests?" + params, { signal }));
+}
+
+export async function fetchSimilarHelpdeskRequests(title: string, signal?: AbortSignal): Promise<HelpdeskSimilarRequest[]> {
+  const params = new URLSearchParams({ title });
+  return readSimilarHelpdeskRequests(await api.get<unknown>("/api/helpdesk/requests/similar?" + params, { signal }));
 }
 
 export async function fetchHelpdeskLimits(signal?: AbortSignal): Promise<HelpdeskLimits> {
@@ -201,7 +241,7 @@ export async function deleteHelpdeskRequest(id: string): Promise<void> {
   await api.delete<void>(requestPath(id));
 }
 
-/** The request and its conversation; 404 if it does not exist or is someone else's without `helpdesk.readall`. */
+/** The request and its conversation; 404 if it does not exist or is someone else's without visibility. */
 export async function fetchHelpdeskRequest(id: string, signal?: AbortSignal): Promise<HelpdeskRequestDetail> {
   return readHelpdeskRequestDetail(await api.get<unknown>(requestPath(id), { signal }));
 }
@@ -210,12 +250,17 @@ export async function fetchHelpdeskRequest(id: string, signal?: AbortSignal): Pr
 export const fetchHelpdeskCapture = (requestId: string, fileId: string, signal?: AbortSignal): Promise<Blob> =>
   api.blob(requestPath(requestId) + "/captures/" + encodeURIComponent(fileId), { signal });
 
-/** The longest reply the server takes, trimmed (`HelpdeskReply.MaxTextLength`). */
+/** The longest reply or adhesion text the server takes, trimmed (`HelpdeskReply.MaxTextLength`). */
 export const helpdeskReplyMaxLength = 4000;
 
-/** The reply of whoever asked: 202 with the message «Enviando», which reaches Jira on its own; 409 while there is no ticket. */
+/** The reply of whoever asked or follows: 202 with the message «Enviando», which reaches Jira on its own; 409 while there is no ticket. */
 export async function replyToHelpdeskRequest(id: string, text: string): Promise<HelpdeskMessage> {
   return readHelpdeskMessage(await api.post<unknown>(requestPath(id) + "/replies", { text }));
+}
+
+/** Joins an open request with «A mí también me pasa» (SO41): 202 with the `meToo` message «Enviando»; 409 if own, closed or already joined. */
+export async function joinHelpdeskRequest(id: string, body: HelpdeskRequestJoinSend): Promise<HelpdeskMessage> {
+  return readHelpdeskMessage(await api.post<unknown>(requestPath(id) + "/joins", body));
 }
 
 /**

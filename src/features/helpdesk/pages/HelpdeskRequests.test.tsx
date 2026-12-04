@@ -78,8 +78,9 @@ describe("Mis pedidos (SO1)", () => {
     expect(headers(table)).toEqual(["Novedad", "N°", "Enviado", "Tipo", "Título", "Estado"]);
     // The number in grey while the ticket does not exist, and the date and time in the person's zone.
     expect(rows(table)).toEqual([
-      ["", "—", "04/12/2026, 2:14", "Mejora", "Exportar a planilla", "Enviando"],
-      ["", "SOP-131", "04/12/2026, 2:14", "Problema", "No guarda el formulario", "En curso"],
+      ["", "—", "04/12/2026, 11:04", "Mejora", "Exportar a planilla", "Enviando"],
+      ["", "SOP-132", "04/12/2026, 11:04", "Problema", "El filtro tarda en abrir", "Recibido"],
+      ["", "SOP-131", "04/12/2026, 11:04", "Problema", "No guarda el formulario", "En curso"],
     ]);
     // Without «Ver los pedidos de la empresa» there is no scope to choose.
     expect(screen.queryByRole("button", { name: /^Pedidos / })).not.toBeInTheDocument();
@@ -214,7 +215,7 @@ describe("Lo nuevo y «Actualizar» (SO7-A)", () => {
     const router = createMemoryRouter(routes, { initialEntries: ["/soporte"] });
     render(<StrictMode><AppProviders><RouterProvider router={router} /></AppProviders></StrictMode>);
     // The list does not wait for Jira; meanwhile «Actualizar» is off with its ring, before «Nuevo pedido».
-    expect(rows(await screen.findByRole("table"))).toHaveLength(2);
+    expect(rows(await screen.findByRole("table"))).toHaveLength(3);
     const refreshing = await screen.findByRole("button", { name: "Actualizando…" });
     expect(refreshing).toBeDisabled();
     expect(refreshing.compareDocumentPosition(screen.getAllByRole("link", { name: "Nuevo pedido" })[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -250,7 +251,7 @@ describe("Lo nuevo y «Actualizar» (SO7-A)", () => {
     expect(screen.getByText("Código para reportar: " + traceId)).toBeVisible();
     expect(screen.getAllByText(jiraDown)).toHaveLength(1);
     await refreshed();
-    expect(rows(screen.getByRole("table")).map(row => row[1])).toEqual(["—", "SOP-131"]);
+    expect(rows(screen.getByRole("table")).map(row => row[1])).toEqual(["—", "SOP-132", "SOP-131"]);
     expect(screen.queryByRole("heading", { name: "No pudimos cargar los pedidos" })).not.toBeInTheDocument();
   });
 
@@ -263,9 +264,10 @@ describe("Lo nuevo y «Actualizar» (SO7-A)", () => {
     expect(within(table).getAllByRole("columnheader")[0]).toBe(news);
     expect(within(news).queryByRole("button")).not.toBeInTheDocument();
     expect(news).not.toHaveAttribute("aria-sort");
-    const [sending, inProgress] = within(table).getAllByRole("row").slice(1);
+    const [sending, followed, inProgress] = within(table).getAllByRole("row").slice(1);
     expect(within(inProgress).getAllByRole("cell")[0]).toContainElement(within(inProgress).getByRole("img", { name: "Con novedades" }));
     expect(within(sending).queryByRole("img", { name: "Con novedades" })).not.toBeInTheDocument();
+    expect(within(followed).queryByRole("img", { name: "Con novedades" })).not.toBeInTheDocument();
   });
 
   it("filters by the six states of the ticket, in their order", async () => {
@@ -288,11 +290,11 @@ describe("Lo nuevo y «Actualizar» (SO7-A)", () => {
     // The size already in the address: the page does not add it while the test clicks.
     const { router } = renderRouteWithProviders("/soporte?type=problem&sort=title&page=2&pageSize=20");
     const table = await screen.findByRole("table");
-    expect(within(table).getAllByRole("row").slice(1).map(row => row.getAttribute("aria-selected"))).toEqual([null, null]);
+    expect(within(table).getAllByRole("row").slice(1).map(row => row.getAttribute("aria-selected"))).toEqual([null, null, null]);
     await user.click(within(table).getByText("No guarda el formulario"));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/soporte/" + mine.items[1].id));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/soporte/" + mine.items[2].id));
     expect(address(router)).toEqual({ type: "problem", sort: "title", page: "2", pageSize: "20" });
-    await waitFor(() => expect(within(screen.getByRole("table")).getAllByRole("row").slice(1).map(row => row.getAttribute("aria-selected"))).toEqual(["false", "true"]));
+    await waitFor(() => expect(within(screen.getByRole("table")).getAllByRole("row").slice(1).map(row => row.getAttribute("aria-selected"))).toEqual(["false", "false", "true"]));
     expect(screen.getByRole("heading", { name: "Soporte", level: 1 })).toBeVisible();
   });
 });

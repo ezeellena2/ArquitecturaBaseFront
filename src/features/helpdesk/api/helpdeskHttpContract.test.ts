@@ -5,42 +5,66 @@ import { httpCohort } from "@/test/httpCohort";
 import { captureUploads } from "@/test/mocks/xhrUpload";
 import {
   createHelpdeskRequest, deleteHelpdeskRequest, fetchHelpdeskCapture, fetchHelpdeskLimits, fetchHelpdeskRequest, fetchHelpdeskRequests, fetchHelpdeskSettings,
+  fetchSimilarHelpdeskRequests, helpdeskSimilarQueryKey, helpdeskSimilarRequestsQueryKey, joinHelpdeskRequest,
   readHelpdeskLimits, readHelpdeskMessage, readHelpdeskRequest, readHelpdeskRequestDetail, readHelpdeskRequestPage, readHelpdeskSettings, readHelpdeskVideoUpload,
-  refreshHelpdeskRequests, replyToHelpdeskRequest, requestHelpdeskVideoUpload, updateHelpdeskSettings, type HelpdeskRequestDetail, type HelpdeskRequestPage,
+  readSimilarHelpdeskRequests, refreshHelpdeskRequests, replyToHelpdeskRequest, requestHelpdeskVideoUpload, updateHelpdeskSettings,
+  type HelpdeskRequestDetail, type HelpdeskRequestPage,
 } from "./helpdesk";
 
 const cohort = httpCohort("helpdesk");
 
 it("qualifies the unchanged bodies of Soporte exported by the backend", () => {
   const provenance = cohort.verify();
-  expect(provenance.sources.map(source => source.path.split("/").at(-1))).toEqual(["HelpdeskRequestEndpointsTests.cs", "HelpdeskRequestListTests.cs",
-    "HelpdeskRequestDetailTests.cs", "HelpdeskReplyTests.cs", "HelpdeskSettingsEndpointsTests.cs"]);
+  expect(provenance.sources.map(source => source.path.split("/").at(-1))).toEqual(["HelpdeskRequestEndpointsTests.cs", "HelpdeskSimilarRequestsTests.cs",
+    "HelpdeskRequestListTests.cs", "HelpdeskRequestDetailTests.cs", "HelpdeskReplyTests.cs", "HelpdeskJoinTests.cs", "HelpdeskSettingsEndpointsTests.cs"]);
   expect(provenance.captures.map(capture => capture.name)).toEqual(["helpdesk-request-accepted.json", "helpdesk-video-upload.json", "helpdesk-limits.json",
-    "helpdesk-requests-mine.json", "helpdesk-requests-all.json", "helpdesk-request-detail.json", "helpdesk-request-detail-video.json",
-    "helpdesk-request-detail-whatsapp.json", "helpdesk-reply-accepted.json", "helpdesk-settings.json"]);
+    "helpdesk-similar.json", "helpdesk-requests-mine.json", "helpdesk-requests-all.json", "helpdesk-request-detail.json",
+    "helpdesk-request-detail-colleague.json", "helpdesk-request-detail-followed.json", "helpdesk-request-detail-video.json",
+    "helpdesk-request-detail-whatsapp.json", "helpdesk-reply-accepted.json", "helpdesk-join-accepted.json", "helpdesk-settings.json"]);
 });
 
-it("reads the accepted request, the video upload grant, the limits, the settings and the pages of «Míos» and «De todos» as they come", () => {
+it("reads the accepted request, the video upload grant, the limits, the settings, the similar requests and the pages of «Míos» and «De todos» as they come", () => {
   expect(readHelpdeskRequest(cohort.json("helpdesk-request-accepted.json"))).toEqual(cohort.json("helpdesk-request-accepted.json"));
   expect(readHelpdeskVideoUpload(cohort.json("helpdesk-video-upload.json"))).toEqual(cohort.json("helpdesk-video-upload.json"));
   expect(readHelpdeskLimits(cohort.json("helpdesk-limits.json"))).toEqual(cohort.json("helpdesk-limits.json"));
   expect(readHelpdeskSettings(cohort.json("helpdesk-settings.json"))).toEqual(cohort.json("helpdesk-settings.json"));
+  const similar = readSimilarHelpdeskRequests(cohort.json("helpdesk-similar.json"));
+  expect(similar).toEqual(cohort.json("helpdesk-similar.json"));
+  expect(similar.map(item => [item.ticketKey.startsWith("SOP-"), item.state])).toEqual([[true, "inProgress"], [true, "received"], [true, "received"]]);
   const mine = readHelpdeskRequestPage(cohort.json("helpdesk-requests-mine.json"));
   expect(mine).toEqual(cohort.json("helpdesk-requests-mine.json"));
-  // Who asked comes only with «De todos»; what is new, only when there is something.
+  // Who asked comes in «Míos» too, with followed requests; what is new comes only when there is something for whoever lists.
   expect(mine.items.map(item => [item.ticketKey, item.state, item.requesterName, "hasNews" in item && item.hasNews]))
-    .toEqual([[null, "sending", null, false], ["SOP-131", "inProgress", null, true]]);
+    .toEqual([[null, "sending", "Ana Pruebas", false], ["SOP-132", "received", "Bruno Pruebas", false], ["SOP-131", "inProgress", "Ana Pruebas", true]]);
   const all = readHelpdeskRequestPage(cohort.json("helpdesk-requests-all.json"));
   expect(all).toEqual(cohort.json("helpdesk-requests-all.json"));
   expect(all.items.map(item => [item.ticketKey, item.state, item.requesterName, "hasNews" in item && item.hasNews]))
     .toEqual([[null, "sending", "Bruno Pruebas", false], ["SOP-140", "resolved", "Ana Pruebas", true]]);
 });
 
-it("reads the request with its captures, its video and its conversation, and the accepted reply, as they come", () => {
+it("reads the request details (own, colleague's, followed, video and WhatsApp), the accepted reply and the accepted join as they come", () => {
   const detail = readHelpdeskRequestDetail(cohort.json("helpdesk-request-detail.json"));
   expect(detail).toEqual(cohort.json("helpdesk-request-detail.json"));
-  expect([detail.ticketKey?.startsWith("SOP-"), detail.state, detail.isMine, detail.video, detail.captures.map(capture => capture.contentType)])
-    .toEqual([true, "inProgress", true, null, ["image/png", "image/png"]]);
+  expect([detail.ticketKey?.startsWith("SOP-"), detail.state, detail.isMine, detail.canReply, "isFollowing" in detail, "canJoin" in detail,
+    detail.video, detail.captures.map(capture => capture.contentType)])
+    .toEqual([true, "inProgress", true, true, false, false, null, ["image/png", "image/png"]]);
+  expect(detail.messages.map(message => [message.author, message.state, message.authorName, message.isMine, message.kind]))
+    .toEqual([["support", null, undefined, undefined, undefined], ["requester", "sending", "Ana Pruebas", true, undefined]]);
+
+  const colleague = readHelpdeskRequestDetail(cohort.json("helpdesk-request-detail-colleague.json"));
+  expect(colleague).toEqual(cohort.json("helpdesk-request-detail-colleague.json"));
+  expect([colleague.isMine, colleague.canJoin, "isFollowing" in colleague, "canReply" in colleague]).toEqual([false, true, false, false]);
+
+  const followed = readHelpdeskRequestDetail(cohort.json("helpdesk-request-detail-followed.json"));
+  expect(followed).toEqual(cohort.json("helpdesk-request-detail-followed.json"));
+  expect([followed.isMine, followed.isFollowing, followed.canReply, "canJoin" in followed]).toEqual([false, true, true, false]);
+  expect(followed.messages.map(message => [message.author, message.state, message.authorName, message.isMine, message.kind])).toEqual([
+    ["requester", "sent", "Bruno Pruebas", true, "meToo"],
+    ["support", null, undefined, undefined, undefined],
+    ["requester", "sent", "Ana Pruebas", undefined, undefined],
+    ["requester", "sending", "Bruno Pruebas", true, undefined],
+  ]);
+
   const withVideo = readHelpdeskRequestDetail(cohort.json("helpdesk-request-detail-video.json"));
   expect(withVideo).toEqual(cohort.json("helpdesk-request-detail-video.json"));
   expect(withVideo.video?.contentType).toBe("video/mp4");
@@ -48,14 +72,41 @@ it("reads the request with its captures, its video and its conversation, and the
   expect(fromWhatsApp).toEqual(cohort.json("helpdesk-request-detail-whatsapp.json"));
   expect(fromWhatsApp.origin).toBe("whatsapp");
   expect("origin" in detail).toBe(false);
-  // The support's message has no state; the reply of whoever asked, the one of its delivery.
-  expect(detail.messages.map(message => [message.author, message.state])).toEqual([["support", null], ["requester", "sending"]]);
+
   expect(readHelpdeskMessage(cohort.json("helpdesk-reply-accepted.json"))).toEqual(cohort.json("helpdesk-reply-accepted.json"));
+  const joined = readHelpdeskMessage(cohort.json("helpdesk-join-accepted.json"));
+  expect(joined).toEqual(cohort.json("helpdesk-join-accepted.json"));
+  expect([joined.author, joined.state, joined.authorName, joined.isMine, joined.kind]).toEqual(["requester", "sending", "Bruno Pruebas", true, "meToo"]);
+  // Joining without optional text keeps an empty `text` on `kind: "meToo"`.
+  expect(readHelpdeskMessage({ ...joined, text: "" }).text).toBe("");
+});
+
+it("still accepts phase 2 bodies without the additive fields of phase 4", () => {
+  const mine = cohort.json("helpdesk-requests-mine.json") as HelpdeskRequestPage;
+  const phase2Mine = { ...mine, items: mine.items.map(({ hasNews: _news, ...item }) => ({ ...item, requesterName: null })) };
+  expect(readHelpdeskRequestPage(phase2Mine)).toEqual(phase2Mine);
+
+  const detail = cohort.json("helpdesk-request-detail.json") as HelpdeskRequestDetail;
+  const { canReply: _canReply, ...phase2DetailBase } = detail;
+  const phase2Detail = {
+    ...phase2DetailBase,
+    messages: detail.messages.map(({ authorName: _authorName, isMine: _isMine, kind: _kind, ...message }) => message),
+  };
+  expect(readHelpdeskRequestDetail(phase2Detail)).toEqual(phase2Detail);
+
+  const reply = cohort.json("helpdesk-reply-accepted.json") as Record<string, unknown>;
+  const { authorName: _replyAuthor, isMine: _replyIsMine, ...phase2Reply } = reply;
+  expect(readHelpdeskMessage(phase2Reply)).toEqual(phase2Reply);
 });
 
 it("rejects a body with a field or a value the contract does not have", () => {
   expect(() => readHelpdeskLimits({ ...(cohort.json("helpdesk-limits.json") as object), extra: true })).toThrow();
   expect(() => readHelpdeskRequest({ ...(cohort.json("helpdesk-request-accepted.json") as object), state: "pending" })).toThrow();
+  const similar = cohort.json("helpdesk-similar.json") as Record<string, unknown>[];
+  expect(() => readSimilarHelpdeskRequests([{ ...similar[0], extra: true }])).toThrow();
+  expect(() => readSimilarHelpdeskRequests([{ ...similar[0], state: "resolved" }])).toThrow();
+  expect(() => readSimilarHelpdeskRequests([{ ...similar[0], ticketKey: null }])).toThrow();
+  expect(() => readSimilarHelpdeskRequests([...similar, similar[0]])).toThrow();
   const mine = cohort.json("helpdesk-requests-mine.json") as HelpdeskRequestPage;
   // `hasNews` only comes when it is true; «Mis pedidos» does not carry `origin` (SO72-A).
   expect(() => readHelpdeskRequestPage({ ...mine, items: [{ ...mine.items[0], hasNews: false }] })).toThrow();
@@ -64,9 +115,16 @@ it("rejects a body with a field or a value the contract does not have", () => {
   expect(() => readHelpdeskRequestDetail({ ...detail, extra: true })).toThrow();
   expect(() => readHelpdeskRequestDetail({ ...detail, origin: null })).toThrow();
   expect(() => readHelpdeskRequestDetail({ ...detail, origin: "app" })).toThrow();
+  expect(() => readHelpdeskRequestDetail({ ...detail, isFollowing: false })).toThrow();
+  expect(() => readHelpdeskRequestDetail({ ...detail, canJoin: false })).toThrow();
+  expect(() => readHelpdeskRequestDetail({ ...detail, canReply: false })).toThrow();
   expect(() => readHelpdeskRequestDetail({ ...detail, captures: [{ ...detail.captures[0], contentType: "image/gif" }] })).toThrow();
   expect(() => readHelpdeskRequestDetail({ ...detail, messages: [{ ...detail.messages[0], author: "agent" }] })).toThrow();
   expect(() => readHelpdeskMessage({ ...(cohort.json("helpdesk-reply-accepted.json") as object), state: "pending" })).toThrow();
+  expect(() => readHelpdeskMessage({ ...(cohort.json("helpdesk-reply-accepted.json") as object), isMine: false })).toThrow();
+  expect(() => readHelpdeskMessage({ ...(cohort.json("helpdesk-reply-accepted.json") as object), kind: "reply" })).toThrow();
+  expect(() => readHelpdeskMessage({ ...(cohort.json("helpdesk-reply-accepted.json") as object), text: "" })).toThrow();
+  expect(() => readHelpdeskMessage({ ...(cohort.json("helpdesk-join-accepted.json") as object), extra: true })).toThrow();
   expect(() => readHelpdeskSettings({ ...(cohort.json("helpdesk-settings.json") as object), extra: true })).toThrow();
   expect(() => readHelpdeskSettings({ ...(cohort.json("helpdesk-settings.json") as object), maxVideoMiB: 101 })).toThrow();
 });
@@ -78,6 +136,10 @@ it("goes through the clients with the actual bodies and the names of the backend
         type: "problem", state: "sending", scope: "all" });
       return cohort.response("helpdesk-requests-all.json");
     }),
+    http.get("/api/helpdesk/requests/similar", ({ request }) => {
+      expect(Object.fromEntries(new URL(request.url).searchParams)).toEqual({ title: "Los totales del tablero" });
+      return cohort.response("helpdesk-similar.json");
+    }),
     http.get("/api/helpdesk/limits", () => cohort.response("helpdesk-limits.json")),
     http.get("/api/helpdesk/settings", () => cohort.response("helpdesk-settings.json")),
     http.put("/api/helpdesk/settings", async ({ request }) => {
@@ -86,8 +148,11 @@ it("goes through the clients with the actual bodies and the names of the backend
     }),
     http.post("/api/helpdesk/videos", () => cohort.response("helpdesk-video-upload.json")),
   );
+  expect(helpdeskSimilarQueryKey("tablero")).toEqual([...helpdeskSimilarRequestsQueryKey, "tablero"]);
   const page = await fetchHelpdeskRequests({ page: 2, pageSize: 20, sort: "ticketNumber", search: "planilla", type: "problem", state: "sending", scope: "all" });
   expect(page.totalCount).toBe(2);
+  const similar = await fetchSimilarHelpdeskRequests("Los totales del tablero");
+  expect(similar).toHaveLength(3);
   expect((await fetchHelpdeskLimits()).maxCaptures).toBe(5);
   expect((await fetchHelpdeskSettings()).maxVideoMiB).toBe(100);
   expect((await updateHelpdeskSettings({ maxVideoMiB: 80, maxRecordingMinutes: 5, closedRequestRetentionDays: 90 }, 0)).revision).toBe(1);
@@ -108,8 +173,9 @@ it("goes through the clients with the actual bodies and the names of the backend
   } finally { vi.unstubAllGlobals(); }
 });
 
-it("asks Jira, opens the request and its capture, and replies with the routes of the backend", async () => {
+it("asks Jira, opens the request and its capture, replies and joins with the routes of the backend", async () => {
   const detail = cohort.json("helpdesk-request-detail.json") as HelpdeskRequestDetail;
+  const colleague = cohort.json("helpdesk-request-detail-colleague.json") as HelpdeskRequestDetail;
   const [capture] = detail.captures;
   // The bytes of a capture are not exported: these only show that they arrive as they are.
   const image = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
@@ -128,6 +194,16 @@ it("asks Jira, opens the request and its capture, and replies with the routes of
       expect(await request.json()).toEqual({ text: "Gracias, quedo atenta" });
       return cohort.response("helpdesk-reply-accepted.json", 202);
     }),
+    http.post("/api/helpdesk/requests/:id/joins", async ({ params, request }) => {
+      expect(params.id).toBe(colleague.id);
+      expect(await request.json()).toEqual({
+        text: "Me pasa también al guardar desde la planilla.",
+        screenName: "Respuestas",
+        screenPath: "/formularios/respuestas",
+        lastTraceId: "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
+      });
+      return cohort.response("helpdesk-join-accepted.json", 202);
+    }),
   );
   await expect(refreshHelpdeskRequests()).resolves.toBeUndefined();
   await expect(refreshHelpdeskRequests(detail.id)).resolves.toBeUndefined();
@@ -136,6 +212,12 @@ it("asks Jira, opens the request and its capture, and replies with the routes of
   const blob = await fetchHelpdeskCapture(detail.id, capture.id);
   expect([blob.type, new Uint8Array(await blob.arrayBuffer())]).toEqual(["image/png", image]);
   expect(await replyToHelpdeskRequest(detail.id, "Gracias, quedo atenta")).toEqual(cohort.json("helpdesk-reply-accepted.json"));
+  expect(await joinHelpdeskRequest(colleague.id, {
+    text: "Me pasa también al guardar desde la planilla.",
+    screenName: "Respuestas",
+    screenPath: "/formularios/respuestas",
+    lastTraceId: "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
+  })).toEqual(cohort.json("helpdesk-join-accepted.json"));
   await expect(deleteHelpdeskRequest(detail.id)).resolves.toBeUndefined();
   expect(deletedIds).toEqual([detail.id]);
 });
