@@ -3,7 +3,7 @@
 Fecha: **2026-11-04**, con los tableros dibujados del 2026-11-02 al 2026-11-04, RG10-D del 2026-11-06 y RG12-A del
 2026-11-07. Estado: **programado** del 2026-11-04 al 2026-11-08 y **probado de punta a punta** el 2026-11-09.
 La regla y el modelo están en [formularios](../../../ArquitecturaBase/docs/features/formularios.md#el-bloque-de-renglones-al-armar-y-publicar--rg1-a-rg3-a-y-rg6-a-2026-11-04),
-y el estado final, en el [traspaso 12](../../../ArquitecturaBase/docs/plans/2026-11-11-traspaso-multitenant-renglones.md).
+y el estado final, en el traspaso 12, retirado el 2026-12-04 ([procedencia](../../../ArquitecturaBase/docs/history/README.md#traspasos-2-a-18-al-multitenant-2026-12-04)).
 Las pantallas, los textos y los estados salen de acá.
 
 Desde XL1-A (2026-11-09), el Excel va en una sola hoja, con una fila por ítem
