@@ -27,6 +27,9 @@ const words = {
     videoRangeError: "Ingresá un número entre 1 y 100.", reviewSettings: "Revisar valores actuales",
     reviewChanges: "Revisar cambios",
     whatsappSubtitle: "SOP-118 · Problema · Por WhatsApp · 20/11/2026, 15:40",
+    requestSection: "El pedido", similarSection: "Pedidos parecidos", capturesSection: "Capturas",
+    similarTitle: "Los totales del tablero no cierran",
+    similarFirst: "Los totales del tablero no coinciden con la planilla",
     close: "Cerrar" },
   en: { title: "Support", menu: "Ana Pérez's menu", newRequest: "New request", dialog: "New request to the support", subject: "Title",
     what: "What happened", send: "Send", cancel: "Cancel", attach: "Attach", recordScreen: "Record screen", attachVideo: "Attach video",
@@ -50,6 +53,9 @@ const words = {
     videoRangeError: "Enter a number between 1 and 100.", reviewSettings: "Review current values",
     reviewChanges: "Review changes",
     whatsappSubtitle: "SOP-118 · Problem · Via WhatsApp · 11/20/2026, 3:40 PM",
+    requestSection: "The request", similarSection: "Similar requests", capturesSection: "Screenshots",
+    similarTitle: "The dashboard totals do not add up",
+    similarFirst: "The dashboard totals do not match the spreadsheet",
     close: "Close" },
 } as const;
 type Language = keyof typeof words;
@@ -648,4 +654,26 @@ for (const language of ["es", "en"] as const) {
       await expect(page).toHaveScreenshot(`helpdesk-request-whatsapp-${language}-${width}.png`, { fullPage: width >= 640 });
     });
   }
+
+  test(`«Pedidos parecidos» in «Nuevo pedido» (SO40-A) in ${language}`, async ({ page }) => {
+    await open(page, language, 1440);
+    await openNewRequest(page, language);
+    await page.getByLabel(text.subject, { exact: true }).fill(text.similarTitle);
+    const similarZone = page.getByRole("region", { name: text.similarSection, exact: true });
+    await expect(similarZone.getByRole("link", { name: text.similarFirst, exact: true })).toBeVisible();
+    const requestBox = (await page.getByRole("region", { name: text.requestSection, exact: true }).boundingBox())!;
+    const similarBox = (await similarZone.boundingBox())!;
+    const capturesBox = (await page.getByRole("region", { name: text.capturesSection, exact: true }).boundingBox())!;
+    expect(similarBox.y).toBeGreaterThanOrEqual(requestBox.y + requestBox.height);
+    expect(capturesBox.y).toBeGreaterThanOrEqual(similarBox.y + similarBox.height);
+    expect(await fitsWidth(page)).toBe(true);
+    await expect(page).toHaveScreenshot(`helpdesk-new-similar-${language}-1440.png`, { fullPage: true });
+
+    // Clicking the title opens the colleague's request in the panel; returning to «Nuevo pedido» keeps what was written.
+    await similarZone.getByRole("link", { name: text.similarFirst, exact: true }).click();
+    const panel = page.getByRole("region", { name: text.panel, exact: true });
+    await expect(panel.getByRole("heading", { level: 2, name: text.similarFirst, exact: true })).toBeVisible();
+    await openNewRequest(page, language);
+    await expect(page.getByLabel(text.subject, { exact: true })).toHaveValue(text.similarTitle);
+  });
 }

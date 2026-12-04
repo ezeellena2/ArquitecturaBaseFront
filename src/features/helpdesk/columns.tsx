@@ -3,7 +3,7 @@ import { formatDateTimeInZone } from "@/shared/lib/dateTime";
 import { Badge } from "@/shared/ui/badge";
 import { CellText } from "@/shared/ui/CellText";
 import type { Column } from "@/shared/ui/DataTable";
-import type { HelpdeskRequestListItem, HelpdeskRequestState } from "./api/helpdesk";
+import type { HelpdeskRequestListItem, HelpdeskRequestState, HelpdeskSimilarRequest } from "./api/helpdesk";
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -38,6 +38,21 @@ export function requestColumns(t: Translate, language: string, timeZone: string 
     ...everyone ? [{ id: "requesterName", header: t("columns.requesterName"), sortable: true as const, sortKind: "text" as const,
       cell: (request: HelpdeskRequestListItem) => request.requesterName ?? "—" }] : [],
     { id: "state", header: t("columns.state"), sortable: true, sortKind: "state",
+      cell: request => <Badge variant={requestStateVariant[request.state]}>{t("states." + request.state)}</Badge> },
+  ];
+}
+
+/// The open requests of the company similar to what is being written in «Nuevo pedido» (SO40-A): up to three, without sorting or
+/// paging, with the key, the title as the link that opens `/soporte/<id>` and the state in `Badge`.
+export function similarRequestColumns(t: Translate): Column<HelpdeskSimilarRequest>[] {
+  return [
+    { id: "ticketNumber", header: t("columns.ticketNumber"), sortable: false, cell: request => request.ticketKey },
+    { id: "title", header: t("columns.title"), sortable: false,
+      cell: request => <Link to={"/soporte/" + request.id}
+        className="rounded-[var(--radius-control)] text-[var(--color-brand-700)] underline underline-offset-2 outline-none hover:text-[var(--color-brand-600)] focus-visible:ring-2 focus-visible:ring-[var(--color-brand-600)]">
+        <CellText text={request.title} />
+      </Link> },
+    { id: "state", header: t("columns.state"), sortable: false,
       cell: request => <Badge variant={requestStateVariant[request.state]}>{t("states." + request.state)}</Badge> },
   ];
 }

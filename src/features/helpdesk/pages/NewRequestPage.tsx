@@ -10,12 +10,14 @@ import { useBreadcrumbLeaf } from "@/shared/hooks/useBreadcrumbLeaf";
 import { useCountdown } from "@/shared/hooks/useCountdown";
 import { useFileChoice, type RejectedFile } from "@/shared/hooks/useFileChoice";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
+import { useSettledValue } from "@/shared/hooks/useSettledValue";
 import { useWaitText } from "@/shared/hooks/useWaitText";
 import i18nInstance from "@/shared/i18n";
 import { formatNumber, formatPercent } from "@/shared/lib/numberFormat";
 import { canRecordScreen, startScreenRecording, useScreenRecording } from "@/shared/lib/screenRecording";
 import { Button } from "@/shared/ui/button";
 import { DataList } from "@/shared/ui/DataList";
+import { DataTable } from "@/shared/ui/DataTable";
 import { DisabledReason } from "@/shared/ui/DisabledReason";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { AttachButton, FileProblems, ImageThumbnails, VideoThumbnail } from "@/shared/ui/FileChoice";
@@ -27,11 +29,14 @@ import { Input } from "@/shared/ui/input";
 import { notify } from "@/shared/ui/notifications";
 import { Page } from "@/shared/ui/Page";
 import { Picker } from "@/shared/ui/Picker";
+import { Spinner } from "@/shared/ui/Spinner";
 import { Surface } from "@/shared/ui/Surface";
 import { Textarea } from "@/shared/ui/textarea";
 import {
-  createHelpdeskRequest, fetchHelpdeskLimits, helpdeskLimitsQueryKey, helpdeskRequestListsQueryKey, type HelpdeskLimits,
+  createHelpdeskRequest, fetchHelpdeskLimits, fetchSimilarHelpdeskRequests, helpdeskLimitsQueryKey, helpdeskRequestListsQueryKey,
+  helpdeskSimilarMinTitleLength, helpdeskSimilarQueryKey, type HelpdeskLimits,
 } from "../api/helpdesk";
+import { similarRequestColumns } from "../columns";
 import {
   openNewRequestDraft, resetNewRequestDraft, resetNewRequestVideoUpload, updateNewRequestDraft, useNewRequestDraft,
   type NewRequestNavigationState,
@@ -119,6 +124,25 @@ function NewRequestForm({ limits, onCancel }: { limits: HelpdeskLimits; onCancel
   const wait = useCountdown(0);
   const waitText = useWaitText();
   const { restart } = wait;
+
+  // Similar open requests of the company while writing the title (SO40-A): from 3 trimmed characters after a short pause, without
+  // showing an empty state or a notice when there are none or the search fails.
+  const trimmedTitle = draft.title.trim();
+  const settledTitle = useSettledValue(trimmedTitle, 400);
+  const canSearchSimilar = trimmedTitle.length >= helpdeskSimilarMinTitleLength
+    && trimmedTitle.length <= limits.maxTitleLength
+    && settledTitle.length >= helpdeskSimilarMinTitleLength
+    && settledTitle.length <= limits.maxTitleLength;
+  const similar = useQuery({
+    queryKey: helpdeskSimilarQueryKey(settledTitle),
+    queryFn: ({ signal }) => fetchSimilarHelpdeskRequests(settledTitle, signal),
+    enabled: canSearchSimilar,
+    meta: { errorOwner: "local" },
+    retry: false,
+  });
+  const similarRows = similar.data ?? [];
+  const showSimilarZone = canSearchSimilar && (similar.isFetching || (!similar.isError && similarRows.length > 0));
+  const similarColumns = similarRequestColumns(t);
 
   // The focus goes to «Tipo» when the form shows, also if the limits arrived after the page opened.
   useEffect(() => document.getElementById(ids.type)?.focus(), [ids.type]);
@@ -383,6 +407,23 @@ function NewRequestForm({ limits, onCancel }: { limits: HelpdeskLimits; onCancel
             </div>
           </div>
         </Surface>
+
+        {showSimilarZone ? (
+          <Surface title={t("dialog.similarSection")}>
+            {similar.isFetching ? (
+              <div className="flex items-center justify-center p-4">
+                <Spinner />
+              </div>
+            ) : (
+              <DataTable
+                columns={similarColumns}
+                rows={similarRows}
+                rowKey={request => request.id}
+                onRowClick={request => void navigate("/soporte/" + request.id)}
+              />
+            )}
+          </Surface>
+        ) : null}
 
         {/* The screenshots: «Adjuntar» in the band; they can also be pasted or dropped on the zone (SO30-B). */}
         <div {...choice.zone}>

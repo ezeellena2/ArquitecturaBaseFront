@@ -30,6 +30,7 @@ function setup() {
     http.get("/api/settings/presentation", () => HttpResponse.json({ appearance: initialAppearance, defaultCulture: "es",
       defaultTimeZoneId: "America/Argentina/Buenos_Aires", defaultPageSize: 20, installedFeatures: ["helpdesk"] })),
     http.get("/api/helpdesk/requests", () => { reads.list++; return cohort.response("helpdesk-requests-mine.json"); }),
+    http.get("/api/helpdesk/requests/similar", () => HttpResponse.json([])),
     http.get("/api/helpdesk/limits", () => cohort.response("helpdesk-limits.json")),
   );
   return reads;

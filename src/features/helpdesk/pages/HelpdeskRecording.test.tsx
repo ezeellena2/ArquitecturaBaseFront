@@ -71,6 +71,7 @@ function setup(limitsOverride?: Partial<HelpdeskLimits>) {
       installedFeatures: ["helpdesk"],
     })),
     http.get("/api/helpdesk/requests", () => cohort.response("helpdesk-requests-mine.json")),
+    http.get("/api/helpdesk/requests/similar", () => HttpResponse.json([])),
     http.get("/api/helpdesk/limits", () => HttpResponse.json({ ...baseLimits, ...limitsOverride })),
   );
 }

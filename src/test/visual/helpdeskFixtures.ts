@@ -1,4 +1,4 @@
-import type { HelpdeskLimits, HelpdeskMessage, HelpdeskRequestDetail, HelpdeskRequestListItem, HelpdeskRequestPage, HelpdeskSettings, HelpdeskSettingValues, HelpdeskVideoUpload } from "@/features/helpdesk/api/helpdesk";
+import type { HelpdeskLimits, HelpdeskMessage, HelpdeskRequestDetail, HelpdeskRequestListItem, HelpdeskRequestPage, HelpdeskSettings, HelpdeskSettingValues, HelpdeskSimilarRequest, HelpdeskSimilarRequestState, HelpdeskVideoUpload } from "@/features/helpdesk/api/helpdesk";
 import limits from "../fixtures/helpdesk-http/helpdesk-limits.json" with { type: "json" };
 import initialSettings from "../fixtures/helpdesk-http/helpdesk-settings.json" with { type: "json" };
 
@@ -33,6 +33,14 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
       title: es ? "Exportar la lista de pedidos a una planilla" : "Export the list of requests to a spreadsheet" },
     { id: "0199c0de-0000-7000-8000-000000000002", ticketKey: "SOP-99", type: "problem", state: "resolved", createdAtUtc: "2026-10-30T16:05:00Z", requesterName: "Ana Pérez",
       hasNews: true, title: es ? "La foto no se adjunta desde el celular" : "The photo does not attach from the phone" },
+  ];
+  // Open requests of colleagues that «Pedidos parecidos» (SO40-A) offers when writing a title about the dashboard, without changing
+  // the rows of the existing list scenes.
+  const similarRequests: HelpdeskRequestListItem[] = [
+    { id: "0199c0de-0000-7000-8000-000000000008", ticketKey: "SOP-101", type: "problem", state: "inProgress", createdAtUtc: "2026-11-28T16:15:00Z", requesterName: "Laura Ríos",
+      title: es ? "Los totales del tablero no coinciden con la planilla" : "The dashboard totals do not match the spreadsheet" },
+    { id: "0199c0de-0000-7000-8000-000000000009", ticketKey: "SOP-112", type: "problem", state: "received", createdAtUtc: "2026-11-30T11:20:00Z", requesterName: "Juan Gómez",
+      title: es ? "El tablero muestra en cero el filtro del mes" : "The dashboard shows zero for the month filter" },
   ];
   // What each request says and its conversation, by date; the ids of the messages and the captures follow the request's.
   const support = (id: string, createdAtUtc: string, text: string) => ({ id, author: "support" as const, text, createdAtUtc, state: null });
@@ -74,6 +82,21 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
         support("0199c0de-0000-7000-8000-000000000022", "2026-10-30T16:40:00Z", es ? "Gracias. ¿Pasa con cualquier foto o sólo con las de la cámara?"
           : "Thanks. Does it happen with any photo or only with camera photos?"),
       ],
+    },
+    "0199c0de-0000-7000-8000-000000000008": {
+      description: es ? "En el tablero mensual los totales no coinciden con la planilla descargada con el mismo filtro."
+        : "In the monthly dashboard the totals do not match the spreadsheet downloaded with the same filter.",
+      captures: [{ id: "0199c0de-0000-7000-8000-000000000081", contentType: "image/png" }],
+      video: null,
+      messages: [
+        support("0199c0de-0000-7000-8000-000000000082", "2026-11-29T12:10:00Z", es ? "Gracias, Laura. Estamos revisando el redondeo por fila."
+          : "Thanks, Laura. We are checking the per-row rounding."),
+      ],
+    },
+    "0199c0de-0000-7000-8000-000000000009": {
+      description: es ? "Al elegir el mes actual en el filtro del tablero las tarjetas quedan en cero."
+        : "When choosing the current month in the dashboard filter the cards stay at zero.",
+      captures: [], video: null, messages: [],
     },
   };
   if (scenario === "helpdesk-deleted") {
@@ -128,6 +151,15 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
           detail: es ? "No pudimos consultar al soporte: lo que ves puede no estar al día." : "We could not reach support: what you see may not be up to date." }, 500);
         return new Response(null, { status: 204 });
       }
+      if (url.pathname === "/api/helpdesk/requests/similar" && request.method === "GET") {
+        const title = (url.searchParams.get("title") ?? "").trim().toLocaleLowerCase();
+        const matches: HelpdeskSimilarRequest[] = title.length >= 3 && /tablero|dashboard/.test(title)
+          ? similarRequests.map(({ id, ticketKey, title: itemTitle, state }) => ({
+              id, ticketKey: ticketKey!, title: itemTitle, state: state as HelpdeskSimilarRequestState,
+            }))
+          : [];
+        return json(matches);
+      }
       const replied = /^\/api\/helpdesk\/requests\/([^/]+)\/replies$/.exec(url.pathname);
       if (replied && request.method === "POST") {
         if (scenario === "helpdesk-replying") return new Promise<Response>(() => {});
@@ -153,18 +185,22 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
         }
         if (scenario === "helpdesk-request-loading") return new Promise<Response>(() => {});
         if (scenario === "helpdesk-request-error") return json({ title: "Error", status: 500, code: "Server.Unexpected", traceId: "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01" }, 500);
-        const row = requests.find(item => item.id === id);
+        const row = requests.find(item => item.id === id) ?? similarRequests.find(item => item.id === id);
         const conversation = conversations[id];
-        if (scenario === "helpdesk-request-missing" || !row || !conversation || !everyone && row.requesterName !== "Ana Pérez") {
+        const isOpen = row?.state === "received" || row?.state === "inProgress";
+        const isMine = row?.requesterName === "Ana Pérez";
+        if (scenario === "helpdesk-request-missing" || !row || !conversation || !everyone && !isMine && !isOpen) {
           return json({ title: es ? "No encontrado" : "Not found", status: 404, code: "Helpdesk.Request.NotFound", detail: es ? "No encontramos el pedido." : "We could not find the request." }, 404);
         }
-        const isMine = row.requesterName === "Ana Pérez";
         // Reading their own request clears what was new for whoever asked, as the server does.
         if (isMine) seen.add(id);
         return json({
           id, ticketKey: row.ticketKey, type: row.type, title: row.title, createdAtUtc: row.createdAtUtc, state: row.state,
           ...(scenario === "helpdesk-whatsapp" ? { origin: "whatsapp" as const } : {}),
-          requesterName: row.requesterName!, isMine, ...conversation,
+          requesterName: row.requesterName!, isMine,
+          ...(!isMine && isOpen ? { canJoin: true as const } : {}),
+          ...(isMine && row.ticketKey && row.state !== "deleted" ? { canReply: true as const } : {}),
+          ...conversation,
         } satisfies HelpdeskRequestDetail);
       }
       if (url.pathname !== "/api/helpdesk/requests" || request.method !== "GET") return undefined;

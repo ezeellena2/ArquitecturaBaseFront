@@ -30,6 +30,7 @@ function setup({ list, limits }: { list?: () => HelpdeskRequestPage; limits?: Pa
     http.get("/api/settings/presentation", () => HttpResponse.json({ appearance: initialAppearance, defaultCulture: "es",
       defaultTimeZoneId: "America/Argentina/Buenos_Aires", defaultPageSize: 20, installedFeatures: ["helpdesk"] })),
     http.get("/api/helpdesk/requests", () => list ? HttpResponse.json(list()) : cohort.response("helpdesk-requests-mine.json")),
+    http.get("/api/helpdesk/requests/similar", () => HttpResponse.json([])),
     http.get("/api/helpdesk/limits", () => limits ? HttpResponse.json({ ...(cohort.json("helpdesk-limits.json") as HelpdeskLimits), ...limits }) : cohort.response("helpdesk-limits.json")),
   );
 }

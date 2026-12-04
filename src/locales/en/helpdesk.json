@@ -91,6 +91,7 @@
   "dialog": {
     "title": "New request to the support",
     "requestSection": "The request",
+    "similarSection": "Similar requests",
     "sentSection": "What reaches support",
     "type": "Type",
     "subject": "Title",

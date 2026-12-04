@@ -91,6 +91,7 @@
   "dialog": {
     "title": "Nuevo pedido al soporte",
     "requestSection": "El pedido",
+    "similarSection": "Pedidos parecidos",
     "sentSection": "Lo que le llega al soporte",
     "type": "Tipo",
     "subject": "Título",
