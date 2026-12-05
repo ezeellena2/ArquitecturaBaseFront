@@ -4,7 +4,7 @@
 conversación, video, origen «Por WhatsApp» y borrado de cerrados, la pantalla «Nuevo pedido» con zonas, sus pedidos parecidos y
 «Lo ordena» cuando la IA clasifica, subida directa de video y grabación de pantalla, sumarse al pedido de un compañero y seguirlo, y
 «Configuración › Soporte», iguales a los tableros SO1 a SO8, SO30-B, SO31-A, SO32 a SO35, SO40-A, SO41 a SO43, SO50-A, SO60-A a
-SO62-A y SO72-A del
+SO64 y SO72-A del
 [diseño registrado](../../../docs/design/soporte.md). El contrato son los DTO del back, sus
 [reglas](../../../../ArquitecturaBase/docs/features/soporte.md) y los cuerpos que exporta a `src/test/fixtures/helpdesk-http`;
 las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-soporte-como-modulo-opcional.md).
@@ -62,9 +62,10 @@ las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-s
   duración o tamaño; al tocar Enviar, `videoUpload` sube el archivo en bloques de 4 MiB con reintento por bloque,
   `If-None-Match: *` en `Put Block List` (su 409 o 412 cuenta como hecho: la clave es de ese permiso) y reanudación si falla o
   vence el SAS.
-- **Configuración › Soporte (SO33)** (`pages/HelpdeskSettingsPage`): zonas «Video» (`maxVideoMiB` 1–100, `maxRecordingMinutes`
-  1–10) y «Pedidos cerrados» (`closedRequestRetentionDays` 1–3650), más `confirmationDays` (1–90, fase 6), que el `PUT` exige;
-  lectura fresca al montar, validación por rango en
+- **Configuración › Soporte (SO33 y SO63)** (`pages/HelpdeskSettingsPage`): zonas «Video» (`maxVideoMiB` 1–100,
+  `maxRecordingMinutes` 1–10), «Pedidos resueltos» (`confirmationDays` 1–90, «días después de resuelto», con su explicación en
+  gris en `hint` y «Tiene que ser de 1 a 90.») y «Pedidos cerrados» (`closedRequestRetentionDays` 1–3650), en ese orden; el
+  `PUT` exige los cuatro. Lectura fresca al montar, validación por rango en
   `FormField`, guardado atómico con `expectedRevision` que invalida `helpdeskLimitsQueryKey`, y revisión con `ComparisonTable`
   ante 409 (`Helpdesk.Settings.RevisionConflict`) o resultado incierto.
 - **Parecidos, sumarse y seguir (SO40-A a SO42)** (`pages/NewRequestPage`, `columns`, `components/RequestPanel`,
@@ -85,7 +86,9 @@ las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-s
 - **En el celular (SO5, SO8, SO34 y SO43):** desde 320 px sin desplazamiento lateral de la página; controles táctiles de 44 px,
   Cancelar y Enviar del mismo ancho al pie de «Nuevo pedido», sólo «Adjuntar video» (`accept="video/*"`) y el pedido a pantalla
   completa con su miniatura de video. Los parecidos van en filas de 44 px (`DataTable size="touch"`) y su tabla se desplaza
-  dentro de la zona, como «Mis pedidos»; «A mí también me pasa» va a todo el ancho y su diálogo ocupa la pantalla.
+  dentro de la zona, como «Mis pedidos»; «A mí también me pasa» va a todo el ancho y su diálogo ocupa la pantalla. Con SO64,
+  «¿Se arregló?» lleva sus dos botones del mismo ancho y de 44 px, y un aviso con acción (como «Reportar el problema») deja el
+  texto arriba y la acción abajo a la derecha, de 44 px: es una regla de `index.css` para toda la app.
 - **«Reportar el problema» (SO60-A)** (`components/HelpdeskProblemReporter`, montado en el caparazón por `app/routes.tsx`): con
   `helpdesk` instalado y `helpdesk.request`, registra en `shared/lib/reportProblem` qué hace el botón del aviso de error: abrir
   `/soporte/nuevo` con «Problema», el código del aviso y la vuelta a la pantalla del error, en el estado de la navegación y nunca
