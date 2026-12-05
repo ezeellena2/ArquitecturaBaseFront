@@ -1,6 +1,10 @@
 import type { HelpdeskLimitsBody, HelpdeskMessage, HelpdeskRequestDetail, HelpdeskRequestListItem, HelpdeskRequestPage, HelpdeskSettings, HelpdeskSettingValues, HelpdeskSimilarRequest, HelpdeskSimilarRequestState, HelpdeskVideoUpload } from "@/features/helpdesk/api/helpdesk";
-import limits from "../fixtures/helpdesk-http/helpdesk-limits.json" with { type: "json" };
+import exportedLimits from "../fixtures/helpdesk-http/helpdesk-limits.json" with { type: "json" };
 import initialSettings from "../fixtures/helpdesk-http/helpdesk-settings.json" with { type: "json" };
+
+// The exported `version` is the backend commit of each export, and the scenes show it: they keep one, so a new export does not
+// change them.
+const limits = { ...exportedLimits, version: "54679f96845fc2f8697625a02b110466e6b8430c" } satisfies HelpdeskLimitsBody;
 
 /**
  * Soporte (SO1, SO2, SO3, SO5, SO6-A, SO7-A, SO8, SO30-B, SO31-A, SO32 to SO35, SO50-A and SO72-A) without a server. The limits are
