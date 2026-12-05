@@ -568,7 +568,7 @@ visual.
 - **Las filas de 44 px en el celular (SO43)** son `DataTable size="touch"`. El título va en un renglón y, a 390 y 320, la
   tabla se desplaza de costado dentro de su zona, como «Mis pedidos» (SO5), en lugar del «…» del tablero: las celdas de
   `DataTable` no cortan con puntos suspensivos, y cortar el título en renglones (`CellText`) llevaba las filas a 60 y 80 px.
-  La página nunca se desplaza de costado.
+  La página nunca se desplaza de costado. El titular lo confirmó el 2026-12-05.
 - **El diálogo «A mí también me pasa» en el celular** ocupa la pantalla (`mobileFullscreen`) con «Sumarme» y Cancelar
   apilados al pie, a todo el ancho y de 44 px, como los demás diálogos a pantalla completa; SO43 no lo dibuja.
 
