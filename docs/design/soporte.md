@@ -442,11 +442,14 @@ Estado: elegido y registrado el 2026-12-02, antes de programar, y programado el 
   1, en vez de resumirlas a dos renglones.
 - **Zonas de fases siguientes en SO30-B y SO33:** «Pedidos parecidos» (SO40-A, fase 4), «Lo ordena: La IA de la app»
   (SO50-A, fase 5) y «Pedidos resueltos» en `/configuracion/soporte` (SO63, fase 6) quedan para sus respectivas fases.
-- **Miniatura y visor del video (SO30-B, SO32 y SO34):** `VideoThumbnail` muestra el primer cuadro y la duración cuando el
-  navegador decodifica los metadatos del archivo (o la duración medida al grabar la pantalla); con bytes sintéticos de
-  prueba sin pista de video queda el recuadro oscuro (`--color-sidebar`) con el círculo ▶ centrado. En el pedido abierto,
-  `PhotoViewer` reproduce los bytes privados leídos con `Authorization: Bearer` (`URL.createObjectURL`), porque los tokens
-  viven en memoria y un `<video src>` directo no mandaría credenciales.
+- **Miniatura y visor del video (SO30-B, SO32 y SO34):** en «Nuevo pedido», `VideoThumbnail` muestra el primer cuadro y la
+  duración cuando el navegador decodifica los metadatos del archivo (o la duración medida al grabar la pantalla); con bytes
+  sintéticos de prueba sin pista de video queda el recuadro oscuro (`--color-sidebar`) con el círculo ▶ centrado. En el
+  pedido abierto, la miniatura es siempre ese recuadro con ▶, sin el primer cuadro ni la duración: dibujarlos obligaría a
+  bajar el video entero, de hasta 100 MB, antes de que alguien toque ▶ (AB-254). `PhotoViewer` pide el video recién al
+  mostrarlo, lo conserva mientras el visor sigue abierto y lo suelta al cerrarse. Reproduce los bytes privados leídos con
+  `Authorization: Bearer` (`URL.createObjectURL`), porque los tokens viven en memoria y un `<video src>` directo no mandaría
+  credenciales.
 - **El tacho en el panel (SO35):** va en `SidePanelFrame.navigationActions` con la línea divisoria vertical antes de ↑ ↓ ×
   y mide 44 × 44 px en el celular (`icon-touch`); al pie sigue la posición en la lista («4 de 4») de SO6-A.
 

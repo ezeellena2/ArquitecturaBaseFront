@@ -103,6 +103,91 @@ describe("uploadHelpdeskVideo", () => {
     expect((put.mock.calls[1][0] as string)).toContain("comp=blocklist");
   });
 
+  it.each([409, 412])(
+    "takes a %i to the repeated block list as done: the commit landed and its answer was lost, and the key is only this grant's",
+    async status => {
+      const freshGrant: HelpdeskVideoUpload = {
+        key: "helpdesk/videos/user/lost",
+        uploadUrl: "https://storage.example.test/files-content/helpdesk/videos/user/lost?sv=2024-11-04&sig=abc",
+        expiresAtUtc: new Date(Date.now() + 3600_000).toISOString(),
+      };
+      const file = new File([new Uint8Array(videoChunkBytes + 64)], "pantalla.mp4", { type: "video/mp4" });
+      const requestGrant = vi.fn(async () => freshGrant);
+      let commits = 0;
+      // Storage keeps the first commit but its answer never arrives; If-None-Match: * stops every commit after it.
+      const put = vi.fn(async (input: string) => {
+        if (!input.includes("comp=blocklist")) return new Response(null, { status: 201 });
+        commits++;
+        if (commits === 1) throw new TypeError("Failed to fetch");
+        return new Response(null, { status });
+      });
+
+      const state = createVideoUploadState();
+      const key = await uploadHelpdeskVideo(file, state, { requestGrant, fetchFn: put as unknown as typeof fetch, retryDelayMs: 0 });
+
+      expect(key).toBe(freshGrant.key);
+      expect(commits).toBe(2);
+      expect(state.committedKey).toBe(freshGrant.key);
+
+      // The next send does not touch Storage again: the request's creation is what checks the video.
+      put.mockClear();
+      expect(await uploadHelpdeskVideo(file, state, { requestGrant, fetchFn: put as unknown as typeof fetch, retryDelayMs: 0 }))
+        .toBe(freshGrant.key);
+      expect(put).not.toHaveBeenCalled();
+      expect(requestGrant).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("resumes with the commit when a failed send had it land: the next send takes the 412 as done", async () => {
+    const freshGrant: HelpdeskVideoUpload = {
+      key: "helpdesk/videos/user/resume",
+      uploadUrl: "https://storage.example.test/resume?sig=1",
+      expiresAtUtc: new Date(Date.now() + 3600_000).toISOString(),
+    };
+    const file = new File([new Uint8Array(512)], "clip.webm", { type: "video/webm" });
+    const requestGrant = vi.fn(async () => freshGrant);
+    let committed = false;
+    const put = vi.fn(async (input: string) => {
+      if (!input.includes("comp=blocklist")) return new Response(null, { status: 201 });
+      if (committed) return new Response(null, { status: 412 });
+      committed = true;
+      throw new TypeError("Failed to fetch");
+    });
+    const cutNetwork = vi.fn(async () => { throw new TypeError("Failed to fetch"); });
+
+    const state = createVideoUploadState();
+    // The first send commits but loses every answer: it fails and says it will go on from where it was.
+    await expect(uploadHelpdeskVideo(file, state, {
+      requestGrant,
+      fetchFn: (async (input: string) => committed ? cutNetwork() : put(input)) as unknown as typeof fetch,
+      retryDelayMs: 0,
+    })).rejects.toBeInstanceOf(VideoUploadError);
+
+    put.mockClear();
+    expect(await uploadHelpdeskVideo(file, state, { requestGrant, fetchFn: put as unknown as typeof fetch, retryDelayMs: 0 }))
+      .toBe(freshGrant.key);
+    expect(put.mock.calls.map(([url]) => url)).toEqual([`${freshGrant.uploadUrl}&comp=blocklist`]);
+    expect(requestGrant).toHaveBeenCalledTimes(1);
+  });
+
+  it("still fails on another answer to the block list, such as a 403 from an expired grant", async () => {
+    const freshGrant: HelpdeskVideoUpload = {
+      key: "helpdesk/videos/user/denied",
+      uploadUrl: "https://storage.example.test/denied?sig=1",
+      expiresAtUtc: new Date(Date.now() + 3600_000).toISOString(),
+    };
+    const put = vi.fn(async (input: string) =>
+      new Response(null, { status: input.includes("comp=blocklist") ? 403 : 201 }));
+    const state = createVideoUploadState();
+
+    await expect(uploadHelpdeskVideo(new File([new Uint8Array(64)], "clip.mp4", { type: "video/mp4" }), state, {
+      requestGrant: async () => freshGrant,
+      fetchFn: put as unknown as typeof fetch,
+      retryDelayMs: 0,
+    })).rejects.toBeInstanceOf(VideoUploadError);
+    expect(state.committedKey).toBeNull();
+  });
+
   it("requests a fresh grant if the previous SAS expired", async () => {
     const expiredGrant: HelpdeskVideoUpload = {
       key: "helpdesk/videos/user/old",

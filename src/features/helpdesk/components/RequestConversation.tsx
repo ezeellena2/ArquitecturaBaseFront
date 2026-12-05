@@ -1,10 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQueries, useQuery } from "@tanstack/react-query";
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { savePrivateBlob } from "@/shared/hooks/usePrivateFormFile";
 import { calendarDateInZone, formatDateInZone, formatDateTimeInZone, formatTimeInZone } from "@/shared/lib/dateTime";
 import { formatFileSize } from "@/shared/lib/fileSize";
-import { Button } from "@/shared/ui/button";
 import { VideoThumbnail } from "@/shared/ui/FileChoice";
 import { AlertTriangleIcon } from "@/shared/ui/icons";
 import { MessageBubble, MessageDateDivider, type MessageDeliveryState } from "@/shared/ui/MessageBubble";
@@ -96,12 +95,17 @@ export function RequestConversation({ request, timeZone }: { request: HelpdeskRe
   </MessageHistory>;
 }
 
-/** The bytes of a capture or video, read once with the visibility of its request. */
-function useAttachmentBlob(requestId: string, fileId: string) {
-  return useQuery({
-    queryKey: helpdeskCaptureQueryKey(requestId, fileId),
-    queryFn: ({ signal }) => fetchHelpdeskCapture(requestId, fileId, signal),
+/**
+ * The bytes of a capture or of the video, with the visibility of their request. They never change, so what is kept is not read again
+ * (`staleTime: Infinity`). The video weighs up to 100 MiB: only the viewer asks for it, and it leaves memory as soon as nobody shows it
+ * (`gcTime: 0`), so going through requests with ↑ ↓ or opening several videos does not pile them up.
+ */
+function attachmentBlobOptions(requestId: string, { kind, file }: RequestAttachment) {
+  return queryOptions({
+    queryKey: helpdeskCaptureQueryKey(requestId, file.id),
+    queryFn: ({ signal }) => fetchHelpdeskCapture(requestId, file.id, signal),
     staleTime: Infinity,
+    ...(kind === "video" ? { gcTime: 0 } : {}),
   });
 }
 
@@ -113,17 +117,19 @@ function RequestAttachments({
   captures: readonly HelpdeskCapture[];
   video: HelpdeskVideo | null;
 }) {
+  const { t } = useTranslation("helpdesk");
   const [open, setOpen] = useState<number | null>(null);
   const items: RequestAttachment[] = [
     ...captures.map((file, index): RequestAttachment => ({ kind: "capture", number: index + 1, file })),
     ...(video ? [{ kind: "video", file: video } satisfies RequestAttachment] : []),
   ];
 
+  // The video's thumbnail is the dark frame with ▶ of `VideoThumbnail` without bytes (SO32): drawing its first frame would download
+  // all of it before anyone touches ▶.
   const thumbnails = (selected?: number) => items.map((item, index) => item.kind === "capture"
-    ? <CaptureThumbnail key={item.file.id} requestId={requestId} capture={item.file} number={item.number}
+    ? <CaptureThumbnail key={item.file.id} requestId={requestId} capture={item}
       selected={selected === undefined ? undefined : selected === index} onOpen={() => setOpen(index)} />
-    : <RequestVideoThumbnail key={item.file.id} requestId={requestId} video={item.file}
-      selected={selected === undefined ? undefined : selected === index} onOpen={() => setOpen(index)} />);
+    : <VideoThumbnail key={item.file.id} size="compact" openLabel={t("panel.openVideo")} onOpen={() => setOpen(index)} />);
 
   return <>
     <div className="mt-2 flex flex-wrap gap-2">{thumbnails()}</div>
@@ -131,7 +137,7 @@ function RequestAttachments({
       <AttachmentViewer
         requestId={requestId}
         items={items}
-        hasVideo={video !== null}
+        video={items.find(item => item.kind === "video")}
         index={open}
         thumbnails={thumbnails(open)}
         onIndex={setOpen}
@@ -141,44 +147,25 @@ function RequestAttachments({
   </>;
 }
 
-function CaptureThumbnail({ requestId, capture, number, selected, onOpen }: {
-  requestId: string; capture: HelpdeskCapture; number: number; selected?: boolean; onOpen: () => void;
+function CaptureThumbnail({ requestId, capture, selected, onOpen }: {
+  requestId: string; capture: Extract<RequestAttachment, { kind: "capture" }>; selected?: boolean; onOpen: () => void;
 }) {
   const { t } = useTranslation(["helpdesk", "common"]);
-  const query = useAttachmentBlob(requestId, capture.id);
+  const query = useQuery(attachmentBlobOptions(requestId, capture));
   // While it loads its place turns, as every wait does, and its name already says «Cargando…».
   const state = query.data ? "" : " · " + t(query.isPending ? "common:files.loading" : "common:files.unavailable");
-  return <PhotoThumbnail label={t("panel.openCapture", { number }) + state} selected={selected} onClick={onOpen}>
+  return <PhotoThumbnail label={t("panel.openCapture", { number: capture.number }) + state} selected={selected} onClick={onOpen}>
     {query.data ? <PrivateImage blob={query.data} alt="" className="h-full w-full object-cover" />
       : query.isPending ? <Spinner decorative /> : <span aria-hidden="true"><AlertTriangleIcon className="size-5" /></span>}
   </PhotoThumbnail>;
 }
 
-function RequestVideoThumbnail({ requestId, video, selected, onOpen }: {
-  requestId: string; video: HelpdeskVideo; selected?: boolean; onOpen: () => void;
-}) {
-  const { t } = useTranslation(["helpdesk", "common"]);
-  const query = useAttachmentBlob(requestId, video.id);
-  const state = query.data ? "" : " · " + t(query.isPending ? "common:files.loading" : "common:files.unavailable");
-  const label = t("panel.openVideo") + state;
-
-  if (!query.data) {
-    return (
-      <Button type="button" variant="outline" aria-label={label} aria-pressed={selected} onClick={onOpen}>
-        {query.isPending ? <Spinner decorative /> : <AlertTriangleIcon className="size-5" />}
-      </Button>
-    );
-  }
-
-  return <VideoThumbnail blob={query.data} size="compact" openLabel={label} onOpen={onOpen} />;
-}
-
 function AttachmentViewer({
-  requestId, items, hasVideo, index, thumbnails, onIndex, onClose,
+  requestId, items, video, index, thumbnails, onIndex, onClose,
 }: {
   requestId: string;
   items: readonly RequestAttachment[];
-  hasVideo: boolean;
+  video: RequestAttachment | undefined;
   index: number;
   thumbnails: ReactNode;
   onIndex: (index: number) => void;
@@ -186,12 +173,16 @@ function AttachmentViewer({
 }) {
   const { t, i18n } = useTranslation("helpdesk");
   const item = items[index]!;
-  const query = useAttachmentBlob(requestId, item.file.id);
+  const query = useQuery(attachmentBlobOptions(requestId, item));
+  // Once the viewer showed the video, its bytes stay while it is open, without asking for them: going to a capture and back does
+  // not download them again. Closing the viewer lets them go.
+  const keptVideo = video ? [{ ...attachmentBlobOptions(requestId, video), enabled: false }] : [];
+  useQueries({ queries: keptVideo });
   const title = item.kind === "capture" ? t("panel.capture", { number: item.number }) : t("panel.video");
   const name = item.kind === "capture"
     ? t("panel.captureFile", { number: item.number, extension: item.file.contentType === "image/png" ? "png" : "jpg" })
     : t("panel.videoFile", { extension: videoExtension(item.file.contentType) });
-  const description = hasVideo ? t("panel.attachmentPosition", { index: index + 1, count: items.length }) : undefined;
+  const description = video ? t("panel.attachmentPosition", { index: index + 1, count: items.length }) : undefined;
 
   return (
     <PhotoViewer

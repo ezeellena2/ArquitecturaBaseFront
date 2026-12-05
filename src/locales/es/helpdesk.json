@@ -77,7 +77,9 @@
     "confirm": "Borrar",
     "deleting": "Borrando…",
     "deletedKey": "Borramos el pedido {{key}}.",
-    "deleted": "Borramos el pedido."
+    "deleted": "Borramos el pedido.",
+    "notFoundKey": "No pudimos borrar el pedido {{key}}: ya no está o no tenés permiso para borrarlo.",
+    "notFound": "No pudimos borrar el pedido: ya no está o no tenés permiso para borrarlo."
   },
   "reply": {
     "label": "Tu respuesta",

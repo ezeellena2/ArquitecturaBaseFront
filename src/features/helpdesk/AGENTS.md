@@ -30,11 +30,13 @@ las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-s
 - **El pedido, su video y el borrado (SO6-A, SO32, SO35 y SO72-A)** (`components/RequestPanel`, `components/RequestConversation`,
   `components/RequestReply`): `SidePanelFrame` con `flush` y `useSidePanelNavigation`; el renglón gris suma «Por WhatsApp»
   (`origins.whatsapp`) después del tipo cuando `origin === "whatsapp"`, sin cambiar «Mis pedidos». El primer mensaje muestra la descripción,
-  las capturas (`PhotoThumbnail`) y después el video (`VideoThumbnail size="compact"`), que abren `PhotoViewer` sobre bytes
-  privados (`fetchHelpdeskCapture`, con `<video controls playsInline>` para `video/*`). En `navigationActions` va el tacho
+  las capturas (`PhotoThumbnail`) y después el video (`VideoThumbnail size="compact"`, sin bajarlo: recuadro con ▶), que abren
+  `PhotoViewer` sobre bytes privados (`fetchHelpdeskCapture`, con `<video controls playsInline>` para `video/*`). El video se
+  pide sólo en el visor y sale de la caché al cerrarlo (`gcTime: 0`). En `navigationActions` va el tacho
   (`destructive-ghost`, `icon-touch` en el celular) para pedidos propios o con `helpdesk.delete`: habilitado en `resolved` o
   `deleted`, apagado con «Se puede borrar cuando el pedido está cerrado en Jira.» mientras sigue abierto, y con `ConfirmDialog`
-  (`pending`) antes de `DELETE api/helpdesk/requests/{id}`. «Tu respuesta» va en pedidos propios y se apaga sin ticket o con
+  (`pending`) antes de `DELETE api/helpdesk/requests/{id}`; un 404 no es un borrado: relee el pedido y avisa
+  `delete.notFound`. «Tu respuesta» va en pedidos propios y se apaga sin ticket o con
   `deleted` («El ticket ya no existe en Jira.»), con su motivo sobre «Responder».
 - **«Nuevo pedido» (SO30-B, SO31-A, SO34 y SO50-A)** (`pages/NewRequestPage`, `newRequestDraft`, `videoUpload`): pantalla
   propia en `/soporte/nuevo` con migas «Inicio / Soporte / Nuevo pedido», cuatro zonas `Surface` («El pedido», «Capturas»,
@@ -44,7 +46,8 @@ las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-s
   «Grabar la pantalla» aparece sólo con `getDisplayMedia` + `MediaRecorder` (no en el celular), usa `shared/lib/screenRecording`
   sin audio y muestra la barra global `ScreenRecordingBar` abajo al centro hasta detener, dejar de compartir o llegar al tope de
   duración o tamaño; al tocar Enviar, `videoUpload` sube el archivo en bloques de 4 MiB con reintento por bloque,
-  `If-None-Match: *` en `Put Block List` y reanudación si falla o vence el SAS.
+  `If-None-Match: *` en `Put Block List` (su 409 o 412 cuenta como hecho: la clave es de ese permiso) y reanudación si falla o
+  vence el SAS.
 - **Configuración › Soporte (SO33)** (`pages/HelpdeskSettingsPage`): zonas «Video» (`maxVideoMiB` 1–100, `maxRecordingMinutes`
   1–10) y «Pedidos cerrados» (`closedRequestRetentionDays` 1–3650), lectura fresca al montar, validación por rango en
   `FormField`, guardado atómico con `expectedRevision` que invalida `helpdeskLimitsQueryKey`, y revisión con `ComparisonTable`

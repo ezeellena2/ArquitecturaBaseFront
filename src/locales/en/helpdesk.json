@@ -77,7 +77,9 @@
     "confirm": "Delete",
     "deleting": "Deleting…",
     "deletedKey": "We deleted the request {{key}}.",
-    "deleted": "We deleted the request."
+    "deleted": "We deleted the request.",
+    "notFoundKey": "We couldn't delete the request {{key}}: it's no longer there or you don't have permission to delete it.",
+    "notFound": "We couldn't delete the request: it's no longer there or you don't have permission to delete it."
   },
   "reply": {
     "label": "Your reply",

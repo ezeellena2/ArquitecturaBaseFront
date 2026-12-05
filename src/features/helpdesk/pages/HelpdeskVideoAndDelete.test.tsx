@@ -8,7 +8,7 @@ import { httpCohort } from "@/test/httpCohort";
 import { currentUser } from "@/test/mocks/handlers";
 import { server } from "@/test/mocks/server";
 import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
-import type { HelpdeskRequestDetail, HelpdeskRequestPage } from "../api/helpdesk";
+import { helpdeskCaptureQueryKey, type HelpdeskRequestDetail, type HelpdeskRequestPage } from "../api/helpdesk";
 
 vi.mock("react-oidc-context", async () => {
   const actual = await vi.importActual<typeof import("react-oidc-context")>("react-oidc-context");
@@ -20,17 +20,25 @@ const detailWithVideo = cohort.json("helpdesk-request-detail-video.json") as Hel
 
 describe("El video en el pedido y borrar un pedido (AB-241, SO32 y SO35)", () => {
   let refreshBodies: string[] = [];
+  /** The id of each capture or video whose bytes were asked for, in order. */
+  let fileReads: string[] = [];
+  let detailReads = 0;
 
   function setup({
     permissions = ["helpdesk.request"],
     items,
     detail,
+    remove,
   }: {
     permissions?: readonly string[];
     items?: HelpdeskRequestPage["items"];
     detail: HelpdeskRequestDetail;
+    /** What `DELETE` answers instead of the 204 that takes the row out of the list. */
+    remove?: () => Response;
   }) {
     refreshBodies = [];
+    fileReads = [];
+    detailReads = 0;
     let currentItems = items ?? [{
       id: detail.id,
       ticketKey: detail.ticketKey,
@@ -63,14 +71,19 @@ describe("El video en el pedido y borrar un pedido (AB-241, SO32 y SO35)", () =>
         hasPrevious: false,
         hasNext: false,
       } satisfies HelpdeskRequestPage)),
-      http.get("/api/helpdesk/requests/:id", () => HttpResponse.json(detail)),
+      http.get("/api/helpdesk/requests/:id", () => {
+        detailReads++;
+        return HttpResponse.json(detail);
+      }),
       http.get("/api/helpdesk/requests/:id/captures/:fileId", ({ params }) => {
+        fileReads.push(String(params.fileId));
         const isVideo = detail.video?.id === params.fileId;
         return new HttpResponse(new Uint8Array([0x00, 0x00, 0x00, 0x18]), {
           headers: { "content-type": isVideo ? "video/mp4" : "image/png" },
         });
       }),
       http.delete("/api/helpdesk/requests/:id", ({ params }) => {
+        if (remove) return remove();
         currentItems = currentItems.filter(item => item.id !== params.id);
         return new HttpResponse(null, { status: 204 });
       }),
@@ -109,6 +122,40 @@ describe("El video en el pedido y borrar un pedido (AB-241, SO32 y SO35)", () =>
     const videoElement = viewer.querySelector("video");
     expect(videoElement).not.toBeNull();
     expect(videoElement).toHaveAttribute("controls");
+  });
+
+  it("draws the video thumbnail without its bytes, reads them when the viewer shows the video and lets them go when it closes", async () => {
+    const user = userEvent.setup();
+    const capture = { id: "0199c0de-0000-7000-8000-000000000099", contentType: "image/png" } as const;
+    const withCaptureAndVideo: HelpdeskRequestDetail = { ...detailWithVideo, captures: [capture] };
+    const videoId = withCaptureAndVideo.video!.id;
+    const videoKey = helpdeskCaptureQueryKey(withCaptureAndVideo.id, videoId);
+    setup({ detail: withCaptureAndVideo });
+    renderRouteWithProviders("/soporte/" + withCaptureAndVideo.id);
+
+    // The capture shows its bytes; the video is up to 100 MiB and its thumbnail is only the frame with ▶.
+    const panel = await screen.findByRole("region", { name: "Pedido" });
+    await within(panel).findByRole("button", { name: "Ver la captura 1" });
+    const videoButton = within(panel).getByRole("button", { name: "Ver el video" });
+    expect(fileReads).toEqual([capture.id]);
+
+    await user.click(videoButton);
+    const viewer = await screen.findByRole("dialog", { name: "Video" });
+    await waitFor(() => expect(viewer.querySelector("video[controls]")).not.toBeNull());
+    expect(fileReads.filter(id => id === videoId)).toHaveLength(1);
+
+    // Going to the capture and back keeps the bytes of the video while the viewer is open.
+    await user.click(within(viewer).getByRole("button", { name: "Foto anterior" }));
+    expect(await screen.findByRole("dialog", { name: "Captura 1" })).toBeVisible();
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Foto siguiente" }));
+    await waitFor(() => expect(screen.getByRole("dialog", { name: "Video" }).querySelector("video[controls]")).not.toBeNull());
+    expect(fileReads.filter(id => id === videoId)).toHaveLength(1);
+
+    // Closing the viewer lets them go: the request stays open, without the video in memory.
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByRole("region", { name: "Pedido" })).toBeVisible();
+    await waitFor(() => expect(queryClient.getQueryCache().find({ queryKey: videoKey, exact: true })).toBeUndefined());
   });
 
   it("keeps the trash icon off with its reason while the request is open in Jira, and hides it on someone else's without helpdesk.delete", async () => {
@@ -165,5 +212,41 @@ describe("El video en el pedido y borrar un pedido (AB-241, SO32 y SO35)", () =>
     await waitFor(() => expect(router.state.location.pathname).toBe("/soporte"));
     await waitFor(() => expect(screen.queryByRole("region", { name: "Pedido" })).not.toBeInTheDocument());
     await waitFor(() => expect(screen.queryByText("SOP-99")).not.toBeInTheDocument());
+  });
+
+  it("does not announce a deletion after a 404: it says it could not delete it and reads the request again", async () => {
+    const user = userEvent.setup();
+    // Someone who lost helpdesk.delete still sees the request of a colleague, but the server answers 404 to deleting it.
+    const someoneElses: HelpdeskRequestDetail = {
+      ...detailWithVideo,
+      ticketKey: "SOP-99",
+      state: "resolved",
+      isMine: false,
+      requesterName: "Bruno Pruebas",
+    };
+    setup({
+      permissions: ["helpdesk.request", "helpdesk.readall", "helpdesk.delete"],
+      detail: someoneElses,
+      remove: () => HttpResponse.json(
+        { title: "No encontrado", status: 404, code: "Helpdesk.Request.NotFound", detail: "No encontramos el pedido." },
+        { status: 404 },
+      ),
+    });
+
+    const { router } = renderRouteWithProviders(`/soporte/${someoneElses.id}?scope=all`);
+    const panel = await screen.findByRole("region", { name: "Pedido" });
+    expect(await within(panel).findByText("Resuelto")).toBeVisible();
+    await user.click(within(panel).getByRole("button", { name: "Borrar el pedido" }));
+    const confirm = await screen.findByRole("dialog", { name: "¿Borrar el pedido SOP-99?" });
+    const readsBefore = detailReads;
+    await user.click(within(confirm).getByRole("button", { name: "Borrar" }));
+
+    await waitFor(() => expect(document.querySelector('[data-sonner-toast][data-type="error"]'))
+      .toHaveTextContent("No pudimos borrar el pedido SOP-99: ya no está o no tenés permiso para borrarlo."));
+    expect(screen.queryByText("Borramos el pedido SOP-99.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "¿Borrar el pedido SOP-99?" })).not.toBeInTheDocument();
+    await waitFor(() => expect(detailReads).toBeGreaterThan(readsBefore));
+    expect(router.state.location.pathname).toBe(`/soporte/${someoneElses.id}`);
+    expect(within(screen.getByRole("region", { name: "Pedido" })).getByText("Resuelto")).toBeVisible();
   });
 });

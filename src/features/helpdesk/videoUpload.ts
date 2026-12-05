@@ -57,18 +57,20 @@ function readChunkBytes(chunk: Blob): Promise<ArrayBuffer> {
   });
 }
 
+/// `done` names the answers that also mean the step is already done, besides a 2xx.
 async function putWithRetry(
   fetchFn: typeof fetch,
   url: string,
   init: RequestInit,
   retryDelayMs: number,
+  done: (status: number) => boolean = () => false,
 ): Promise<void> {
   let lastError: unknown;
   for (let attempt = 0; attempt < maxAttemptsPerStep; attempt++) {
     if (attempt > 0) await delay(retryDelayMs * attempt);
     try {
       const response = await fetchFn(url, init);
-      if (response.ok) return;
+      if (response.ok || done(response.status)) return;
       if (!isRetryableStatus(response.status)) {
         throw new VideoUploadError(`Storage answered ${response.status}`);
       }
@@ -171,6 +173,9 @@ export async function uploadHelpdeskVideo(
   }
 
   const xml = `<?xml version="1.0" encoding="utf-8"?><BlockList>${ids.map(id => `<Latest>${id}</Latest>`).join("")}</BlockList>`;
+  // `If-None-Match: *` stops any commit after the first one with a 409 or a 412. The key is only this grant's, so that answer means
+  // an earlier commit landed and its answer was lost (in this send or in the one before): it counts as done, and the creation of
+  // the request checks the video (`Helpdesk.Request.VideoMissing`, its size and its type).
   await putWithRetry(
     fetchFn,
     `${grant.uploadUrl}${separator}comp=blocklist`,
@@ -184,6 +189,7 @@ export async function uploadHelpdeskVideo(
       body: xml,
     },
     retryDelayMs,
+    status => status === 409 || status === 412,
   );
 
   state.committedKey = grant.key;

@@ -97,19 +97,9 @@ export function RequestPanel({ requestId, navigation, onDenied }: { requestId: s
       });
       navigation.onClose();
     },
+    // Nothing was deleted: the request and the list are read again, so the panel shows what is there now. A 404 does not say whether
+    // it is gone or the permission to delete someone else's was lost (the server does not reveal it), so its notice names both.
     onError: async (error, { id, ticketKey }) => {
-      if (error instanceof ApiError && error.status === 404) {
-        setConfirmingDeleteId(null);
-        client.removeQueries({ queryKey: helpdeskRequestQueryKey(id) });
-        await client.invalidateQueries({ queryKey: helpdeskRequestListsQueryKey });
-        notify({
-          id: deleteNoticeId,
-          kind: "success",
-          message: ticketKey ? t("delete.deletedKey", { key: ticketKey }) : t("delete.deleted"),
-        });
-        navigation.onClose();
-        return;
-      }
       const feedback = errorFeedback(error, { writing: true });
       if (feedback.kind === "session" || feedback.kind === "cancelled") return;
       setConfirmingDeleteId(null);
@@ -121,7 +111,9 @@ export function RequestPanel({ requestId, navigation, onDenied }: { requestId: s
       notify({
         id: deleteNoticeId,
         kind: "error",
-        message: feedback.kind === "uncertain" ? operationalErrorMessage(error, t) : feedback.detail ?? t("common:states.error"),
+        message: error instanceof ApiError && error.status === 404
+          ? ticketKey ? t("delete.notFoundKey", { key: ticketKey }) : t("delete.notFound")
+          : feedback.kind === "uncertain" ? operationalErrorMessage(error, t) : feedback.detail ?? t("common:states.error"),
       });
     },
   });
