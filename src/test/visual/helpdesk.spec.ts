@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Soporte (SO1, SO2, SO3 and SO5, boards chosen on 2026-11-29, and SO6-A, SO7-A and SO8, chosen on 2026-12-02, docs/design/soporte.md):
+// Soporte (SO1, SO2, SO3 and SO5, boards chosen on 2026-11-29, and SO6-A, SO7-A, SO8 and the boards of the phases 3, 4 and 7, chosen
+// on 2026-12-02, docs/design/soporte.md):
 // «Mis pedidos» and «De todos» with their states and the dot of what is new, «Actualizar», the open request in its panel with its
 // conversation, «Tu respuesta» and its states, on the phone at full screen, the dialog «Nuevo pedido» and what happens on sending,
 // in es/en at 1440, 390 and 320. The clock stays on 2026-12-01.
@@ -739,4 +740,70 @@ for (const language of ["es", "en"] as const) {
     await expect(row.getByRole("img", { name: text.hasNews })).toHaveCount(0);
     await expect(page).toHaveScreenshot(`helpdesk-followed-open-${language}-1440.png`, { fullPage: true });
   });
+
+  for (const width of [390, 320]) {
+    test(`«Pedidos parecidos», the colleague's request and «A mí también me pasa» on the phone (SO43) in ${language} at ${width}px`, async ({ page }) => {
+      // «Nuevo pedido» takes the screen with its zones one under the other, and the similar requests between «El pedido» and
+      // «Capturas» (SO30-B): the same three columns, each row 44 px to touch, and the table moves sideways inside its zone, as
+      // «Mis pedidos» (SO5), never the page.
+      await open(page, language, width);
+      await openNewRequest(page, language);
+      await page.getByLabel(text.subject, { exact: true }).fill(text.similarTitle);
+      const similarZone = page.getByRole("region", { name: text.similarSection, exact: true });
+      const firstLink = similarZone.getByRole("link", { name: text.similarFirst, exact: true });
+      await expect(firstLink).toBeVisible();
+      const requestBox = (await page.getByRole("region", { name: text.requestSection, exact: true }).boundingBox())!;
+      const similarBox = (await similarZone.boundingBox())!;
+      const capturesBox = (await page.getByRole("region", { name: text.capturesSection, exact: true }).boundingBox())!;
+      expect(similarBox.y).toBeGreaterThanOrEqual(requestBox.y + requestBox.height);
+      expect(capturesBox.y).toBeGreaterThanOrEqual(similarBox.y + similarBox.height);
+      await expect(similarZone.getByRole("columnheader")).toHaveCount(3);
+      const rows = similarZone.getByRole("row").filter({ has: page.getByRole("cell") });
+      await expect(rows).toHaveCount(2);
+      for (const row of await rows.all()) {
+        const { height } = (await row.boundingBox())!;
+        expect(height).toBeGreaterThanOrEqual(44);
+        expect(height).toBeLessThanOrEqual(45);
+      }
+      const table = similarZone.getByRole("table");
+      expect(await table.evaluate(element => element.parentElement!.scrollWidth > element.parentElement!.clientWidth)).toBe(true);
+      expect(await fitsWidth(page)).toBe(true);
+      await expect(page).toHaveScreenshot(`helpdesk-new-similar-${language}-${width}.png`, { fullPage: true });
+
+      // The title opens the colleague's request at full screen, without ↑ ↓ because it is not in the list, and «A mí también me
+      // pasa» at the foot, across the width and 44 px tall.
+      await firstLink.click();
+      const panel = page.getByRole("dialog", { name: text.panel, exact: true });
+      await expect(panel.getByRole("heading", { level: 2, name: text.similarFirst, exact: true })).toBeVisible();
+      await expect(panel.getByRole("button", { name: text.capture, exact: true })).toBeVisible();
+      await expect(panel.getByRole("button", { name: text.previous, exact: true })).toHaveCount(0);
+      await expect(panel.getByRole("button", { name: text.next, exact: true })).toHaveCount(0);
+      await expect(panel.getByRole("textbox", { name: text.reply, exact: true })).toHaveCount(0);
+      const frame = (await panel.boundingBox())!;
+      expect(frame.x).toBe(0);
+      expect(frame.width).toBe(width);
+      const joinButton = panel.getByRole("button", { name: text.joinAction, exact: true });
+      const join = (await joinButton.boundingBox())!;
+      expect(join.height).toBeGreaterThanOrEqual(44);
+      expect(join.width).toBeGreaterThanOrEqual(width - 32 - 1);
+      expect(join.y + join.height).toBeGreaterThan(900 - 80);
+      expect(await fitsWidth(page)).toBe(true);
+      expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      await expect(page).toHaveScreenshot(`helpdesk-colleague-${language}-${width}.png`);
+
+      // The dialog to join takes the screen too, with Cancelar and «Sumarme» of 44 px at its foot.
+      await joinButton.click();
+      const dialog = page.getByRole("dialog", { name: text.joinAction, exact: true });
+      await expect(dialog.getByText(text.joinRecipient, { exact: true })).toBeVisible();
+      await dialog.getByLabel(text.joinWhat, { exact: true }).fill(text.joinText);
+      const dialogBox = (await dialog.boundingBox())!;
+      expect(dialogBox.x).toBe(0);
+      expect(dialogBox.width).toBe(width);
+      for (const name of [text.cancel, text.joinSubmit]) {
+        expect((await dialog.getByRole("button", { name, exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+      expect(await fitsWidth(page)).toBe(true);
+      await expect(page).toHaveScreenshot(`helpdesk-join-dialog-${language}-${width}.png`);
+    });
+  }
 }

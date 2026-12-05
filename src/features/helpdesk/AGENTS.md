@@ -1,8 +1,9 @@
 # Helpdesk: los pedidos al soporte de la app
 
-«Soporte» (`/soporte`, `/soporte/nuevo` y `/configuracion/soporte`, fases 1 a 3 y 7): «Mis pedidos», el pedido en su panel con su
-conversación, video, origen «Por WhatsApp» y borrado de cerrados, la pantalla «Nuevo pedido» con zonas, subida directa de video y
-grabación de pantalla, y «Configuración › Soporte», iguales a los tableros SO1 a SO8, SO30-B, SO31-A, SO32 a SO35 y SO72-A del
+«Soporte» (`/soporte`, `/soporte/nuevo` y `/configuracion/soporte`, fases 1 a 4 y 7): «Mis pedidos», el pedido en su panel con su
+conversación, video, origen «Por WhatsApp» y borrado de cerrados, la pantalla «Nuevo pedido» con zonas, sus pedidos parecidos,
+subida directa de video y grabación de pantalla, sumarse al pedido de un compañero y seguirlo, y «Configuración › Soporte», iguales
+a los tableros SO1 a SO8, SO30-B, SO31-A, SO32 a SO35, SO40-A, SO41 a SO43 y SO72-A del
 [diseño registrado](../../../docs/design/soporte.md). El contrato son los DTO del back, sus
 [reglas](../../../../ArquitecturaBase/docs/features/soporte.md) y los cuerpos que exporta a `src/test/fixtures/helpdesk-http`;
 las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-soporte-como-modulo-opcional.md).
@@ -46,9 +47,24 @@ las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-s
   1–10) y «Pedidos cerrados» (`closedRequestRetentionDays` 1–3650), lectura fresca al montar, validación por rango en
   `FormField`, guardado atómico con `expectedRevision` que invalida `helpdeskLimitsQueryKey`, y revisión con `ComparisonTable`
   ante 409 (`Helpdesk.Settings.RevisionConflict`) o resultado incierto.
-- **En el celular (SO5, SO8 y SO34):** desde 320 px sin desplazamiento lateral de la página; controles táctiles de 44 px,
+- **Parecidos, sumarse y seguir (SO40-A a SO42)** (`pages/NewRequestPage`, `columns`, `components/RequestPanel`,
+  `components/JoinRequestDialog`, `components/RequestConversation`, `components/RequestReply`):
+  - la zona «Pedidos parecidos» pide `GET api/helpdesk/requests/similar` con el título asentado (`useSettledValue`, 400 ms), desde
+    `helpdeskSimilarMinTitleLength` letras y dentro del tope del título. Es dueña de su error (`errorOwner: "local"`, sin
+    reintentos): sin filas o con una falla, no aparece ni avisa. `similarRequestColumns` no ordena ni pagina, y el título abre
+    `/soporte/<id>` con el borrador todavía en memoria;
+  - un pedido que no está en la lista abre con `navigation.unlisted`: sin ↑ ↓, sin posición y sin flechas del teclado. Con
+    `canJoin` y sin poder responder, «A mí también me pasa» va al pie en lugar de «Tu respuesta»;
+  - `JoinRequestDialog` toma `supportContext` al abrirse, con el texto opcional hasta `helpdeskReplyMaxLength`. El 202 deja el
+    detalle en la caché como seguido (`isFollowing`, `canReply`) con la adhesión «Enviando», relee el pedido y las listas, avisa y
+    lleva el foco a «Tu respuesta» (`onCloseAutoFocus`). Un 409 cierra con su motivo; lo incierto deja abierto lo escrito;
+  - la conversación nombra a cada persona de la empresa (`authorName`, «Vos» con `isMine`) y antepone «A mí también me pasa.» a
+    la adhesión (`kind: "meToo"`). Quien sigue responde como quien pidió: después de lo incierto, la caja se vacía sólo con una
+    respuesta propia.
+- **En el celular (SO5, SO8, SO34 y SO43):** desde 320 px sin desplazamiento lateral de la página; controles táctiles de 44 px,
   Cancelar y Enviar del mismo ancho al pie de «Nuevo pedido», sólo «Adjuntar video» (`accept="video/*"`) y el pedido a pantalla
-  completa con su miniatura de video.
+  completa con su miniatura de video. Los parecidos van en filas de 44 px (`DataTable size="touch"`) y su tabla se desplaza
+  dentro de la zona, como «Mis pedidos»; «A mí también me pasa» va a todo el ancho y su diálogo ocupa la pantalla.
 - **Lo que viaja con el pedido** además de lo escrito: la pantalla anterior a Soporte y el último `traceId` (`supportContext`,
   sólo en memoria). Textos en `helpdesk` (`es` y `en`) y enlaces del menú en `common` (`navigation.support`,
   `navigation.helpdeskSettings`).

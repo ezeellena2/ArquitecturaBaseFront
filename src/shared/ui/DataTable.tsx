@@ -57,6 +57,9 @@ interface DataTableProps<TRow> {
   onSortChange?: (field: string, kind: SortKind) => void;
   /// Una tabla ancha: su desplazamiento es una región con este nombre, a la que se llega con el teclado (como `WideTable`).
   scrollLabel?: string;
+  /// Filas de 44 px para tocar, como `Button size="touch"`: quien la usa las pide en el celular (los parecidos de Soporte,
+  /// SO43). Son un mínimo: una fila con varios renglones crece.
+  size?: "default" | "touch";
 }
 
 /// El nivel "rótulo" de la escala tipográfica: 11 px, semibold, mayúsculas con letter-spacing. Es el mismo
@@ -97,6 +100,7 @@ export function DataTable<TRow>({
   sort,
   onSortChange,
   scrollLabel,
+  size = "default",
 }: DataTableProps<TRow>) {
   const { t } = useTranslation();
 
@@ -198,7 +202,7 @@ export function DataTable<TRow>({
               key={key}
               data-state={selected ? "selected" : undefined}
               aria-selected={selected}
-              className={onRowClick ? "cursor-pointer" : undefined}
+              className={cn(onRowClick && "cursor-pointer", size === "touch" && "h-11")}
               onClick={onRowClick ? event => {
                 if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
                 if (event.target instanceof Element && event.target.closest("a, button, input, select, textarea, [role='button'], [role='checkbox'], [role='combobox'], [role='menuitem'], [contenteditable]:not([contenteditable='false'])")) return;

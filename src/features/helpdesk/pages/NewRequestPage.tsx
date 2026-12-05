@@ -420,6 +420,7 @@ function NewRequestForm({ limits, onCancel }: { limits: HelpdeskLimits; onCancel
                 rows={similarRows}
                 rowKey={request => request.id}
                 onRowClick={request => void navigate("/soporte/" + request.id)}
+                size={phone ? "touch" : "default"}
               />
             )}
           </Surface>

@@ -51,7 +51,7 @@ Una fila por pedido:
 | Enviado | La fecha y la hora en que se guardó el pedido (`29/11/2026, 11:42`) | Por omisión, el más reciente primero |
 | Tipo | «Problema» o «Mejora» | Por el texto |
 | Título | El título, cortado con `CellText` si no entra | Por el texto |
-| Pidió | El nombre de quien lo pidió; sólo con «De todos» | Por el texto |
+| Pidió | El nombre de quien lo pidió; sólo con «De todos» (desde la fase 4, siempre: [SO42](#mis-pedidos-con-los-que-seguís-so42)) | Por el texto |
 | Estado | «Enviando», «Recibido» o «No se pudo enviar», en `Badge` | En ese orden |
 
 En la fase 1 el número no es un enlace: el detalle del pedido es SO6. `SOP` es un ejemplo: va la clave del proyecto de
@@ -549,8 +549,25 @@ SO40 los dibujó sobre el diálogo de SO2; donde esta sección dice «el diálog
 | Los avisos | `notify` (`success`, `error`) |
 | La conversación | `MessageBubble`, con el nombre de quien escribió |
 
-Estado: elegido y registrado el 2026-12-02, antes de programar. Falta programarlo con AB-205 (subtareas AB-206 a
-AB-210), después del back (AB-189).
+Estado: elegido y registrado el 2026-12-02, antes de programar, y programado el 2026-12-04 con AB-189 (back) y AB-205
+(front: subtareas AB-206 a AB-210), con sus escenas en `src/test/visual/helpdesk.spec.ts` en es/en: SO40-A a SO42 a 1440 y
+SO43 a 390 y 320 px. Faltan la prueba manual contra dev y en un celular real, y pasar los tableros al lienzo del sistema
+visual.
+
+### Cómo quedó (fase 4)
+
+- **Los parecidos callan sus fallas (SO40-A):** la búsqueda es dueña de su error y no reintenta; si falla, la zona no
+  aparece y no hay aviso, como cuando no hay parecidos. Busca con el título asentado (400 ms) y dentro de su tope.
+- **El panel sin ↑ ↓ (SO41)** es `SidePanelFrame` con `navigation.unlisted`: tampoco lleva la posición ni responde a las
+  flechas del teclado. Al sumarse, el foco va a «Tu respuesta».
+- **Quien sigue responde como quien pidió (SO42):** después de una falla incierta, la caja se vacía sólo si la respuesta
+  que llegó es propia (`isMine`), no la de otra persona con el mismo texto.
+- **Las filas de 44 px en el celular (SO43)** son `DataTable size="touch"`. El título va en un renglón y, a 390 y 320, la
+  tabla se desplaza de costado dentro de su zona, como «Mis pedidos» (SO5), en lugar del «…» del tablero: las celdas de
+  `DataTable` no cortan con puntos suspensivos, y cortar el título en renglones (`CellText`) llevaba las filas a 60 y 80 px.
+  La página nunca se desplaza de costado.
+- **El diálogo «A mí también me pasa» en el celular** ocupa la pantalla (`mobileFullscreen`) con «Sumarme» y Cancelar
+  apilados al pie, a todo el ancho y de 44 px, como los demás diálogos a pantalla completa; SO43 no lo dibuja.
 
 ## La fase 5: la IA en «Lo que se envía» (SO50-A)
 

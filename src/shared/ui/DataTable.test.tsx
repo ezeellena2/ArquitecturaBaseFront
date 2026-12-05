@@ -77,6 +77,16 @@ describe("DataTable", () => {
     expect(screen.getByRole("row", { name: "beto@example.com" })).not.toHaveClass("data-[state=selected]:bg-muted");
   });
 
+  it("gives the rows 44 px to touch only when its owner asks for them on the phone (SO43)", () => {
+    const view = renderWithProviders(<DataTable columns={columns} rows={rows} rowKey={row => row.id} size="touch" />);
+
+    // The browser measures them in the scenes; here, that the size reaches every row of the body and not the header.
+    for (const email of ["ana@example.com", "beto@example.com"]) expect(screen.getByRole("row", { name: email })).toHaveClass("h-11");
+    expect(screen.getByRole("row", { name: "Email" })).not.toHaveClass("h-11");
+    view.rerender(<DataTable columns={columns} rows={rows} rowKey={row => row.id} />);
+    expect(screen.getByRole("row", { name: "ana@example.com" })).not.toHaveClass("h-11");
+  });
+
   it("keeps existing rows unselected and outside the tab order when no row options are supplied", () => {
     renderWithProviders(<DataTable columns={columns} rows={rows} rowKey={row => row.id} />);
 
