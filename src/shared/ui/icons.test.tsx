@@ -9,6 +9,13 @@ const todos = Object.entries(icons).filter(
   (entrada): entrada is [string, Icono] => typeof entrada[1] === "function",
 );
 
+// ▶, el punto rojo de «Grabando» y el cuadrado de «Detener» son rellenos a propósito: así los dibujan los tableros de
+// Soporte (SO30-B, SO31-A y SO32), como los botones de cualquier reproductor. Con el trazo del set serían contornos
+// huecos, y un punto hueco no se lee como «grabando».
+const rellenos: readonly Icono[] = [icons.PlayIcon, icons.RecordDotIcon, icons.StopIcon];
+const conTrazo = todos.filter(([, Icono]) => !rellenos.includes(Icono));
+const conRelleno = todos.filter(([, Icono]) => rellenos.includes(Icono));
+
 describe("el set de íconos", () => {
   it("exporta más de uno", () => {
     // Si el archivo dejara de exportar componentes, los `it.each` de abajo no correrían y el archivo pasaría
@@ -33,11 +40,18 @@ describe("el set de íconos", () => {
     expect(container.querySelectorAll("svg > *").length).toBeGreaterThan(0);
   });
 
-  it.each(todos)("%s usa el trazo del set", (_nombre, Icono) => {
+  it.each(conTrazo)("%s usa el trazo del set", (_nombre, Icono) => {
     const { container } = render(<Icono />);
 
     // Un ícono con otro trazo se nota al lado de los demás, y es lo primero que se cuela cuando alguien copia
     // uno de otra librería.
     expect(container.querySelector("svg")).toHaveAttribute("stroke-width", "1.75");
+  });
+
+  it.each(conRelleno)("%s es un relleno, sin trazo", (_nombre, Icono) => {
+    const { container } = render(<Icono />);
+
+    // La figura es su relleno: un trazo encima la engordaría y volvería a mezclar grosores con los demás.
+    expect(container.querySelector('[stroke], [stroke-width], [fill="none"]')).toBeNull();
   });
 });

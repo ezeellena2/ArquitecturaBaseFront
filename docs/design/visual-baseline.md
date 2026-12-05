@@ -300,7 +300,10 @@ diálogo o panel) y **grupo** (rotula una lista sin caja, como una sección del 
 ## Íconos y acciones
 
 - 16 px en línea y navegación, 18 px en acciones de fila, 14 px el volver de `Page`.
-- Grilla de 24, trazo aproximado de 1.75, puntas redondeadas. Sin emoji.
+- Grilla de 24, trazo aproximado de 1.75, puntas redondeadas. Sin emoji. Los controles de un video van rellenos, como en
+  un reproductor: ▶, el punto rojo de «Grabando» y el cuadrado de «Detener»
+  ([SO30-B, SO31-A y SO32](soporte.md#la-fase-3-video-y-borrar-pedidos-so30-b-so31-a-y-so32-a-so35)), que
+  `icons.test.tsx` lista aparte.
 - Configuración usa `SettingsIcon`; General, `PreferencesIcon`; Apariencia, `PaletteIcon`.
 - SVG decorativo (`aria-hidden="true"`); el botón lleva el nombre contextual (“Eliminar a ana@ejemplo.com”).
 - Toda acción sin texto usa `ActionTooltip`: hover y foco, Escape, el puntero puede pasar a la ayuda, se ajusta a los
