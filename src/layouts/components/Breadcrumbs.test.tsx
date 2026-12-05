@@ -9,7 +9,7 @@ import { Breadcrumbs } from "./Breadcrumbs";
 import { renderRouteWithProviders, renderWithProviders } from "@/test/utils/renderWithProviders";
 import { queryClient } from "@/shared/api/queryClient";
 import { useBreadcrumbLeaf } from "@/shared/hooks/useBreadcrumbLeaf";
-import { supportContext } from "@/shared/lib/supportContext";
+import { currentScreen, supportContext } from "@/shared/lib/supportContext";
 
 vi.mock("react-oidc-context", async () => {
   const actual = await vi.importActual<typeof import("react-oidc-context")>("react-oidc-context");
@@ -219,6 +219,8 @@ describe("the screen for a request to the support", () => {
     const user = userEvent.setup();
     renderWithProviders(<MemoryRouter initialEntries={["/usuarios?search=ana#fila"]}><Breadcrumbs/><Link to="/soporte">Soporte</Link></MemoryRouter>);
     expect((await breadcrumbs()).map((item) => item.textContent)).toEqual(["Inicio", "Gestión de usuarios", "Usuarios"]);
+    // The address keeps its query, only in memory, as the way back from «Reportar el problema» (AB-262).
+    await waitFor(() => expect(currentScreen()).toEqual({ screen: { name: "Usuarios", path: "/usuarios" }, returnTo: "/usuarios?search=ana" }));
     await user.click(screen.getByRole("link", { name: "Soporte" }));
     await waitFor(() => expect(supportContext().screen).toEqual({ name: "Usuarios", path: "/usuarios" }));
   });

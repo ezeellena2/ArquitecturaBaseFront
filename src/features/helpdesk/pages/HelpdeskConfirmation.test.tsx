@@ -8,7 +8,7 @@ import { httpCohort } from "@/test/httpCohort";
 import { currentUser } from "@/test/mocks/handlers";
 import { server } from "@/test/mocks/server";
 import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
-import type { HelpdeskMessage, HelpdeskRequestDetail, HelpdeskRequestPage } from "../api/helpdesk";
+import { helpdeskRequestsQueryKey, type HelpdeskMessage, type HelpdeskRequestDetail, type HelpdeskRequestPage } from "../api/helpdesk";
 
 vi.mock("react-oidc-context", async () => {
   const actual = await vi.importActual<typeof import("react-oidc-context")>("react-oidc-context");
@@ -114,7 +114,7 @@ describe("«¿Se arregló?» (SO61-A)", () => {
     const box = await within(region).findByRole("textbox", { name: "Tu respuesta" });
     expect(sent).toEqual([{ fixed: true }]);
     expect(within(region).queryByRole("group", { name: "¿Se arregló?" })).not.toBeInTheDocument();
-    expect(messages(region).at(-1)).toHaveTextContent(/^Se arregló\.Vos ·\s*21:32\s*Enviando$/);
+    expect(messages(region).at(-1)).toHaveTextContent(/^Se arregló\.Vos ·\s*18:34\s*Enviando$/);
     await waitFor(() => expect(box).toHaveFocus());
     await waitFor(() => expect(reads.detail).toBeGreaterThan(before.detail));
     await waitFor(() => expect(reads.list).toBeGreaterThan(before.list));
@@ -201,14 +201,14 @@ describe("«¿Se arregló?» (SO61-A)", () => {
     const box = await within(region).findByRole("textbox", { name: "Tu respuesta" });
     // What goes is what was written, without the spaces around it.
     expect(sent).toEqual([{ fixed: false, text: "Sigue sin guardar" }]);
-    expect(messages(region).at(-1)).toHaveTextContent(/^Sigue pasando\. Sigue sin guardarVos ·\s*21:32\s*Enviando$/);
+    expect(messages(region).at(-1)).toHaveTextContent(/^Sigue pasando\. Sigue sin guardarVos ·\s*18:34\s*Enviando$/);
     await waitFor(() => expect(box).toHaveFocus());
     await waitFor(() => expect(reads.list).toBeGreaterThan(before.list));
     expect(within(region).queryByRole("group", { name: "¿Se arregló?" })).not.toBeInTheDocument();
     // The back reopens the ticket and the read every 2 s says it, in the panel and in its row.
     reopened = true;
     await act(() => vi.advanceTimersByTimeAsync(2000));
-    await waitFor(() => expect(messages(region).at(-1)).toHaveTextContent(/^Sigue pasando\. Sigue sin guardarVos ·\s*21:32$/));
+    await waitFor(() => expect(messages(region).at(-1)).toHaveTextContent(/^Sigue pasando\. Sigue sin guardarVos ·\s*18:34$/));
     await waitFor(() => expect(within(region).getByText("Recibido")).toBeVisible());
     await waitFor(() => expect(within(listRow()).getByText("Recibido")).toBeVisible());
   });
@@ -236,6 +236,64 @@ describe("«¿Se arregló?» (SO61-A)", () => {
     expect(await within(region).findByRole("textbox", { name: "Tu respuesta" })).toBeVisible();
     expect(within(region).queryByRole("group", { name: "¿Se arregló?" })).not.toBeInTheDocument();
     await waitFor(() => expect(notice()).toHaveTextContent(notDue));
+  });
+
+  // AB-262: what was written in «Sigue pasando» is not lost when the question leaves before it is sent.
+  it("after a 409 with something written, takes it to «Tu respuesta» with the focus, and the notice says why", async () => {
+    const notDue = "Este pedido ya no espera tu confirmación.";
+    let due = true;
+    setup({
+      detail: () => HttpResponse.json(due ? request : { ...request, canConfirm: undefined }),
+      confirm: () => { due = false; return problem(409, "Helpdesk.Request.ConfirmationNotDue", notDue); },
+    });
+    const user = userEvent.setup();
+    const { region } = await stillHappens(user, "Sigue sin guardar");
+    const box = await within(region).findByRole("textbox", { name: "Tu respuesta" });
+    expect(box).toHaveValue("Sigue sin guardar");
+    await waitFor(() => expect(box).toHaveFocus());
+    expect(within(region).queryByRole("textbox", { name: "Qué sigue pasando" })).not.toBeInTheDocument();
+    await waitFor(() => expect(notice()).toHaveTextContent(notDue));
+  });
+
+  it("takes what is being written to «Tu respuesta» when a read brings the request without the question", async () => {
+    let due = true;
+    const { sent } = setup({ detail: () => HttpResponse.json(due ? request : { ...request, canConfirm: undefined }) });
+    const user = userEvent.setup();
+    renderRouteWithProviders("/soporte/" + request.id);
+    const region = await panel();
+    await screen.findByRole("button", { name: "Actualizar" });
+    await user.click(within(await question(region)).getByRole("button", { name: "Sigue pasando" }));
+    await user.type(within(region).getByRole("textbox", { name: "Qué sigue pasando" }), "Sigue sin guardar");
+    due = false;
+    await user.click(screen.getByRole("button", { name: "Actualizar" }));
+    const box = await within(region).findByRole("textbox", { name: "Tu respuesta" });
+    expect(box).toHaveValue("Sigue sin guardar");
+    await waitFor(() => expect(box).toHaveFocus());
+    expect(sent).toHaveLength(0);
+  });
+
+  it("leaves «Tu respuesta» empty when the read after an uncertain failure shows «Sigue pasando» was saved", async () => {
+    let saved = false;
+    setup({
+      detail: () => HttpResponse.json(saved ? { ...request, canConfirm: undefined, messages: [stillHappening] } : request),
+      confirm: () => { saved = true; return HttpResponse.error(); },
+    });
+    const user = userEvent.setup();
+    const { region } = await stillHappens(user, "Sigue sin guardar");
+    expect(await within(region).findByRole("textbox", { name: "Tu respuesta" })).toHaveValue("");
+    expect(messages(region).at(-1)).toHaveTextContent(/^Sigue pasando\. Sigue sin guardarVos/);
+  });
+
+  // AB-262: a page of the list that nobody looks at is not compared, so it does not read the lists again.
+  it("compares the state only with the pages of the list in sight", async () => {
+    setup();
+    server.use(http.post("/api/helpdesk/refresh", async () => { await delay("infinite"); return new HttpResponse(null, { status: 204 }); }));
+    const hidden = helpdeskRequestsQueryKey({ page: 2, pageSize: 20 });
+    queryClient.setQueryData(hidden, row("received"));
+    renderRouteWithProviders("/soporte/" + request.id);
+    const region = await panel();
+    await question(region);
+    expect(queryClient.getQueryState(hidden)?.isInvalidated).toBe(false);
   });
 
   it("puts the error of a 400 under the box, keeping what was written, without a notice", async () => {
@@ -273,7 +331,7 @@ describe("«¿Se arregló?» (SO61-A)", () => {
     const region = await panel();
     await user.click(within(await question(region)).getByRole("button", { name: "Se arregló" }));
     expect(await within(region).findByRole("textbox", { name: "Tu respuesta" })).toBeVisible();
-    expect(messages(region).at(-1)).toHaveTextContent(/^Se arregló\.Vos ·\s*21:32\s*Enviando$/);
+    expect(messages(region).at(-1)).toHaveTextContent(/^Se arregló\.Vos ·\s*18:34\s*Enviando$/);
     expect(notice()).toHaveTextContent(/^No pudimos confirmar el resultado/);
   });
 });

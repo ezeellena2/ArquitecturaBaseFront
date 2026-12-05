@@ -67,11 +67,14 @@ export function openNewRequestDraft(userId: string | null, navigation: NewReques
 
   let next: NewRequestDraft;
   if (hasReportSeed && navigation) {
+    // «Reportar el problema» over a half-written draft keeps it as it is, its type too, and only adds the code and the screen of
+    // the error, so nothing written is lost (AB-262); without one, «Problema» with the title and the text empty (SO60-A).
+    const written = Boolean(base.title.trim() || base.description.trim() || base.files.length || base.video);
     next = {
       ...base,
       userId: userId ?? base.userId,
       initialized: true,
-      type: navigation.type ?? base.type,
+      type: written ? base.type : navigation.type ?? base.type,
       returnTo,
       screen: navigation.screen ?? context.screen,
       lastTraceId: navigation.lastTraceId !== undefined ? navigation.lastTraceId : context.lastTraceId,

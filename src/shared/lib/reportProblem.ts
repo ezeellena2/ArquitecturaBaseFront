@@ -2,8 +2,20 @@
 // installed and the person can ask for help, and clears it when that stops, so `shared` does not import the feature, as with
 // `supportContext`. Only in this tab's memory.
 
-/// Opens the request to the support with the code of the notice.
-export type ProblemReporter = (traceId: string) => void;
+import type { SupportScreen } from "./supportContext";
+
+/// The error of a notice: its code and where it happened, taken when the notice was created (AB-262), because the notice stays
+/// open while the person moves on.
+export interface ReportedProblem {
+  readonly traceId: string;
+  /// The screen of the error, as `currentScreen` named it: «Soporte» when it happened inside Soporte.
+  readonly screen: SupportScreen | null;
+  /// The address of that screen, with its query, to go back to it.
+  readonly returnTo: string | null;
+}
+
+/// Opens the request to the support with the code of the notice and where it happened.
+export type ProblemReporter = (problem: ReportedProblem) => void;
 
 let reporter: ProblemReporter | null = null;
 
@@ -15,7 +27,8 @@ export function registerProblemReporter(report: ProblemReporter): () => void {
   };
 }
 
-/// What «Reportar el problema» does; null while nobody registered, and then no notice offers it.
+/// What «Reportar el problema» does; null while nobody registered, and then no notice offers it and the click of one already open
+/// does nothing.
 export function problemReporter(): ProblemReporter | null {
   return reporter;
 }

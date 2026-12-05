@@ -20,9 +20,15 @@ import {
  * the foot, right there, for what still happens, required and up to the server's limit, with «Cancelar», which goes back to the
  * question. The answer goes to the bottom of the conversation «Enviando», as a message of whoever asked, and «Tu respuesta» comes
  * back: `onAnswered` takes the focus there. Its errors go as in «Tu respuesta»; a 409 (the question is no longer due) reads the
- * request again, and the question goes away.
+ * request again, and the question goes away. What is written lives in the panel (`text`, `onTextChange`), so it is not lost if the
+ * question leaves before it is sent (AB-262).
  */
-export function RequestConfirmation({ request, onAnswered }: { request: HelpdeskRequestDetail; onAnswered: () => void }) {
+export function RequestConfirmation({ request, text, onTextChange, onAnswered }: {
+  request: HelpdeskRequestDetail;
+  text: string;
+  onTextChange: (text: string) => void;
+  onAnswered: () => void;
+}) {
   const { t } = useTranslation(["helpdesk", "common"]);
   const client = useQueryClient();
   const reread = useRereadAfterForbidden();
@@ -33,7 +39,6 @@ export function RequestConfirmation({ request, onAnswered }: { request: Helpdesk
   const [writing, setWriting] = useState(false);
   // Where the focus goes when the foot changes: the box when it opens, «Sigue pasando» when «Cancelar» closes it.
   const focusNext = useRef<"box" | "question" | null>(null);
-  const [text, setText] = useState("");
   // It checks on sending; after the first try, while it is corrected.
   const [checked, setChecked] = useState(false);
   const [serverError, setServerError] = useState<string>();
@@ -95,11 +100,11 @@ export function RequestConfirmation({ request, onAnswered }: { request: Helpdesk
 
   if (writing) return <form noValidate onSubmit={submit} className="flex shrink-0 flex-col gap-2 border-t border-[var(--color-border)] px-4 py-3">
     <FormField label={t("confirm.whatStillHappens")} error={error}>
-      <Textarea ref={box} className="max-h-40" value={text} onChange={event => setText(event.target.value)} />
+      <Textarea ref={box} className="max-h-40" value={text} onChange={event => onTextChange(event.target.value)} />
     </FormField>
     <div className="flex justify-end gap-2 max-sm:grid max-sm:grid-cols-2">
       <Button type="button" variant="outline" size={size} disabled={sending}
-        onClick={() => { focusNext.current = "question"; setWriting(false); setText(""); setChecked(false); setServerError(undefined); }}>
+        onClick={() => { focusNext.current = "question"; setWriting(false); onTextChange(""); setChecked(false); setServerError(undefined); }}>
         {t("common:actions.cancel")}
       </Button>
       <Button type="submit" size={size} pending={sending}>{t(sending ? "confirm.sending" : "confirm.send")}</Button>

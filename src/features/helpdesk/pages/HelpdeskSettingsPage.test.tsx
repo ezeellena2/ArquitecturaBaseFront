@@ -139,10 +139,12 @@ describe("HelpdeskSettingsPage (SO33)", () => {
     const zone = screen.getByRole("region", { name: "Pedidos resueltos" });
     expect(within(zone).getByRole("spinbutton")).toBe(days);
     expect(within(zone).getByText("días después de resuelto")).toBeInTheDocument();
-    // SO63 draws the range and what the deadline does in gray under the box, not in a (i).
-    const hint = "De 1 a 90 días. Pasado el plazo, «¿Se arregló?» deja de aparecer y el pedido queda como arreglado.";
-    expect(within(zone).getByText(hint)).toBeInTheDocument();
-    expect(days).toHaveAccessibleDescription(hint);
+    // The range and what the deadline does go in the (i), as in the other numbers, and nothing in gray under the box: the rule
+    // «sin leyendas» (AB-262, 2026-12-05), apart from SO63.
+    const help = "De 1 a 90 días. Pasado el plazo, «¿Se arregló?» deja de aparecer y el pedido queda como arreglado.";
+    expect(within(zone).getByRole("button", { name: "Más información sobre Esperar la confirmación" })).toHaveAccessibleDescription(help);
+    expect(within(zone).getByText(help)).not.toBeVisible();
+    expect(days).toHaveAccessibleDescription(help);
     expect(within(screen.getByRole("main")).getAllByRole("region").map(region => region.querySelector("h2")?.textContent))
       .toEqual(["Video", "Pedidos resueltos", "Pedidos cerrados"]);
 
@@ -176,8 +178,8 @@ describe("HelpdeskSettingsPage (SO33)", () => {
 
     expect(await screen.findByText("Tiene que ser de 1 a 90.")).toBeInTheDocument();
     expect(field("Esperar la confirmación")).toHaveFocus();
-    // The error takes the place of the gray text.
-    expect(screen.queryByText(/Pasado el plazo/)).not.toBeInTheDocument();
+    // Only the error goes under the box: the explanation stays in the (i) (AB-262).
+    expect(screen.getByText(/Pasado el plazo/)).not.toBeVisible();
     expect(writes).toEqual([]);
 
     await userEvent.clear(field("Esperar la confirmación"));

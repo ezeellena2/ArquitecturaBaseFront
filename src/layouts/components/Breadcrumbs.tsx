@@ -18,10 +18,12 @@ function findActiveLabelKey(pathname: string): string | undefined {
 }
 
 /// The screen being shown, by the name its breadcrumbs give it, for a request to the support (AB-163): the one opened before
-/// Soporte travels with it. It draws nothing.
+/// Soporte travels with it. Its query goes too, only in memory, as the way back from «Reportar el problema» (AB-262). It draws nothing.
 function CurrentScreen({ name }: { name: string }) {
-  const pathname = withoutTrailingSlash(useLocation().pathname);
-  useEffect(() => rememberScreen(name, pathname), [name, pathname]);
+  const location = useLocation();
+  const pathname = withoutTrailingSlash(location.pathname);
+  const { search } = location;
+  useEffect(() => rememberScreen(name, pathname + search), [name, pathname, search]);
   return null;
 }
 

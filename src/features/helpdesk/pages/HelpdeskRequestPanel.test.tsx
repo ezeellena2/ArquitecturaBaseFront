@@ -71,7 +71,7 @@ describe("El pedido (SO6-A)", () => {
     expect(await within(region).findByRole("heading", { level: 2, name: "Exportar a planilla" })).toBeVisible();
     expect(within(region).getByText("En curso")).toBeVisible();
     // The number, the type and the date and time it was sent, in the person's zone; who asked only when it is someone else.
-    expect(within(region).getByText(`${exported.ticketKey} · Mejora · 05/12/2026, 15:38`)).toBeVisible();
+    expect(within(region).getByText(`${exported.ticketKey} · Mejora · 05/12/2026, 18:36`)).toBeVisible();
     // The list stays in sight next to the panel.
     expect(screen.getByRole("heading", { level: 1, name: "Soporte" })).toBeVisible();
 
@@ -81,15 +81,15 @@ describe("El pedido (SO6-A)", () => {
     // The request itself goes first, on the side of whoever asked, with its captures, which open.
     expect(request).toHaveAccessibleName("Mensaje saliente");
     expect(request).toHaveTextContent("Lo que necesito es exportar.");
-    expect(request).toHaveTextContent(/Vos ·\s*15:38$/);
+    expect(request).toHaveTextContent(/Vos ·\s*18:36$/);
     expect(within(request).getAllByRole("button", { name: /^Ver la captura \d/ })).toHaveLength(2);
     // The support on the other side.
     expect(support).toHaveAccessibleName("Mensaje recibido");
     expect(support).toHaveTextContent("Ya lo estamos viendo");
-    expect(support).toHaveTextContent(/Soporte ·\s*15:37$/);
+    expect(support).toHaveTextContent(/Soporte ·\s*18:35$/);
     // A reply that did not reach Jira yet says so after the hour.
     expect(reply).toHaveAccessibleName("Mensaje saliente");
-    expect(reply).toHaveTextContent(/^Gracias, quedo atentaVos ·\s*15:38\s*Enviando$/);
+    expect(reply).toHaveTextContent(/^Gracias, quedo atentaVos ·\s*18:36\s*Enviando$/);
   });
 
   it("opens a capture of the request in the viewer", async () => {
@@ -117,10 +117,10 @@ describe("El pedido (SO6-A)", () => {
     });
     renderRouteWithProviders("/soporte/" + exported.id);
     const region = await panel();
-    expect(await within(region).findByText(`${exported.ticketKey} · Mejora · Bruno Pruebas · 05/12/2026, 15:38`)).toBeVisible();
+    expect(await within(region).findByText(`${exported.ticketKey} · Mejora · Bruno Pruebas · 05/12/2026, 18:36`)).toBeVisible();
     const [request, , reply] = messages(region);
-    expect(request).toHaveTextContent(/Bruno Pruebas ·\s*15:38$/);
-    expect(reply).toHaveTextContent(/Bruno Pruebas ·\s*15:38\s*Enviando$/);
+    expect(request).toHaveTextContent(/Bruno Pruebas ·\s*18:36$/);
+    expect(reply).toHaveTextContent(/Bruno Pruebas ·\s*18:36\s*Enviando$/);
     expect(within(region).queryByText(/Vos/)).not.toBeInTheDocument();
   });
 
@@ -131,11 +131,11 @@ describe("El pedido (SO6-A)", () => {
     setup({ detail: () => cohort.response("helpdesk-request-detail-unnamed.json") });
     renderRouteWithProviders("/soporte/" + unnamed.id);
     const region = await panel();
-    expect(await within(region).findByText(`${unnamed.ticketKey} · Problema · 05/12/2026, 15:38`)).toBeVisible();
+    expect(await within(region).findByText(`${unnamed.ticketKey} · Problema · 05/12/2026, 18:36`)).toBeVisible();
     const [request, support, reply] = messages(region);
-    expect(request).toHaveTextContent(/^Entro a Pedidos y la lista queda en blanco\.Vos ·\s*15:38$/);
-    expect(support).toHaveTextContent(/^Ya lo estamos viendo\.Soporte ·\s*15:39$/);
-    expect(reply).toHaveTextContent(/^Gracias, quedo atento\.Vos ·\s*15:40$/);
+    expect(request).toHaveTextContent(/^Entro a Pedidos y la lista queda en blanco\.Vos ·\s*18:36$/);
+    expect(support).toHaveTextContent(/^Ya lo estamos viendo\.Soporte ·\s*18:37$/);
+    expect(reply).toHaveTextContent(/^Gracias, quedo atento\.Vos ·\s*18:38$/);
   });
 
   it("names «Sin nombre» who asked without a name, in the grey line and in the conversation, in both languages", async () => {
@@ -148,10 +148,10 @@ describe("El pedido (SO6-A)", () => {
     try {
       const first = renderRouteWithProviders("/soporte/" + unnamed.id);
       const region = await panel();
-      expect(await within(region).findByText(`${unnamed.ticketKey} · Problema · Sin nombre · 05/12/2026, 15:38`)).toBeVisible();
+      expect(await within(region).findByText(`${unnamed.ticketKey} · Problema · Sin nombre · 05/12/2026, 18:36`)).toBeVisible();
       const [request, , reply] = messages(region);
-      expect(request).toHaveTextContent(/Sin nombre ·\s*15:38$/);
-      expect(reply).toHaveTextContent(/^Gracias, quedo atento\.Sin nombre ·\s*15:40$/);
+      expect(request).toHaveTextContent(/Sin nombre ·\s*18:36$/);
+      expect(reply).toHaveTextContent(/^Gracias, quedo atento\.Sin nombre ·\s*18:38$/);
       expect(within(region).queryByText(/Vos/)).not.toBeInTheDocument();
       first.unmount();
 
@@ -160,8 +160,8 @@ describe("El pedido (SO6-A)", () => {
       setup({ culture: "en", permissions: ["helpdesk.request", "helpdesk.readall"], detail: someoneElses });
       renderRouteWithProviders("/soporte/" + unnamed.id);
       const enRegion = await screen.findByRole("region", { name: "Request" });
-      expect(await within(enRegion).findByText(`${unnamed.ticketKey} · Problem · Unnamed · 12/05/2026, 3:38 PM`)).toBeVisible();
-      expect(within(within(enRegion).getByLabelText("Conversation")).getAllByRole("article")[0]).toHaveTextContent(/Unnamed ·\s*3:38 PM$/);
+      expect(await within(enRegion).findByText(`${unnamed.ticketKey} · Problem · Unnamed · 12/05/2026, 6:36 PM`)).toBeVisible();
+      expect(within(within(enRegion).getByLabelText("Conversation")).getAllByRole("article")[0]).toHaveTextContent(/Unnamed ·\s*6:36 PM$/);
     } finally {
       await act(() => i18n.changeLanguage("es"));
     }
@@ -175,10 +175,10 @@ describe("El pedido (SO6-A)", () => {
     ] } satisfies HelpdeskRequestDetail) });
     renderRouteWithProviders("/soporte/" + exported.id);
     const region = await panel();
-    await within(region).findByText(`${exported.ticketKey} · Mejora · 05/12/2026, 15:38`);
+    await within(region).findByText(`${exported.ticketKey} · Mejora · 05/12/2026, 18:36`);
     const [request, , own, joined, reply] = messages(region);
-    expect(request).toHaveTextContent(/Vos ·\s*15:38$/);
-    expect(own).toHaveTextContent(/Vos ·\s*15:38\s*Enviando$/);
+    expect(request).toHaveTextContent(/Vos ·\s*18:36$/);
+    expect(own).toHaveTextContent(/Vos ·\s*18:36\s*Enviando$/);
     expect(joined).toHaveTextContent(/^A mí también me pasa\.Sin nombre ·\s*12:29$/);
     expect(reply).toHaveTextContent(/^Me pasa lo mismo\.Sin nombre ·\s*12:30$/);
   });
@@ -190,18 +190,18 @@ describe("El pedido (SO6-A)", () => {
     setup({ detail: () => cohort.response("helpdesk-request-detail-followed.json") });
     renderRouteWithProviders("/soporte/" + followed.id);
     const region = await panel();
-    expect(await within(region).findByText(`${followed.ticketKey} · Problema · Ana Pruebas · 05/12/2026, 15:33`)).toBeVisible();
+    expect(await within(region).findByText(`${followed.ticketKey} · Problema · Ana Pruebas · 05/12/2026, 18:39`)).toBeVisible();
     const [request, joined, support, colleague, mineOnItsWay] = messages(region);
     expect(request).toHaveAccessibleName("Mensaje saliente");
-    expect(request).toHaveTextContent(/^Toco Guardar y aparece un mensaje inesperado\..*Ana Pruebas ·\s*15:33$/);
+    expect(request).toHaveTextContent(/^Toco Guardar y aparece un mensaje inesperado\..*Ana Pruebas ·\s*18:39$/);
     expect(joined).toHaveAccessibleName("Mensaje saliente");
-    expect(joined).toHaveTextContent(/^A mí también me pasa\. Me pasa también desde hoy a la mañana\.Vos ·\s*15:33$/);
+    expect(joined).toHaveTextContent(/^A mí también me pasa\. Me pasa también desde hoy a la mañana\.Vos ·\s*18:39$/);
     expect(support).toHaveAccessibleName("Mensaje recibido");
-    expect(support).toHaveTextContent(/^Identificamos la causa y estamos preparando el arreglo\.Soporte ·\s*15:34$/);
+    expect(support).toHaveTextContent(/^Identificamos la causa y estamos preparando el arreglo\.Soporte ·\s*18:40$/);
     expect(colleague).toHaveAccessibleName("Mensaje saliente");
-    expect(colleague).toHaveTextContent(/^Avísenme cuando esté disponible\.Ana Pruebas ·\s*15:35$/);
+    expect(colleague).toHaveTextContent(/^Avísenme cuando esté disponible\.Ana Pruebas ·\s*18:41$/);
     expect(mineOnItsWay).toHaveAccessibleName("Mensaje saliente");
-    expect(mineOnItsWay).toHaveTextContent(/^Quedo atento también\.Vos ·\s*15:36\s*Enviando$/);
+    expect(mineOnItsWay).toHaveTextContent(/^Quedo atento también\.Vos ·\s*18:42\s*Enviando$/);
   });
 
   it("says only «A mí también me pasa.» in an adhesion without text, with the name of whoever joined", async () => {
@@ -210,8 +210,8 @@ describe("El pedido (SO6-A)", () => {
       message.kind === "meToo" ? { ...message, text: "", authorName: "Carla Pruebas", isMine: undefined } : message) }) });
     renderRouteWithProviders("/soporte/" + followed.id);
     const region = await panel();
-    await within(region).findByText(`${followed.ticketKey} · Problema · Ana Pruebas · 05/12/2026, 15:33`);
-    expect(messages(region)[1]).toHaveTextContent(/^A mí también me pasa\.Carla Pruebas ·\s*15:33$/);
+    await within(region).findByText(`${followed.ticketKey} · Problema · Ana Pruebas · 05/12/2026, 18:39`);
+    expect(messages(region)[1]).toHaveTextContent(/^A mí también me pasa\.Carla Pruebas ·\s*18:39$/);
   });
 
   // SO72-A (AB-252): a request created from WhatsApp adds «Por WhatsApp» / «Via WhatsApp» right after the type in the grey line,
@@ -223,7 +223,7 @@ describe("El pedido (SO6-A)", () => {
     try {
       const first = renderRouteWithProviders("/soporte/" + fromWhatsApp.id);
       const region = await panel();
-      expect(await within(region).findByText(`${fromWhatsApp.ticketKey} · Problema · Por WhatsApp · 05/12/2026, 15:40`)).toBeVisible();
+      expect(await within(region).findByText(`${fromWhatsApp.ticketKey} · Problema · Por WhatsApp · 05/12/2026, 18:38`)).toBeVisible();
       const headers = within(screen.getByRole("table")).getAllByRole("columnheader").map(header => header.textContent?.replace(/[↑↓↕]/g, "").trim());
       expect(headers).toEqual(["Novedad", "N°", "Enviado", "Tipo", "Título", "Pidió", "Estado"]);
       first.unmount();
@@ -233,7 +233,7 @@ describe("El pedido (SO6-A)", () => {
       setup({ culture: "en", detail: () => cohort.response("helpdesk-request-detail-whatsapp.json") });
       const second = renderRouteWithProviders("/soporte/" + fromWhatsApp.id);
       const ownEnRegion = await screen.findByRole("region", { name: "Request" });
-      expect(await within(ownEnRegion).findByText(`${fromWhatsApp.ticketKey} · Problem · Via WhatsApp · 12/05/2026, 3:40 PM`)).toBeVisible();
+      expect(await within(ownEnRegion).findByText(`${fromWhatsApp.ticketKey} · Problem · Via WhatsApp · 12/05/2026, 6:38 PM`)).toBeVisible();
       second.unmount();
 
       queryClient.clear();
@@ -244,7 +244,7 @@ describe("El pedido (SO6-A)", () => {
       });
       renderRouteWithProviders("/soporte/" + fromWhatsApp.id);
       const enRegion = await screen.findByRole("region", { name: "Request" });
-      expect(await within(enRegion).findByText(`${fromWhatsApp.ticketKey} · Problem · Via WhatsApp · Bruno Pruebas · 12/05/2026, 3:40 PM`)).toBeVisible();
+      expect(await within(enRegion).findByText(`${fromWhatsApp.ticketKey} · Problem · Via WhatsApp · Bruno Pruebas · 12/05/2026, 6:38 PM`)).toBeVisible();
     } finally {
       await act(() => i18n.changeLanguage("es"));
     }
@@ -254,9 +254,9 @@ describe("El pedido (SO6-A)", () => {
     setup({ detail: () => HttpResponse.json({ ...exported, ticketKey: null, state: "sending", captures: [], messages: [] }) });
     renderRouteWithProviders("/soporte/" + exported.id);
     const region = await panel();
-    expect(await within(region).findByText("Mejora · 05/12/2026, 15:38")).toBeVisible();
+    expect(await within(region).findByText("Mejora · 05/12/2026, 18:36")).toBeVisible();
     expect(messages(region)).toHaveLength(1);
-    expect(messages(region)[0]).toHaveTextContent(/^Lo que necesito es exportar\.Vos ·\s*15:38\s*Enviando$/);
+    expect(messages(region)[0]).toHaveTextContent(/^Lo que necesito es exportar\.Vos ·\s*18:36\s*Enviando$/);
   });
 
   it("reads the request again every 2 s while a reply is being sent, and stops when it is settled, also when it failed", async () => {
@@ -274,7 +274,7 @@ describe("El pedido (SO6-A)", () => {
     failed = true;
     await act(() => vi.advanceTimersByTimeAsync(2000));
     // A failed reply says so in the danger tone of the delivery; it is retried by itself, in the server.
-    await waitFor(() => expect(messages(region)[2]).toHaveTextContent(/Vos ·\s*15:38\s*No se pudo enviar$/));
+    await waitFor(() => expect(messages(region)[2]).toHaveTextContent(/Vos ·\s*18:36\s*No se pudo enviar$/));
     const after = reads.length;
     await act(() => vi.advanceTimersByTimeAsync(6000));
     expect(reads.length).toBe(after);
@@ -332,7 +332,7 @@ describe("Moving through the list and closing (SO6-A, SO7-A)", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/soporte/" + newsRow.id));
     region = await panel();
     expect(await within(region).findByRole("heading", { level: 2, name: "No guarda el formulario" })).toBeVisible();
-    expect(within(region).getByText("SOP-131 · Problema · 05/12/2026, 15:38")).toBeVisible();
+    expect(within(region).getByText("SOP-131 · Problema · 05/12/2026, 18:36")).toBeVisible();
     await user.keyboard("{ArrowUp}");
     await waitFor(() => expect(router.state.location.pathname).toBe("/soporte/" + followedRow.id));
     await user.keyboard("{ArrowDown}");

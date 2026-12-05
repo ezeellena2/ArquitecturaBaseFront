@@ -79,9 +79,9 @@ describe("Mis pedidos (SO1)", () => {
     expect(headers(table)).toEqual(["Novedad", "N°", "Enviado", "Tipo", "Título", "Pidió", "Estado"]);
     // The number in grey while the ticket does not exist, the date and time in the person's zone and the name of whoever asked.
     expect(rows(table)).toEqual([
-      ["", "—", "05/12/2026, 15:43", "Mejora", "Exportar a planilla", "Ana Pruebas", "Enviando"],
-      ["", "SOP-132", "05/12/2026, 15:43", "Problema", "El filtro tarda en abrir", "Bruno Pruebas", "Recibido"],
-      ["", "SOP-131", "05/12/2026, 15:42", "Problema", "No guarda el formulario", "Ana Pruebas", "En curso"],
+      ["", "—", "06/12/2026, 0:42", "Mejora", "Exportar a planilla", "Ana Pruebas", "Enviando"],
+      ["", "SOP-132", "06/12/2026, 0:42", "Problema", "El filtro tarda en abrir", "Bruno Pruebas", "Recibido"],
+      ["", "SOP-131", "06/12/2026, 0:42", "Problema", "No guarda el formulario", "Ana Pruebas", "En curso"],
     ]);
     // «Pidió» orders from its header, by the backend's field, as any column with a datum.
     expect(within(table).getByRole("button", { name: "Pidió" })).toBeVisible();

@@ -28,7 +28,7 @@ const words = {
     videoRangeError: "Ingresá un número entre 1 y 100.", reviewSettings: "Revisar valores actuales",
     reviewChanges: "Revisar cambios", resolvedSection: "Pedidos resueltos", confirmationDays: "Esperar la confirmación",
     confirmationUnit: "días después de resuelto", confirmationRangeError: "Tiene que ser de 1 a 90.",
-    confirmationHint: "De 1 a 90 días. Pasado el plazo, «¿Se arregló?» deja de aparecer y el pedido queda como arreglado.",
+    confirmationHelp: "De 1 a 90 días. Pasado el plazo, «¿Se arregló?» deja de aparecer y el pedido queda como arreglado.",
     reportProblem: "Reportar el problema", lastError: "Último error", fixedQuestion: "¿Se arregló?", stillHappening: "Sigue pasando",
     fixed: "Se arregló", whatStillHappens: "Qué sigue pasando", received: "Recibido", system: "Sistema",
     stillHappeningText: "Probé con la versión nueva y la foto sigue sin adjuntarse.",
@@ -66,7 +66,7 @@ const words = {
     videoRangeError: "Enter a number between 1 and 100.", reviewSettings: "Review current values",
     reviewChanges: "Review changes", resolvedSection: "Resolved requests", confirmationDays: "Wait for confirmation",
     confirmationUnit: "days after it is resolved", confirmationRangeError: "It must be from 1 to 90.",
-    confirmationHint: "From 1 to 90 days. After that, “Is it fixed?” no longer shows up and the request counts as fixed.",
+    confirmationHelp: "From 1 to 90 days. After that, “Is it fixed?” no longer shows up and the request counts as fixed.",
     reportProblem: "Report the problem", lastError: "Last error", fixedQuestion: "Is it fixed?", stillHappening: "Still happening",
     fixed: "It is fixed", whatStillHappens: "What is still happening", received: "Received", system: "System",
     stillHappeningText: "I tried the new version and the photo still does not attach.",
@@ -620,12 +620,13 @@ for (const language of ["es", "en"] as const) {
   for (const width of [1440, 390, 320]) {
     test(`Configuración › Soporte (SO33 and SO63) in ${language} at ${width}px`, async ({ page }) => {
       await openSettings(page, language, width);
-      // SO63: «Pedidos resueltos» between «Video» and «Pedidos cerrados», with the deadline the backend exports (7) and its gray
-      // text under the box.
+      // SO63: «Pedidos resueltos» between «Video» and «Pedidos cerrados», with the deadline the backend exports (7) and its
+      // explanation in the (i), not in gray under the box (AB-262, 2026-12-05).
       const resolved = page.getByRole("region", { name: text.resolvedSection, exact: true });
       await expect(resolved.getByRole("spinbutton", { name: new RegExp("^" + text.confirmationDays) })).toHaveValue("7");
       await expect(resolved.getByText(text.confirmationUnit, { exact: true })).toBeVisible();
-      await expect(resolved.getByText(text.confirmationHint, { exact: true })).toBeVisible();
+      await expect(resolved.getByRole("button", { name: new RegExp(text.confirmationDays) })).toHaveAccessibleDescription(text.confirmationHelp);
+      await expect(resolved.getByText(text.confirmationHelp, { exact: true })).toBeHidden();
       await expect(page.getByRole("main").getByRole("region")).toHaveText([/^Video/i, new RegExp("^" + text.resolvedSection, "i"), /^(Pedidos cerrados|Closed requests)/i]);
       expect(await fitsWidth(page)).toBe(true);
       await expect(page).toHaveScreenshot(`helpdesk-settings-${language}-${width}.png`, { fullPage: true });
@@ -639,9 +640,9 @@ for (const language of ["es", "en"] as const) {
     await page.getByRole("spinbutton", { name: new RegExp("^" + text.confirmationDays) }).fill("120");
     await page.getByRole("button", { name: text.saveSettings, exact: true }).click();
     await expect(page.getByText(text.videoRangeError, { exact: true })).toBeVisible();
-    // SO63: its own message in red, in the place of the gray text.
+    // SO63: its own message in red under the box; the explanation stays in the (i).
     await expect(page.getByText(text.confirmationRangeError, { exact: true })).toBeVisible();
-    await expect(page.getByText(text.confirmationHint, { exact: true })).toHaveCount(0);
+    await expect(page.getByText(text.confirmationHelp, { exact: true })).toBeHidden();
     await expect(page).toHaveScreenshot(`helpdesk-settings-range-${language}-1440.png`, { fullPage: true });
 
     await openSettings(page, language, 1440, "helpdesk-settings-conflict");

@@ -23,15 +23,20 @@ interface ReplySend {
  * a comment with their name: whoever follows replies as whoever asked. It checks on replying, and then while it is corrected, that
  * something is written and the server's limit. While the request has no ticket yet («Enviando» or «No se pudo enviar») the box and
  * «Responder» are off, with the reason on «Responder». The panel mounts one per request, so what is written goes with its request.
+ * It starts with `initialText`: what «Sigue pasando» had written when its question left without sending it (AB-262).
  */
-export function RequestReply({ request, inputRef }: { request: HelpdeskRequestDetail; inputRef?: RefObject<HTMLTextAreaElement | null> }) {
+export function RequestReply({ request, inputRef, initialText = "" }: {
+  request: HelpdeskRequestDetail;
+  inputRef?: RefObject<HTMLTextAreaElement | null>;
+  initialText?: string;
+}) {
   const { t } = useTranslation(["helpdesk", "common"]);
   const client = useQueryClient();
   const reread = useRereadAfterForbidden();
   const phone = useMediaQuery("(width < 640px)");
   const ownBox = useRef<HTMLTextAreaElement>(null);
   const box = inputRef ?? ownBox;
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText);
   // It checks on replying; after the first try, while it is corrected.
   const [checked, setChecked] = useState(false);
   const [serverError, setServerError] = useState<string>();

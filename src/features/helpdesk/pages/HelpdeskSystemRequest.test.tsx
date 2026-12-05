@@ -58,32 +58,32 @@ describe("The «Sistema» request (SO62-A)", () => {
     setup();
     renderRouteWithProviders("/soporte/" + system.id + "?scope=all");
     const region = await panel();
-    expect(await within(region).findByText(`${system.ticketKey} · Problema · Sistema · 05/12/2026, 16:32`)).toBeVisible();
+    expect(await within(region).findByText(`${system.ticketKey} · Problema · Sistema · 05/12/2026, 18:34`)).toBeVisible();
     const [request] = messages(region);
     expect(request).toHaveAttribute("data-direction", "outgoing");
     expect(request).toHaveAttribute("data-tone", "neutral");
     // Dónde, Falla, Código and Versión, each in its line, as the backend wrote them.
     expect(system.description.split("\n")).toHaveLength(4);
     expect(within(request!).getByText((_, element) => element?.tagName === "P" && element.textContent === system.description)).toBeVisible();
-    expect(request).toHaveTextContent(/Sistema ·\s*16:32$/);
+    expect(request).toHaveTextContent(/Sistema ·\s*18:34$/);
   });
 
   it("puts «Volvió a pasar» on the right, in grey, with «Sistema» under it", async () => {
     setup();
     renderRouteWithProviders("/soporte/" + system.id + "?scope=all");
     const region = await panel();
-    await within(region).findByText(`${system.ticketKey} · Problema · Sistema · 05/12/2026, 16:32`);
+    await within(region).findByText(`${system.ticketKey} · Problema · Sistema · 05/12/2026, 18:34`);
     const recurred = messages(region).at(-1)!;
     expect(recurred).toHaveAttribute("data-direction", "outgoing");
     expect(recurred).toHaveAttribute("data-tone", "neutral");
-    expect(recurred).toHaveTextContent(new RegExp(`^${system.messages[0]!.text}Sistema ·\\s*16:32\\s*Enviando$`));
+    expect(recurred).toHaveTextContent(new RegExp(`^${system.messages[0]!.text}Sistema ·\\s*18:34\\s*Enviando$`));
   });
 
   it("has neither «Tu respuesta» nor «¿Se arregló?» nor «A mí también me pasa»", async () => {
     setup();
     renderRouteWithProviders("/soporte/" + system.id + "?scope=all");
     const region = await panel();
-    await within(region).findByText(`${system.ticketKey} · Problema · Sistema · 05/12/2026, 16:32`);
+    await within(region).findByText(`${system.ticketKey} · Problema · Sistema · 05/12/2026, 18:34`);
     expect(within(region).queryByRole("textbox", { name: "Tu respuesta" })).not.toBeInTheDocument();
     expect(within(region).queryByRole("group", { name: "¿Se arregló?" })).not.toBeInTheDocument();
     expect(within(region).queryByRole("button", { name: "A mí también me pasa" })).not.toBeInTheDocument();
@@ -97,15 +97,15 @@ describe("The «Sistema» request (SO62-A)", () => {
     const [first] = await within(region).findAllByRole("article");
     expect(first).toHaveAttribute("data-direction", "outgoing");
     expect(first).not.toHaveAttribute("data-tone");
-    expect(first).toHaveTextContent(/Vos ·\s*21:32$/);
+    expect(first).toHaveTextContent(/Vos ·\s*18:34$/);
   });
 
   it("says «System» in English, in the row and in the panel", async () => {
     setup({ culture: "en" });
     renderRouteWithProviders("/soporte/" + system.id + "?scope=all");
     const region = await panel("Request");
-    expect(await within(region).findByText(`${system.ticketKey} · Problem · System · 12/05/2026, 4:32 PM`)).toBeVisible();
-    expect(messages(region, "Conversation")[0]).toHaveTextContent(/System ·\s*4:32 PM$/);
+    expect(await within(region).findByText(`${system.ticketKey} · Problem · System · 12/05/2026, 6:34 PM`)).toBeVisible();
+    expect(messages(region, "Conversation")[0]).toHaveTextContent(/System ·\s*6:34 PM$/);
     expect((await requesterCell())[5]).toHaveTextContent(/^System$/);
   });
 });

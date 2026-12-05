@@ -35,6 +35,23 @@ const deleteNoticeId = "helpdesk:delete";
 const onItsWay = (request: HelpdeskRequestDetail | null | undefined) =>
   !!request && (request.state === "sending" || request.messages.some(message => message.state === "sending"));
 
+/// What «Sigue pasando» has written for a request (SO61-A), with the messages the request had when it began, and whether it already
+/// went to «Tu respuesta» because its question left (AB-262).
+interface StillHappeningDraft {
+  readonly requestId: string;
+  readonly text: string;
+  readonly known: ReadonlySet<string>;
+  readonly handedOver?: true;
+}
+
+/// What «Sigue pasando» wrote goes to «Tu respuesta» when the question leaves without it (a 409, or a read without `canConfirm`), not
+/// when the answer is already there (an uncertain send that was saved): then it is a «Sigue pasando» of whoever asked that is new.
+function textForReply(request: HelpdeskRequestDetail, draft: StillHappeningDraft): string | undefined {
+  if (request.canConfirm || draft.requestId !== request.id || !draft.text.trim()) return undefined;
+  const arrived = request.messages.some(message => message.isMine && message.kind === "stillHappening" && !draft.known.has(message.id));
+  return arrived ? undefined : draft.text;
+}
+
 /// Reading their own request clears what was new for whoever asked, in the server: its dot leaves the pages of the list kept here.
 function withoutNews(page: HelpdeskRequestPage, id: string): HelpdeskRequestPage {
   if (!page.items.some(item => item.id === id && item.hasNews)) return page;
@@ -55,8 +72,8 @@ function useRequestDetail(requestId: string) {
           client.setQueriesData<HelpdeskRequestPage>({ queryKey: helpdeskRequestListsQueryKey }, page => page && withoutNews(page, request.id));
         }
         // A state that changed since the list was read (a ticket that «Sigue pasando» reopened, SO61-A) reads the list again, so its
-        // row says it too, with the filters and the order of the server.
-        if (client.getQueriesData<HelpdeskRequestPage>({ queryKey: helpdeskRequestListsQueryKey })
+        // row says it too, with the filters and the order of the server. Only the pages in sight count (AB-262).
+        if (client.getQueriesData<HelpdeskRequestPage>({ queryKey: helpdeskRequestListsQueryKey, type: "active" })
           .some(([, page]) => page?.items.some(item => item.id === request.id && item.state !== request.state))) {
           void client.invalidateQueries({ queryKey: helpdeskRequestListsQueryKey });
         }
@@ -88,6 +105,7 @@ export function RequestPanel({ requestId, navigation, onDenied }: { requestId: s
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const [joiningId, setJoiningId] = useState<string | null>(null);
   const [focusReplyForId, setFocusReplyForId] = useState<string | null>(null);
+  const [stillHappening, setStillHappening] = useState<StillHappeningDraft | null>(null);
   const replyInputRef = useRef<HTMLTextAreaElement>(null);
   const denied = detail.error instanceof ApiError && detail.error.status === 403;
   useEffect(() => { if (denied) onDenied(); }, [denied, onDenied]);
@@ -136,6 +154,18 @@ export function RequestPanel({ requestId, navigation, onDenied }: { requestId: s
       setFocusReplyForId(null);
     }
   }, [focusReplyForId, shown, showReply]);
+
+  // What «Sigue pasando» wrote lives while its question is in sight. When the question leaves, it goes to «Tu respuesta», which
+  // mounts with it and takes the focus; moving to another request drops it, as what is written in «Tu respuesta». It is adjusted
+  // while rendering, when the read that took the question away arrives, so «Tu respuesta» never mounts empty first.
+  if (stillHappening && !stillHappening.handedOver && !(shown?.canConfirm && shown.id === stillHappening.requestId)) {
+    const text = shown && showReply ? textForReply(shown, stillHappening) : undefined;
+    setStillHappening(text === undefined ? null : { ...stillHappening, text, handedOver: true });
+    if (text !== undefined) setFocusReplyForId(stillHappening.requestId);
+  } else if (stillHappening?.handedOver && (shown?.id !== stillHappening.requestId || shown.canConfirm)) {
+    setStillHappening(null);
+  }
+  const replyText = stillHappening?.handedOver && stillHappening.requestId === shown?.id ? stillHappening.text : undefined;
 
   if (!shown) return <SidePanelFrame {...frame} title={t("panel.label")} navigation={navigation} loading={detail.isPending}>
     {detail.isPending
@@ -188,9 +218,16 @@ export function RequestPanel({ requestId, navigation, onDenied }: { requestId: s
       <RequestConversation key={"conversation:" + shown.id} request={shown} timeZone={zone} />
       {/* «¿Se arregló?» takes the place of «Tu respuesta» while the server says it is due (SO61-A); answered, the reply comes back. */}
       {shown.canConfirm ? (
-        <RequestConfirmation key={"confirmation:" + shown.id} request={shown} onAnswered={() => setFocusReplyForId(shown.id)} />
+        <RequestConfirmation key={"confirmation:" + shown.id} request={shown}
+          text={stillHappening?.requestId === shown.id ? stillHappening.text : ""}
+          onTextChange={text => setStillHappening(current => current?.requestId === shown.id && !current.handedOver ? { ...current, text }
+            : { requestId: shown.id, text, known: new Set(shown.messages.map(message => message.id)) })}
+          onAnswered={() => {
+            setStillHappening(null);
+            setFocusReplyForId(shown.id);
+          }} />
       ) : showReply ? (
-        <RequestReply key={"reply:" + shown.id} request={shown} inputRef={replyInputRef} />
+        <RequestReply key={"reply:" + shown.id} request={shown} inputRef={replyInputRef} initialText={replyText} />
       ) : showJoin ? (
         <div className="flex shrink-0 justify-end border-t border-[var(--color-border)] px-4 py-3">
           <Button type="button" size={mobile ? "touch" : "default"} className="max-sm:w-full" onClick={() => setJoiningId(shown.id)}>

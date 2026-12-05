@@ -41,8 +41,23 @@ describe("supportContext", () => {
   });
 
   it("has neither a screen nor an error before anything happened", async () => {
-    const { supportContext } = await fresh();
+    const { currentScreen, supportContext } = await fresh();
     expect(supportContext()).toEqual({ screen: null, lastTraceId: null });
+    expect(currentScreen()).toEqual({ screen: null, returnTo: null });
+  });
+
+  // AB-262: an error notice keeps the screen being shown and its address, for «Reportar el problema».
+  it("names the screen being shown with its address and its query, and «Soporte» anywhere inside Soporte", async () => {
+    const { currentScreen, rememberScreen, supportContext } = await fresh();
+    rememberScreen("Usuarios", "/usuarios?search=ana#fila");
+    expect(currentScreen()).toEqual({ screen: { name: "Usuarios", path: "/usuarios" }, returnTo: "/usuarios?search=ana" });
+    rememberScreen("Soporte", "/soporte/0199c0de-0000-7000-8000-000000000004?scope=all");
+    expect(currentScreen()).toEqual({ screen: { name: "Soporte", path: "/soporte" },
+      returnTo: "/soporte/0199c0de-0000-7000-8000-000000000004?scope=all" });
+    rememberScreen("Nuevo pedido", "/soporte/nuevo");
+    expect(currentScreen()).toEqual({ screen: { name: "Soporte", path: "/soporte" }, returnTo: "/soporte/nuevo" });
+    // What a request carries is still the screen before Soporte.
+    expect(supportContext().screen).toEqual({ name: "Usuarios", path: "/usuarios" });
   });
 
   it("keeps the last traceId with the W3C shape the server validates and ignores any other", async () => {

@@ -20,7 +20,8 @@ export type AppearanceColorKey = AppearanceRole | BaseColor;
 
 const text = 4.5, graphic = 3;
 
-/// The same pairs the server knows (`AppearanceRole.Pairs`): text over its background, field borders, focus and charts over theirs.
+/// The pairs the server knows (`AppearanceRole.Pairs`): text over its background, field borders, focus and charts over theirs.
+/// The screen adds the text of the chat over the grey of a «Sistema» message, which is the muted surface (SO62-A, AB-262).
 export const appearanceRolePairs: readonly (readonly [AppearanceColorKey, AppearanceColorKey, number])[] = [
   ["menuText", "menu", text], ["menuText", "menuHover", text], ["text", "panelSurface", text], ["text", "panelSelected", text],
   ["topbarText", "topbarSurface", text],
@@ -34,7 +35,7 @@ export const appearanceRolePairs: readonly (readonly [AppearanceColorKey, Appear
   ["danger", "canvas", text], ["dangerStrong", "canvas", text],
   ["chart1", "canvas", graphic], ["chart2", "canvas", graphic], ["chart3", "canvas", graphic], ["chart4", "canvas", graphic], ["chart5", "canvas", graphic],
   ["chatText", "chatIncoming", text], ["chatText", "chatOutgoing", text], ["chatMuted", "chatIncoming", text], ["chatMuted", "chatOutgoing", text],
-  ["chatMuted", "chatDate", text], ["chatRead", "chatOutgoing", graphic],
+  ["chatMuted", "chatDate", text], ["chatRead", "chatOutgoing", graphic], ["chatText", "mutedSurface", text],
   ["publicText", "publicMeadow", text], ["publicText", "publicFooter", text], ["publicMuted", "canvas", text], ["publicIcon", "canvas", graphic],
 ];
 

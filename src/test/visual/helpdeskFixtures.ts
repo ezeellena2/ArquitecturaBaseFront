@@ -59,7 +59,11 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
   ];
   // What each request says and its conversation, by date; the ids of the messages and the captures follow the request's.
   const support = (id: string, createdAtUtc: string, text: string) => ({ id, author: "support" as const, text, createdAtUtc, state: null });
-  const reply = (id: string, createdAtUtc: string, text: string, state: "sending" | "sent" | "failed") => ({ id, author: "requester" as const, text, createdAtUtc, state });
+  // A reply of a person of the company, as the server sends it: Ana's own by default (`isMine`, «Vos»); another person, with only
+  // their name.
+  const reply = (id: string, createdAtUtc: string, text: string, state: "sending" | "sent" | "failed", authorName = "Ana Pérez"): HelpdeskMessage => ({
+    id, author: "requester", authorName, ...(authorName === "Ana Pérez" ? { isMine: true as const } : {}), text, createdAtUtc, state,
+  });
   const adhesion = (id: string, createdAtUtc: string, authorName: string, text: string, state: "sending" | "sent" | "failed", isMine = false): HelpdeskMessage => ({
     id, author: "requester", authorName, ...(isMine ? { isMine: true as const } : {}), kind: "meToo", text, createdAtUtc, state,
   });
@@ -147,9 +151,9 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
       adhesion("0199c0de-0000-7000-8000-000000000084", "2026-11-30T13:41:00Z", "Ana Pérez",
         es ? "En el resumen mensual los totales tampoco coinciden con la planilla." : "In the monthly summary the totals do not match the spreadsheet either.",
         "sent", true),
-      { ...reply("0199c0de-0000-7000-8000-000000000085", "2026-11-30T14:05:00Z",
-        es ? "Gracias por sumarse. Pasa con los filtros del mes en curso." : "Thanks for joining. It happens with the current month filters.", "sent"),
-        authorName: "Laura Ríos" },
+      reply("0199c0de-0000-7000-8000-000000000085", "2026-11-30T14:05:00Z",
+        es ? "Gracias por sumarse. Pasa con los filtros del mes en curso." : "Thanks for joining. It happens with the current month filters.", "sent",
+        "Laura Ríos"),
       support("0199c0de-0000-7000-8000-000000000086", "2026-12-01T12:20:00Z", es
         ? "Encontramos el problema en el redondeo; sale en la próxima versión." : "We found the problem in the rounding; it comes in the next version."),
     );

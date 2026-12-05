@@ -4,6 +4,7 @@ import { ApiError } from "@/shared/api/ApiError";
 import { operationalErrorMessage, readErrorMessage } from "@/shared/api/errorFeedback";
 import i18n from "@/shared/i18n";
 import { problemReporter, registerProblemReporter } from "@/shared/lib/reportProblem";
+import { rememberScreen } from "@/shared/lib/supportContext";
 import { dismissNotification, notify } from "./notifications";
 
 afterEach(() => vi.restoreAllMocks());
@@ -51,9 +52,30 @@ describe("«Reportar el problema» in an error notice (SO60-A)", () => {
         expect(emit).toHaveBeenLastCalledWith(message, expect.objectContaining({ duration: Infinity,
           action: { label: "Reportar el problema", onClick: expect.any(Function) } }));
         reportAction(emit)?.onClick();
-        expect(report).toHaveBeenLastCalledWith(traceId);
+        expect(report).toHaveBeenLastCalledWith(expect.objectContaining({ traceId }));
       }
       expect(report).toHaveBeenCalledTimes(2);
+    } finally { clear(); }
+  });
+
+  // AB-262: where the error happened goes with the notice, which stays open while the person moves on; who reports is asked on the
+  // click, so a notice already shown does nothing once Soporte cleared what it registered.
+  it("takes the screen of the error and its address with the notice, and asks who reports on the click", () => {
+    const emit = vi.spyOn(toast, "error");
+    const report = vi.fn();
+    const clear = registerProblemReporter(report);
+    try {
+      rememberScreen("Usuarios", "/usuarios?search=ana");
+      notify({ id: "query:users", kind: "error", message: read5xx() });
+      const action = reportAction(emit);
+      rememberScreen("Roles y permisos", "/roles");
+      action?.onClick();
+      expect(report).toHaveBeenCalledWith({ traceId, screen: { name: "Usuarios", path: "/usuarios" }, returnTo: "/usuarios?search=ana" });
+      notify({ id: "query:users", kind: "error", message: read5xx() });
+      const shown = reportAction(emit);
+      clear();
+      shown?.onClick();
+      expect(report).toHaveBeenCalledTimes(1);
     } finally { clear(); }
   });
 

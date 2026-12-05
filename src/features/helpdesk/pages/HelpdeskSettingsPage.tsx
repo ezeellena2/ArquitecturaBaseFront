@@ -42,10 +42,10 @@ const zones: readonly { key: "video" | "resolvedRequests" | "closedRequests"; fi
 ];
 
 /**
- * SO63 draws the range of «Esperar la confirmación» and what its deadline does in gray under the box, with its own message out
- * of range («Tiene que ser de 1 a 90.»); the numbers of SO33 keep theirs in the (i).
+ * «Esperar la confirmación» keeps the message SO63 drew out of range («Tiene que ser de 1 a 90.»); the numbers of SO33 say «Ingresá
+ * un número entre …». The range and what each number does go in its (i), by the rule «sin leyendas» (AB-262, 2026-12-05).
  */
-const explainedBelow = (field: HelpdeskSettingField) => field === "confirmationDays";
+const ownRangeMessage = (field: HelpdeskSettingField) => field === "confirmationDays";
 
 const noticeId = "helpdesk:settings";
 const fieldId = (field: HelpdeskSettingField) => "helpdesk-setting-" + field;
@@ -118,7 +118,7 @@ function HelpdeskSettingsEditor({ initial }: { initial: HelpdeskSettings }) {
   const changed = helpdeskSettingFields.filter(field => draft[field].trim() !== String(baseline[field]));
   const dirty = changed.length > 0;
   const rangeError = (field: HelpdeskSettingField) =>
-    t(explainedBelow(field) ? `settings.validation.${field}` : "settings.validation.range", helpdeskSettingsRanges[field]);
+    t(ownRangeMessage(field) ? `settings.validation.${field}` : "settings.validation.range", helpdeskSettingsRanges[field]);
   const localErrors = (values: Draft): FieldErrors =>
     Object.fromEntries(
       helpdeskSettingFields
@@ -264,13 +264,11 @@ function HelpdeskSettingsEditor({ initial }: { initial: HelpdeskSettings }) {
   const reviewReason = needsReview && !disabled ? t("settings.review.pending") : null;
   const numberField = (field: HelpdeskSettingField) => {
     const range = helpdeskSettingsRanges[field];
-    const explanation = t(`settings.help.${field}`, range);
     return (
       <FormField
         key={field}
         label={t(`settings.fields.${field}`)}
-        help={explainedBelow(field) ? undefined : explanation}
-        hint={explainedBelow(field) ? explanation : undefined}
+        help={t(`settings.help.${field}`, range)}
         required
         error={errors[field]}
         beside={<span className="text-sm text-[var(--color-content-muted)]">{t(`settings.units.${field}`)}</span>}

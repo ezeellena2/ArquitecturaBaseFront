@@ -2,7 +2,7 @@ import { toast } from "sonner";
 import { errorFeedback, operationalErrorMessage } from "@/shared/api/errorFeedback";
 import i18n from "@/shared/i18n";
 import { problemReporter } from "@/shared/lib/reportProblem";
-import { traceIdFormat } from "@/shared/lib/supportContext";
+import { currentScreen, traceIdFormat } from "@/shared/lib/supportContext";
 
 type Notification = {
   id: string;
@@ -23,11 +23,14 @@ export function notify({ id, kind, message, description, action, reportable = tr
 
 /// «Reportar el problema» (SO60-A) on an error whose message shows a code with the W3C shape, while Soporte is registered: the
 /// 5xx of a read («…informá el código …») and the uncertain save («…Referencia: …»). A code under a rule's detail, in the
-/// description, does not count: that error is the rule's. Sonner closes the notice when the action is touched.
+/// description, does not count: that error is the rule's. Sonner closes the notice when the action is touched. The screen of the
+/// error and its address are taken now, because the notice stays open while the person moves on; who reports is asked again on
+/// the click, so without the module or the permission by then it does nothing (AB-262).
 function reportAction(message: string): Notification["action"] {
-  const report = problemReporter();
-  const traceId = report ? message.split(/[^0-9a-z-]+/i).find(word => traceIdFormat.test(word)) : undefined;
-  return report && traceId ? { label: i18n.t("common:actions.reportProblem"), onClick: () => report(traceId) } : undefined;
+  const traceId = problemReporter() ? message.split(/[^0-9a-z-]+/i).find(word => traceIdFormat.test(word)) : undefined;
+  if (!traceId) return undefined;
+  const { screen, returnTo } = currentScreen();
+  return { label: i18n.t("common:actions.reportProblem"), onClick: () => problemReporter()?.({ traceId, screen, returnTo }) };
 }
 
 // Only a notice that is shown: sonner applies every dismissal with flushSync, and a query cache that retires the notice of each

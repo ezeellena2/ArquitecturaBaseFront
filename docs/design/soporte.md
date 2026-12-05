@@ -730,20 +730,26 @@ incidencias» en `SOP`) y en un celular real, y pasar los tableros al lienzo del
 - **«Sigue pasando» corta en 3.985 caracteres,** el tope del back (con «Sigue pasando. » adelante entra en los 4.000 de una
   respuesta), y no en los 4.000 que decía el diseño.
 - **«Se arregló» dice «Enviando…»,** con su aro, mientras espera la respuesta, como «Enviar» en «Sigue pasando» (LC1-A).
-- **El gris del «Sistema»** (`MessageBubble tone="neutral"`, `--color-message-neutral`) sigue a `--color-surface-muted` y no
-  entra en la apariencia por empresa.
+- **El gris del «Sistema»** (`MessageBubble tone="neutral"`, `--color-message-neutral`) sigue a `--color-surface-muted`, que
+  la apariencia por empresa cambia con su pieza `mutedSurface`. Por eso Apariencia controla que el texto del chat
+  (`chatText`) se lea sobre ella, como los demás pares de contraste (AB-262).
 - **«Reportar el problema»** lleva el estilo aprobado de la acción de un aviso (AV1-A, relleno oscuro), no el contorno que
   dibujó SO60-A.
+- **«Reportar el problema» con un borrador a medias** (AB-262): si «Nuevo pedido» ya tiene algo escrito o adjunto, el
+  borrador se conserva tal cual, sin cambiarle el tipo, y sólo se le suman el código y la pantalla del error, así no se
+  pierde lo escrito. Sin borrador, como SO60-A: «Problema», con el título y el texto vacíos.
 - **El código se busca sólo en el mensaje del aviso:** uno que viene en la descripción, como el de una regla debajo de su
   detalle, no ofrece el botón.
 - **El aviso con una acción en el celular (SO64):** por debajo de 640 px, el texto va arriba, junto al ícono y la ×, y la
   acción abajo a la derecha, de 44 px. Es la regla de `src/index.css` para todo aviso con acción, no sólo para «Reportar el
   problema».
 - **Configuración › Soporte (SO63):** «Pedidos resueltos» va entre «Video» y «Pedidos cerrados», en el orden en que vive un
-  pedido, con la etiqueta arriba del cuadro como las otras zonas de la página. Su texto gris va debajo del cuadro y su
-  mensaje es «Tiene que ser de 1 a 90.», como los dibujó SO63; los números de la fase 3 conservan su (i) y «Ingresá un
-  número entre …». En el menú, «Soporte» va después de «Formularios» y antes de «Consumo», que sigue último (CO1-B), como lo
-  muestra SO63.
+  pedido, con la etiqueta arriba del cuadro como las otras zonas de la página. Su mensaje es «Tiene que ser de 1 a 90.», como
+  lo dibujó SO63; los números de la fase 3 dicen «Ingresá un número entre …». En el menú, «Soporte» va después de
+  «Formularios» y antes de «Consumo», que sigue último (CO1-B), como lo muestra SO63.
+- **La explicación de «Esperar la confirmación» va en su (i)** (el rango y qué pasa al vencer el plazo), como la de los
+  números de la fase 3, y no en gris debajo del cuadro: lo decidió el titular el 2026-12-05 por la regla «sin leyendas»
+  (AB-262), y se aparta de SO63.
 
 ## La fase 7: pedidos por WhatsApp (SO70, SO71-A y SO72-A)
 
