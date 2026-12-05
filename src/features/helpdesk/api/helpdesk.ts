@@ -1,17 +1,19 @@
 import { z } from "zod";
 import { api } from "@/shared/api/httpClient";
 
-// Soporte (ADR 0036, phases 1 to 4 and 7): the requests to the support of the app, the similar open requests, following/joining a
-// colleague's request and their conversation. The contract is the backend's DTO (`HelpdeskRequestResponse`,
-// `HelpdeskSimilarRequestResponse`, `HelpdeskRequestListItemResponse`, `HelpdeskRequestDetailResponse`, `HelpdeskMessageResponse`,
-// `HelpdeskLimitsResponse`) and the bodies it exports to `src/test/fixtures/helpdesk-http`; the guards are strict, so a field that
-// changes is an error and not a silent blank.
+// Soporte (ADR 0036, phases 1 to 7): the requests to the support of the app, the similar open requests, following/joining a
+// colleague's request, their conversation, «¿Se arregló?» and the «Sistema» requests. The contract is the backend's DTO
+// (`HelpdeskRequestResponse`, `HelpdeskSimilarRequestResponse`, `HelpdeskRequestListItemResponse`, `HelpdeskRequestDetailResponse`,
+// `HelpdeskMessageResponse`, `HelpdeskLimitsResponse`, `HelpdeskSettingsResponse`) and the bodies it exports to
+// `src/test/fixtures/helpdesk-http`; the guards are strict, so a field that changes is an error and not a silent blank.
 
 const count = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 const requestType = z.enum(["problem", "improvement"]);
 /** `sending` and `failed` are the delivery to Jira; `received`, `inProgress`, `resolved` and `deleted`, the ticket in Jira. */
 const requestState = z.enum(["sending", "received", "inProgress", "resolved", "failed", "deleted"]);
 const similarRequestState = z.enum(["received", "inProgress"]);
+/** Where a request came from besides the app, which leaves it out: WhatsApp (SO72-A) or a failure the app logged by itself (SO62-A). */
+const requestOrigin = z.enum(["whatsapp", "system"]);
 
 const requestFields = {
   id: z.uuid(),
@@ -33,11 +35,12 @@ const similarItemSchema = z.strictObject({
 const similarListSchema = z.array(similarItemSchema).max(3);
 const listItemSchema = z.strictObject({
   ...requestFields,
-  // Who asked comes in «Míos» too since phase 4; the backend leaves it out when their account has no name, and absent reads as
-  // null (AB-258).
+  // Who asked comes in «Míos» too since phase 4; the backend leaves it out when their account has no name, and for a «Sistema»
+  // request, which nobody asked: absent reads as null (AB-258).
   requesterName: z.string().min(1).nullable().default(null),
   /** Something new for whoever lists since they last opened it (own or followed); it only comes when true. */
   hasNews: z.literal(true).optional(),
+  origin: requestOrigin.optional(),
 });
 const pageSchema = z.strictObject({
   items: z.array(listItemSchema),
@@ -64,8 +67,10 @@ const limitsSchema = z.strictObject({
   classifies: z.boolean().default(false),
 });
 /**
- * A message of the conversation, in date order: the support's has no state; a reply or adhesion (`meToo`) carries its author and
- * delivery. `authorName` is left out when the author's account has no name (AB-258).
+ * A message of the conversation, in date order: the support's has no state; a reply carries its author and delivery. Besides a
+ * plain reply, `kind` says it is an adhesion (`meToo`), the answer to «¿Se arregló?» (`fixed`, «Se arregló.»; `stillHappening`,
+ * «Sigue pasando. …») or a «Sistema» failure that came back (`recurred`, «Volvió a pasar. Código: …», without author).
+ * `authorName` is left out when the author's account has no name (AB-258) and in `recurred`.
  */
 const messageSchema = z.strictObject({
   id: z.uuid(),
@@ -75,7 +80,7 @@ const messageSchema = z.strictObject({
   state: z.enum(["sending", "sent", "failed"]).nullable(),
   authorName: z.string().min(1).optional(),
   isMine: z.literal(true).optional(),
-  kind: z.literal("meToo").optional(),
+  kind: z.enum(["meToo", "fixed", "stillHappening", "recurred"]).optional(),
 }).refine(message => message.kind === "meToo" || message.text.length > 0);
 const videoSchema = z.strictObject({
   id: z.uuid(),
@@ -86,24 +91,27 @@ const videoUploadSchema = z.strictObject({
   uploadUrl: z.url(),
   expiresAtUtc: z.iso.datetime(),
 });
-export const helpdeskSettingFields = ["maxVideoMiB", "maxRecordingMinutes", "closedRequestRetentionDays"] as const;
+/** Every number of Configuración › Soporte, which the `PUT` requires: `confirmationDays` is how long «¿Se arregló?» waits (SO63). */
+export const helpdeskSettingFields = ["maxVideoMiB", "maxRecordingMinutes", "closedRequestRetentionDays", "confirmationDays"] as const;
 export type HelpdeskSettingField = (typeof helpdeskSettingFields)[number];
 export const helpdeskSettingsRanges: Record<HelpdeskSettingField, { readonly min: number; readonly max: number }> = {
   maxVideoMiB: { min: 1, max: 100 },
   maxRecordingMinutes: { min: 1, max: 10 },
   closedRequestRetentionDays: { min: 1, max: 3650 },
+  confirmationDays: { min: 1, max: 90 },
 };
 const settingsSchema = z.strictObject({
   maxVideoMiB: count.min(helpdeskSettingsRanges.maxVideoMiB.min).max(helpdeskSettingsRanges.maxVideoMiB.max),
   maxRecordingMinutes: count.min(helpdeskSettingsRanges.maxRecordingMinutes.min).max(helpdeskSettingsRanges.maxRecordingMinutes.max),
   closedRequestRetentionDays: count.min(helpdeskSettingsRanges.closedRequestRetentionDays.min).max(helpdeskSettingsRanges.closedRequestRetentionDays.max),
+  confirmationDays: count.min(helpdeskSettingsRanges.confirmationDays.min).max(helpdeskSettingsRanges.confirmationDays.max),
   revision: count,
 });
 const detailSchema = z.strictObject({
   ...requestFields,
-  /** Only when the request arrived by WhatsApp (SO72-A); omitted for requests created in the app. */
-  origin: z.literal("whatsapp").optional(),
-  /** Left out when the account of whoever asked has no name (AB-258): absent reads as null. */
+  /** Only when the request arrived by WhatsApp (SO72-A) or is a «Sistema» one (SO62-A); omitted for requests created in the app. */
+  origin: requestOrigin.optional(),
+  /** Left out when the account of whoever asked has no name (AB-258), and in a «Sistema» request: absent reads as null. */
   requesterName: z.string().min(1).nullable().default(null),
   /** Whether it is of whoever opens it; an open request of the company or a followed one is also readable with `helpdesk.request`. */
   isMine: z.boolean(),
@@ -113,6 +121,8 @@ const detailSchema = z.strictObject({
   canJoin: z.literal(true).optional(),
   /** Only true when whoever opens it asked or follows the request and the ticket exists (SO42). */
   canReply: z.literal(true).optional(),
+  /** Only true while «¿Se arregló?» waits for whoever asked a resolved problem (SO61-A): the server decides it, the panel counts no days. */
+  canConfirm: z.literal(true).optional(),
   description: z.string().min(1),
   /** The id of each capture is the one of its file, which opens with `fetchHelpdeskCapture`. */
   captures: z.array(z.strictObject({ id: z.uuid(), contentType: z.enum(["image/png", "image/jpeg"]) })),
@@ -180,6 +190,9 @@ export interface HelpdeskRequestSend {
   readonly files: readonly File[];
   readonly videoKey?: string | null;
 }
+
+/** The answer to «¿Se arregló?» (SO61-A): «Se arregló» sends only `fixed`; «Sigue pasando», what still happens. */
+export type HelpdeskConfirmationSend = { readonly fixed: true } | { readonly fixed: false; readonly text: string };
 
 /** What «A mí también me pasa» sends to `POST api/helpdesk/requests/{id}/joins` (SO41 / JT42). */
 export interface HelpdeskRequestJoinSend {
@@ -263,10 +276,20 @@ export const fetchHelpdeskCapture = (requestId: string, fileId: string, signal?:
 
 /** The longest reply or adhesion text the server takes, trimmed (`HelpdeskReply.MaxTextLength`). */
 export const helpdeskReplyMaxLength = 4000;
+/** The longest «Sigue pasando» text, trimmed: «Sigue pasando. » goes before it inside a reply's 4,000 (`MaxStillHappeningLength`). */
+export const helpdeskStillHappeningMaxLength = helpdeskReplyMaxLength - "Sigue pasando. ".length;
 
 /** The reply of whoever asked or follows: 202 with the message «Enviando», which reaches Jira on its own; 409 while there is no ticket. */
 export async function replyToHelpdeskRequest(id: string, text: string): Promise<HelpdeskMessage> {
   return readHelpdeskMessage(await api.post<unknown>(requestPath(id) + "/replies", { text }));
+}
+
+/**
+ * Answers «¿Se arregló?» (SO61-A): 202 with the `fixed` or `stillHappening` message «Enviando», which reaches Jira on its own;
+ * 409 `Helpdesk.Request.ConfirmationNotDue` when the question is no longer due, and 404 if whoever asks cannot see the request.
+ */
+export async function confirmHelpdeskRequest(id: string, body: HelpdeskConfirmationSend): Promise<HelpdeskMessage> {
+  return readHelpdeskMessage(await api.post<unknown>(requestPath(id) + "/confirmation", body));
 }
 
 /** Joins an open request with «A mí también me pasa» (SO41): 202 with the `meToo` message «Enviando»; 409 if own, closed or already joined. */

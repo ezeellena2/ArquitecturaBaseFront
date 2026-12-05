@@ -1,1 +1,1 @@
-{"maxVideoMiB":100,"maxRecordingMinutes":5,"closedRequestRetentionDays":90,"revision":0}
+{"maxVideoMiB":100,"maxRecordingMinutes":5,"closedRequestRetentionDays":90,"confirmationDays":7,"revision":0}

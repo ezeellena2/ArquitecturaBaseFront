@@ -14,8 +14,9 @@ vi.mock("react-oidc-context", async () => ({
   useAuth: () => ({ isAuthenticated: true, isLoading: false, user: { access_token: "t" } }),
 }));
 
-// SO33 (AB-242): Configuración › Soporte with «Video» and «Pedidos cerrados».
-const defaults = { maxVideoMiB: 100, maxRecordingMinutes: 5, closedRequestRetentionDays: 90, revision: 0 };
+// SO33 (AB-242): Configuración › Soporte with «Video» and «Pedidos cerrados». Phase 6 adds `confirmationDays` (AB-220), which the
+// `PUT` requires: the page sends it as it came until its zone «Pedidos resueltos» (SO63) shows it.
+const defaults = { maxVideoMiB: 100, maxRecordingMinutes: 5, closedRequestRetentionDays: 90, confirmationDays: 7, revision: 0 };
 let settings = { ...defaults };
 let writes: unknown[];
 
@@ -68,6 +69,7 @@ describe("HelpdeskSettingsPage (SO33)", () => {
       maxVideoMiB: 50,
       maxRecordingMinutes: 5,
       closedRequestRetentionDays: 180,
+      confirmationDays: 7,
     }]));
     expect(await screen.findByText("Guardamos la configuración de Soporte.")).toBeInTheDocument();
     expect(invalidate).toHaveBeenCalledWith({ queryKey: helpdeskLimitsQueryKey });
