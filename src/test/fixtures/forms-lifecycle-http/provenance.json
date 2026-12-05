@@ -1,156 +1,8 @@
 {
-  "captures": [
-    {
-      "name": "en/deactivated.json",
-      "sha256": "3a629399b737aa7a4251b610b50597639c97d30c8b2ec46d2915bc2b95981938",
-      "length": 518
-    },
-    {
-      "name": "en/delete-responses-conflict.json",
-      "sha256": "3d51ae5ae0fc5e2614bac857456aea437e64a2e44bf8a3106e60ce4e361cefe1",
-      "length": 266
-    },
-    {
-      "name": "en/detail-deactivated.json",
-      "sha256": "435dc2c92e14e97280384b2ed8b5d5be8c3da6ef57b002e1d21a688088107945",
-      "length": 1861
-    },
-    {
-      "name": "en/detail-reactivated.json",
-      "sha256": "774b11c215e746c3fda4878b514f47e766d9dfdd4cf6da0bf7d7d4673299b3d4",
-      "length": 1657
-    },
-    {
-      "name": "en/detail-reactivation-pending.json",
-      "sha256": "16452887637da83771762f41ee108b1eeb029a4b27aecc068157901e3f607ee3",
-      "length": 1898
-    },
-    {
-      "name": "en/facets.json",
-      "sha256": "facd999f068f323dc5759d8b85f5938e747a43ff35f81d6e5f8e721fa945e9a4",
-      "length": 53
-    },
-    {
-      "name": "en/list-deactivated.json",
-      "sha256": "f4eb8e04ef80f50e988791b63b3b3cc5c33b32606e037219810868bbe0cc6cd0",
-      "length": 896
-    },
-    {
-      "name": "en/options-deleted.json",
-      "sha256": "97e0d822a36c7242a73ca007dc3e2dbf443faed0aad05e791d6f077aa4b224ef",
-      "length": 1184
-    },
-    {
-      "name": "en/options-unavailable.json",
-      "sha256": "da69e2a01c0ecfa80e5e61925d30e59b3dc3da2da0c7a359fbfe1aa3dc3bb4a9",
-      "length": 1626
-    },
-    {
-      "name": "en/preview-affected.json",
-      "sha256": "5af8ade09525b7c98b1315c3510bea231203274c786cc42132bb6aa46d2b0430",
-      "length": 579
-    },
-    {
-      "name": "en/preview.json",
-      "sha256": "5d3d96dd635210dc1c49a77527f68046e1adde7bb188dddf8276e3fdf20ef0e0",
-      "length": 579
-    },
-    {
-      "name": "en/status-deprecated.json",
-      "sha256": "8e7bb88ae54de9bd8cac23d1e5a6beb20951828e5fc7f128876965150089de4d",
-      "length": 1813
-    },
-    {
-      "name": "en/status-needsattention.json",
-      "sha256": "f4df89e92a741b4da8aeec01398249c7f034a05d3666ed94f4bc51b995b91086",
-      "length": 1799
-    },
-    {
-      "name": "en/status-pending.json",
-      "sha256": "eb48471aa17488d0b9425155e4dd37f20be632401c8d341a53db2f541edc0d58",
-      "length": 1818
-    },
-    {
-      "name": "en/status-uncertain.json",
-      "sha256": "acba0cc8bf893138cd5b787f41be10d87160bff8e158dd56385796a467610f59",
-      "length": 1794
-    },
-    {
-      "name": "es/deactivated.json",
-      "sha256": "728f545d4e38a49f33bc7e10afc86656671db1116c720039efd2ad79d274e9ca",
-      "length": 518
-    },
-    {
-      "name": "es/delete-responses-conflict.json",
-      "sha256": "21f966bbc0322cdaa0a19d100accd0296e4185263b2f3d1d39c3d3c77e21a9b0",
-      "length": 276
-    },
-    {
-      "name": "es/detail-deactivated.json",
-      "sha256": "9087bf169a996b55748289e44469f1ba4700cca67a9c4034261a867b5b51a043",
-      "length": 1861
-    },
-    {
-      "name": "es/detail-reactivated.json",
-      "sha256": "65ca686f944037c1136aaac6ea222c1c1f7154bba2260ead08b645d1bfeda30e",
-      "length": 1657
-    },
-    {
-      "name": "es/detail-reactivation-pending.json",
-      "sha256": "7af118f4f9c055dbb52e7f2716d446d1a8cc8e6d521af1db4dc68d8009a05720",
-      "length": 1898
-    },
-    {
-      "name": "es/facets.json",
-      "sha256": "facd999f068f323dc5759d8b85f5938e747a43ff35f81d6e5f8e721fa945e9a4",
-      "length": 53
-    },
-    {
-      "name": "es/list-deactivated.json",
-      "sha256": "afa56831f3d75a82f305421dac3b8cf3ef88c0fa978d81947ed59ec35ee6b35f",
-      "length": 896
-    },
-    {
-      "name": "es/options-deleted.json",
-      "sha256": "97e0d822a36c7242a73ca007dc3e2dbf443faed0aad05e791d6f077aa4b224ef",
-      "length": 1184
-    },
-    {
-      "name": "es/options-unavailable.json",
-      "sha256": "ce75d70b6e191a98f81aba1e13939d5d9888aa9820633c6a9a37cd7dade8308b",
-      "length": 2547
-    },
-    {
-      "name": "es/preview-affected.json",
-      "sha256": "5af8ade09525b7c98b1315c3510bea231203274c786cc42132bb6aa46d2b0430",
-      "length": 579
-    },
-    {
-      "name": "es/preview.json",
-      "sha256": "63211f5f379184ec4ef9c0adc1c6ead44f75b63a9d090029ae5bdf1da83a6cfe",
-      "length": 579
-    },
-    {
-      "name": "es/status-deprecated.json",
-      "sha256": "c76706ab884a3fea51048fae33f84415b5dbe872ee9d384e63d620c6aeba4744",
-      "length": 1813
-    },
-    {
-      "name": "es/status-needsattention.json",
-      "sha256": "66414ddc4ae87280b28abf5174b441658beb905bdeff76cfb028565bacaaa91d",
-      "length": 1799
-    },
-    {
-      "name": "es/status-pending.json",
-      "sha256": "78bd219bf9911723a4ae9c9d7ca110e96110b73587894e11e7da5fa66ecdbf5a",
-      "length": 1818
-    },
-    {
-      "name": "es/status-uncertain.json",
-      "sha256": "e0d7f1271562c7114bf05d3112652d79a9cf9e6829d012c938d6f9d07fed90ae",
-      "length": 1794
-    }
-  ],
+  "repositoryHead": "ead5e4c8f0f771e0069222250cdd601b09939838",
+  "artifactSet": "lifecycle",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
   "sources": [
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormDeactivationHttpTests.cs",
@@ -193,13 +45,161 @@
       "sha256": "25490bcc6d2202af0d32e6cb39d6407711a60dd0798a1662ab0eca71e9f96791"
     }
   ],
-  "runId": "20261130-180500-e0afbe5131684236aa71c818ae8f8790",
-  "producer": "FormDeactivationHttpTests and FormDeletionHttpTests and FormRetirementStatusHttpTests and FormLifecycleContractCapture and ControlledFormChannelStateSource and FormDraftEditingTests and FormDraftDurabilityTests and FormSuggestionHttpTests and FormPublicationAcceptanceTests and FormPublishedSelectionTests",
   "schemaVersion": 1,
-  "generatedAtUtc": "2026-11-30T18:25:18.6890749Z",
-  "repositoryHead": "8d5c5f0abc33aa768d2a8a332005ce45912bf9ee",
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
-  "artifactSet": "lifecycle",
-  "sourceState": []
+  "sourceState": [],
+  "generatedAtUtc": "2026-12-05T13:27:16.7257182Z",
+  "captures": [
+    {
+      "name": "en/deactivated.json",
+      "length": 518,
+      "sha256": "757ba0d4e5a7721f68d30623a644360e1025fd4fdb7e5e4e0f8ea932f0b65b50"
+    },
+    {
+      "name": "en/delete-responses-conflict.json",
+      "length": 266,
+      "sha256": "1229a2d5ab5ce66628948f7ce4650c8b6785c147d3629a373858276b5c045544"
+    },
+    {
+      "name": "en/detail-deactivated.json",
+      "length": 1861,
+      "sha256": "0661a0b309325c05cce7b359d5d0e43c39698a97cef695e3494d757cdd16d817"
+    },
+    {
+      "name": "en/detail-reactivated.json",
+      "length": 1657,
+      "sha256": "a942d6182fc4e2bafac135b55a433f1fe94a93cd25f3d1aa0445d207e93cad6c"
+    },
+    {
+      "name": "en/detail-reactivation-pending.json",
+      "length": 1898,
+      "sha256": "d2e5a6bacb362f5c17626f5984e9b99309cd7bc525527fba727e7fef5c3ec7f0"
+    },
+    {
+      "name": "en/facets.json",
+      "length": 53,
+      "sha256": "facd999f068f323dc5759d8b85f5938e747a43ff35f81d6e5f8e721fa945e9a4"
+    },
+    {
+      "name": "en/list-deactivated.json",
+      "length": 896,
+      "sha256": "db2c433f06095b67ea5c34512fb9619f573e5ccc696233c5093f6cacdebe80c9"
+    },
+    {
+      "name": "en/options-deleted.json",
+      "length": 7580,
+      "sha256": "b56cce9dd9ef6f10942679a97f0fe230fcedb6c3717fef8108bc34b59b161004"
+    },
+    {
+      "name": "en/options-unavailable.json",
+      "length": 5209,
+      "sha256": "d892bde4a94dde6f194bd8f5f17067256c3a5ebbf1a54aec4e7a289905db2084"
+    },
+    {
+      "name": "en/preview-affected.json",
+      "length": 579,
+      "sha256": "7d8744004e34cd4f6b13a2c7064479a665a03a28bc2750e0431ec79ae0bfc544"
+    },
+    {
+      "name": "en/preview.json",
+      "length": 579,
+      "sha256": "bad8dd0b99dd97f763409426337993bee7e883f9bcdb4556a6feb17bda004a22"
+    },
+    {
+      "name": "en/status-deprecated.json",
+      "length": 1813,
+      "sha256": "e6a59bd1217acd3e1d46b9863b25ca5fba17fdb1361cd3a9ace6abc2e9c3ec16"
+    },
+    {
+      "name": "en/status-needsattention.json",
+      "length": 1799,
+      "sha256": "3a95242a7211adbd175f1357db074387b7d4014cfdd8b9e6271bc8dd60dea382"
+    },
+    {
+      "name": "en/status-pending.json",
+      "length": 1818,
+      "sha256": "e8b0beec3d7e55e14d3c55c6f95313099fffeb037707d95892ed675c727e5670"
+    },
+    {
+      "name": "en/status-uncertain.json",
+      "length": 1794,
+      "sha256": "1a17eb9ba0f3da0fc3ee4473b6f708c67b6a569cd3669b15eef2d2ca6735dd11"
+    },
+    {
+      "name": "es/deactivated.json",
+      "length": 518,
+      "sha256": "1b87239024cefe17508b5245ef0276bcb1fa0aceb87ea2d6bd1cdadb8d8a6983"
+    },
+    {
+      "name": "es/delete-responses-conflict.json",
+      "length": 276,
+      "sha256": "271306133258a888916311ce8edaadb4b8884809ddf15a63799fcab196e43f11"
+    },
+    {
+      "name": "es/detail-deactivated.json",
+      "length": 1861,
+      "sha256": "dd9cece82e5ce9f8fe3f51e4dd6387cd0c0ad67371abbd4fe44dc820fc197e45"
+    },
+    {
+      "name": "es/detail-reactivated.json",
+      "length": 1657,
+      "sha256": "823ca47ad9c659158d8494c2201e552cced4038a60130164efe917046fe9cb4c"
+    },
+    {
+      "name": "es/detail-reactivation-pending.json",
+      "length": 1898,
+      "sha256": "5c457d9c5c07152412456c42bf40f54bdff26fe72787a8e100e85af4cc3957c4"
+    },
+    {
+      "name": "es/facets.json",
+      "length": 53,
+      "sha256": "facd999f068f323dc5759d8b85f5938e747a43ff35f81d6e5f8e721fa945e9a4"
+    },
+    {
+      "name": "es/list-deactivated.json",
+      "length": 896,
+      "sha256": "c38c81e2c995a99859142193296901bb5975a760d5032b2c932e945df298976e"
+    },
+    {
+      "name": "es/options-deleted.json",
+      "length": 7580,
+      "sha256": "b56cce9dd9ef6f10942679a97f0fe230fcedb6c3717fef8108bc34b59b161004"
+    },
+    {
+      "name": "es/options-unavailable.json",
+      "length": 4288,
+      "sha256": "d890f4e78da28af2cba60a35810024f39c3211e261212664e4ae0da5b0bb677d"
+    },
+    {
+      "name": "es/preview-affected.json",
+      "length": 579,
+      "sha256": "7d8744004e34cd4f6b13a2c7064479a665a03a28bc2750e0431ec79ae0bfc544"
+    },
+    {
+      "name": "es/preview.json",
+      "length": 579,
+      "sha256": "ff818f46563c351af5213c993b2ded2d14ac1a590c9817dccd896d3cb47fb10d"
+    },
+    {
+      "name": "es/status-deprecated.json",
+      "length": 1813,
+      "sha256": "d0b4d4682e7a29ec9f6a827778ca9337e536bc636f899e0f09a615f36235d422"
+    },
+    {
+      "name": "es/status-needsattention.json",
+      "length": 1799,
+      "sha256": "0b7e0173b90b8cf4b0c342bbf76ef65cc257f64a215d6610276e50d41ca657a8"
+    },
+    {
+      "name": "es/status-pending.json",
+      "length": 1818,
+      "sha256": "9d52a6015aa86205b3b07e07fe31b8197fde67a1e0e899b66366980bd12658f5"
+    },
+    {
+      "name": "es/status-uncertain.json",
+      "length": 1794,
+      "sha256": "5b452b7acb3932433723eb312934c01bc7e8784f898c70057a6ac02256269ec3"
+    }
+  ],
+  "runId": "20261205-130802-2d95cba8d33748d2a9b8e7bcd0a7db70",
+  "producer": "FormDeactivationHttpTests and FormDeletionHttpTests and FormRetirementStatusHttpTests and FormLifecycleContractCapture and ControlledFormChannelStateSource and FormDraftEditingTests and FormDraftDurabilityTests and FormSuggestionHttpTests and FormPublicationAcceptanceTests and FormPublishedSelectionTests"
 }

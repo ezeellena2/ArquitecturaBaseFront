@@ -1,74 +1,74 @@
 {
-  "captures": [
-    {
-      "name": "active-catalog-created.json",
-      "sha256": "70fdfc46c2685e1bab9bdbd98ac76a079b8ee0a0fa9a921fa58d427b426b46a5",
-      "length": 790
-    },
-    {
-      "name": "active-catalog-list-usage.json",
-      "sha256": "129e311d851b413b8f902646acf3364d2f82378bbeb14659fd0d45963e33910a",
-      "length": 631
-    },
-    {
-      "name": "catalog-choice-check-invalid.json",
-      "sha256": "3ce754c1dbe33a415b965fbc2202a96440a38eb9c503d7e82ef53dad308ae1f7",
-      "length": 841
-    },
-    {
-      "name": "catalog-choice-check-valid.json",
-      "sha256": "1d98b45a5ed4080a5c4f8aa312eca1c1979e46fe70db02f5be00365c69495e5c",
-      "length": 757
-    },
-    {
-      "name": "catalog-choice-create-receipt.json",
-      "sha256": "75c96afcb47e826094fa3bd276cd5e257f72ecd943d3814f8d74d8751ab61981",
-      "length": 1535
-    },
-    {
-      "name": "catalog-choice-created.json",
-      "sha256": "43cc54fbb1f7e31be8d2214c144135d492379c803be0d041a237802f13924661",
-      "length": 1376
-    },
-    {
-      "name": "catalog-choice-detail.json",
-      "sha256": "a5a02d4c0cf24b395b92079d6dda0387d4089f83cf6530e9b605d3b7af6d3d24",
-      "length": 1583
-    },
-    {
-      "name": "catalog-choice-invalid-created.json",
-      "sha256": "6736f7a43f6978f72582e8316127478d16badad344d5bf36e18442945ec42763",
-      "length": 924
-    },
-    {
-      "name": "catalog-choice-reloaded.json",
-      "sha256": "ed1fa1801e1f4d2df729c605c38ff878724efaebba2789b87cc77bc3fb350a0e",
-      "length": 1613
-    },
-    {
-      "name": "catalog-choice-update-receipt.json",
-      "sha256": "98edbadae6c7db6ff17ef6b86a61ce3c398da00e7ac62f88122b11e3334c64ff",
-      "length": 1518
-    },
-    {
-      "name": "catalog-choice-updated.json",
-      "sha256": "4f38d901a75e70aa65b614d1ff11fb0d01ff27ca142551d817004a64b14bfde5",
-      "length": 1359
-    }
-  ],
+  "repositoryHead": "ead5e4c8f0f771e0069222250cdd601b09939838",
+  "artifactSet": "catalog-source",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
   "sources": [
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormPublicationCheckTests.cs",
       "sha256": "64253c3f37f185fbd3f12c3ca258644676a57bceec6d5eebbe559806892c24cd"
     }
   ],
-  "runId": "20261130-180500-e0afbe5131684236aa71c818ae8f8790",
-  "producer": "FormPublicationCheckTests",
   "schemaVersion": 1,
-  "generatedAtUtc": "2026-11-30T18:25:18.6890749Z",
-  "repositoryHead": "8d5c5f0abc33aa768d2a8a332005ce45912bf9ee",
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
-  "artifactSet": "catalog-source",
-  "sourceState": []
+  "sourceState": [],
+  "generatedAtUtc": "2026-12-05T13:27:16.7257182Z",
+  "captures": [
+    {
+      "name": "active-catalog-created.json",
+      "length": 790,
+      "sha256": "70880a4351ed5d24d211b6a83a82e26f7d7f430606537d0f504be7fdf7323e96"
+    },
+    {
+      "name": "active-catalog-list-usage.json",
+      "length": 631,
+      "sha256": "8cc4d81f21dede8f56351154d9459b7c63c4821bd009ea3108efe2cb3008f72c"
+    },
+    {
+      "name": "catalog-choice-check-invalid.json",
+      "length": 841,
+      "sha256": "ce1c1ab3fd737c963a66a8945c7a2e9134f60884e0560a35a179fe02d4161ad6"
+    },
+    {
+      "name": "catalog-choice-check-valid.json",
+      "length": 757,
+      "sha256": "d0c41a478d1f3bb733aa13933dc8efa3096de085cc26d9adcb2216e596ebb304"
+    },
+    {
+      "name": "catalog-choice-create-receipt.json",
+      "length": 1535,
+      "sha256": "2f0b05df1fa7c52a6152041a3b32b7154aa7b452b3e5ac55d4b2acd7fa2cec1c"
+    },
+    {
+      "name": "catalog-choice-created.json",
+      "length": 1376,
+      "sha256": "774d4fbe791e40b741dceb0b35db0282d14def216356be90394f58c4f37d670c"
+    },
+    {
+      "name": "catalog-choice-detail.json",
+      "length": 1583,
+      "sha256": "ca8b804b3c4d55b85b856f86140bbc8bade50f2dc1f3b409afb7cb5a8c963681"
+    },
+    {
+      "name": "catalog-choice-invalid-created.json",
+      "length": 924,
+      "sha256": "e11fedd1b1ae8ff13dfc225e08d616b23a04d4455482775ee8b67563e6218c5c"
+    },
+    {
+      "name": "catalog-choice-reloaded.json",
+      "length": 1613,
+      "sha256": "6df4e2b4071fdda59221e8b4c847909e1d0ca1b0720943df02db8cee3f51d48e"
+    },
+    {
+      "name": "catalog-choice-update-receipt.json",
+      "length": 1518,
+      "sha256": "810c28d859266937af76e56b029ac1bcf7c08f83a5439d69eb1de99b6b3372b2"
+    },
+    {
+      "name": "catalog-choice-updated.json",
+      "length": 1359,
+      "sha256": "a59712d7738411ccdfc46cebbb8b8687d05180b526eeaef0e29d4c00dd7fbe2f"
+    }
+  ],
+  "runId": "20261205-130802-2d95cba8d33748d2a9b8e7bcd0a7db70",
+  "producer": "FormPublicationCheckTests"
 }

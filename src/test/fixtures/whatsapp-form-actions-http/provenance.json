@@ -1,21 +1,8 @@
 {
-  "captures": [
-    {
-      "name": "chats-form-actions.json",
-      "sha256": "ed8d62985d76f9a4c3b05f8fbc09770e2ff458cc5ff8bcf5a66d6eca3b049973",
-      "length": 513
-    },
-    {
-      "name": "thread-form-actions-restricted.json",
-      "sha256": "1c8a2b07ec0fb17f13abdb1e8a414361bb2a28227b4a6ed597bf20642bfa2e96",
-      "length": 1599
-    },
-    {
-      "name": "thread-form-actions.json",
-      "sha256": "60e030e5447e0ee58f8e03eea5d2158041e2e80a083368fe428297754ccef8cc",
-      "length": 1757
-    }
-  ],
+  "repositoryHead": "ead5e4c8f0f771e0069222250cdd601b09939838",
+  "artifactSet": "whatsapp-actions",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
   "sources": [
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppFormActionHttpTests.cs",
@@ -27,16 +14,29 @@
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/WhatsAppFormActionScenario.cs",
-      "sha256": "97b931d8bc09df02a234d715ac13ccaaada73a0a391a0f35360a630872a504bf"
+      "sha256": "befeca27a4100074f5141f632e39630ea5ca94bfe0355659457736e92969f5c0"
     }
   ],
-  "runId": "20261130-180500-e0afbe5131684236aa71c818ae8f8790",
-  "producer": "WhatsAppFormActionHttpTests and WhatsAppFormActionContractCapture and WhatsAppFormActionScenario",
   "schemaVersion": 1,
-  "generatedAtUtc": "2026-11-30T18:25:18.6890749Z",
-  "repositoryHead": "8d5c5f0abc33aa768d2a8a332005ce45912bf9ee",
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
-  "artifactSet": "whatsapp-actions",
-  "sourceState": []
+  "sourceState": [],
+  "generatedAtUtc": "2026-12-05T13:27:16.7257182Z",
+  "captures": [
+    {
+      "name": "chats-form-actions.json",
+      "length": 513,
+      "sha256": "d980ffc92edf2a9082abc9499d0e42a3c26af70d617ee15d89dd9854acde4be8"
+    },
+    {
+      "name": "thread-form-actions-restricted.json",
+      "length": 1601,
+      "sha256": "3809816fbca6d8bd74a6b79dba039a68778a1ab18452fb58213070df23b4a576"
+    },
+    {
+      "name": "thread-form-actions.json",
+      "length": 1759,
+      "sha256": "89b731420b626a4125e8542f3625acdf70962242a5c431bc82386f2eb1c166c5"
+    }
+  ],
+  "runId": "20261205-130802-2d95cba8d33748d2a9b8e7bcd0a7db70",
+  "producer": "WhatsAppFormActionHttpTests and WhatsAppFormActionContractCapture and WhatsAppFormActionScenario"
 }

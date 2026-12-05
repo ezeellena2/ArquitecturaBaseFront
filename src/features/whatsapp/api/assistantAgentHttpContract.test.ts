@@ -23,12 +23,15 @@ it("qualifies the unchanged bodies of the WhatsApp assistant agent cohort", asyn
     "agent-defaults.json",
     "agent-invalid.json",
     "agent-saved.json",
+    "agent-support-saved.json",
+    "agent-without-support.json",
     "chats-needs-person.json",
     "suggestion-text-ready.json",
     "test-accepted.json",
     "test-completed.json",
     "test-pending.json",
     "test-recipients.json",
+    "test-support-completed.json",
     "thread-agent.json",
   ]) {
     expect(names.has(required), required).toBe(true);
@@ -71,30 +74,28 @@ it("qualifies the unchanged bodies of the WhatsApp assistant agent cohort", asyn
   const invalid = cohort.json("agent-invalid.json") as { status: number; code: string; errors: Record<string, string[]> };
   expect(new ApiError(invalid.status, invalid).errors).toBeDefined();
 
-  if (names.has("agent-support-saved.json")) {
-    expect(defaults.supportCase).toEqual({ when: "Cuenta un problema con la app o pide una mejora.", isActive: true });
+  expect(defaults.supportCase).toEqual({ when: "Cuenta un problema con la app o pide una mejora.", isActive: true });
 
-    server.use(http.get("/api/whatsapp/assistant-agent", () => cohort.response("agent-without-support.json")));
-    const withoutSupport = await fetchAssistantAgent();
-    expect(withoutSupport).toStrictEqual(cohort.json("agent-without-support.json"));
-    expect(withoutSupport.supportCase).toBeUndefined();
+  server.use(http.get("/api/whatsapp/assistant-agent", () => cohort.response("agent-without-support.json")));
+  const withoutSupport = await fetchAssistantAgent();
+  expect(withoutSupport).toStrictEqual(cohort.json("agent-without-support.json"));
+  expect(withoutSupport.supportCase).toBeUndefined();
 
-    server.use(http.get("/api/whatsapp/assistant-agent", () => cohort.response("agent-support-saved.json")));
-    const supportSaved = await fetchAssistantAgent();
-    expect(supportSaved).toStrictEqual(cohort.json("agent-support-saved.json"));
-    expect(supportSaved.supportCase).toEqual({ when: "Cuenta un problema con la app o pide una mejora.", isActive: false });
-    expect(supportSaved.cases[0]?.action).toEqual({
-      kind: "SupportRequest", formDefinitionId: null, text: null, instructions: null, question: null, buttons: null, handoffReason: null,
-    });
+  server.use(http.get("/api/whatsapp/assistant-agent", () => cohort.response("agent-support-saved.json")));
+  const supportSaved = await fetchAssistantAgent();
+  expect(supportSaved).toStrictEqual(cohort.json("agent-support-saved.json"));
+  expect(supportSaved.supportCase).toEqual({ when: "Cuenta un problema con la app o pide una mejora.", isActive: false });
+  expect(supportSaved.cases[0]?.action).toEqual({
+    kind: "SupportRequest", formDefinitionId: null, text: null, instructions: null, question: null, buttons: null, handoffReason: null,
+  });
 
-    const supportTestJson = cohort.json("test-support-completed.json") as { requestId: string };
-    server.use(http.get("/api/whatsapp/assistant-agent/tests/:id", () => cohort.response("test-support-completed.json")));
-    const supportTest = await fetchAssistantAgentTest(supportTestJson.requestId, contactId);
-    expect(supportTest).toStrictEqual(cohort.json("test-support-completed.json"));
-    expect(supportTest.actions[0]).toMatchObject({
-      kind: "SupportRequest",
-      caseSource: "Own",
-      buttons: ["Crear pedido", "Cambiar algo"],
-    });
-  }
+  const supportTestJson = cohort.json("test-support-completed.json") as { requestId: string };
+  server.use(http.get("/api/whatsapp/assistant-agent/tests/:id", () => cohort.response("test-support-completed.json")));
+  const supportTest = await fetchAssistantAgentTest(supportTestJson.requestId, contactId);
+  expect(supportTest).toStrictEqual(cohort.json("test-support-completed.json"));
+  expect(supportTest.actions[0]).toMatchObject({
+    kind: "SupportRequest",
+    caseSource: "Own",
+    buttons: ["Crear pedido", "Cambiar algo"],
+  });
 });

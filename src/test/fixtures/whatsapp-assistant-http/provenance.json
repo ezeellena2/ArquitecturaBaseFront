@@ -1,66 +1,8 @@
 {
-  "captures": [
-    {
-      "name": "always-send-receipt.json",
-      "sha256": "b683ead7350f11d9c7baee9f244831ae7bd55fe2da1981713fc0d717861f7bd4",
-      "length": 790
-    },
-    {
-      "name": "send-receipt.json",
-      "sha256": "c020e2f0937e020e9de5ca210fbf261480e284d052783d5c327be4121128d23d",
-      "length": 782
-    },
-    {
-      "name": "suggestion-always-ready.json",
-      "sha256": "b8de832d19f47f04c8408e64989d252e1bf8c74350b9c7141a968ffd4ae04440",
-      "length": 507
-    },
-    {
-      "name": "suggestion-blocked.json",
-      "sha256": "1c03b554be8de7abf2f37a1cc93c2e9228ccc53dad4d9b37d92a0503688bfd5b",
-      "length": 159
-    },
-    {
-      "name": "suggestion-discarded.json",
-      "sha256": "2dd06ae4d1f0944b91815f083da5d7d9d1dbcbf3aab24ade5f811daa553a3376",
-      "length": 161
-    },
-    {
-      "name": "suggestion-no-reply.json",
-      "sha256": "f684044fb0d3c27f4f295e37a7540d6c45a33b63a775808568b9e00942bda476",
-      "length": 159
-    },
-    {
-      "name": "suggestion-pending.json",
-      "sha256": "1d2fd802a3e31c96a24b9d27c680ffc0a1a2cf8ec4c98aa72a9b646025cf9cb0",
-      "length": 159
-    },
-    {
-      "name": "suggestion-ready.json",
-      "sha256": "e35a7323e0af0e94f873fe19d4d0d44ba8288b78c6606c99e2a7513c64cb2891",
-      "length": 550
-    },
-    {
-      "name": "suggestion-sent.json",
-      "sha256": "d559ff6ab094467464a5105d813ed9f1e6d46229efefd02e8f5d65d216eff5fc",
-      "length": 954
-    },
-    {
-      "name": "thread-always-ready.json",
-      "sha256": "5ec15d55bfcafee47175cb71ac169b0a597e13a2a25eb41b9e9404c1d007bfe8",
-      "length": 2663
-    },
-    {
-      "name": "thread-restricted.json",
-      "sha256": "136702d049f26385ec9a320a545ab5c51325ac6f2f99184417e5d9a36b895b21",
-      "length": 2007
-    },
-    {
-      "name": "thread.json",
-      "sha256": "170558c2a503b00bec8512159f6b523fee433c65ab162e9538668fe02c97ea14",
-      "length": 2191
-    }
-  ],
+  "repositoryHead": "ead5e4c8f0f771e0069222250cdd601b09939838",
+  "artifactSet": "whatsapp-assistant",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
   "sources": [
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppAssistantHttpTests.cs",
@@ -91,13 +33,71 @@
       "sha256": "1dbb122403187b58750867bd6a3cef40f287f99ed6ef2c720ed3ee7bdbdd2600"
     }
   ],
-  "runId": "20261130-180500-e0afbe5131684236aa71c818ae8f8790",
-  "producer": "WhatsAppAssistantHttpTests and WhatsAppAssistantHttpTests.Suggestions and WhatsAppAssistantScenario and WhatsAppAssistantContractCapture and WhatsAppAssistantOperationsDouble and WhatsAppAssistantCaptureFixture and CapturingStructuredRecordPort",
   "schemaVersion": 1,
-  "generatedAtUtc": "2026-11-30T18:25:18.6890749Z",
-  "repositoryHead": "8d5c5f0abc33aa768d2a8a332005ce45912bf9ee",
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
-  "artifactSet": "whatsapp-assistant",
-  "sourceState": []
+  "sourceState": [],
+  "generatedAtUtc": "2026-12-05T13:27:16.7257182Z",
+  "captures": [
+    {
+      "name": "always-send-receipt.json",
+      "length": 790,
+      "sha256": "089ac7d7f0c8ebfa07d0d2878abd914f35ad9487a9fac95d5b0cae7a8385ebcd"
+    },
+    {
+      "name": "send-receipt.json",
+      "length": 782,
+      "sha256": "3ded8124ba409117eebca3d2cef52a68359c456e62ed9773122f1c1db70009dc"
+    },
+    {
+      "name": "suggestion-always-ready.json",
+      "length": 507,
+      "sha256": "b8041ad04aaba91ce9c46e6d15022cbe4d4d8afee2907e5c0150d8572fcfccab"
+    },
+    {
+      "name": "suggestion-blocked.json",
+      "length": 159,
+      "sha256": "3a3d0153b60c1febce71dcc122667a406d97c0c4a29cc86d05f479b007a8fb6a"
+    },
+    {
+      "name": "suggestion-discarded.json",
+      "length": 161,
+      "sha256": "dbf44c13f40e18ab3525a9a01cde7fcbc33cb6ac19cf0cd8a8edc91da5f7f126"
+    },
+    {
+      "name": "suggestion-no-reply.json",
+      "length": 159,
+      "sha256": "fc5d3ec9e4a7753628b2ab0943670b88b7831e8d207f805278db7e919cb971f3"
+    },
+    {
+      "name": "suggestion-pending.json",
+      "length": 159,
+      "sha256": "e521b1e159dc952d8dd7e1ad5cf24b39f84d8f5d9d43f8066dcefbfaf5ecaecf"
+    },
+    {
+      "name": "suggestion-ready.json",
+      "length": 550,
+      "sha256": "87f9ae1b44e98f15f59f4db5143627cbaf56270e6fddfb83fa272201ebb90009"
+    },
+    {
+      "name": "suggestion-sent.json",
+      "length": 954,
+      "sha256": "4e1b17817b50282404ae2166caa4a1c6bb29146a8af242b14562aed15000a94f"
+    },
+    {
+      "name": "thread-always-ready.json",
+      "length": 2663,
+      "sha256": "3e5239961be3e69d6444a9a08342ce6c3b15874d4f9bbf224c54e01f449ba13e"
+    },
+    {
+      "name": "thread-restricted.json",
+      "length": 2007,
+      "sha256": "aafb4abaedcec47e5012f5a059836aa5931381f2d5dd6b5780bbf7f8e8c6cf87"
+    },
+    {
+      "name": "thread.json",
+      "length": 2191,
+      "sha256": "f96547a64487bedf99095ca0d198866de36a4c9175d53cfd0705d15032c64df8"
+    }
+  ],
+  "runId": "20261205-130802-2d95cba8d33748d2a9b8e7bcd0a7db70",
+  "producer": "WhatsAppAssistantHttpTests and WhatsAppAssistantHttpTests.Suggestions and WhatsAppAssistantScenario and WhatsAppAssistantContractCapture and WhatsAppAssistantOperationsDouble and WhatsAppAssistantCaptureFixture and CapturingStructuredRecordPort"
 }

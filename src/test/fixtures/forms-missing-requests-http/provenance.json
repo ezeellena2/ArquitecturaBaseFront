@@ -1,36 +1,8 @@
 {
-  "captures": [
-    {
-      "name": "conflict.json",
-      "sha256": "45fd5a681d53c0d0a8005b40c5223f81aee206bd74865fa02abffd3eee51cc03",
-      "length": 275
-    },
-    {
-      "name": "discarded-en.json",
-      "sha256": "c5f5c6cca7457511c10336b8c60c58caeff7fd4ea092bc4ae8b80ec9e7e8bfce",
-      "length": 712
-    },
-    {
-      "name": "discarded-es.json",
-      "sha256": "1b39b81378159054a2345fa51f9600c12f2ee1b89d24d3a586579e1cff0f8888",
-      "length": 718
-    },
-    {
-      "name": "forbidden.json",
-      "sha256": "3682c1dc054067b2da936258df860421c68770f702ac5849f1f3322d05604e20",
-      "length": 249
-    },
-    {
-      "name": "pending-en.json",
-      "sha256": "a681585748ab5751b6fe9e7d2079607e54fbe7291347160ae15e53540ba6ccd9",
-      "length": 605
-    },
-    {
-      "name": "pending-es.json",
-      "sha256": "6a62c8569b37cc4f287e6b74ce9bab96aa87074ffbc1e09ce02167a0b9b3c1d8",
-      "length": 611
-    }
-  ],
+  "repositoryHead": "ead5e4c8f0f771e0069222250cdd601b09939838",
+  "artifactSet": "missing-requests",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
   "sources": [
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormMissingRequestHttpTests.cs",
@@ -45,13 +17,41 @@
       "sha256": "ac43105aebde8ea4e6a90ca0fd88a8e2fa1b84317e7ba45a3fee631a52169dfe"
     }
   ],
-  "runId": "20261130-180500-e0afbe5131684236aa71c818ae8f8790",
-  "producer": "FormMissingRequestHttpTests and FormMissingRequestScenario and FormMissingRequestContractCapture",
   "schemaVersion": 1,
-  "generatedAtUtc": "2026-11-30T18:25:18.6890749Z",
-  "repositoryHead": "8d5c5f0abc33aa768d2a8a332005ce45912bf9ee",
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
-  "artifactSet": "missing-requests",
-  "sourceState": []
+  "sourceState": [],
+  "generatedAtUtc": "2026-12-05T13:27:16.7257182Z",
+  "captures": [
+    {
+      "name": "conflict.json",
+      "length": 275,
+      "sha256": "b52070655fee8e0698245af549338d08e29ad5647fd0b8bd92db7ae55556af29"
+    },
+    {
+      "name": "discarded-en.json",
+      "length": 712,
+      "sha256": "4f720c2e5db918e5ccafb3142bc7a37328bf78f11efe994b060f72bbdc09ab89"
+    },
+    {
+      "name": "discarded-es.json",
+      "length": 718,
+      "sha256": "77badcc65fb7996a8f9ad0702eb453d35cc27a5e3f99e91e6798d1bc6c794847"
+    },
+    {
+      "name": "forbidden.json",
+      "length": 249,
+      "sha256": "27f5599274b8d7f35ea8fce66db2c0515d8118980d4decfca40ce3b30972da53"
+    },
+    {
+      "name": "pending-en.json",
+      "length": 605,
+      "sha256": "a17f7a73d5265a9ecf696a294d379bff40f25b244d5cc449bfdd3b117d693118"
+    },
+    {
+      "name": "pending-es.json",
+      "length": 611,
+      "sha256": "41903e2c0965eb427cf6ef0caa106fba1b99d1caca0c0a43b0cffacb0dcfcd1a"
+    }
+  ],
+  "runId": "20261205-130802-2d95cba8d33748d2a9b8e7bcd0a7db70",
+  "producer": "FormMissingRequestHttpTests and FormMissingRequestScenario and FormMissingRequestContractCapture"
 }

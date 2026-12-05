@@ -1,196 +1,8 @@
 {
-  "captures": [
-    {
-      "name": "approval-approved-d2-es.json",
-      "sha256": "63f697dc82f4e7a5787e5d63e8011832633317fededa69cf8b8010d7ade50591",
-      "length": 1197
-    },
-    {
-      "name": "approval-failed-without-task-d2-es.json",
-      "sha256": "4f971fe47291d7c8b76546772b76574d78205a81702eb567c794f37a6b2d864d",
-      "length": 574
-    },
-    {
-      "name": "approval-pending-d2-approved-es.json",
-      "sha256": "91e7f010cd78f2464a07b22554959b576facba1aff077e267541af5d6a060555",
-      "length": 760
-    },
-    {
-      "name": "approval-pending-d2-rejected-es.json",
-      "sha256": "8409ef5eab590fc837cda2387c2703fc7cc4e54dc1f58deae98ffae6cce47c52",
-      "length": 760
-    },
-    {
-      "name": "approval-rejected-d2-es.json",
-      "sha256": "c448acfe86a23c9d17b7149a2ea993e3b406e6bbf60e645166c586342fa7d151",
-      "length": 1216
-    },
-    {
-      "name": "completed-en.json",
-      "sha256": "f6dee499b94fc45f78fc4ebd636d409e95d1cd6bb719d2e63975971cf9d66fa0",
-      "length": 789
-    },
-    {
-      "name": "consult-es.json",
-      "sha256": "ace8c47a0cb1b566eeb689ef89cc63bbde509a60e24e6cf648473805b49c8fe7",
-      "length": 1007
-    },
-    {
-      "name": "control-forbidden-es.json",
-      "sha256": "5219bb2a28c20489ebda701301226eb8f13e0833961521b169f4e7cef68d26ef",
-      "length": 249
-    },
-    {
-      "name": "e2e-approved-notice-fallback-es.json",
-      "sha256": "34ab96f94f759bd557a31781fc5c7cd3abe5762211b1bac7eeabe2a1972e0e35",
-      "length": 2670
-    },
-    {
-      "name": "e2e-catalog-original-item-en.json",
-      "sha256": "edd75def6d13feb54d320d89014b8a4d30aef9f88c84df9198fa616e8b47efd4",
-      "length": 2873
-    },
-    {
-      "name": "e2e-english-en.json",
-      "sha256": "c878321bd49df0789a810d5077afba466b945e57d608496d15fa0a11aac534bc",
-      "length": 2873
-    },
-    {
-      "name": "e2e-footer-fallback-es.json",
-      "sha256": "6071dd774e7c1cff1325c7be323d4b3fe5cd8e7713bb7dd4dbf9ca6591b11d32",
-      "length": 2670
-    },
-    {
-      "name": "failed-en.json",
-      "sha256": "482bb292015c7bb9b8816e73891f3ed04a87597ab9fbda0e22827daa725c3669",
-      "length": 869
-    },
-    {
-      "name": "failed-es.json",
-      "sha256": "87956aecf2e3587a9e525dcbe1bc44246530d9e0d46928e43c4afd668cb3d350",
-      "length": 894
-    },
-    {
-      "name": "not-applicable-es.json",
-      "sha256": "72146078b961e10ce9bfa0e675442dff7e9da10c2d6c00a7f2bf4dbf2a029aa6",
-      "length": 514
-    },
-    {
-      "name": "pdf-completed-es.json",
-      "sha256": "c5dc20031ff712b5e06ccf56478a7374c852ea1cb20bbd1841ccc23c8bcbd85d",
-      "length": 1444
-    },
-    {
-      "name": "read-forbidden-es.json",
-      "sha256": "9eceec21681d92ed72dcfc4baedcd7c0dc666ee07922211862dd898e785f2ca8",
-      "length": 249
-    },
-    {
-      "name": "retry-en.json",
-      "sha256": "02bacd43dc390b20a884b18db66466c70559a580fdfa65ce580e07e2aac50d15",
-      "length": 903
-    },
-    {
-      "name": "review-completed-es.json",
-      "sha256": "28674d46a241bdda3e0561f29485a7aa2c0bbdace55dbc76cde762c3b84ebd33",
-      "length": 922
-    },
-    {
-      "name": "review-failed-es.json",
-      "sha256": "df5b208bd2e4af62067d60f71b6e6dee921fd39506781b542ac377752d2e7d7e",
-      "length": 1113
-    },
-    {
-      "name": "review-not-sent-es.json",
-      "sha256": "6670049df2f5e789a4b6f8f260ffd631207c1a9ded1d71b3d8e01f4379df9d47",
-      "length": 1003
-    },
-    {
-      "name": "review-sent-es.json",
-      "sha256": "af325933f14f7921e8bc3c8a6525c43bbbf9c7ce95ba8ca77d799c386a18cc9e",
-      "length": 1002
-    },
-    {
-      "name": "role-completed-en.json",
-      "sha256": "c0d43a1c50a6968b023cdcffc27d0ca6fd21c9e3dbffdedf421f30c8bc73d7b4",
-      "length": 1417
-    },
-    {
-      "name": "role-completed-es.json",
-      "sha256": "791efca0c98016676439bd2d2114a96aa98b203f44094384bb63627ea89e6c81",
-      "length": 1429
-    },
-    {
-      "name": "role-delivered-read-en.json",
-      "sha256": "72144632162099866c0e645adfe6a37adbabbb44efb6ac735a10a2137861b2f2",
-      "length": 957
-    },
-    {
-      "name": "role-delivered-read-es.json",
-      "sha256": "72144632162099866c0e645adfe6a37adbabbb44efb6ac735a10a2137861b2f2",
-      "length": 957
-    },
-    {
-      "name": "role-late-accepted-read-only-en.json",
-      "sha256": "67c26ce099ffd339a24b348236df2955d6fe00f3560b632b7dc0f931ddcdb13e",
-      "length": 939
-    },
-    {
-      "name": "role-late-accepted-read-only-es.json",
-      "sha256": "67c26ce099ffd339a24b348236df2955d6fe00f3560b632b7dc0f931ddcdb13e",
-      "length": 939
-    },
-    {
-      "name": "role-name-en.json",
-      "sha256": "557d6863d9e5d639c77679a8a24a02ecda4e38d5828d6be09bdd30d6af1f1e06",
-      "length": 820
-    },
-    {
-      "name": "role-name-es.json",
-      "sha256": "557d6863d9e5d639c77679a8a24a02ecda4e38d5828d6be09bdd30d6af1f1e06",
-      "length": 820
-    },
-    {
-      "name": "role-retried-en.json",
-      "sha256": "428ec7049b414310aee97653a2174ce1f0a7cf400cf839db56d843528dd82e09",
-      "length": 1212
-    },
-    {
-      "name": "role-retry-en.json",
-      "sha256": "7d4c293ba16669daf12b351b331139cfdf91566cc7b3bb6d05be7043f2ebd968",
-      "length": 1271
-    },
-    {
-      "name": "role-retry-offered-en.json",
-      "sha256": "908431014580142a4b716e92837a300719cb809687c942039d8241127da36617",
-      "length": 1145
-    },
-    {
-      "name": "role-retry-offered-es.json",
-      "sha256": "67a489e147bec8c965ae190e5b7a79f729578c97a5ddbb92aa2d0dccf1194de5",
-      "length": 1162
-    },
-    {
-      "name": "role-uncertain-es.json",
-      "sha256": "12e80e042986535b21b7f6d51031938c57c02fe18604454addb17c537df42fad",
-      "length": 1159
-    },
-    {
-      "name": "running-es.json",
-      "sha256": "7cd789a93e4b61f86103f7a96ec193b07a05b0efecc05424e0475d99967e69a4",
-      "length": 878
-    },
-    {
-      "name": "uncertain-es.json",
-      "sha256": "eb3f60701ca9c7a06f6b87cc592f057b8e4aec84fb1cd05e18112b1fabde9565",
-      "length": 881
-    },
-    {
-      "name": "waiting-es.json",
-      "sha256": "3dc82a41cba6910ca8b5d57df4bbc2b3b441c3ca6218487dcaaa75088fcafee6",
-      "length": 490
-    }
-  ],
+  "repositoryHead": "ead5e4c8f0f771e0069222250cdd601b09939838",
+  "artifactSet": "workflow",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
   "sources": [
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormWorkflowHttpTests.cs",
@@ -234,7 +46,7 @@
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormPdfRendererFixture.cs",
-      "sha256": "31b445ddbbb43aee5576667998d36c6a7cebbcb8e89ec787a0996a025e771285"
+      "sha256": "e1f4ead0929bc4925865d8b11d4b753517aed74eb695de6d468a365e1dd84d0e"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/CapturingFormActionChannel.cs",
@@ -245,13 +57,201 @@
       "sha256": "8029016cee122d094727bf5e6f1f151d0db36f60d8d90427d73202c5a7bdee90"
     }
   ],
-  "runId": "20261130-180500-e0afbe5131684236aa71c818ae8f8790",
-  "producer": "FormWorkflowHttpTests and FormDetailMomentsHttpTests and FormApprovalHttpTests and FormPdfHttpTests and FormWorkflowEndToEndHttpTests and FormResponseHttpTests and FormPublishedVersionFixture and FormRecordCaptureIntegrationTests and FormActionRecoveryIntegrationTests and FormDraftDurabilityTests and FormPdfRendererFixture and CapturingFormActionChannel and FormWorkflowContractCapture",
   "schemaVersion": 1,
-  "generatedAtUtc": "2026-11-30T18:25:18.6890749Z",
-  "repositoryHead": "8d5c5f0abc33aa768d2a8a332005ce45912bf9ee",
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
-  "artifactSet": "workflow",
-  "sourceState": []
+  "sourceState": [],
+  "generatedAtUtc": "2026-12-05T13:27:16.7257182Z",
+  "captures": [
+    {
+      "name": "approval-approved-d2-es.json",
+      "length": 1197,
+      "sha256": "c66aa201ca3849c2c3fefd2ad5519cc7648425a579e6e6630c408c95d814348e"
+    },
+    {
+      "name": "approval-failed-without-task-d2-es.json",
+      "length": 574,
+      "sha256": "a81b3003cda6ec75232afbc3e626f58944a22dcb260927dcae9c17624c8967d4"
+    },
+    {
+      "name": "approval-pending-d2-approved-es.json",
+      "length": 760,
+      "sha256": "a2ac29fddc9980a87eb8d4ea39fc5f80383fbba51d9a9255f16e21509ef2c8e3"
+    },
+    {
+      "name": "approval-pending-d2-rejected-es.json",
+      "length": 760,
+      "sha256": "1c5480d81045b4865b9c444b4e469419c6c47399a6af1ed831402f60c3bcaeb3"
+    },
+    {
+      "name": "approval-rejected-d2-es.json",
+      "length": 1216,
+      "sha256": "69c3ad8b942fd34b99a0b924f41991c37b8850755229bcf57aae4422a586330c"
+    },
+    {
+      "name": "completed-en.json",
+      "length": 789,
+      "sha256": "60bbb9280b94c207b645cc21f8d0d948116087aefe812f1472f650f97fdba34b"
+    },
+    {
+      "name": "consult-es.json",
+      "length": 1007,
+      "sha256": "039b9e6ec642b84ecc17ce073fd0b606bd2c5ff42b79709f62cb977cb3228adf"
+    },
+    {
+      "name": "control-forbidden-es.json",
+      "length": 249,
+      "sha256": "56c72191e2569981ecfe1618d4b9e21c3b71a4a32a06476d6d1802930c7ebca0"
+    },
+    {
+      "name": "e2e-approved-notice-fallback-es.json",
+      "length": 2670,
+      "sha256": "73cf6408498b5127ed787fe4f8fe07e7ab0827f4318d1d833b3cc34fb8729990"
+    },
+    {
+      "name": "e2e-catalog-original-item-en.json",
+      "length": 2873,
+      "sha256": "2d6b83e90d2edda05239a29193754b270d22dd338eadfb03e631d6d25981233a"
+    },
+    {
+      "name": "e2e-english-en.json",
+      "length": 2873,
+      "sha256": "debad2dc3bbaaba51e9ccb48d20017f8d20c253388ac056ad7c61c365613e071"
+    },
+    {
+      "name": "e2e-footer-fallback-es.json",
+      "length": 2670,
+      "sha256": "e4f9fbf3fd63cc17c18d19a3ffd2e9a6d28abc5422e6aa90fa2f046707288ff1"
+    },
+    {
+      "name": "failed-en.json",
+      "length": 869,
+      "sha256": "a91938cca675b69ae7bf4a72706299a47f905cf029697a76f85034d117f4a1f0"
+    },
+    {
+      "name": "failed-es.json",
+      "length": 894,
+      "sha256": "912b9f7532dba6654c47a02b13a196b3ab457847040871277eb49bc1cdc44904"
+    },
+    {
+      "name": "not-applicable-es.json",
+      "length": 514,
+      "sha256": "0f3ed99f989e2a4507dd224d63da13acb4d1301b0fa7c7d7f65c1c17ccd980b5"
+    },
+    {
+      "name": "pdf-completed-es.json",
+      "length": 1444,
+      "sha256": "78956e8532b3047c739ad7e9ac8379226bb8cbc425881e83647517d2bc1fc1aa"
+    },
+    {
+      "name": "read-forbidden-es.json",
+      "length": 249,
+      "sha256": "1ddde58d409f9a4f9456426963ea2b93d81c2615995821dd27eab416c1376bd1"
+    },
+    {
+      "name": "retry-en.json",
+      "length": 903,
+      "sha256": "a56ea7e0da5283a0bbc17abac3de138e18a90ea0125118bb8517ef1f0eab0ec0"
+    },
+    {
+      "name": "review-completed-es.json",
+      "length": 922,
+      "sha256": "7544e567463875edc05aba61b6ea8d62c0d763f9f3a7d564b9fd40ad62eb7006"
+    },
+    {
+      "name": "review-failed-es.json",
+      "length": 1113,
+      "sha256": "943372e0675a106bcaf3c8e92a9c514d78fc1751977a1c8a3770bab8392d732f"
+    },
+    {
+      "name": "review-not-sent-es.json",
+      "length": 1003,
+      "sha256": "ee736237e635b8b3675c824dc1870fd0c181876088161af56a9b16923bb1d084"
+    },
+    {
+      "name": "review-sent-es.json",
+      "length": 1002,
+      "sha256": "2029f308497c257a24a2c3da71b2a4d32100d2d6b3c14cfd21a8daaebe5ab299"
+    },
+    {
+      "name": "role-completed-en.json",
+      "length": 1417,
+      "sha256": "1c8801d9a36a88512625740b847ebbd01a49fa718f15b0744dfdea05ca6a69a4"
+    },
+    {
+      "name": "role-completed-es.json",
+      "length": 1429,
+      "sha256": "275f51f5b5925e194e4a0c830491b7269a0d07d6a1e4ff678f8a04d96545207b"
+    },
+    {
+      "name": "role-delivered-read-en.json",
+      "length": 957,
+      "sha256": "7421f11f22e2f1a142ed3730f9ffca3deeca2c84e1e0a39eec97520195642b83"
+    },
+    {
+      "name": "role-delivered-read-es.json",
+      "length": 957,
+      "sha256": "7421f11f22e2f1a142ed3730f9ffca3deeca2c84e1e0a39eec97520195642b83"
+    },
+    {
+      "name": "role-late-accepted-read-only-en.json",
+      "length": 939,
+      "sha256": "2073e934c0fdf8dc2eb8c2febccb0cc09561f0d050b4dbc95cc5324045b9d18e"
+    },
+    {
+      "name": "role-late-accepted-read-only-es.json",
+      "length": 939,
+      "sha256": "2073e934c0fdf8dc2eb8c2febccb0cc09561f0d050b4dbc95cc5324045b9d18e"
+    },
+    {
+      "name": "role-name-en.json",
+      "length": 820,
+      "sha256": "b5b9d6654e2819c4c28f2919ff25f1d3fe12f1b4002928bb297d90de80b705b1"
+    },
+    {
+      "name": "role-name-es.json",
+      "length": 820,
+      "sha256": "b5b9d6654e2819c4c28f2919ff25f1d3fe12f1b4002928bb297d90de80b705b1"
+    },
+    {
+      "name": "role-retried-en.json",
+      "length": 1212,
+      "sha256": "b4c76c945bf8e9ba9720cf17cff22807bebdece4d677ebe043296028ba9347aa"
+    },
+    {
+      "name": "role-retry-en.json",
+      "length": 1271,
+      "sha256": "fe5d5ff1b4fcf6bfec8f20b7757a2a646a2bf1c55eb3d667d06b1c89006d41ec"
+    },
+    {
+      "name": "role-retry-offered-en.json",
+      "length": 1145,
+      "sha256": "245c6fb37ebad72c27dc1b465f0a7a475d2119c0eb410d2b6b4f48b588b6afa0"
+    },
+    {
+      "name": "role-retry-offered-es.json",
+      "length": 1162,
+      "sha256": "1788b2c2a309bebacbaf2a43e9922e01c6f02624162e43ce214b2407635f65ce"
+    },
+    {
+      "name": "role-uncertain-es.json",
+      "length": 1159,
+      "sha256": "dc86d860450fc662b5768b719fef6b22a64a94f2ac578c0c795e946d385cf53f"
+    },
+    {
+      "name": "running-es.json",
+      "length": 878,
+      "sha256": "2991185d73ddb949826125447311af78892c0af09f7cf1de7192846cb31ebbf5"
+    },
+    {
+      "name": "uncertain-es.json",
+      "length": 881,
+      "sha256": "cbdee0208ebbf2fb3e90fe641f333151d3f034f6abad0dabc21aaa449af1dde3"
+    },
+    {
+      "name": "waiting-es.json",
+      "length": 490,
+      "sha256": "f2e078e72b6bd35a475f68bfe347650b14937f58a375cf410a28e8f04ec1f5d7"
+    }
+  ],
+  "runId": "20261205-130802-2d95cba8d33748d2a9b8e7bcd0a7db70",
+  "producer": "FormWorkflowHttpTests and FormDetailMomentsHttpTests and FormApprovalHttpTests and FormPdfHttpTests and FormWorkflowEndToEndHttpTests and FormResponseHttpTests and FormPublishedVersionFixture and FormRecordCaptureIntegrationTests and FormActionRecoveryIntegrationTests and FormDraftDurabilityTests and FormPdfRendererFixture and CapturingFormActionChannel and FormWorkflowContractCapture"
 }

@@ -1,44 +1,44 @@
 {
-  "captures": [
-    {
-      "name": "draft-created.json",
-      "sha256": "02fd6b2fd2b5a12b5f2250ce8db48c2e31328de7ea53691311ad03a80de65f7a",
-      "length": 1824
-    },
-    {
-      "name": "reply-completed.json",
-      "sha256": "1b81f7e69aed8797af83d4ab269d0e41d90c7a3cd7a1e4b272f8ad1578bcc352",
-      "length": 2770
-    },
-    {
-      "name": "reply-downloading.json",
-      "sha256": "a400095abdddf8be545db0455634efea5ae1767dbd9a03381d170cd5afbb023b",
-      "length": 1935
-    },
-    {
-      "name": "reply-reloaded.json",
-      "sha256": "1b81f7e69aed8797af83d4ab269d0e41d90c7a3cd7a1e4b272f8ad1578bcc352",
-      "length": 2770
-    },
-    {
-      "name": "reply-without-read.json",
-      "sha256": "bdd9563b0700b7455d00e4f1a481e09a846e049221580dd28a6f82aa47b4135a",
-      "length": 1828
-    }
-  ],
+  "repositoryHead": "ead5e4c8f0f771e0069222250cdd601b09939838",
+  "artifactSet": "form-files",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
   "sources": [
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppFormFilesIntegrationTests.cs",
       "sha256": "815a1ccb77b48f8ebee572b4d5c908f9c8b1ca335a5ef41af2c81736099a7b64"
     }
   ],
-  "runId": "20261130-180500-e0afbe5131684236aa71c818ae8f8790",
-  "producer": "WhatsAppFormFilesIntegrationTests",
   "schemaVersion": 1,
-  "generatedAtUtc": "2026-11-30T18:25:18.6890749Z",
-  "repositoryHead": "8d5c5f0abc33aa768d2a8a332005ce45912bf9ee",
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
-  "artifactSet": "form-files",
-  "sourceState": []
+  "sourceState": [],
+  "generatedAtUtc": "2026-12-05T13:27:16.7257182Z",
+  "captures": [
+    {
+      "name": "draft-created.json",
+      "length": 1824,
+      "sha256": "d8603663851b46fd416ee0d120eb704063f7cc6ccd728493612899354c357e36"
+    },
+    {
+      "name": "reply-completed.json",
+      "length": 2770,
+      "sha256": "ce4421242ed80a5eac2f0068538845f77809efba3884e6403170d37855b2b5c0"
+    },
+    {
+      "name": "reply-downloading.json",
+      "length": 1935,
+      "sha256": "02e22372b8445d4daf38616ca85143119e36aa33ececc1f348ac4d5c82efddb1"
+    },
+    {
+      "name": "reply-reloaded.json",
+      "length": 2770,
+      "sha256": "ce4421242ed80a5eac2f0068538845f77809efba3884e6403170d37855b2b5c0"
+    },
+    {
+      "name": "reply-without-read.json",
+      "length": 1828,
+      "sha256": "752ba70c9c14c874d5cdd41513e76411f098c9b0aeb983eaad4c8c5d113e266a"
+    }
+  ],
+  "runId": "20261205-130802-2d95cba8d33748d2a9b8e7bcd0a7db70",
+  "producer": "WhatsAppFormFilesIntegrationTests"
 }

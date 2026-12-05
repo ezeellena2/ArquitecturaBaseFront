@@ -1,61 +1,8 @@
 {
-  "captures": [
-    {
-      "name": "bootstrap.json",
-      "sha256": "e8014987a67fea5f4cc51409306b397a81b83a166a797a50b3f0028ace6f9de1",
-      "length": 624
-    },
-    {
-      "name": "canceled.json",
-      "sha256": "9c4f65c9d29d74cc1fa51d5d6c8a2cf68425cfa85c6ce04f30bfabadaf2a8410",
-      "length": 728
-    },
-    {
-      "name": "document-status.json",
-      "sha256": "80a1c253fa57c9dff43e1ea6d4c9e1291f4757b5870e2053affcdd2c647d4d30",
-      "length": 222
-    },
-    {
-      "name": "file-submitted.json",
-      "sha256": "9134f773a108cc8e81229b8c11cec1a90c354079148877d6c10cae19a371111e",
-      "length": 288
-    },
-    {
-      "name": "submitted.json",
-      "sha256": "0cbaa4a00457effb4d8e9bd3f82643f1dc2241f2231bb308efb1a4a2fc7f4e22",
-      "length": 288
-    },
-    {
-      "name": "turn-attachment.json",
-      "sha256": "87e58b0de998559c4800f9daeb4bd717728b5a4ee9e6f45d8f2ad9eb480dafd2",
-      "length": 1103
-    },
-    {
-      "name": "turn-completed.json",
-      "sha256": "c213dad3e8052112175cfdff6e7a070f99ebe038be2c884bed9f9997fe099fc9",
-      "length": 997
-    },
-    {
-      "name": "turn-document.json",
-      "sha256": "a0f7b4cafe80901c434c9901d23aa3f2828b57e0b3f23d7cc512a50de0e88ef7",
-      "length": 1107
-    },
-    {
-      "name": "turn-pending.json",
-      "sha256": "1848f3f545aa81661b0bfdf1c04bc64cd22c50abdd48b26bd481246435d4d6c5",
-      "length": 524
-    },
-    {
-      "name": "turn-word.json",
-      "sha256": "b34f8d6c201fbf9b7d9b59cb189f4eeef68cbab90fa28873af23752dba43a6df",
-      "length": 1085
-    },
-    {
-      "name": "turns.json",
-      "sha256": "a4bb688d2e167efe2be2e07a0bc9d52bf779e94e5a6157740c02834aa33380d2",
-      "length": 1098
-    }
-  ],
+  "repositoryHead": "ead5e4c8f0f771e0069222250cdd601b09939838",
+  "artifactSet": "ai-assistant",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
   "sources": [
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/ArtificialIntelligence/AiAssistantHttpContractTests.cs",
@@ -75,7 +22,7 @@
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/ArtificialIntelligence/HomeAudioFiles.cs",
-      "sha256": "36c8e84b919c13aa54d12172273ccd9745cd8760a42448952f7a9618f91ee1f2"
+      "sha256": "685b3c75e45b3fe8a40e92e9547c1acfa596e89799004ee9262ecd3d6800686e"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/ArtificialIntelligence/HomeAttachmentReader.cs",
@@ -94,13 +41,66 @@
       "sha256": "39e87c758b43242d5c276509c3d902071b72ca062243d94bb4a37c1fd6023f7b"
     }
   ],
-  "runId": "20261130-180500-e0afbe5131684236aa71c818ae8f8790",
-  "producer": "AiAssistantHttpContractTests and AiAssistantContractCapture and AiAssistantExecutionScenario and AiAssistantExecutionProviderHandler and HomeAudioFiles and HomeAttachmentReader and DocumentReadingProviderFixture and AiAssistantResponses and AiAssistantDocumentModels",
   "schemaVersion": 1,
-  "generatedAtUtc": "2026-11-30T18:25:18.6890749Z",
-  "repositoryHead": "8d5c5f0abc33aa768d2a8a332005ce45912bf9ee",
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
-  "artifactSet": "ai-assistant",
-  "sourceState": []
+  "sourceState": [],
+  "generatedAtUtc": "2026-12-05T13:27:16.7257182Z",
+  "captures": [
+    {
+      "name": "bootstrap.json",
+      "length": 624,
+      "sha256": "e8014987a67fea5f4cc51409306b397a81b83a166a797a50b3f0028ace6f9de1"
+    },
+    {
+      "name": "canceled.json",
+      "length": 728,
+      "sha256": "394a398012d44c72715e879dc9ec6cfc1d8cd78eff7227d2f027fd89d4c953e7"
+    },
+    {
+      "name": "document-status.json",
+      "length": 222,
+      "sha256": "ccdf968c544b39068894ae6aaff2615b956591531aeea6db9a1b9fff7d918f1a"
+    },
+    {
+      "name": "file-submitted.json",
+      "length": 288,
+      "sha256": "34992d2fd24ca95cf0e9dca3942d431db44ba0e1a6c333899ec55d8563ce73fd"
+    },
+    {
+      "name": "submitted.json",
+      "length": 288,
+      "sha256": "40455b8c0ca53d88145e6c09d5761aad7427c9353b4b78e9f65ece33a3bd40cd"
+    },
+    {
+      "name": "turn-attachment.json",
+      "length": 1103,
+      "sha256": "f2638bf786ee0c58f3947bf340b68e9d73fa102c00f0db9955739077f96f7da9"
+    },
+    {
+      "name": "turn-completed.json",
+      "length": 997,
+      "sha256": "0eb603e3298ad970201e809314e690050cf04eece30a81eb9c81d544a919c4f2"
+    },
+    {
+      "name": "turn-document.json",
+      "length": 1107,
+      "sha256": "7f7a2bcadb4d624f2d78982ee27bd25db3a67eb77667ff9ba228548a89f7a276"
+    },
+    {
+      "name": "turn-pending.json",
+      "length": 524,
+      "sha256": "6b983bda50ffbcf04a1a7ab0e08f0aeccecc3d198a5fb9d452df164ed2fa14b1"
+    },
+    {
+      "name": "turn-word.json",
+      "length": 1085,
+      "sha256": "812d16f2191b67348922e01d2ca78dea39ffa623fa156be6469bcf728cbdd90d"
+    },
+    {
+      "name": "turns.json",
+      "length": 1098,
+      "sha256": "12e7be835e1820e7bdd1825e7a5c17e50cc0d949845e2b5cbf345edd264ee630"
+    }
+  ],
+  "runId": "20261205-130802-2d95cba8d33748d2a9b8e7bcd0a7db70",
+  "producer": "AiAssistantHttpContractTests and AiAssistantContractCapture and AiAssistantExecutionScenario and AiAssistantExecutionProviderHandler and HomeAudioFiles and HomeAttachmentReader and DocumentReadingProviderFixture and AiAssistantResponses and AiAssistantDocumentModels"
 }

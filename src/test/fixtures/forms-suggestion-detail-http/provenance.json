@@ -1,16 +1,8 @@
 {
-  "captures": [
-    {
-      "name": "detail-en.json",
-      "sha256": "d1ba46bcac8680cf541e3d64a5d16ba89f6423b8e9a74b763c5038b83c57aef9",
-      "length": 2682
-    },
-    {
-      "name": "detail-es.json",
-      "sha256": "523bda03e744ca7e80408cd9c0dfa1fb0d7f8a85ab53764f9b8ce6a5c7606c3d",
-      "length": 2688
-    }
-  ],
+  "repositoryHead": "ead5e4c8f0f771e0069222250cdd601b09939838",
+  "artifactSet": "suggestion-details",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
   "sources": [
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormSuggestionCaptureIntegrationTests.cs",
@@ -21,13 +13,21 @@
       "sha256": "2324870879f4d3be2da6f58febe5878db246307e235fa3058a5de256ca7558ee"
     }
   ],
-  "runId": "20261130-180500-e0afbe5131684236aa71c818ae8f8790",
-  "producer": "FormSuggestionCaptureIntegrationTests and FormSuggestionDetailContractCapture",
   "schemaVersion": 1,
-  "generatedAtUtc": "2026-11-30T18:25:18.6890749Z",
-  "repositoryHead": "8d5c5f0abc33aa768d2a8a332005ce45912bf9ee",
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
-  "artifactSet": "suggestion-details",
-  "sourceState": []
+  "sourceState": [],
+  "generatedAtUtc": "2026-12-05T13:27:16.7257182Z",
+  "captures": [
+    {
+      "name": "detail-en.json",
+      "length": 2682,
+      "sha256": "e3831f6f99984ead59d2e4a36f2a19fed9ed702b7e207c1f0e45e1837417eaee"
+    },
+    {
+      "name": "detail-es.json",
+      "length": 2688,
+      "sha256": "01e9469502f57763ac8194e1809622deac9f6f305fdae3213d104f18fd44ab50"
+    }
+  ],
+  "runId": "20261205-130802-2d95cba8d33748d2a9b8e7bcd0a7db70",
+  "producer": "FormSuggestionCaptureIntegrationTests and FormSuggestionDetailContractCapture"
 }

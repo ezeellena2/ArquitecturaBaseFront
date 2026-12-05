@@ -1,1 +1,1 @@
-{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"Datos inválidos","status":400,"detail":"Confirmá las bajas o las filas con errores antes de aplicar.","traceId":"00-0788cda9d31a6642b22eab9a671f6df1-dfdef69385a559b9-01","code":"Forms.CatalogImport.ConfirmationRequired"}
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"Datos inválidos","status":400,"detail":"Confirmá las bajas o las filas con errores antes de aplicar.","traceId":"00-bfe163e645b994dbf58f48fe665ff86b-b60ed19d66ff626e-01","code":"Forms.CatalogImport.ConfirmationRequired"}

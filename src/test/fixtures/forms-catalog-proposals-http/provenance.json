@@ -1,36 +1,8 @@
 {
-  "captures": [
-    {
-      "name": "approved-en.json",
-      "sha256": "e751a4127270bba8ef8e6e53b2b0840d251b9bd9218493c7c346fcda6506645b",
-      "length": 1685
-    },
-    {
-      "name": "conflict.json",
-      "sha256": "610f6578850146c4399a8a0f9a5f5c751e8daa90ed5ab569e1a22c93afe160ba",
-      "length": 267
-    },
-    {
-      "name": "detail-pending-en.json",
-      "sha256": "de6a6ef172f8da8b8fb21e9194cec599a42a18e9ac02c72f85f3b47baaf1368b",
-      "length": 1648
-    },
-    {
-      "name": "detail-pending-es.json",
-      "sha256": "c2578d5ca897914d19ee82487f78384bbf626d5c05572c4d08af4a1ae7fb38ef",
-      "length": 1654
-    },
-    {
-      "name": "discarded-es.json",
-      "sha256": "cd1901dd01be2157ec5b8d726751aa6e19e0c9d4bdc5faeb79b806986c876441",
-      "length": 1634
-    },
-    {
-      "name": "list-original-en-in-es.json",
-      "sha256": "96bc424b2ec63cf58ad6a183790f400aa919bd2cc4d854e86a88ec7c8827749c",
-      "length": 402
-    }
-  ],
+  "repositoryHead": "ead5e4c8f0f771e0069222250cdd601b09939838",
+  "artifactSet": "catalog-proposals",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
   "sources": [
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormCatalogProposalHttpTests.cs",
@@ -45,13 +17,41 @@
       "sha256": "672eab0c9908e6fd935aae5511a9049457171ad8526d20b1069282afa58a1fa7"
     }
   ],
-  "runId": "20261130-180500-e0afbe5131684236aa71c818ae8f8790",
-  "producer": "FormCatalogProposalHttpTests and FormCatalogProposalScenario and FormCatalogProposalContractCapture",
   "schemaVersion": 1,
-  "generatedAtUtc": "2026-11-30T18:25:18.6890749Z",
-  "repositoryHead": "8d5c5f0abc33aa768d2a8a332005ce45912bf9ee",
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
-  "artifactSet": "catalog-proposals",
-  "sourceState": []
+  "sourceState": [],
+  "generatedAtUtc": "2026-12-05T13:27:16.7257182Z",
+  "captures": [
+    {
+      "name": "approved-en.json",
+      "length": 1685,
+      "sha256": "4d3fd07c2e04a9264f8544ae7b8d73ded4805bd27aa9603e8a46a084c3a03643"
+    },
+    {
+      "name": "conflict.json",
+      "length": 267,
+      "sha256": "13e408353e213627ca4a47b4784911c841a7f69f198e4663f15718417a744c39"
+    },
+    {
+      "name": "detail-pending-en.json",
+      "length": 1648,
+      "sha256": "6372b17e5799f2904f8462a64f275cb806f3b745ca5e80079244f93abf486d3d"
+    },
+    {
+      "name": "detail-pending-es.json",
+      "length": 1654,
+      "sha256": "a049b7a7736f27bb9cefea2039b7832cd3c95d5b9de7065e5a720e5a264b8a3d"
+    },
+    {
+      "name": "discarded-es.json",
+      "length": 1634,
+      "sha256": "8002b79d42af93ba0f946b57aa61ea041f5667f3266776869ae00fab9827decc"
+    },
+    {
+      "name": "list-original-en-in-es.json",
+      "length": 402,
+      "sha256": "dc911ca11a89f9c9f2c57c2b5c073708d36142e1c7adf3e927bfe2b829a7ad41"
+    }
+  ],
+  "runId": "20261205-130802-2d95cba8d33748d2a9b8e7bcd0a7db70",
+  "producer": "FormCatalogProposalHttpTests and FormCatalogProposalScenario and FormCatalogProposalContractCapture"
 }

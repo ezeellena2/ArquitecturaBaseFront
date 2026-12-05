@@ -1,46 +1,8 @@
 {
-  "captures": [
-    {
-      "name": "conflict-es.json",
-      "sha256": "65adc5271fe9de4076d4df7fb7d2ba84a541592831bc073b502f938dba9b4e51",
-      "length": 276
-    },
-    {
-      "name": "empty-es.json",
-      "sha256": "28912e51bc84d6ca2c09fcd1dc8a5d9898237309bc915b636dbf3416c97c191c",
-      "length": 152
-    },
-    {
-      "name": "history-es.json",
-      "sha256": "bb6038ff9f26d7055a2694feea1dbba3d56a8dd5955842643bec759d3440a28b",
-      "length": 373
-    },
-    {
-      "name": "options-en.json",
-      "sha256": "31e5d6997a922a4fd96d7084adecc0f628018aefc6018901423d3f27c656ef85",
-      "length": 63631
-    },
-    {
-      "name": "options-es.json",
-      "sha256": "31e5d6997a922a4fd96d7084adecc0f628018aefc6018901423d3f27c656ef85",
-      "length": 63631
-    },
-    {
-      "name": "revision-es.json",
-      "sha256": "fde0f3847b42aeb862b96c4cebfc366bf1dc19d52ad5775982f5b49b51e1a95a",
-      "length": 680
-    },
-    {
-      "name": "saved-es.json",
-      "sha256": "fde0f3847b42aeb862b96c4cebfc366bf1dc19d52ad5775982f5b49b51e1a95a",
-      "length": 680
-    },
-    {
-      "name": "source-unpublished-es.json",
-      "sha256": "0290214f7200914b164d7c6abb2a63da09d2abaca1162429340d30c2c90d5fe9",
-      "length": 285
-    }
-  ],
+  "repositoryHead": "ead5e4c8f0f771e0069222250cdd601b09939838",
+  "artifactSet": "suggestions",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
   "sources": [
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormSuggestionHttpTests.cs",
@@ -51,13 +13,51 @@
       "sha256": "282934f48206ca0fbfbf7e82b08277b941f67c490eeb82bb8b45ee555b37fdec"
     }
   ],
-  "runId": "20261130-180500-e0afbe5131684236aa71c818ae8f8790",
-  "producer": "FormSuggestionHttpTests and FormSuggestionContractCapture",
   "schemaVersion": 1,
-  "generatedAtUtc": "2026-11-30T18:25:18.6890749Z",
-  "repositoryHead": "8d5c5f0abc33aa768d2a8a332005ce45912bf9ee",
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
-  "artifactSet": "suggestions",
-  "sourceState": []
+  "sourceState": [],
+  "generatedAtUtc": "2026-12-05T13:27:16.7257182Z",
+  "captures": [
+    {
+      "name": "conflict-es.json",
+      "length": 276,
+      "sha256": "9aec43de4e37f96cf273f047c918e081f423e798194f069122437c0a47798b9c"
+    },
+    {
+      "name": "empty-es.json",
+      "length": 152,
+      "sha256": "1d6b53d9ef154ad8b21ddf61bba95faf61502563013333dcb7338dd595571e0b"
+    },
+    {
+      "name": "history-es.json",
+      "length": 373,
+      "sha256": "6c2d4670daa2010ba906f03f4af72b72588625ee56adfc3a6b53de80bf58e895"
+    },
+    {
+      "name": "options-en.json",
+      "length": 29508,
+      "sha256": "27a9d74c3571f3c70a471fe2476d7a4e96b498fa70783763dab1ffcdf588a9f5"
+    },
+    {
+      "name": "options-es.json",
+      "length": 29508,
+      "sha256": "27a9d74c3571f3c70a471fe2476d7a4e96b498fa70783763dab1ffcdf588a9f5"
+    },
+    {
+      "name": "revision-es.json",
+      "length": 680,
+      "sha256": "bc6d8821d7944f708934393d189616ef67ad61f736e9c66551bcfacee37f5b40"
+    },
+    {
+      "name": "saved-es.json",
+      "length": 680,
+      "sha256": "bc6d8821d7944f708934393d189616ef67ad61f736e9c66551bcfacee37f5b40"
+    },
+    {
+      "name": "source-unpublished-es.json",
+      "length": 285,
+      "sha256": "c4dc393f2af760bb89e8769f61055646a384374521b59b1474a94902a97df69d"
+    }
+  ],
+  "runId": "20261205-130802-2d95cba8d33748d2a9b8e7bcd0a7db70",
+  "producer": "FormSuggestionHttpTests and FormSuggestionContractCapture"
 }

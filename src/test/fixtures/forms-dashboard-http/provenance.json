@@ -1,56 +1,8 @@
 {
-  "captures": [
-    {
-      "name": "dashboard-catalog-en.json",
-      "sha256": "7b780398856ae9e5d3d15995f50e0806e8e7918dc67cbc57d57d137c3c32b638",
-      "length": 2690
-    },
-    {
-      "name": "dashboard-day-es.json",
-      "sha256": "26ef0a8e34a6f0a892f8aba9211ede289cd7252cbaabf0e4c1ac52f7469a2871",
-      "length": 11763
-    },
-    {
-      "name": "dashboard-empty-es.json",
-      "sha256": "3bd02d9018c8b78e0a6c9487435bf6d21547ee25701fe46146da498eeac972f0",
-      "length": 1230
-    },
-    {
-      "name": "dashboard-filtered-es.json",
-      "sha256": "78442690c70714c5373356500dc86abfd26f5f1a487cd5b98df23efa45b4f99a",
-      "length": 6912
-    },
-    {
-      "name": "dashboard-invalid-period-es.json",
-      "sha256": "ffb7f255fe9bc1630268388c4389ad805f9d66a0f6d1b6e4c61ab32941abd353",
-      "length": 281
-    },
-    {
-      "name": "dashboard-month-es.json",
-      "sha256": "37e74d158ffa294418b56e772f0e5aa06dbfda48149c185591c17c72fdb078b8",
-      "length": 3431
-    },
-    {
-      "name": "dashboard-overflow-es.json",
-      "sha256": "69e37fb813faf16482efe647356e0233fc39c4d98c433ce48fcb01af4f55c79d",
-      "length": 8943
-    },
-    {
-      "name": "dashboard-own-es.json",
-      "sha256": "67620d794dd8f7dfd94832436dcc0ff2a4b671b94fde29e96308d5bbb7a2a4c8",
-      "length": 6912
-    },
-    {
-      "name": "dashboard-people-es.json",
-      "sha256": "1e38b911e34af4ea9dccc3ca22e18c13cb9cf560e32ccd7e69e3882168be8fd9",
-      "length": 3315
-    },
-    {
-      "name": "dashboard-week-en.json",
-      "sha256": "9b269912cad34337da808c1f3b0a90609156d2e584413545970310cf80f12b69",
-      "length": 4015
-    }
-  ],
+  "repositoryHead": "ead5e4c8f0f771e0069222250cdd601b09939838",
+  "artifactSet": "dashboard",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
   "sources": [
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormDashboardHttpTests.cs",
@@ -69,13 +21,61 @@
       "sha256": "8f60f6f05890c1e5a59abfe6095b55c42e94784b6178668a7dc8fee07414ce81"
     }
   ],
-  "runId": "20261130-180500-e0afbe5131684236aa71c818ae8f8790",
-  "producer": "FormDashboardHttpTests and FormDashboardScenario and FormDashboardContractCapture and FormDashboardModels",
   "schemaVersion": 1,
-  "generatedAtUtc": "2026-11-30T18:25:18.6890749Z",
-  "repositoryHead": "8d5c5f0abc33aa768d2a8a332005ce45912bf9ee",
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
-  "artifactSet": "dashboard",
-  "sourceState": []
+  "sourceState": [],
+  "generatedAtUtc": "2026-12-05T13:27:16.7257182Z",
+  "captures": [
+    {
+      "name": "dashboard-catalog-en.json",
+      "length": 2830,
+      "sha256": "b8a62ac28ea5d73732551b90a6ae6a75909a7960e9c57b5c96469f21f92944a1"
+    },
+    {
+      "name": "dashboard-day-es.json",
+      "length": 11763,
+      "sha256": "3819c99b0819c039fb8517b2a3f096f95c6fa8231280738cc99e568183513cef"
+    },
+    {
+      "name": "dashboard-empty-es.json",
+      "length": 1230,
+      "sha256": "a9e8cb8a7ee8a85dddb7450ad94a13b1935f0137c03eaa1bc76257e1bc35691d"
+    },
+    {
+      "name": "dashboard-filtered-es.json",
+      "length": 6912,
+      "sha256": "912ece401b13b9b6963237a586c33622fc70e72ac5f999ebf68b50c600a4b041"
+    },
+    {
+      "name": "dashboard-invalid-period-es.json",
+      "length": 281,
+      "sha256": "3d61624c7edf4cae123270aad3576d8e90e49ef6d9aa3c58e31bf0c72a5cea95"
+    },
+    {
+      "name": "dashboard-month-es.json",
+      "length": 3571,
+      "sha256": "136e4bf9b9775e518c71b7193feec061bb91a40bfa6e5a1d403ab858551b989b"
+    },
+    {
+      "name": "dashboard-overflow-es.json",
+      "length": 8943,
+      "sha256": "f0b4b17a81a44d782c162ef650ca3b79ec0a1190d8d22550d79429ebc51711c4"
+    },
+    {
+      "name": "dashboard-own-es.json",
+      "length": 6912,
+      "sha256": "73575f75e2fa3f1dd87fa3237a1cc2b69e1a0fa4804c837d43d29c6b5b7b4ef1"
+    },
+    {
+      "name": "dashboard-people-es.json",
+      "length": 3315,
+      "sha256": "8198a03308113de2e78ddebbe8a51d762c49a9eef38d0aba6447157677b35435"
+    },
+    {
+      "name": "dashboard-week-en.json",
+      "length": 4015,
+      "sha256": "0bceb17e4b1e63882451d0d2e224b09094756a39a8f4ea4538031d5b4e55acde"
+    }
+  ],
+  "runId": "20261205-130802-2d95cba8d33748d2a9b8e7bcd0a7db70",
+  "producer": "FormDashboardHttpTests and FormDashboardScenario and FormDashboardContractCapture and FormDashboardModels"
 }
