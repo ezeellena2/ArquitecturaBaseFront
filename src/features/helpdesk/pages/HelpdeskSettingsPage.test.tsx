@@ -15,7 +15,7 @@ vi.mock("react-oidc-context", async () => ({
 }));
 
 // SO33 (AB-242): Configuración › Soporte with «Video» and «Pedidos cerrados». Phase 6 adds `confirmationDays` (AB-220), which the
-// `PUT` requires: the page sends it as it came until its zone «Pedidos resueltos» (SO63) shows it.
+// `PUT` requires, in its zone «Pedidos resueltos» (SO63, AB-224).
 const defaults = { maxVideoMiB: 100, maxRecordingMinutes: 5, closedRequestRetentionDays: 90, confirmationDays: 7, revision: 0 };
 let settings = { ...defaults };
 let writes: unknown[];
@@ -127,6 +127,88 @@ describe("HelpdeskSettingsPage (SO33)", () => {
     expect(field("Tamaño máximo de un video")).toHaveValue(60);
     expect(field("Duración máxima de una grabación")).toHaveValue(8);
     expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeEnabled();
+  });
+
+  // SO63 (AB-224): how long «¿Se arregló?» waits, between the video of a new request and the deletion of the closed ones.
+  it("shows the server's «Esperar la confirmación» in «Pedidos resueltos», discards it and saves it with the other numbers", async () => {
+    settings = { ...defaults, confirmationDays: 14 };
+    renderRouteWithProviders("/configuracion/soporte");
+
+    const days = await screen.findByRole("spinbutton", { name: /Esperar la confirmación/ });
+    expect(days).toHaveValue(14);
+    const zone = screen.getByRole("region", { name: "Pedidos resueltos" });
+    expect(within(zone).getByRole("spinbutton")).toBe(days);
+    expect(within(zone).getByText("días después de resuelto")).toBeInTheDocument();
+    // SO63 draws the range and what the deadline does in gray under the box, not in a (i).
+    const hint = "De 1 a 90 días. Pasado el plazo, «¿Se arregló?» deja de aparecer y el pedido queda como arreglado.";
+    expect(within(zone).getByText(hint)).toBeInTheDocument();
+    expect(days).toHaveAccessibleDescription(hint);
+    expect(within(screen.getByRole("main")).getAllByRole("region").map(region => region.querySelector("h2")?.textContent))
+      .toEqual(["Video", "Pedidos resueltos", "Pedidos cerrados"]);
+
+    await userEvent.clear(days);
+    await userEvent.type(days, "30");
+    await userEvent.click(screen.getByRole("button", { name: "Descartar" }));
+    expect(field("Esperar la confirmación")).toHaveValue(14);
+    expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeDisabled();
+
+    await userEvent.clear(field("Esperar la confirmación"));
+    await userEvent.type(field("Esperar la confirmación"), "30");
+    await userEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    await waitFor(() => expect(writes).toEqual([{
+      expectedRevision: 0,
+      maxVideoMiB: 100,
+      maxRecordingMinutes: 5,
+      closedRequestRetentionDays: 90,
+      confirmationDays: 30,
+    }]));
+    expect(await screen.findByText("Guardamos la configuración de Soporte.")).toBeInTheDocument();
+    expect(field("Esperar la confirmación")).toHaveValue(30);
+    expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeDisabled();
+  });
+
+  it.each(["0", "91", ""])("marks %j in «Esperar la confirmación» with «Tiene que ser de 1 a 90.» and does not send", async value => {
+    renderRouteWithProviders("/configuracion/soporte");
+    const days = await screen.findByRole("spinbutton", { name: /Esperar la confirmación/ });
+    await userEvent.clear(days);
+    if (value) await userEvent.type(days, value);
+    await userEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+    expect(await screen.findByText("Tiene que ser de 1 a 90.")).toBeInTheDocument();
+    expect(field("Esperar la confirmación")).toHaveFocus();
+    // The error takes the place of the gray text.
+    expect(screen.queryByText(/Pasado el plazo/)).not.toBeInTheDocument();
+    expect(writes).toEqual([]);
+
+    await userEvent.clear(field("Esperar la confirmación"));
+    await userEvent.type(field("Esperar la confirmación"), "90");
+    expect(screen.queryByText("Tiene que ser de 1 a 90.")).not.toBeInTheDocument();
+  });
+
+  it("compares «Esperar la confirmación» side by side after a 409 and takes the saved value", async () => {
+    renderRouteWithProviders("/configuracion/soporte");
+    await userEvent.clear(await screen.findByRole("spinbutton", { name: /Esperar la confirmación/ }));
+    await userEvent.type(field("Esperar la confirmación"), "10");
+    settings = { ...settings, confirmationDays: 1, revision: 1 };
+    server.use(http.put("/api/helpdesk/settings", () => HttpResponse.json({
+      status: 409,
+      code: "Helpdesk.Settings.RevisionConflict",
+      title: "Conflict",
+      detail: "La configuración de Soporte cambió. Revisá los valores actuales antes de guardar.",
+      traceId: "conflict-trace",
+    }, { status: 409 })));
+
+    await userEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    const header = screen.getByRole("heading", { level: 1, name: "Soporte" }).closest("header") as HTMLElement;
+    await userEvent.click(await within(header).findByRole("button", { name: "Revisar valores actuales" }));
+    const review = await screen.findByRole("region", { name: "Revisar cambios" });
+    const row = within(review).getByText("Esperar la confirmación").closest("tr") as HTMLElement;
+    expect(within(row).getByText("1 día")).toBeInTheDocument();
+    expect(within(row).getByText("10 días")).toBeInTheDocument();
+    await userEvent.click(within(review).getByRole("button", { name: "Usar valores actuales" }));
+
+    expect(field("Esperar la confirmación")).toHaveValue(1);
+    expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeDisabled();
   });
 
   it("shows ForbiddenPage without settings.manage", async () => {

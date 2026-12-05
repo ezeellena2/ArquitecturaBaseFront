@@ -168,30 +168,37 @@
     "saving": "Guardando…",
     "sections": {
       "video": "Video",
-      "closedRequests": "Pedidos cerrados"
+      "closedRequests": "Pedidos cerrados",
+      "resolvedRequests": "Pedidos resueltos"
     },
     "fields": {
       "maxVideoMiB": "Tamaño máximo de un video",
       "maxRecordingMinutes": "Duración máxima de una grabación",
-      "closedRequestRetentionDays": "Borrar los pedidos cerrados después de"
+      "closedRequestRetentionDays": "Borrar los pedidos cerrados después de",
+      "confirmationDays": "Esperar la confirmación"
     },
     "units": {
       "maxVideoMiB": "MB",
       "maxRecordingMinutes": "minutos",
       "closedRequestRetentionDays": "días",
+      "confirmationDays": "días después de resuelto",
       "maxVideoMiBValue": "{{count}} MB",
       "maxRecordingMinutesValue_one": "{{count}} minuto",
       "maxRecordingMinutesValue_other": "{{count}} minutos",
       "closedRequestRetentionDaysValue_one": "{{count}} día",
-      "closedRequestRetentionDaysValue_other": "{{count}} días"
+      "closedRequestRetentionDaysValue_other": "{{count}} días",
+      "confirmationDaysValue_one": "{{count}} día",
+      "confirmationDaysValue_other": "{{count}} días"
     },
     "help": {
       "maxVideoMiB": "Peso máximo de cada video adjunto o grabado en «Nuevo pedido», de {{min}} a {{max}} MB.",
       "maxRecordingMinutes": "Tiempo máximo de «Grabar la pantalla» en «Nuevo pedido», de {{min}} a {{max}} minutos.",
-      "closedRequestRetentionDays": "A los cuántos días desde que se cerró en Jira se borran de la app el pedido, sus capturas, su video y la conversación, de {{min}} a {{max}} días. El ticket sigue en Jira."
+      "closedRequestRetentionDays": "A los cuántos días desde que se cerró en Jira se borran de la app el pedido, sus capturas, su video y la conversación, de {{min}} a {{max}} días. El ticket sigue en Jira.",
+      "confirmationDays": "De {{min}} a {{max}} días. Pasado el plazo, «¿Se arregló?» deja de aparecer y el pedido queda como arreglado."
     },
     "validation": {
-      "range": "Ingresá un número entre {{min}} y {{max}}."
+      "range": "Ingresá un número entre {{min}} y {{max}}.",
+      "confirmationDays": "Tiene que ser de {{min}} a {{max}}."
     },
     "feedback": {
       "saved": "Guardamos la configuración de Soporte.",

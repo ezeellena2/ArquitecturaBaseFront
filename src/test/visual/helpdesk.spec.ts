@@ -26,7 +26,9 @@ const words = {
     maxVideo: "Tamaño máximo de un video", maxRecording: "Duración máxima de una grabación",
     retentionDays: "Borrar los pedidos cerrados después de", saveSettings: "Guardar cambios",
     videoRangeError: "Ingresá un número entre 1 y 100.", reviewSettings: "Revisar valores actuales",
-    reviewChanges: "Revisar cambios",
+    reviewChanges: "Revisar cambios", resolvedSection: "Pedidos resueltos", confirmationDays: "Esperar la confirmación",
+    confirmationUnit: "días después de resuelto", confirmationRangeError: "Tiene que ser de 1 a 90.",
+    confirmationHint: "De 1 a 90 días. Pasado el plazo, «¿Se arregló?» deja de aparecer y el pedido queda como arreglado.",
     whatsappSubtitle: "SOP-118 · Problema · Por WhatsApp · 20/11/2026, 15:40",
     requestSection: "El pedido", similarSection: "Pedidos parecidos", capturesSection: "Capturas",
     similarTitle: "Los totales del tablero no cierran",
@@ -58,7 +60,9 @@ const words = {
     maxVideo: "Maximum size of a video", maxRecording: "Maximum recording length",
     retentionDays: "Delete closed requests after", saveSettings: "Save changes",
     videoRangeError: "Enter a number between 1 and 100.", reviewSettings: "Review current values",
-    reviewChanges: "Review changes",
+    reviewChanges: "Review changes", resolvedSection: "Resolved requests", confirmationDays: "Wait for confirmation",
+    confirmationUnit: "days after it is resolved", confirmationRangeError: "It must be from 1 to 90.",
+    confirmationHint: "From 1 to 90 days. After that, “Is it fixed?” no longer shows up and the request counts as fixed.",
     whatsappSubtitle: "SOP-118 · Problem · Via WhatsApp · 11/20/2026, 3:40 PM",
     requestSection: "The request", similarSection: "Similar requests", capturesSection: "Screenshots",
     similarTitle: "The dashboard totals do not add up",
@@ -592,19 +596,30 @@ for (const language of ["es", "en"] as const) {
   });
 
   for (const width of [1440, 390, 320]) {
-    test(`Configuración › Soporte (SO33) in ${language} at ${width}px`, async ({ page }) => {
+    test(`Configuración › Soporte (SO33 and SO63) in ${language} at ${width}px`, async ({ page }) => {
       await openSettings(page, language, width);
+      // SO63: «Pedidos resueltos» between «Video» and «Pedidos cerrados», with the deadline the backend exports (7) and its gray
+      // text under the box.
+      const resolved = page.getByRole("region", { name: text.resolvedSection, exact: true });
+      await expect(resolved.getByRole("spinbutton", { name: new RegExp("^" + text.confirmationDays) })).toHaveValue("7");
+      await expect(resolved.getByText(text.confirmationUnit, { exact: true })).toBeVisible();
+      await expect(resolved.getByText(text.confirmationHint, { exact: true })).toBeVisible();
+      await expect(page.getByRole("main").getByRole("region")).toHaveText([/^Video/i, new RegExp("^" + text.resolvedSection, "i"), /^(Pedidos cerrados|Closed requests)/i]);
       expect(await fitsWidth(page)).toBe(true);
       await expect(page).toHaveScreenshot(`helpdesk-settings-${language}-${width}.png`, { fullPage: true });
     });
   }
 
-  test(`Configuración › Soporte out-of-range and 409 conflict (SO33) in ${language}`, async ({ page }) => {
+  test(`Configuración › Soporte out-of-range and 409 conflict (SO33 and SO63) in ${language}`, async ({ page }) => {
     await openSettings(page, language, 1440);
     const maxVideo = page.getByRole("spinbutton", { name: new RegExp("^" + text.maxVideo) });
     await maxVideo.fill("150");
+    await page.getByRole("spinbutton", { name: new RegExp("^" + text.confirmationDays) }).fill("120");
     await page.getByRole("button", { name: text.saveSettings, exact: true }).click();
     await expect(page.getByText(text.videoRangeError, { exact: true })).toBeVisible();
+    // SO63: its own message in red, in the place of the gray text.
+    await expect(page.getByText(text.confirmationRangeError, { exact: true })).toBeVisible();
+    await expect(page.getByText(text.confirmationHint, { exact: true })).toHaveCount(0);
     await expect(page).toHaveScreenshot(`helpdesk-settings-range-${language}-1440.png`, { fullPage: true });
 
     await openSettings(page, language, 1440, "helpdesk-settings-conflict");

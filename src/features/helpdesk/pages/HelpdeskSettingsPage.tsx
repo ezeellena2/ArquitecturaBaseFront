@@ -34,10 +34,18 @@ import {
 type Draft = Record<HelpdeskSettingField, string>;
 type FieldErrors = Partial<Record<HelpdeskSettingField, string>>;
 
-const zones: readonly { key: "video" | "closedRequests"; fields: readonly HelpdeskSettingField[] }[] = [
+/** In the order a request lives them: the video of a new one, the resolved one (SO63) and the closed one. */
+const zones: readonly { key: "video" | "resolvedRequests" | "closedRequests"; fields: readonly HelpdeskSettingField[] }[] = [
   { key: "video", fields: ["maxVideoMiB", "maxRecordingMinutes"] },
+  { key: "resolvedRequests", fields: ["confirmationDays"] },
   { key: "closedRequests", fields: ["closedRequestRetentionDays"] },
 ];
+
+/**
+ * SO63 draws the range of «Esperar la confirmación» and what its deadline does in gray under the box, with its own message out
+ * of range («Tiene que ser de 1 a 90.»); the numbers of SO33 keep theirs in the (i).
+ */
+const explainedBelow = (field: HelpdeskSettingField) => field === "confirmationDays";
 
 const noticeId = "helpdesk:settings";
 const fieldId = (field: HelpdeskSettingField) => "helpdesk-setting-" + field;
@@ -52,8 +60,9 @@ function valueOf(field: HelpdeskSettingField, text: string): number | null {
 }
 
 /**
- * Configuración › Soporte (SO33, AB-242): video size and recording length limits («Video») and retention of closed requests
- * («Pedidos cerrados»), saved atomically with `expectedRevision` and `SettingsReview` on 409/uncertain, like WhatsApp settings.
+ * Configuración › Soporte (SO33, AB-242, and SO63, AB-224): video size and recording length limits («Video»), how long «¿Se
+ * arregló?» waits («Pedidos resueltos») and retention of closed requests («Pedidos cerrados»), saved atomically with
+ * `expectedRevision` and `SettingsReview` on 409/uncertain, like WhatsApp settings.
  */
 export function HelpdeskSettingsPage() {
   const { t } = useTranslation("helpdesk");
@@ -69,7 +78,7 @@ export function HelpdeskSettingsPage() {
   return (
     <Page title={t("settings.title")}>
       {query.isFetching || query.isPending ? (
-        <FormSkeleton zones={[{ fields: 2 }, { fields: 1 }]} />
+        <FormSkeleton zones={[{ fields: 2 }, { fields: 1 }, { fields: 1 }]} />
       ) : (
         <EmptyState
           title={t("settings.unavailable")}
@@ -108,7 +117,8 @@ function HelpdeskSettingsEditor({ initial }: { initial: HelpdeskSettings }) {
 
   const changed = helpdeskSettingFields.filter(field => draft[field].trim() !== String(baseline[field]));
   const dirty = changed.length > 0;
-  const rangeError = (field: HelpdeskSettingField) => t("settings.validation.range", helpdeskSettingsRanges[field]);
+  const rangeError = (field: HelpdeskSettingField) =>
+    t(explainedBelow(field) ? `settings.validation.${field}` : "settings.validation.range", helpdeskSettingsRanges[field]);
   const localErrors = (values: Draft): FieldErrors =>
     Object.fromEntries(
       helpdeskSettingFields
@@ -254,11 +264,13 @@ function HelpdeskSettingsEditor({ initial }: { initial: HelpdeskSettings }) {
   const reviewReason = needsReview && !disabled ? t("settings.review.pending") : null;
   const numberField = (field: HelpdeskSettingField) => {
     const range = helpdeskSettingsRanges[field];
+    const explanation = t(`settings.help.${field}`, range);
     return (
       <FormField
         key={field}
         label={t(`settings.fields.${field}`)}
-        help={t(`settings.help.${field}`, range)}
+        help={explainedBelow(field) ? undefined : explanation}
+        hint={explainedBelow(field) ? explanation : undefined}
         required
         error={errors[field]}
         beside={<span className="text-sm text-[var(--color-content-muted)]">{t(`settings.units.${field}`)}</span>}

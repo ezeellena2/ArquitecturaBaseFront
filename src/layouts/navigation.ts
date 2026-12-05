@@ -84,11 +84,13 @@ export const administration: NavigationPanel = {
       { labelKey: "navigation.whatsappSettings", to: "/configuracion/whatsapp", icon: PreferencesIcon, permission: "settings.manage", feature: "whatsapp" },
       // RC4-A: the numbers of the forms module, for whoever manages the settings, only with the module installed.
       { labelKey: "navigation.formSettings", to: "/configuracion/formularios", icon: PreferencesIcon, permission: "settings.manage", feature: "forms" },
+      // SO33 and SO63 (ADR 0036): the installation's settings of Soporte, for whoever manages the settings, only with the module
+      // installed, after the other module pages and before «Consumo».
+      { labelKey: "navigation.helpdeskSettings", to: "/configuracion/soporte", icon: PreferencesIcon, permission: "settings.manage", feature: "helpdesk" },
       // CO1-B: what the AI and WhatsApp spent in a month, with either of the two zones; the page shows the ones each person can read.
+      // The last one of the list.
       { labelKey: "navigation.usage", to: "/configuracion/consumo", icon: PreferencesIcon,
         access: [{ permission: "ai.read", feature: "assistant" }, { permission: "settings.manage", feature: "whatsapp" }] },
-      // SO33 (ADR 0036): the installation's settings of Soporte, for whoever manages the settings, only with the module installed.
-      { labelKey: "navigation.helpdeskSettings", to: "/configuracion/soporte", icon: PreferencesIcon, permission: "settings.manage", feature: "helpdesk" },
     ] },
   ],
 };

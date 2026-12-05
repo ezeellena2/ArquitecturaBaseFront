@@ -168,30 +168,37 @@
     "saving": "Saving…",
     "sections": {
       "video": "Video",
-      "closedRequests": "Closed requests"
+      "closedRequests": "Closed requests",
+      "resolvedRequests": "Resolved requests"
     },
     "fields": {
       "maxVideoMiB": "Maximum size of a video",
       "maxRecordingMinutes": "Maximum recording length",
-      "closedRequestRetentionDays": "Delete closed requests after"
+      "closedRequestRetentionDays": "Delete closed requests after",
+      "confirmationDays": "Wait for confirmation"
     },
     "units": {
       "maxVideoMiB": "MB",
       "maxRecordingMinutes": "minutes",
       "closedRequestRetentionDays": "days",
+      "confirmationDays": "days after it is resolved",
       "maxVideoMiBValue": "{{count}} MB",
       "maxRecordingMinutesValue_one": "{{count}} minute",
       "maxRecordingMinutesValue_other": "{{count}} minutes",
       "closedRequestRetentionDaysValue_one": "{{count}} day",
-      "closedRequestRetentionDaysValue_other": "{{count}} days"
+      "closedRequestRetentionDaysValue_other": "{{count}} days",
+      "confirmationDaysValue_one": "{{count}} day",
+      "confirmationDaysValue_other": "{{count}} days"
     },
     "help": {
       "maxVideoMiB": "Maximum size of each attached or recorded video in “New request”, from {{min}} to {{max}} MB.",
       "maxRecordingMinutes": "Maximum duration of “Record screen” in “New request”, from {{min}} to {{max}} minutes.",
-      "closedRequestRetentionDays": "After how many days since it was closed in Jira the request, its screenshots, its video and the conversation are deleted from the app, from {{min}} to {{max}} days. The ticket stays in Jira."
+      "closedRequestRetentionDays": "After how many days since it was closed in Jira the request, its screenshots, its video and the conversation are deleted from the app, from {{min}} to {{max}} days. The ticket stays in Jira.",
+      "confirmationDays": "From {{min}} to {{max}} days. After that, “Is it fixed?” no longer shows up and the request counts as fixed."
     },
     "validation": {
-      "range": "Enter a number between {{min}} and {{max}}."
+      "range": "Enter a number between {{min}} and {{max}}.",
+      "confirmationDays": "It must be from {{min}} to {{max}}."
     },
     "feedback": {
       "saved": "We saved the support settings.",

@@ -103,3 +103,10 @@ it("places Configuración › Soporte in Administration with settings.manage and
   expect(parentLinkOf("/configuracion/soporte")).toBeUndefined();
   expect(isAdministrationPath("/configuracion/soporte")).toBe(true);
 });
+
+// SO63 (AB-224): «Soporte» goes after the module pages of WhatsApp and Formularios, and «Consumo» stays the last one (CO1-B).
+it("lists Configuración › Soporte after Formularios and before Consumo, the last one", () => {
+  const settingsBranch = administration.items.find(item => isBranch(item) && item.labelKey === "navigation.settings");
+  const paths = settingsBranch && isBranch(settingsBranch) ? settingsBranch.children.map(link => link.to) : [];
+  expect(paths.slice(-4)).toEqual(["/configuracion/whatsapp", "/configuracion/formularios", "/configuracion/soporte", "/configuracion/consumo"]);
+});
