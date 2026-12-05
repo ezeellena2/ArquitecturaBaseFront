@@ -47,9 +47,13 @@ las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-s
 - **«¿Se arregló?» y el pedido «Sistema» (SO61-A y SO62-A, fase 6).** Con `canConfirm`, `components/RequestConfirmation`
   reemplaza «Tu respuesta» por la pregunta, «Sigue pasando» (`outline`) y «Se arregló» (primario). «Sigue pasando» abre ahí la
   caja obligatoria, que corta en 3.985 («Qué sigue pasando», Cancelar y Enviar). El 202 deja el mensaje «· Enviando» y vuelve
-  «Tu respuesta»; un 409 relee el detalle y la pregunta se va. Si el detalle trae otro estado que su fila, `RequestPanel` relee
-  la lista. Un «Sistema» dice «Sistema» en gris en «Pidió» (`columns`) y en el renglón gris (`origins.system`); su primer
-  mensaje y «Volvió a pasar» (`kind: "recurred"`) van con `MessageBubble tone="neutral"` y «Sistema · hh:mm», sin pie, porque
+  «Tu respuesta»; un 409 relee el detalle y la pregunta se va. Lo escrito vive en `RequestPanel`, por pedido: si la pregunta se
+  va sin enviarlo (un 409 o una relectura sin `canConfirm`), pasa a «Tu respuesta» (`initialText`) con el foco, salvo que la
+  relectura ya traiga el «Sigue pasando» guardado de un envío incierto; cambiar de pedido lo descarta (AB-262). Si el detalle
+  trae otro estado que su fila en una página de la lista a la vista (`type: "active"`), `RequestPanel` relee la lista. Un
+  «Sistema» dice «Sistema» en gris en «Pidió» (`columns`) y en el renglón gris (`origins.system`); su primer
+  mensaje y «Volvió a pasar» (`kind: "recurred"`) van con `MessageBubble tone="neutral"` (el gris de la página con el texto de
+  la página, no el del chat, así un chat oscuro se sigue leyendo) y «Sistema · hh:mm», sin pie, porque
   no llegan `canReply`, `canConfirm` ni `canJoin`. Los textos que escribe el back («Se arregló.», «Sigue pasando. …», «Volvió
   a pasar. …») se muestran tal cual, también en inglés: es lo que le llega al soporte. Textos en `confirm.*`.
 - **«Nuevo pedido» (SO30-B, SO31-A, SO34 y SO50-A)** (`pages/NewRequestPage`, `newRequestDraft`, `videoUpload`): pantalla
@@ -64,7 +68,7 @@ las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-s
   vence el SAS.
 - **Configuración › Soporte (SO33 y SO63)** (`pages/HelpdeskSettingsPage`): zonas «Video» (`maxVideoMiB` 1–100,
   `maxRecordingMinutes` 1–10), «Pedidos resueltos» (`confirmationDays` 1–90, «días después de resuelto», con su explicación en
-  gris en `hint` y «Tiene que ser de 1 a 90.») y «Pedidos cerrados» (`closedRequestRetentionDays` 1–3650), en ese orden; el
+  la (i), como los otros números, por la regla «sin leyendas», y «Tiene que ser de 1 a 90.») y «Pedidos cerrados» (`closedRequestRetentionDays` 1–3650), en ese orden; el
   `PUT` exige los cuatro. Lectura fresca al montar, validación por rango en
   `FormField`, guardado atómico con `expectedRevision` que invalida `helpdeskLimitsQueryKey`, y revisión con `ComparisonTable`
   ante 409 (`Helpdesk.Settings.RevisionConflict`) o resultado incierto.
@@ -92,7 +96,9 @@ las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-s
 - **«Reportar el problema» (SO60-A)** (`components/HelpdeskProblemReporter`, montado en el caparazón por `app/routes.tsx`): con
   `helpdesk` instalado y `helpdesk.request`, registra en `shared/lib/reportProblem` qué hace el botón del aviso de error: abrir
   `/soporte/nuevo` con «Problema», el código del aviso y la vuelta a la pantalla del error, en el estado de la navegación y nunca
-  en storage. Sin el módulo o sin el permiso no hay registro, y ningún aviso lo ofrece.
+  en storage. La pantalla y su dirección las toma el aviso al crearse («Soporte» si el error pasó adentro) y el clic lee el
+  registro en ese momento; con un borrador a medias, «Nuevo pedido» lo conserva con su tipo y sólo le suma el código y la
+  pantalla (AB-262). Sin el módulo o sin el permiso no hay registro: ningún aviso lo ofrece y el clic de uno abierto no hace nada.
 - **Lo que viaja con el pedido** además de lo escrito: la pantalla anterior a Soporte y el último `traceId` (`supportContext`,
   sólo en memoria). Textos en `helpdesk` (`es` y `en`) y enlaces del menú en `common` (`navigation.support`,
   `navigation.helpdeskSettings`).
