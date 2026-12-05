@@ -23,10 +23,9 @@ it("qualifies the unchanged bodies of Soporte exported by the backend", () => {
     "helpdesk-request-detail-whatsapp.json", "helpdesk-reply-accepted.json", "helpdesk-join-accepted.json", "helpdesk-settings.json"]);
 });
 
-it("reads the accepted request, the video upload grant, the limits, the settings, the similar requests and the pages of «Míos» and «De todos» as they come", () => {
+it("reads the accepted request, the video upload grant, the settings, the similar requests and the pages of «Míos» and «De todos» as they come", () => {
   expect(readHelpdeskRequest(cohort.json("helpdesk-request-accepted.json"))).toEqual(cohort.json("helpdesk-request-accepted.json"));
   expect(readHelpdeskVideoUpload(cohort.json("helpdesk-video-upload.json"))).toEqual(cohort.json("helpdesk-video-upload.json"));
-  expect(readHelpdeskLimits(cohort.json("helpdesk-limits.json"))).toEqual(cohort.json("helpdesk-limits.json"));
   expect(readHelpdeskSettings(cohort.json("helpdesk-settings.json"))).toEqual(cohort.json("helpdesk-settings.json"));
   const similar = readSimilarHelpdeskRequests(cohort.json("helpdesk-similar.json"));
   expect(similar).toEqual(cohort.json("helpdesk-similar.json"));
@@ -40,6 +39,15 @@ it("reads the accepted request, the video upload grant, the limits, the settings
   expect(all).toEqual(cohort.json("helpdesk-requests-all.json"));
   expect(all.items.map(item => [item.ticketKey, item.state, item.requesterName, "hasNews" in item && item.hasNews]))
     .toEqual([[null, "sending", "Bruno Pruebas", false], ["SOP-140", "resolved", "Ana Pruebas", true]]);
+});
+
+it("reads the limits with whether the installation sorts the tickets with its AI, and without it as not sorting (phase 5)", () => {
+  // The backend adds `classifies: true` when the installation's AI is available and leaves the field out otherwise (G.0, AB-197). Until
+  // it exports its body with the field, that example is the exported limits plus the field, as G.0 writes it.
+  const limits = cohort.json("helpdesk-limits.json") as object;
+  const classifying = { ...limits, classifies: true };
+  expect(readHelpdeskLimits(classifying)).toEqual(classifying);
+  expect(readHelpdeskLimits(limits)).toEqual({ ...limits, classifies: false });
 });
 
 it("reads the request details (own, colleague's, followed, video and WhatsApp), the accepted reply and the accepted join as they come", () => {
@@ -101,6 +109,7 @@ it("still accepts phase 2 bodies without the additive fields of phase 4", () => 
 
 it("rejects a body with a field or a value the contract does not have", () => {
   expect(() => readHelpdeskLimits({ ...(cohort.json("helpdesk-limits.json") as object), extra: true })).toThrow();
+  expect(() => readHelpdeskLimits({ ...(cohort.json("helpdesk-limits.json") as object), classifies: null })).toThrow();
   expect(() => readHelpdeskRequest({ ...(cohort.json("helpdesk-request-accepted.json") as object), state: "pending" })).toThrow();
   const similar = cohort.json("helpdesk-similar.json") as Record<string, unknown>[];
   expect(() => readSimilarHelpdeskRequests([{ ...similar[0], extra: true }])).toThrow();
@@ -153,7 +162,7 @@ it("goes through the clients with the actual bodies and the names of the backend
   expect(page.totalCount).toBe(2);
   const similar = await fetchSimilarHelpdeskRequests("Los totales del tablero");
   expect(similar).toHaveLength(3);
-  expect((await fetchHelpdeskLimits()).maxCaptures).toBe(5);
+  expect(await fetchHelpdeskLimits()).toMatchObject({ maxCaptures: 5, classifies: false });
   expect((await fetchHelpdeskSettings()).maxVideoMiB).toBe(100);
   expect((await updateHelpdeskSettings({ maxVideoMiB: 80, maxRecordingMinutes: 5, closedRequestRetentionDays: 90 }, 0)).revision).toBe(1);
   const grant = await requestHelpdeskVideoUpload();

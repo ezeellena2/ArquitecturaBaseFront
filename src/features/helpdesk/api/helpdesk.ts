@@ -58,6 +58,8 @@ const limitsSchema = z.strictObject({
   maxTitleLength: count.min(1),
   maxDescriptionLength: count.min(1),
   version: z.string().min(1),
+  /** Whether the installation's AI sorts the tickets (phase 5, SO50-A): the backend only sends it when true, and absent reads as false. */
+  classifies: z.boolean().default(false),
 });
 /** A message of the conversation, in date order: the support's has no state; a reply or adhesion (`meToo`) carries its author and delivery. */
 const messageSchema = z.strictObject({
@@ -122,6 +124,8 @@ export type HelpdeskSimilarRequest = z.infer<typeof similarItemSchema>;
 export type HelpdeskRequestListItem = z.infer<typeof listItemSchema>;
 export type HelpdeskRequestPage = z.infer<typeof pageSchema>;
 export type HelpdeskLimits = z.infer<typeof limitsSchema>;
+/** The limits as the backend sends them, without `classifies` when the installation does not sort the tickets. */
+export type HelpdeskLimitsBody = z.input<typeof limitsSchema>;
 export type HelpdeskRequestDetail = z.infer<typeof detailSchema>;
 export type HelpdeskCapture = HelpdeskRequestDetail["captures"][number];
 export type HelpdeskVideo = z.infer<typeof videoSchema>;

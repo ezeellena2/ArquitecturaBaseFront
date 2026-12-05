@@ -17,7 +17,8 @@ las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-s
   con `feature: "helpdesk"` en Administración › Configuración. El servidor vuelve a decidir.
 - **El contrato** está en `api/helpdesk.ts`: guards zod estrictos contra los cuerpos exportados (`helpdeskHttpContract`,
   cohorte `helpdesk` de `httpCohort`), sin completar ni normalizar cuerpos. El detalle acepta `origin` opcional (`"whatsapp"`,
-  omitido en los pedidos de la app); el listado no lleva `origin`. El alta es multipart (`api.upload`) con `files` y
+  omitido en los pedidos de la app); el listado no lleva `origin`. Los topes aceptan `classifies` (fase 5), que el back manda
+  sólo en `true`, y es lo único que la guarda completa: ausente se lee `false`. El alta es multipart (`api.upload`) con `files` y
   `videoKey` opcional; el video sube antes directo al Storage con el permiso SAS de `POST api/helpdesk/videos`.
 - **«Mis pedidos» y «Actualizar» (SO1 y SO7-A)** (`pages/HelpdeskPage`, `columns`, `components/RequestFilterBar`): la búsqueda,
   `type`, `state`, `scope`, `sort`, `page` y `pageSize` viven en la dirección sin los valores por omisión (`mine`,

@@ -1,4 +1,4 @@
-import type { HelpdeskLimits, HelpdeskMessage, HelpdeskRequestDetail, HelpdeskRequestListItem, HelpdeskRequestPage, HelpdeskSettings, HelpdeskSettingValues, HelpdeskSimilarRequest, HelpdeskSimilarRequestState, HelpdeskVideoUpload } from "@/features/helpdesk/api/helpdesk";
+import type { HelpdeskLimitsBody, HelpdeskMessage, HelpdeskRequestDetail, HelpdeskRequestListItem, HelpdeskRequestPage, HelpdeskSettings, HelpdeskSettingValues, HelpdeskSimilarRequest, HelpdeskSimilarRequestState, HelpdeskVideoUpload } from "@/features/helpdesk/api/helpdesk";
 import limits from "../fixtures/helpdesk-http/helpdesk-limits.json" with { type: "json" };
 import initialSettings from "../fixtures/helpdesk-http/helpdesk-settings.json" with { type: "json" };
 
@@ -164,8 +164,8 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
         return json(settings satisfies HelpdeskSettings);
       }
       if (url.pathname === "/api/helpdesk/limits") {
-        if (scenario === "helpdesk-no-captures") return json({ ...limits, maxCaptures: 0, maxVideoBytes: 0, maxRecordingSeconds: 0, videoTypes: [] } satisfies HelpdeskLimits);
-        return json(limits satisfies HelpdeskLimits);
+        if (scenario === "helpdesk-no-captures") return json({ ...limits, maxCaptures: 0, maxVideoBytes: 0, maxRecordingSeconds: 0, videoTypes: [] } satisfies HelpdeskLimitsBody);
+        return json(limits satisfies HelpdeskLimitsBody);
       }
       if (url.pathname === "/api/helpdesk/videos" && request.method === "POST") {
         const grant: HelpdeskVideoUpload = {
