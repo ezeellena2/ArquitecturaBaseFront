@@ -3,7 +3,8 @@
 «Soporte» (`/soporte`, `/soporte/nuevo` y `/configuracion/soporte`, fases 1 a 7): «Mis pedidos», el pedido en su panel con su
 conversación, video, origen «Por WhatsApp» y borrado de cerrados, la pantalla «Nuevo pedido» con zonas, sus pedidos parecidos y
 «Lo ordena» cuando la IA clasifica, subida directa de video y grabación de pantalla, sumarse al pedido de un compañero y seguirlo, y
-«Configuración › Soporte», iguales a los tableros SO1 a SO8, SO30-B, SO31-A, SO32 a SO35, SO40-A, SO41 a SO43, SO50-A y SO72-A del
+«Configuración › Soporte», iguales a los tableros SO1 a SO8, SO30-B, SO31-A, SO32 a SO35, SO40-A, SO41 a SO43, SO50-A, SO60-A a
+SO62-A y SO72-A del
 [diseño registrado](../../../docs/design/soporte.md). El contrato son los DTO del back, sus
 [reglas](../../../../ArquitecturaBase/docs/features/soporte.md) y los cuerpos que exporta a `src/test/fixtures/helpdesk-http`;
 las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-soporte-como-modulo-opcional.md).
@@ -43,6 +44,14 @@ las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-s
   (`pending`) antes de `DELETE api/helpdesk/requests/{id}`; un 404 no es un borrado: relee el pedido y avisa
   `delete.notFound`. «Tu respuesta» va en pedidos propios y se apaga sin ticket o con
   `deleted` («El ticket ya no existe en Jira.»), con su motivo sobre «Responder».
+- **«¿Se arregló?» y el pedido «Sistema» (SO61-A y SO62-A, fase 6).** Con `canConfirm`, `components/RequestConfirmation`
+  reemplaza «Tu respuesta» por la pregunta, «Sigue pasando» (`outline`) y «Se arregló» (primario). «Sigue pasando» abre ahí la
+  caja obligatoria, que corta en 3.985 («Qué sigue pasando», Cancelar y Enviar). El 202 deja el mensaje «· Enviando» y vuelve
+  «Tu respuesta»; un 409 relee el detalle y la pregunta se va. Si el detalle trae otro estado que su fila, `RequestPanel` relee
+  la lista. Un «Sistema» dice «Sistema» en gris en «Pidió» (`columns`) y en el renglón gris (`origins.system`); su primer
+  mensaje y «Volvió a pasar» (`kind: "recurred"`) van con `MessageBubble tone="neutral"` y «Sistema · hh:mm», sin pie, porque
+  no llegan `canReply`, `canConfirm` ni `canJoin`. Los textos que escribe el back («Se arregló.», «Sigue pasando. …», «Volvió
+  a pasar. …») se muestran tal cual, también en inglés: es lo que le llega al soporte. Textos en `confirm.*`.
 - **«Nuevo pedido» (SO30-B, SO31-A, SO34 y SO50-A)** (`pages/NewRequestPage`, `newRequestDraft`, `videoUpload`): pantalla
   propia en `/soporte/nuevo` con migas «Inicio / Soporte / Nuevo pedido», cuatro zonas `Surface` («El pedido», «Capturas»,
   «Video» y «Lo que le llega al soporte») y borrador en memoria por usuario que se conserva al navegar o grabar y se limpia al
