@@ -29,6 +29,10 @@ const words = {
     reviewChanges: "Revisar cambios", resolvedSection: "Pedidos resueltos", confirmationDays: "Esperar la confirmación",
     confirmationUnit: "días después de resuelto", confirmationRangeError: "Tiene que ser de 1 a 90.",
     confirmationHint: "De 1 a 90 días. Pasado el plazo, «¿Se arregló?» deja de aparecer y el pedido queda como arreglado.",
+    reportProblem: "Reportar el problema", lastError: "Último error", fixedQuestion: "¿Se arregló?", stillHappening: "Sigue pasando",
+    fixed: "Se arregló", whatStillHappens: "Qué sigue pasando", received: "Recibido", system: "Sistema",
+    stillHappeningText: "Probé con la versión nueva y la foto sigue sin adjuntarse.",
+    systemSubtitle: "SOP-140 · Problema · Sistema · 01/12/2026, 3:14",
     whatsappSubtitle: "SOP-118 · Problema · Por WhatsApp · 20/11/2026, 15:40",
     requestSection: "El pedido", similarSection: "Pedidos parecidos", capturesSection: "Capturas",
     similarTitle: "Los totales del tablero no cierran",
@@ -63,6 +67,10 @@ const words = {
     reviewChanges: "Review changes", resolvedSection: "Resolved requests", confirmationDays: "Wait for confirmation",
     confirmationUnit: "days after it is resolved", confirmationRangeError: "It must be from 1 to 90.",
     confirmationHint: "From 1 to 90 days. After that, “Is it fixed?” no longer shows up and the request counts as fixed.",
+    reportProblem: "Report the problem", lastError: "Last error", fixedQuestion: "Is it fixed?", stillHappening: "Still happening",
+    fixed: "It is fixed", whatStillHappens: "What is still happening", received: "Received", system: "System",
+    stillHappeningText: "I tried the new version and the photo still does not attach.",
+    systemSubtitle: "SOP-140 · Problem · System · 12/01/2026, 3:14 AM",
     whatsappSubtitle: "SOP-118 · Problem · Via WhatsApp · 11/20/2026, 3:40 PM",
     requestSection: "The request", similarSection: "Similar requests", capturesSection: "Screenshots",
     similarTitle: "The dashboard totals do not add up",
@@ -82,7 +90,21 @@ const unsettled = new Set(["helpdesk-loading", "helpdesk-denied", "helpdesk-refr
 /// The requests of the double that the panel scenes open.
 const requestIds = { withReplies: "0199c0de-0000-7000-8000-000000000004", withoutReplies: "0199c0de-0000-7000-8000-000000000001",
   sending: "0199c0de-0000-7000-8000-000000000006", juans: "0199c0de-0000-7000-8000-000000000005", closed: "0199c0de-0000-7000-8000-000000000002",
-  colleague: "0199c0de-0000-7000-8000-000000000008" };
+  colleague: "0199c0de-0000-7000-8000-000000000008", system: "0199c0de-0000-7000-8000-000000000010" };
+/// The code of the read that fails in `helpdesk-error` and of the reply without an answer in `helpdesk-reply-uncertain`.
+const readCode = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
+const saveCode = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
+
+/// SO64: on the phone, the notice takes the width, with its text above and its action below on the right, 44 px tall.
+async function expectNoticeOnPhone(page: Page, width: number) {
+  const notice = (await page.locator("[data-sonner-toast]").boundingBox())!;
+  const content = (await page.locator("[data-sonner-toast] [data-content]").boundingBox())!;
+  const action = (await page.locator("[data-sonner-toast] [data-button]").boundingBox())!;
+  expect(notice.width).toBeGreaterThanOrEqual(width - 32 - 1);
+  expect(action.y).toBeGreaterThanOrEqual(content.y + content.height);
+  expect(action.height).toBeGreaterThanOrEqual(44);
+  expect(notice.x + notice.width - (action.x + action.width)).toBeLessThanOrEqual(24);
+}
 
 /// Soporte in a scenario; `address` follows `/soporte`: the open request (`/<id>`) and the query string.
 async function open(page: Page, language: Language, width: number, scenario = "helpdesk", address = "") {
@@ -847,6 +869,138 @@ for (const language of ["es", "en"] as const) {
       }
       expect(await fitsWidth(page)).toBe(true);
       await expect(page).toHaveScreenshot(`helpdesk-new-classifies-${language}-${width}.png`, { fullPage: true });
+    });
+  }
+
+  // Phase 6 (SO60-A to SO64). «Reportar el problema» in the notice of a read that fails with its code (the list, in
+  // `helpdesk-error`) and of an uncertain save (a reply without an answer), and «Nuevo pedido» opened from the notice with
+  // «Problema» and the code of the notice as «Último error».
+  for (const width of [1440, 390, 320]) {
+    test(`«Reportar el problema» in the notice of a read and of a save (SO60-A and SO64) in ${language} at ${width}px`, async ({ page }) => {
+      const phone = width < 640;
+      await open(page, language, width, "helpdesk-error");
+      const report = page.getByRole("button", { name: text.reportProblem, exact: true });
+      await expect(report).toBeVisible();
+      await expect(page.locator("[data-sonner-toast]")).toContainText(readCode);
+      if (phone) await expectNoticeOnPhone(page, width);
+      expect(await fitsWidth(page)).toBe(true);
+      await expect(page).toHaveScreenshot(`helpdesk-report-read-${language}-${width}.png`);
+
+      await report.click();
+      await expect(page.getByRole("heading", { level: 1, name: text.dialog })).toBeVisible();
+      await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
+      const sent = page.getByRole("region", { name: text.sentSection, exact: true });
+      await expect(sent.getByText(text.lastError, { exact: true })).toBeVisible();
+      await expect(sent.getByText(readCode, { exact: true })).toBeVisible();
+      await expect(page.getByLabel(text.subject, { exact: true })).toHaveValue("");
+      // On the phone the zone ends under the buttons of the foot: it is brought into view, whole, above them.
+      if (phone) await sent.evaluate(element => element.scrollIntoView({ block: "center" }));
+      expect(await fitsWidth(page)).toBe(true);
+      await expect(page).toHaveScreenshot(`helpdesk-report-new-${language}-${width}.png`, { fullPage: !phone });
+
+      await open(page, language, width, "helpdesk-reply-uncertain", phone ? "" : "/" + requestIds.withReplies);
+      if (phone) await page.getByRole("table").getByRole("cell", { name: "SOP-104", exact: true }).click();
+      const panel = page.getByRole(phone ? "dialog" : "region", { name: text.panel, exact: true });
+      await panel.getByRole("textbox", { name: text.reply, exact: true }).fill(text.replyText);
+      await panel.getByRole("button", { name: text.answer, exact: true }).click();
+      await expect(report).toBeVisible();
+      await expect(page.locator("[data-sonner-toast]")).toContainText(saveCode);
+      // What was written stays in the box: the save is uncertain.
+      await expect(panel.getByRole("textbox", { name: text.reply, exact: true })).toHaveValue(text.replyText);
+      if (phone) await expectNoticeOnPhone(page, width);
+      expect(await fitsWidth(page)).toBe(true);
+      await expect(page).toHaveScreenshot(`helpdesk-report-save-${language}-${width}.png`);
+    });
+  }
+
+  // «¿Se arregló?» at the foot of Ana's resolved problem, «Sigue pasando» while it is written, its message «Enviando» with «Tu
+  // respuesta» back, and the request reopened: «Recibido» in the header and in its row (SO61-A, and SO64 on the phone).
+  for (const width of [1440, 390, 320]) {
+    test(`«¿Se arregló?» and «Sigue pasando» (SO61-A and SO64) in ${language} at ${width}px`, async ({ page }) => {
+      const phone = width < 640;
+      await open(page, language, width, "helpdesk-confirm", phone ? "" : "/" + requestIds.closed);
+      const row = page.getByRole("table").getByRole("row").filter({ hasText: "SOP-99" });
+      if (phone) {
+        await row.getByRole("cell", { name: "SOP-99", exact: true }).click();
+        // The pointer leaves the row it touched, which the panel covers, so it does not rest on the video.
+        await page.mouse.move(16, 100);
+      }
+      const panel = page.getByRole(phone ? "dialog" : "region", { name: text.panel, exact: true });
+      const question = panel.getByRole("group", { name: text.fixedQuestion, exact: true });
+      await expect(question).toBeVisible();
+      await expect(panel.getByRole("textbox", { name: text.reply, exact: true })).toHaveCount(0);
+      const stillHappening = question.getByRole("button", { name: text.stillHappening, exact: true });
+      const fixed = question.getByRole("button", { name: text.fixed, exact: true });
+      if (phone) {
+        // SO64: the question above, and the two buttons below, of the same width and 44 px tall, across the foot.
+        const [left, right, label] = [(await stillHappening.boundingBox())!, (await fixed.boundingBox())!, (await question.getByText(text.fixedQuestion).boundingBox())!];
+        expect(Math.abs(left.width - right.width)).toBeLessThanOrEqual(1);
+        expect(Math.min(left.height, right.height)).toBeGreaterThanOrEqual(44);
+        expect(left.y).toBeGreaterThanOrEqual(label.y + label.height);
+        expect(right.x + right.width - left.x).toBeGreaterThanOrEqual(width - 32 - 1);
+        expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      }
+      expect(await fitsWidth(page)).toBe(true);
+      await expect(page).toHaveScreenshot(`helpdesk-confirm-question-${language}-${width}.png`);
+
+      await stillHappening.click();
+      const box = panel.getByRole("textbox", { name: text.whatStillHappens, exact: true });
+      await expect(box).toBeFocused();
+      await box.fill(text.stillHappeningText);
+      expect(await fitsWidth(page)).toBe(true);
+      await expect(page).toHaveScreenshot(`helpdesk-confirm-writing-${language}-${width}.png`);
+
+      await panel.getByRole("button", { name: text.send, exact: true }).click();
+      // What the backend writes, as it reaches the support, also in English.
+      await expect(panel.getByRole("article").last()).toContainText("Sigue pasando. " + text.stillHappeningText);
+      await expect(panel.getByRole("article").last()).toContainText(text.onItsWay);
+      await expect(panel.getByRole("textbox", { name: text.reply, exact: true })).toBeFocused();
+      await expect(question).toHaveCount(0);
+      await expect(page).toHaveScreenshot(`helpdesk-confirm-sending-${language}-${width}.png`);
+
+      // The next question to Jira finds the ticket reopened: «Actualizar» next to the list, and opening it again on the phone.
+      if (phone) {
+        await panel.getByRole("button", { name: text.close, exact: true }).click();
+        await row.getByRole("cell", { name: "SOP-99", exact: true }).click();
+      } else {
+        await page.getByRole("button", { name: text.refresh, exact: true }).click();
+      }
+      await expect(panel.getByText(text.received, { exact: true })).toBeVisible();
+      await expect(panel.getByRole("article").last()).not.toContainText(text.onItsWay);
+      if (!phone) await expect(row).toContainText(text.received);
+      expect(await fitsWidth(page)).toBe(true);
+      await expect(page).toHaveScreenshot(`helpdesk-confirm-reopened-${language}-${width}.png`);
+      if (phone) {
+        await panel.getByRole("button", { name: text.close, exact: true }).click();
+        await expect(row).toContainText(text.received);
+      }
+    });
+  }
+
+  // The «Sistema» request in «De todos» (SO62-A): «Sistema» in gray in «Pidió», and its panel with the failure in gray on the
+  // right, in four lines, and «Volvió a pasar», without «Tu respuesta» nor «¿Se arregló?».
+  for (const width of [1440, 390, 320]) {
+    test(`the «Sistema» request and its row in «De todos» (SO62-A) in ${language} at ${width}px`, async ({ page }) => {
+      const phone = width < 640;
+      await open(page, language, width, "helpdesk-system", "?scope=all");
+      const row = page.getByRole("table").getByRole("row").filter({ hasText: "SOP-140" });
+      const requester = row.getByText(text.system, { exact: true });
+      await expect(requester).toBeVisible();
+      // On the phone the table moves sideways inside its zone (SO43): «Pidió» is brought into sight.
+      await requester.scrollIntoViewIfNeeded();
+      expect(await fitsWidth(page)).toBe(true);
+      await expect(page).toHaveScreenshot(`helpdesk-system-list-${language}-${width}.png`, { fullPage: !phone });
+      await row.getByRole("cell", { name: "SOP-140", exact: true }).click();
+      await page.mouse.move(16, 100);
+      const panel = page.getByRole(phone ? "dialog" : "region", { name: text.panel, exact: true });
+      await expect(panel.getByText(text.systemSubtitle, { exact: true })).toBeVisible();
+      await expect(panel.getByRole("article").first()).toContainText("Versión: 2026.12.01");
+      await expect(panel.getByRole("article").last()).toContainText("Volvió a pasar. Código: " + saveCode);
+      await expect(panel.getByRole("textbox", { name: text.reply, exact: true })).toHaveCount(0);
+      await expect(panel.getByRole("group", { name: text.fixedQuestion, exact: true })).toHaveCount(0);
+      if (phone) expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      expect(await fitsWidth(page)).toBe(true);
+      await expect(page).toHaveScreenshot(`helpdesk-system-${language}-${width}.png`, { fullPage: !phone });
     });
   }
 }

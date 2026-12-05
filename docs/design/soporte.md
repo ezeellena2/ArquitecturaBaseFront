@@ -717,8 +717,33 @@ tableros `SO60-Reportar` (forma A), `SO61-Arreglo` (forma A), `SO62-Sistema` (fo
 | El pedido «Sistema» | `MessageBubble` del lado de quien pidió, con un tono gris (si la pieza no lo tiene, se suma) |
 | Configuración › Soporte | Las piezas de la página de Formularios: `Page`, `Surface`, `Input type="number"`, `DisabledReason` y «Revisar cambios» |
 
-Estado: elegido y registrado el 2026-12-02, antes de programar. Lo programan AB-211 (back) y AB-212 (front, después
-del back), con sus escenas en `src/test/visual/helpdesk.spec.ts`. Falta pasar los tableros al lienzo del sistema visual.
+Estado: elegido y registrado el 2026-12-02, antes de programar, y programado el 2026-12-05 con AB-211 (back: subtareas
+AB-213 a AB-219) y AB-212 (front: subtareas AB-220 a AB-225), con sus escenas en `src/test/visual/helpdesk.spec.ts` en
+es/en a 1440, 390 y 320 px. Faltan la prueba manual contra dev (antes, la cuenta del soporte necesita «Transicionar
+incidencias» en `SOP`) y en un celular real, y pasar los tableros al lienzo del sistema visual.
+
+### Cómo quedó (fase 6)
+
+- **Los textos que escribe el back se muestran tal cual,** también en inglés: «Se arregló.», «Sigue pasando. …»,
+  «Volvió a pasar. Código: …» y el título y la descripción de un «Sistema» («Falla en …», con sus renglones «Dónde»,
+  «Falla», «Código» y «Versión»). Es lo que le llega al soporte.
+- **«Sigue pasando» corta en 3.985 caracteres,** el tope del back (con «Sigue pasando. » adelante entra en los 4.000 de una
+  respuesta), y no en los 4.000 que decía el diseño.
+- **«Se arregló» dice «Enviando…»,** con su aro, mientras espera la respuesta, como «Enviar» en «Sigue pasando» (LC1-A).
+- **El gris del «Sistema»** (`MessageBubble tone="neutral"`, `--color-message-neutral`) sigue a `--color-surface-muted` y no
+  entra en la apariencia por empresa.
+- **«Reportar el problema»** lleva el estilo aprobado de la acción de un aviso (AV1-A, relleno oscuro), no el contorno que
+  dibujó SO60-A.
+- **El código se busca sólo en el mensaje del aviso:** uno que viene en la descripción, como el de una regla debajo de su
+  detalle, no ofrece el botón.
+- **El aviso con una acción en el celular (SO64):** por debajo de 640 px, el texto va arriba, junto al ícono y la ×, y la
+  acción abajo a la derecha, de 44 px. Es la regla de `src/index.css` para todo aviso con acción, no sólo para «Reportar el
+  problema».
+- **Configuración › Soporte (SO63):** «Pedidos resueltos» va entre «Video» y «Pedidos cerrados», en el orden en que vive un
+  pedido, con la etiqueta arriba del cuadro como las otras zonas de la página. Su texto gris va debajo del cuadro y su
+  mensaje es «Tiene que ser de 1 a 90.», como los dibujó SO63; los números de la fase 3 conservan su (i) y «Ingresá un
+  número entre …». En el menú, «Soporte» va después de «Formularios» y antes de «Consumo», que sigue último (CO1-B), como lo
+  muestra SO63.
 
 ## La fase 7: pedidos por WhatsApp (SO70, SO71-A y SO72-A)
 

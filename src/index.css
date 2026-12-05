@@ -508,6 +508,25 @@ table {
   background: var(--color-surface-muted);
   color: var(--color-content);
 }
+/* En el celular (SO64, 2026-12-05), un aviso con acción, como «Reportar el problema», deja el texto arriba, entre el ícono y
+   la ×, y baja la acción a su propio renglón, a la derecha y de 44 px para tocar. El texto ocupa el renglón menos el ícono y
+   la ×, así la acción no entra al lado. */
+@media (width < 40rem) {
+  [data-sonner-toaster] [data-sonner-toast][data-styled="true"]:has(> [data-button]) {
+    flex-wrap: wrap;
+  }
+  [data-sonner-toaster] [data-sonner-toast][data-styled="true"]:has(> [data-button]) > [data-content] {
+    flex: 1 1 calc(100% - 4.5em);
+    min-width: 0;
+  }
+  [data-sonner-toaster] [data-sonner-toast][data-styled="true"] > [data-button] {
+    order: 2;
+    height: auto;
+    min-height: 2.75rem;
+    margin-left: auto;
+    padding-inline: 1em;
+  }
+}
 
 .access-shell { min-height: 100svh; display: flex; flex-direction: column; background: var(--color-surface); color: var(--color-content); font-size: 0.875rem; line-height: 1.55; letter-spacing: 0; }
 .access-header { min-height: 5rem; padding: 1rem 2.625rem; background: var(--color-surface); border-bottom: 1px solid var(--color-border); display: flex; align-items: center; justify-content: flex-end; gap: 1rem; }

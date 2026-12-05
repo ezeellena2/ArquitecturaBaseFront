@@ -1,4 +1,7 @@
-import type { HelpdeskLimitsBody, HelpdeskMessage, HelpdeskRequestDetail, HelpdeskRequestListItem, HelpdeskRequestPage, HelpdeskSettings, HelpdeskSettingValues, HelpdeskSimilarRequest, HelpdeskSimilarRequestState, HelpdeskVideoUpload } from "@/features/helpdesk/api/helpdesk";
+import type { HelpdeskConfirmationSend, HelpdeskLimitsBody, HelpdeskMessage, HelpdeskRequestDetail, HelpdeskRequestListItem, HelpdeskRequestPage, HelpdeskSettings, HelpdeskSettingValues, HelpdeskSimilarRequest, HelpdeskSimilarRequestState, HelpdeskVideoUpload } from "@/features/helpdesk/api/helpdesk";
+
+/// A row or a detail as the backend sends them: a «Sistema» request comes without `requesterName` (SO62-A).
+type WithoutRequester<T> = Omit<T, "requesterName"> & { requesterName?: string | null };
 import exportedLimits from "../fixtures/helpdesk-http/helpdesk-limits.json" with { type: "json" };
 import initialSettings from "../fixtures/helpdesk-http/helpdesk-settings.json" with { type: "json" };
 
@@ -22,6 +25,12 @@ const limits = { ...exportedLimits, version: "54679f96845fc2f8697625a02b110466e6
  * never answers it, `helpdesk-request-error` fails with its code and `helpdesk-request-missing` does not find it. A reply is kept in
  * its conversation «Enviando», as if Jira had not taken it yet, except in `helpdesk-replying`, where it never gets an answer.
  * `helpdesk-followed` (SO42) starts with Ana following Laura's SOP-101, with something new and a conversation of several people.
+ * Phase 6: in `helpdesk-confirm` (SO61-A) the support fixed Ana's SOP-99 and «¿Se arregló?» waits for her; her answer arrives
+ * «Enviando» and, with «Sigue pasando», the next question to Jira finds the ticket reopened: «Recibido» and the answer sent.
+ * `helpdesk-system` (SO62-A) reads «De todos» with SOP-140, a failure the app sent by itself that came back after it was resolved.
+ * `helpdesk-reply-uncertain` (SO60-A) gets a 5xx with its code for a reply, an uncertain save. What the backend writes («Se
+ * arregló.», «Sigue pasando. …», «Volvió a pasar. …» and the «Sistema» title and description) stays in Spanish in both languages,
+ * as it reaches the support.
  */
 export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: string) {
   const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
@@ -114,7 +123,7 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
     const target = requests.find(item => item.id === "0199c0de-0000-7000-8000-000000000002");
     if (target) target.state = "deleted";
   }
-  const everyone = scenario === "helpdesk-all";
+  const everyone = scenario === "helpdesk-all" || scenario === "helpdesk-system";
   let settings: HelpdeskSettings = { ...initialSettings };
   /// The own or followed requests whose detail was read: the list no longer marks them.
   const seen = new Set<string>();
@@ -145,6 +154,32 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
         ? "Encontramos el problema en el redondeo; sale en la próxima versión." : "We found the problem in the rounding; it comes in the next version."),
     );
   }
+  // `helpdesk-confirm` (SO61-A): Ana's SOP-99, resolved, with the support asking her to try the fix.
+  const confirming = scenario === "helpdesk-confirm";
+  const confirmId = "0199c0de-0000-7000-8000-000000000002";
+  let confirmation: HelpdeskMessage | undefined;
+  /// The next question to Jira after the answer: the message is sent and, with «Sigue pasando», the ticket is open again.
+  let delivered = false;
+  if (confirming) {
+    conversations[confirmId]!.messages.push(support("0199c0de-0000-7000-8000-000000000023", "2026-12-01T12:45:00Z", es
+      ? "Ya está corregido en la versión 2026.12.01. ¿Lo podés probar?" : "It is fixed in version 2026.12.01. Can you try it?"));
+  }
+  const reopened = (id: string) => confirming && id === confirmId && delivered && confirmation?.kind === "stillHappening";
+  // `helpdesk-system` (SO62-A): the failure the app sent by itself, resolved by the support, came back and reopened it.
+  const systemId = "0199c0de-0000-7000-8000-000000000010";
+  const systemRow = { id: systemId, ticketKey: "SOP-140", type: "problem", state: "received", createdAtUtc: "2026-12-01T06:14:00Z",
+    origin: "system", title: "Falla en EmailDispatchBackgroundService: SmtpException" } satisfies WithoutRequester<HelpdeskRequestListItem>;
+  const systemDetail = {
+    ...systemRow, isMine: false, captures: [], video: null,
+    description: "Dónde: EmailDispatchBackgroundService\nFalla: System.Net.Mail.SmtpException\n"
+      + "Código: 00-7c1e9a40d2b84f6c9e0a3b5d6f718293-1a2b3c4d5e6f7081-01\nVersión: 2026.12.01",
+    messages: [
+      support("0199c0de-0000-7000-8000-000000000101", "2026-12-01T11:20:00Z", es
+        ? "Lo corregimos en la versión 2026.12.01." : "We fixed it in version 2026.12.01."),
+      { id: "0199c0de-0000-7000-8000-000000000102", author: "requester", kind: "recurred", state: "sent", createdAtUtc: "2026-12-01T14:32:00Z",
+        text: "Volvió a pasar. Código: 00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01" },
+    ],
+  } satisfies WithoutRequester<HelpdeskRequestDetail>;
   /// A screenshot of the app as the person attached it: a band of the app and a box of color.
   const capture = async (fill: string) => {
     const canvas = new OffscreenCanvas(320, 200);
@@ -192,6 +227,7 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
         if (scenario === "helpdesk-refreshing") return new Promise<Response>(() => {});
         if (scenario === "helpdesk-jira-down") return json({ title: "Error", status: 500, code: "Helpdesk.Sync.JiraUnavailable", traceId: "00-7d3c1a5e9b2f4c6d8e0a1b2c3d4e5f60-1a2b3c4d5e6f7a8b-01",
           detail: es ? "No pudimos consultar al soporte: lo que ves puede no estar al día." : "We could not reach support: what you see may not be up to date." }, 500);
+        if (confirmation) delivered = true;
         return new Response(null, { status: 204 });
       }
       if (url.pathname === "/api/helpdesk/requests/similar" && request.method === "GET") {
@@ -212,9 +248,19 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
         conversations[id]?.messages.push(message);
         return json(message satisfies HelpdeskMessage, 202);
       }
+      const confirmed = /^\/api\/helpdesk\/requests\/([^/]+)\/confirmation$/.exec(url.pathname);
+      if (confirmed && request.method === "POST") {
+        const answer = await request.json() as HelpdeskConfirmationSend;
+        confirmation = {
+          id: "0199c0de-0000-7000-8000-000000000024", author: "requester", authorName: "Ana Pérez", isMine: true, createdAtUtc: "2026-12-01T15:00:00Z",
+          state: "sending", ...answer.fixed ? { kind: "fixed", text: "Se arregló." } : { kind: "stillHappening", text: "Sigue pasando. " + answer.text },
+        };
+        return json(confirmation satisfies HelpdeskMessage, 202);
+      }
       const replied = /^\/api\/helpdesk\/requests\/([^/]+)\/replies$/.exec(url.pathname);
       if (replied && request.method === "POST") {
         if (scenario === "helpdesk-replying") return new Promise<Response>(() => {});
+        if (scenario === "helpdesk-reply-uncertain") return json({ title: "Error", status: 500, code: "Server.Unexpected", traceId: "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01" }, 500);
         const { text } = await request.json() as { text: string };
         const message = reply("0199c0de-0000-7000-8000-000000000047", "2026-12-01T15:00:00Z", text, "sending");
         conversations[replied[1]]?.messages.push(message);
@@ -237,6 +283,8 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
         }
         if (scenario === "helpdesk-request-loading") return new Promise<Response>(() => {});
         if (scenario === "helpdesk-request-error") return json({ title: "Error", status: 500, code: "Server.Unexpected", traceId: "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01" }, 500);
+        // Nobody asked a «Sistema» request: no `requesterName`, nobody replies, joins or confirms it (SO62-A).
+        if (scenario === "helpdesk-system" && id === systemId) return json(systemDetail);
         const row = requests.find(item => item.id === id) ?? similarRequests.find(item => item.id === id);
         const conversation = conversations[id];
         const isOpen = row?.state === "received" || row?.state === "inProgress";
@@ -247,14 +295,17 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
         }
         // Reading their own or followed request clears what was new for whoever opens it, as the server does.
         if (isMine || isFollowing) seen.add(id);
+        const answered = confirming && id === confirmId ? confirmation : undefined;
         return json({
-          id, ticketKey: row.ticketKey, type: row.type, title: row.title, createdAtUtc: row.createdAtUtc, state: row.state,
+          id, ticketKey: row.ticketKey, type: row.type, title: row.title, createdAtUtc: row.createdAtUtc, state: reopened(id) ? "received" : row.state,
           ...(scenario === "helpdesk-whatsapp" ? { origin: "whatsapp" as const } : {}),
           requesterName: row.requesterName!, isMine,
           ...(isFollowing ? { isFollowing: true as const } : {}),
           ...(!isMine && !isFollowing && isOpen ? { canJoin: true as const } : {}),
           ...((isMine || isFollowing) && row.ticketKey && row.state !== "deleted" ? { canReply: true as const } : {}),
+          ...(confirming && id === confirmId && !confirmation ? { canConfirm: true as const } : {}),
           ...conversation,
+          messages: answered ? [...conversation.messages, { ...answered, state: delivered ? "sent" : "sending" }] : conversation.messages,
         } satisfies HelpdeskRequestDetail);
       }
       if (url.pathname !== "/api/helpdesk/requests" || request.method !== "GET") return undefined;
@@ -266,13 +317,13 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
       const search = url.searchParams.get("search")?.toLocaleLowerCase();
       const type = url.searchParams.get("type");
       const state = url.searchParams.get("state");
-      const items = scenario === "helpdesk-empty" ? [] : requests
+      const listed: WithoutRequester<HelpdeskRequestListItem>[] = scenario === "helpdesk-empty" ? [] : [...scenario === "helpdesk-system" && all ? [systemRow] : [], ...requests
         .filter(item => all || item.requesterName === "Ana Pérez" || followed.has(item.id))
-        .filter(item => (!type || item.type === type) && (!state || item.state === state) && (!search || item.title.toLocaleLowerCase().includes(search)))
         // «Pidió» goes always, also in «Míos», as the server sends it (SO42).
-        .map(item => ({ ...item, hasNews: seen.has(item.id) ? undefined : item.hasNews }));
+        .map(item => ({ ...item, state: reopened(item.id) ? "received" as const : item.state, hasNews: seen.has(item.id) ? undefined : item.hasNews }))];
+      const items = listed.filter(item => (!type || item.type === type) && (!state || item.state === state) && (!search || item.title.toLocaleLowerCase().includes(search)));
       const pageSize = Number(url.searchParams.get("pageSize") ?? 20);
-      const page: HelpdeskRequestPage = { items, page: 1, pageSize, totalCount: items.length, totalPages: items.length ? 1 : 0, hasPrevious: false, hasNext: false };
+      const page = { items, page: 1, pageSize, totalCount: items.length, totalPages: items.length ? 1 : 0, hasPrevious: false, hasNext: false } satisfies Omit<HelpdeskRequestPage, "items"> & { items: WithoutRequester<HelpdeskRequestListItem>[] };
       return json(page);
     },
   };
