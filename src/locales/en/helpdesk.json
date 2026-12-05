@@ -99,6 +99,14 @@
     "joined": "You joined {{key}}.",
     "prefix": "This happens to me too."
   },
+  "confirm": {
+    "question": "Is it fixed?",
+    "stillHappening": "Still happening",
+    "fixed": "It is fixed",
+    "whatStillHappens": "What is still happening",
+    "send": "Send",
+    "sending": "Sending…"
+  },
   "required": "Fill in this field.",
   "tooLong": "Write up to {{max}} characters.",
   "dialog": {

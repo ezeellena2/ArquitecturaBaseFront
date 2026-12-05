@@ -23,6 +23,7 @@ import {
 } from "../api/helpdesk";
 import { requestStateVariant } from "../columns";
 import { JoinRequestDialog } from "./JoinRequestDialog";
+import { RequestConfirmation } from "./RequestConfirmation";
 import { RequestConversation } from "./RequestConversation";
 import { RequestReply } from "./RequestReply";
 
@@ -53,6 +54,12 @@ function useRequestDetail(requestId: string) {
         if (request.isMine || request.isFollowing) {
           client.setQueriesData<HelpdeskRequestPage>({ queryKey: helpdeskRequestListsQueryKey }, page => page && withoutNews(page, request.id));
         }
+        // A state that changed since the list was read (a ticket that «Sigue pasando» reopened, SO61-A) reads the list again, so its
+        // row says it too, with the filters and the order of the server.
+        if (client.getQueriesData<HelpdeskRequestPage>({ queryKey: helpdeskRequestListsQueryKey })
+          .some(([, page]) => page?.items.some(item => item.id === request.id && item.state !== request.state))) {
+          void client.invalidateQueries({ queryKey: helpdeskRequestListsQueryKey });
+        }
         return request;
       } catch (error) {
         if (error instanceof ApiError && error.status === 404) return null;
@@ -66,8 +73,9 @@ function useRequestDetail(requestId: string) {
 }
 
 /**
- * The request open next to «Mis pedidos» (SO6-A, SO32 and SO35), with the frame of «Documentos recibidos»: ↑ ↓ go through the list,
- * × or Escape close it, and the trash icon on the left of ↑ ↓ × deletes a closed or Jira-deleted request.
+ * The request open next to «Mis pedidos» (SO6-A, SO32, SO35 and SO61-A), with the frame of «Documentos recibidos»: ↑ ↓ go through
+ * the list, × or Escape close it, and the trash icon on the left of ↑ ↓ × deletes a closed or Jira-deleted request. At its foot go
+ * «¿Se arregló?» while the server says it is due, «Tu respuesta» or «A mí también me pasa».
  */
 export function RequestPanel({ requestId, navigation, onDenied }: { requestId: string; navigation: SidePanelNavigation; onDenied: () => void }) {
   const { t, i18n } = useTranslation(["helpdesk", "common"]);
@@ -177,7 +185,10 @@ export function RequestPanel({ requestId, navigation, onDenied }: { requestId: s
       status={<Badge variant={requestStateVariant[shown.state]}>{t("states." + shown.state)}</Badge>}
       subtitle={line.filter(Boolean).join(" · ")}>
       <RequestConversation key={"conversation:" + shown.id} request={shown} timeZone={zone} />
-      {showReply ? (
+      {/* «¿Se arregló?» takes the place of «Tu respuesta» while the server says it is due (SO61-A); answered, the reply comes back. */}
+      {shown.canConfirm ? (
+        <RequestConfirmation key={"confirmation:" + shown.id} request={shown} onAnswered={() => setFocusReplyForId(shown.id)} />
+      ) : showReply ? (
         <RequestReply key={"reply:" + shown.id} request={shown} inputRef={replyInputRef} />
       ) : showJoin ? (
         <div className="flex shrink-0 justify-end border-t border-[var(--color-border)] px-4 py-3">

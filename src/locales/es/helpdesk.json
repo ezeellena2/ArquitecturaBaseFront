@@ -99,6 +99,14 @@
     "joined": "Te sumaste a {{key}}.",
     "prefix": "A mí también me pasa."
   },
+  "confirm": {
+    "question": "¿Se arregló?",
+    "stillHappening": "Sigue pasando",
+    "fixed": "Se arregló",
+    "whatStillHappens": "Qué sigue pasando",
+    "send": "Enviar",
+    "sending": "Enviando…"
+  },
   "required": "Completá este dato.",
   "tooLong": "Escribí hasta {{max}} caracteres.",
   "dialog": {
