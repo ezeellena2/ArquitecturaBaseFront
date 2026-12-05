@@ -56,8 +56,11 @@ describe("Appearance pieces (ME10)", () => {
     expect(unreadableRoles({ ...sampleBrand, overrides: { panelSurface: "#FBF9F4", panelSelected: "#ECE8E0", secondarySurface: "#F6F2E9" } })).toEqual({});
   });
 
-  // AB-262: the grey of a «Sistema» message is the muted surface under the text of the chat.
-  it("reports the text of the chat that does not read on the grey of a «Sistema» message", () => {
-    expect(unreadableRoles({ ...sampleBrand, overrides: { chatText: "#55665B", mutedSurface: "#9AA69E" } })).toEqual({ chatText: 4.5 });
+  // AB-262: the grey of a «Sistema» message takes the text of the page, which Apariencia already checks over the muted surface,
+  // so the light text of a dark chat does not have to read on it.
+  it("saves a dark chat, whose light text never goes over the grey of a «Sistema» message", () => {
+    const darkChat = { chatIncoming: "#202C33", chatOutgoing: "#005C4B", chatText: "#E9EDEF", chatMuted: "#C5CED3", chatDate: "#182229",
+      chatRead: "#53BDEB" };
+    expect(unreadableRoles({ ...sampleBrand, overrides: darkChat })).toEqual({});
   });
 });

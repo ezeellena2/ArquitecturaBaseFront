@@ -731,8 +731,9 @@ incidencias» en `SOP`) y en un celular real, y pasar los tableros al lienzo del
   respuesta), y no en los 4.000 que decía el diseño.
 - **«Se arregló» dice «Enviando…»,** con su aro, mientras espera la respuesta, como «Enviar» en «Sigue pasando» (LC1-A).
 - **El gris del «Sistema»** (`MessageBubble tone="neutral"`, `--color-message-neutral`) sigue a `--color-surface-muted`, que
-  la apariencia por empresa cambia con su pieza `mutedSurface`. Por eso Apariencia controla que el texto del chat
-  (`chatText`) se lea sobre ella, como los demás pares de contraste (AB-262).
+  la apariencia por empresa cambia con su pieza `mutedSurface`, y su texto es el de la página (`--color-message-neutral-content`,
+  la pieza `text`), no el del chat: lo cubre el par `text` sobre `mutedSurface` que Apariencia ya controla, y un chat oscuro,
+  con su texto claro, se sigue pudiendo guardar (AB-262).
 - **«Reportar el problema»** lleva el estilo aprobado de la acción de un aviso (AV1-A, relleno oscuro), no el contorno que
   dibujó SO60-A.
 - **«Reportar el problema» con un borrador a medias** (AB-262): si «Nuevo pedido» ya tiene algo escrito o adjunto, el

@@ -91,6 +91,16 @@ for (const width of [1440, 320]) {
     const grey = await fill(neutral);
     expect(grey).not.toBe(await fill(history.locator('.message-item[data-direction="outgoing"]:not([data-tone])').first()));
     expect(grey).not.toBe(await fill(history.locator('.message-item[data-direction="incoming"]').first()));
+    // Its text is the one of the page, not the one of the chat, so it reads also under a dark chat (AB-262).
+    const pageText = await page.evaluate(() => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--color-content)";
+      document.body.append(probe);
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    });
+    expect(await neutral.locator(".message-bubble").evaluate(node => getComputedStyle(node).color)).toBe(pageText);
     await neutral.scrollIntoViewIfNeeded();
     await expect(neutral).toHaveScreenshot(`message-neutral-${width}.png`);
   });

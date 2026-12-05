@@ -85,8 +85,11 @@
   --color-message-read: #126a85;
   --color-message-incoming-border: #bbc5b7;
   --color-message-outgoing-border: #adc5a0;
-  /* What no person wrote (SO62-A): grey on its side, apart from the green of a person and the white of the other side. */
+  /* What no person wrote (SO62-A): grey on its side, apart from the green of a person and the white of the other side. Its text
+     is the one of the page, taken here because the conversation changes `--color-content` to the one of the chat: the light text
+     of a dark chat would not read on this grey (AB-262), and Apariencia already checks `text` over `mutedSurface`. */
   --color-message-neutral: var(--color-surface-muted);
+  --color-message-neutral-content: var(--color-content);
   --color-message-neutral-border: var(--color-message-incoming-border);
   --color-message-date: #faf9f6;
   --color-message-failed: var(--color-danger-700);
@@ -380,7 +383,7 @@
     line-height: 1.5;
   }
   .message-item[data-direction="outgoing"] .message-bubble { --message-fill: var(--color-message-outgoing); --message-border: var(--color-message-outgoing-border); }
-  .message-item[data-tone="neutral"] .message-bubble { --message-fill: var(--color-message-neutral); --message-border: var(--color-message-neutral-border); }
+  .message-item[data-tone="neutral"] .message-bubble { --message-fill: var(--color-message-neutral); --message-border: var(--color-message-neutral-border); color: var(--color-message-neutral-content); }
   .message-bubble p { white-space: pre-wrap; overflow-wrap: anywhere; }
   .message-bubble::before { content: ""; position: absolute; top: 0.4375rem; left: -0.3125rem; width: 0.5rem; height: 0.5rem; transform: rotate(45deg); background: var(--message-fill); border-left: 1px solid var(--message-border); border-bottom: 1px solid var(--message-border); }
   .message-item[data-direction="outgoing"] .message-bubble::before { left: auto; right: -0.3125rem; border: 0; border-top: 1px solid var(--message-border); border-right: 1px solid var(--message-border); }
