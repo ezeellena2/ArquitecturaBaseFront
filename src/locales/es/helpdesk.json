@@ -5,6 +5,7 @@
   "refreshing": "Actualizando…",
   "table": "Pedidos",
   "hasNews": "Con novedades",
+  "unnamed": "Sin nombre",
   "columns": {
     "news": "Novedad",
     "ticketNumber": "N°",

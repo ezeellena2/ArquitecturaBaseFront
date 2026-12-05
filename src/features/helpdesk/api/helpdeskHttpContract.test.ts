@@ -8,7 +8,7 @@ import {
   fetchSimilarHelpdeskRequests, helpdeskSimilarQueryKey, helpdeskSimilarRequestsQueryKey, joinHelpdeskRequest,
   readHelpdeskLimits, readHelpdeskMessage, readHelpdeskRequest, readHelpdeskRequestDetail, readHelpdeskRequestPage, readHelpdeskSettings, readHelpdeskVideoUpload,
   readSimilarHelpdeskRequests, refreshHelpdeskRequests, replyToHelpdeskRequest, requestHelpdeskVideoUpload, updateHelpdeskSettings,
-  type HelpdeskRequestDetail, type HelpdeskRequestPage,
+  type HelpdeskLimitsBody, type HelpdeskRequestDetail, type HelpdeskRequestPage,
 } from "./helpdesk";
 
 const cohort = httpCohort("helpdesk");
@@ -20,7 +20,8 @@ it("qualifies the unchanged bodies of Soporte exported by the backend", () => {
   expect(provenance.captures.map(capture => capture.name)).toEqual(["helpdesk-request-accepted.json", "helpdesk-video-upload.json", "helpdesk-limits.json",
     "helpdesk-limits-classifies.json", "helpdesk-similar.json", "helpdesk-requests-mine.json", "helpdesk-requests-all.json", "helpdesk-request-detail.json",
     "helpdesk-request-detail-colleague.json", "helpdesk-request-detail-followed.json", "helpdesk-request-detail-video.json",
-    "helpdesk-request-detail-whatsapp.json", "helpdesk-reply-accepted.json", "helpdesk-join-accepted.json", "helpdesk-settings.json"]);
+    "helpdesk-request-detail-whatsapp.json", "helpdesk-request-detail-unnamed.json", "helpdesk-reply-accepted.json", "helpdesk-join-accepted.json",
+    "helpdesk-settings.json"]);
 });
 
 it("reads the accepted request, the video upload grant, the settings, the similar requests and the pages of «Míos» and «De todos» as they come", () => {
@@ -51,9 +52,18 @@ it("reads the limits with whether the installation sorts the tickets with its AI
   expect(classifying).toEqual({ ...limits, classifies: true });
 });
 
+it("reads the limits of an installation without private storage, which leaves out the video's, as no video (AB-257)", () => {
+  // The exported limits have private storage; without it the backend leaves out the size, the minutes and the types of the video.
+  const { maxVideoBytes, maxRecordingSeconds, videoTypes, ...withoutStorage } = cohort.json("helpdesk-limits.json") as HelpdeskLimitsBody;
+  expect([maxVideoBytes, maxRecordingSeconds, videoTypes]).toEqual([104857600, 300, ["video/mp4", "video/quicktime", "video/webm"]]);
+  expect(readHelpdeskLimits(withoutStorage)).toEqual({ ...withoutStorage, maxVideoBytes: 0, maxRecordingSeconds: 0, videoTypes: [], classifies: false });
+});
+
 it("reads the request details (own, colleague's, followed, video and WhatsApp), the accepted reply and the accepted join as they come", () => {
+  // `video` comes only when the request has one (AB-257): without it, it reads as null.
   const detail = readHelpdeskRequestDetail(cohort.json("helpdesk-request-detail.json"));
-  expect(detail).toEqual(cohort.json("helpdesk-request-detail.json"));
+  expect("video" in (cohort.json("helpdesk-request-detail.json") as object)).toBe(false);
+  expect(detail).toEqual({ ...(cohort.json("helpdesk-request-detail.json") as object), video: null });
   expect([detail.ticketKey?.startsWith("SOP-"), detail.state, detail.isMine, detail.canReply, "isFollowing" in detail, "canJoin" in detail,
     detail.video, detail.captures.map(capture => capture.contentType)])
     .toEqual([true, "inProgress", true, true, false, false, null, ["image/png", "image/png"]]);
@@ -61,11 +71,11 @@ it("reads the request details (own, colleague's, followed, video and WhatsApp), 
     .toEqual([["support", null, undefined, undefined, undefined], ["requester", "sending", "Ana Pruebas", true, undefined]]);
 
   const colleague = readHelpdeskRequestDetail(cohort.json("helpdesk-request-detail-colleague.json"));
-  expect(colleague).toEqual(cohort.json("helpdesk-request-detail-colleague.json"));
+  expect(colleague).toEqual({ ...(cohort.json("helpdesk-request-detail-colleague.json") as object), video: null });
   expect([colleague.isMine, colleague.canJoin, "isFollowing" in colleague, "canReply" in colleague]).toEqual([false, true, false, false]);
 
   const followed = readHelpdeskRequestDetail(cohort.json("helpdesk-request-detail-followed.json"));
-  expect(followed).toEqual(cohort.json("helpdesk-request-detail-followed.json"));
+  expect(followed).toEqual({ ...(cohort.json("helpdesk-request-detail-followed.json") as object), video: null });
   expect([followed.isMine, followed.isFollowing, followed.canReply, "canJoin" in followed]).toEqual([false, true, true, false]);
   expect(followed.messages.map(message => [message.author, message.state, message.authorName, message.isMine, message.kind])).toEqual([
     ["requester", "sent", "Bruno Pruebas", true, "meToo"],
@@ -78,7 +88,7 @@ it("reads the request details (own, colleague's, followed, video and WhatsApp), 
   expect(withVideo).toEqual(cohort.json("helpdesk-request-detail-video.json"));
   expect(withVideo.video?.contentType).toBe("video/mp4");
   const fromWhatsApp = readHelpdeskRequestDetail(cohort.json("helpdesk-request-detail-whatsapp.json"));
-  expect(fromWhatsApp).toEqual(cohort.json("helpdesk-request-detail-whatsapp.json"));
+  expect(fromWhatsApp).toEqual({ ...(cohort.json("helpdesk-request-detail-whatsapp.json") as object), video: null });
   expect(fromWhatsApp.origin).toBe("whatsapp");
   expect("origin" in detail).toBe(false);
 
@@ -88,6 +98,22 @@ it("reads the request details (own, colleague's, followed, video and WhatsApp), 
   expect([joined.author, joined.state, joined.authorName, joined.isMine, joined.kind]).toEqual(["requester", "sending", "Bruno Pruebas", true, "meToo"]);
   // Joining without optional text keeps an empty `text` on `kind: "meToo"`.
   expect(readHelpdeskMessage({ ...joined, text: "" }).text).toBe("");
+});
+
+it("reads the request of an account without a name, and its row, without who asked and without the author of its messages (AB-258)", () => {
+  // The backend leaves out `requesterName` and `authorName` when the account has no name: who asked reads as null.
+  const unnamedBody = cohort.json("helpdesk-request-detail-unnamed.json") as object;
+  const unnamed = readHelpdeskRequestDetail(unnamedBody);
+  expect("requesterName" in unnamedBody).toBe(false);
+  expect(unnamed).toEqual({ ...unnamedBody, requesterName: null, video: null });
+  expect([unnamed.isMine, unnamed.canReply, unnamed.captures]).toEqual([true, true, []]);
+  expect(unnamed.messages.map(message => [message.author, message.state, message.authorName, message.isMine, message.kind]))
+    .toEqual([["support", null, undefined, undefined, undefined], ["requester", "sent", undefined, true, undefined]]);
+
+  const mine = cohort.json("helpdesk-requests-mine.json") as HelpdeskRequestPage;
+  const { requesterName: _requesterName, ...unnamedRow } = mine.items[0];
+  const page = readHelpdeskRequestPage({ ...mine, items: [unnamedRow] });
+  expect(page.items).toEqual([{ ...unnamedRow, requesterName: null }]);
 });
 
 it("still accepts phase 2 bodies without the additive fields of phase 4", () => {
@@ -101,7 +127,7 @@ it("still accepts phase 2 bodies without the additive fields of phase 4", () => 
     ...phase2DetailBase,
     messages: detail.messages.map(({ authorName: _authorName, isMine: _isMine, kind: _kind, ...message }) => message),
   };
-  expect(readHelpdeskRequestDetail(phase2Detail)).toEqual(phase2Detail);
+  expect(readHelpdeskRequestDetail(phase2Detail)).toEqual({ ...phase2Detail, video: null });
 
   const reply = cohort.json("helpdesk-reply-accepted.json") as Record<string, unknown>;
   const { authorName: _replyAuthor, isMine: _replyIsMine, ...phase2Reply } = reply;
@@ -111,6 +137,8 @@ it("still accepts phase 2 bodies without the additive fields of phase 4", () => 
 it("rejects a body with a field or a value the contract does not have", () => {
   expect(() => readHelpdeskLimits({ ...(cohort.json("helpdesk-limits.json") as object), extra: true })).toThrow();
   expect(() => readHelpdeskLimits({ ...(cohort.json("helpdesk-limits.json") as object), classifies: null })).toThrow();
+  expect(() => readHelpdeskLimits({ ...(cohort.json("helpdesk-limits.json") as object), maxVideoBytes: null })).toThrow();
+  expect(() => readHelpdeskLimits({ ...(cohort.json("helpdesk-limits.json") as object), videoTypes: null })).toThrow();
   expect(() => readHelpdeskRequest({ ...(cohort.json("helpdesk-request-accepted.json") as object), state: "pending" })).toThrow();
   const similar = cohort.json("helpdesk-similar.json") as Record<string, unknown>[];
   expect(() => readSimilarHelpdeskRequests([{ ...similar[0], extra: true }])).toThrow();
@@ -123,6 +151,7 @@ it("rejects a body with a field or a value the contract does not have", () => {
   expect(() => readHelpdeskRequestPage({ ...mine, items: [{ ...mine.items[0], origin: "whatsapp" }] })).toThrow();
   const detail = cohort.json("helpdesk-request-detail.json") as HelpdeskRequestDetail;
   expect(() => readHelpdeskRequestDetail({ ...detail, extra: true })).toThrow();
+  expect(() => readHelpdeskRequestDetail({ ...detail, requesterName: "" })).toThrow();
   expect(() => readHelpdeskRequestDetail({ ...detail, origin: null })).toThrow();
   expect(() => readHelpdeskRequestDetail({ ...detail, origin: "app" })).toThrow();
   expect(() => readHelpdeskRequestDetail({ ...detail, isFollowing: false })).toThrow();
@@ -218,7 +247,7 @@ it("asks Jira, opens the request and its capture, replies and joins with the rou
   await expect(refreshHelpdeskRequests()).resolves.toBeUndefined();
   await expect(refreshHelpdeskRequests(detail.id)).resolves.toBeUndefined();
   expect(refreshes).toEqual(["", JSON.stringify({ requestId: detail.id })]);
-  expect(await fetchHelpdeskRequest(detail.id)).toEqual(detail);
+  expect(await fetchHelpdeskRequest(detail.id)).toEqual({ ...detail, video: null });
   const blob = await fetchHelpdeskCapture(detail.id, capture.id);
   expect([blob.type, new Uint8Array(await blob.arrayBuffer())]).toEqual(["image/png", image]);
   expect(await replyToHelpdeskRequest(detail.id, "Gracias, quedo atenta")).toEqual(cohort.json("helpdesk-reply-accepted.json"));

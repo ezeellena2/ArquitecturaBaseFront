@@ -571,6 +571,9 @@ visual.
   La página nunca se desplaza de costado. El titular lo confirmó el 2026-12-05.
 - **El diálogo «A mí también me pasa» en el celular** ocupa la pantalla (`mobileFullscreen`) con «Sumarme» y Cancelar
   apilados al pie, a todo el ancho y de 44 px, como los demás diálogos a pantalla completa; SO43 no lo dibuja.
+- **Una cuenta sin nombre (AB-259):** el back no manda su nombre, y la app dice «Sin nombre» («Unnamed»), el rótulo de
+  una persona sin nombre en «Datos de personas»: en «Pidió», en el renglón gris del pedido y debajo de sus mensajes, en
+  lugar del nombre de quien pidió. «Vos» sigue para uno mismo.
 
 ## La fase 5: la IA en «Lo que se envía» (SO50-A)
 

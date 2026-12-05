@@ -33,8 +33,9 @@ const similarItemSchema = z.strictObject({
 const similarListSchema = z.array(similarItemSchema).max(3);
 const listItemSchema = z.strictObject({
   ...requestFields,
-  // Who asked comes in «Míos» too since phase 4 (nullable so phase 2 bodies without it still pass).
-  requesterName: z.string().min(1).nullable(),
+  // Who asked comes in «Míos» too since phase 4; the backend leaves it out when their account has no name, and absent reads as
+  // null (AB-258).
+  requesterName: z.string().min(1).nullable().default(null),
   /** Something new for whoever lists since they last opened it (own or followed); it only comes when true. */
   hasNews: z.literal(true).optional(),
 });
@@ -52,16 +53,20 @@ const limitsSchema = z.strictObject({
   maxCaptures: count,
   maxCaptureBytes: count,
   acceptedTypes: z.array(z.string().min(1)),
-  maxVideoBytes: count,
-  maxRecordingSeconds: count,
-  videoTypes: z.array(z.string().min(1)),
+  /** The video's limits come only with private storage (AB-257): absent, they read as no video (0 and no types). */
+  maxVideoBytes: count.default(0),
+  maxRecordingSeconds: count.default(0),
+  videoTypes: z.array(z.string().min(1)).default(() => []),
   maxTitleLength: count.min(1),
   maxDescriptionLength: count.min(1),
   version: z.string().min(1),
   /** Whether the installation's AI sorts the tickets (phase 5, SO50-A): the backend only sends it when true, and absent reads as false. */
   classifies: z.boolean().default(false),
 });
-/** A message of the conversation, in date order: the support's has no state; a reply or adhesion (`meToo`) carries its author and delivery. */
+/**
+ * A message of the conversation, in date order: the support's has no state; a reply or adhesion (`meToo`) carries its author and
+ * delivery. `authorName` is left out when the author's account has no name (AB-258).
+ */
 const messageSchema = z.strictObject({
   id: z.uuid(),
   author: z.enum(["support", "requester"]),
@@ -98,7 +103,8 @@ const detailSchema = z.strictObject({
   ...requestFields,
   /** Only when the request arrived by WhatsApp (SO72-A); omitted for requests created in the app. */
   origin: z.literal("whatsapp").optional(),
-  requesterName: z.string().min(1),
+  /** Left out when the account of whoever asked has no name (AB-258): absent reads as null. */
+  requesterName: z.string().min(1).nullable().default(null),
   /** Whether it is of whoever opens it; an open request of the company or a followed one is also readable with `helpdesk.request`. */
   isMine: z.boolean(),
   /** Only true when whoever opens it follows the request (`POST .../joins`, phase 4). */
@@ -110,7 +116,8 @@ const detailSchema = z.strictObject({
   description: z.string().min(1),
   /** The id of each capture is the one of its file, which opens with `fetchHelpdeskCapture`. */
   captures: z.array(z.strictObject({ id: z.uuid(), contentType: z.enum(["image/png", "image/jpeg"]) })),
-  video: videoSchema.nullable(),
+  /** Only when the request has a video (AB-257): absent reads as null. */
+  video: videoSchema.nullable().default(null),
   messages: z.array(messageSchema),
 });
 
@@ -124,7 +131,7 @@ export type HelpdeskSimilarRequest = z.infer<typeof similarItemSchema>;
 export type HelpdeskRequestListItem = z.infer<typeof listItemSchema>;
 export type HelpdeskRequestPage = z.infer<typeof pageSchema>;
 export type HelpdeskLimits = z.infer<typeof limitsSchema>;
-/** The limits as the backend sends them, without `classifies` when the installation does not sort the tickets. */
+/** The limits as the backend sends them: without `classifies` when the installation does not sort the tickets, and without the video's without private storage. */
 export type HelpdeskLimitsBody = z.input<typeof limitsSchema>;
 export type HelpdeskRequestDetail = z.infer<typeof detailSchema>;
 export type HelpdeskCapture = HelpdeskRequestDetail["captures"][number];

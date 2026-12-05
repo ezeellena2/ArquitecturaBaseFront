@@ -169,7 +169,11 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
         return json(settings satisfies HelpdeskSettings);
       }
       if (url.pathname === "/api/helpdesk/limits") {
-        if (scenario === "helpdesk-no-captures") return json({ ...limits, maxCaptures: 0, maxVideoBytes: 0, maxRecordingSeconds: 0, videoTypes: [] } satisfies HelpdeskLimitsBody);
+        if (scenario === "helpdesk-no-captures") {
+          // Without private storage the backend leaves out the video's limits (AB-257).
+          const { maxVideoBytes: _bytes, maxRecordingSeconds: _seconds, videoTypes: _types, ...withoutStorage } = limits;
+          return json({ ...withoutStorage, maxCaptures: 0 } satisfies HelpdeskLimitsBody);
+        }
         if (scenario === "helpdesk-classifies") return json({ ...limits, classifies: true } satisfies HelpdeskLimitsBody);
         return json(limits satisfies HelpdeskLimitsBody);
       }

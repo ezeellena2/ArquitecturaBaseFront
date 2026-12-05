@@ -79,9 +79,9 @@ describe("Mis pedidos (SO1)", () => {
     expect(headers(table)).toEqual(["Novedad", "N°", "Enviado", "Tipo", "Título", "Pidió", "Estado"]);
     // The number in grey while the ticket does not exist, the date and time in the person's zone and the name of whoever asked.
     expect(rows(table)).toEqual([
-      ["", "—", "05/12/2026, 9:32", "Mejora", "Exportar a planilla", "Ana Pruebas", "Enviando"],
-      ["", "SOP-132", "05/12/2026, 9:32", "Problema", "El filtro tarda en abrir", "Bruno Pruebas", "Recibido"],
-      ["", "SOP-131", "05/12/2026, 9:32", "Problema", "No guarda el formulario", "Ana Pruebas", "En curso"],
+      ["", "—", "05/12/2026, 12:19", "Mejora", "Exportar a planilla", "Ana Pruebas", "Enviando"],
+      ["", "SOP-132", "05/12/2026, 12:19", "Problema", "El filtro tarda en abrir", "Bruno Pruebas", "Recibido"],
+      ["", "SOP-131", "05/12/2026, 12:19", "Problema", "No guarda el formulario", "Ana Pruebas", "En curso"],
     ]);
     // «Pidió» orders from its header, by the backend's field, as any column with a datum.
     expect(within(table).getByRole("button", { name: "Pidió" })).toBeVisible();
@@ -101,6 +101,18 @@ describe("Mis pedidos (SO1)", () => {
     await waitFor(() => expect(headers(screen.getByRole("table"))).toEqual(["Novedad", "N°", "Enviado", "Tipo", "Título", "Pidió", "Estado"]));
     expect(rows(screen.getByRole("table")).map(row => row[5])).toEqual(["Bruno Pruebas", "Ana Pruebas"]);
     expect(reads.at(-1)?.searchParams.get("scope")).toBe("all");
+  });
+
+  // AB-259: the backend leaves out `requesterName` when the account of whoever asked has no name.
+  it("says «Sin nombre» in «Pidió» for a request of an account without a name", async () => {
+    const mine = cohort.json("helpdesk-requests-mine.json") as HelpdeskRequestPage;
+    const [unnamed, ...named] = mine.items;
+    const { requesterName: _requesterName, ...withoutName } = unnamed;
+    setup({ list: () => HttpResponse.json({ ...mine, items: [withoutName, ...named] }) });
+    renderRouteWithProviders("/soporte");
+    const table = await screen.findByRole("table");
+    expect(rows(table).map(row => [row[4], row[5]])).toEqual([
+      ["Exportar a planilla", "Sin nombre"], ["El filtro tarda en abrir", "Bruno Pruebas"], ["No guarda el formulario", "Ana Pruebas"]]);
   });
 
   it("keeps the filters, the order and the page in the address with the names of the backend, and without what goes by default", async () => {

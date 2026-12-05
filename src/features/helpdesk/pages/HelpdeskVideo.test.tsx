@@ -9,7 +9,7 @@ import { currentUser } from "@/test/mocks/handlers";
 import { server } from "@/test/mocks/server";
 import { captureUploads } from "@/test/mocks/xhrUpload";
 import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
-import type { HelpdeskLimits } from "../api/helpdesk";
+import type { HelpdeskLimits, HelpdeskLimitsBody } from "../api/helpdesk";
 import { resetNewRequestDraft } from "../newRequestDraft";
 
 vi.mock("react-oidc-context", async () => {
@@ -53,8 +53,9 @@ describe("NewRequestPage video zone (AB-239)", () => {
     vi.restoreAllMocks();
   });
 
-  it("hides the Video zone when the installation has no private video storage", async () => {
-    setup({ maxVideoBytes: 0, maxRecordingSeconds: 0, videoTypes: [] });
+  it("hides the Video zone when the installation has no private video storage, whose limits leave out the video's (AB-257)", async () => {
+    const { maxVideoBytes: _bytes, maxRecordingSeconds: _seconds, videoTypes: _types, ...withoutStorage } = cohort.json("helpdesk-limits.json") as HelpdeskLimitsBody;
+    server.use(http.get("/api/helpdesk/limits", () => HttpResponse.json(withoutStorage)));
     renderRouteWithProviders("/soporte/nuevo");
 
     await screen.findByLabelText("Tipo");

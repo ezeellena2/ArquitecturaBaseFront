@@ -43,13 +43,14 @@ function videoExtension(contentType: HelpdeskVideo["contentType"]): string {
  * The conversation of a request (SO6-A, SO32 and SO41), with the shape of the app's WhatsApp chat: its background, the date of each
  * day and a bubble per message, starting at the bottom, in the last one. The request goes first, with its captures and its video; then
  * the support's comments and the replies, by date. The people of the company go on the right with their name («Vos» for whoever
- * opens it) and the support on the left; an adhesion says «A mí también me pasa.» and then what was written, if anything.
+ * opens it, «Sin nombre» for an account without one, AB-259) and the support on the left; an adhesion says «A mí también me pasa.»
+ * and then what was written, if anything.
  */
 export function RequestConversation({ request, timeZone }: { request: HelpdeskRequestDetail; timeZone: string | undefined }) {
   const { t, i18n } = useTranslation("helpdesk");
   const language = i18n.language;
   const viewport = useRef<HTMLDivElement>(null);
-  const requester = request.isMine ? t("panel.you") : request.requesterName;
+  const requester = request.isMine ? t("panel.you") : request.requesterName ?? t("unnamed");
   const entries: Entry[] = [
     { id: request.id, author: "requester", authorName: requester, text: request.description, atUtc: request.createdAtUtc, withAttachments: true,
       delivery: request.state === "sending" || request.state === "failed" ? request.state : null },
@@ -58,7 +59,7 @@ export function RequestConversation({ request, timeZone }: { request: HelpdeskRe
       author: message.author,
       authorName: message.author === "support"
         ? t("panel.support")
-        : message.isMine ? t("panel.you") : message.authorName ?? requester,
+        : message.isMine ? t("panel.you") : message.authorName ?? t("unnamed"),
       text: message.kind === "meToo"
         ? (message.text ? `${t("join.prefix")} ${message.text}` : t("join.prefix"))
         : message.text,

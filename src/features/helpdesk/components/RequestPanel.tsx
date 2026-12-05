@@ -148,7 +148,7 @@ export function RequestPanel({ requestId, navigation, onDenied }: { requestId: s
     shown.ticketKey,
     t("types." + shown.type),
     shown.origin === "whatsapp" ? t("origins.whatsapp") : null,
-    shown.isMine ? null : shown.requesterName,
+    shown.isMine ? null : shown.requesterName ?? t("unnamed"),
     formatDateTimeInZone(shown.createdAtUtc, i18n.language, zone),
   ];
   const showDelete = shown.isMine || has("helpdesk.delete");

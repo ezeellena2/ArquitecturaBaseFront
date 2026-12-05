@@ -36,8 +36,9 @@ export function requestColumns(t: Translate, language: string, timeZone: string 
         className="rounded-[var(--radius-control)] text-inherit no-underline outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-brand-600)]">
         <CellText text={request.title} />
       </Link> },
+    // «Sin nombre» when the account of whoever asked has no name (AB-259).
     { id: "requesterName", header: t("columns.requesterName"), sortable: true, sortKind: "text",
-      cell: request => request.requesterName ?? "—" },
+      cell: request => request.requesterName ?? t("unnamed") },
     { id: "state", header: t("columns.state"), sortable: true, sortKind: "state",
       cell: request => <Badge variant={requestStateVariant[request.state]}>{t("states." + request.state)}</Badge> },
   ];

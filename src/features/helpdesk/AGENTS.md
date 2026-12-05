@@ -15,11 +15,13 @@ las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-s
   `helpdesk.request` (`app/routes.tsx`) y, sin él, muestran `ForbiddenPage` con «Soporte». «De todos» pide además
   `helpdesk.readall`; borrar un pedido ajeno cerrado pide `helpdesk.delete`; y `/configuracion/soporte` pide `settings.manage`
   con `feature: "helpdesk"` en Administración › Configuración. El servidor vuelve a decidir.
-- **El contrato** está en `api/helpdesk.ts`: guards zod estrictos contra los cuerpos exportados (`helpdeskHttpContract`,
-  cohorte `helpdesk` de `httpCohort`), sin completar ni normalizar cuerpos. El detalle acepta `origin` opcional (`"whatsapp"`,
-  omitido en los pedidos de la app); el listado no lleva `origin`. Los topes aceptan `classifies` (fase 5), que el back manda
-  sólo en `true`, y es lo único que la guarda completa: ausente se lee `false`. El alta es multipart (`api.upload`) con `files` y
-  `videoKey` opcional; el video sube antes directo al Storage con el permiso SAS de `POST api/helpdesk/videos`.
+- **El contrato** está en `api/helpdesk.ts`: guards zod estrictos contra los cuerpos exportados (`helpdeskHttpContract`, cohorte
+  `helpdesk` de `httpCohort`), sin completar ni normalizar cuerpos. El detalle acepta `origin` opcional (`"whatsapp"`, omitido en
+  los pedidos de la app); el listado no lleva `origin`. La guarda completa sólo lo que el back deja afuera cuando no aplica:
+  `classifies` de los topes (fase 5, sólo en `true`) se lee `false`; sin almacenamiento privado, `maxVideoBytes` y
+  `maxRecordingSeconds` se leen 0 y `videoTypes`, `[]`; `video` del detalle, que llega sólo con uno, `null`; y `requesterName` de
+  la lista y del detalle, que falta en una cuenta sin nombre, `null` (AB-257 y AB-258). El alta es multipart (`api.upload`) con
+  `files` y `videoKey` opcional; el video sube antes directo al Storage con el permiso SAS de `POST api/helpdesk/videos`.
 - **«Mis pedidos» y «Actualizar» (SO1 y SO7-A)** (`pages/HelpdeskPage`, `columns`, `components/RequestFilterBar`): la búsqueda,
   `type`, `state`, `scope`, `sort`, `page` y `pageSize` viven en la dirección sin los valores por omisión (`mine`,
   `-createdAtUtc`, página 1). El alcance es una vista, no un filtro. La página consulta `POST api/helpdesk/refresh` al abrirse,
@@ -63,7 +65,8 @@ las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-s
   - `JoinRequestDialog` toma `supportContext` al abrirse, con el texto opcional hasta `helpdeskReplyMaxLength`. El 202 deja el
     detalle en la caché como seguido (`isFollowing`, `canReply`) con la adhesión «Enviando», relee el pedido y las listas, avisa y
     lleva el foco a «Tu respuesta» (`onCloseAutoFocus`). Un 409 cierra con su motivo; lo incierto deja abierto lo escrito;
-  - la conversación nombra a cada persona de la empresa (`authorName`, «Vos» con `isMine`) y antepone «A mí también me pasa.» a
+  - la conversación nombra a cada persona de la empresa (`authorName`, «Vos» con `isMine` y, sin nombre, «Sin nombre», como
+    «Pidió» y el renglón gris: AB-259) y antepone «A mí también me pasa.» a
     la adhesión (`kind: "meToo"`). Quien sigue responde como quien pidió: después de lo incierto, la caja se vacía sólo con una
     respuesta propia.
 - **En el celular (SO5, SO8, SO34 y SO43):** desde 320 px sin desplazamiento lateral de la página; controles táctiles de 44 px,

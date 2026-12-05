@@ -5,6 +5,7 @@
   "refreshing": "Refreshing…",
   "table": "Requests",
   "hasNews": "With news",
+  "unnamed": "Unnamed",
   "columns": {
     "news": "News",
     "ticketNumber": "No.",
