@@ -121,6 +121,10 @@ export function Catalog() {
               delivery={{ state, label: ({ pending: t("whatsapp:status.Pending"), sent: t("whatsapp:status.Sent"), delivered: t("whatsapp:status.Delivered"),
                 read: t("whatsapp:status.Read"), failed: t("whatsapp:status.Failed"), uncertain: t("whatsapp:status.Uncertain"),
                 reviewed: t("whatsapp:status.Reviewed"), unknown: t("whatsapp:status.Unknown") })[state] }} />)}
+          {/* What no person wrote goes grey on its side, such as a failure the app logged by itself (SO62-A). */}
+          <MessageBubble direction="outgoing" tone="neutral" author={english ? "System" : "Sistema"}
+            text={english ? "Where: the daily pass\nFailure: the database did not answer" : "Dónde: la pasada diaria\nFalla: la base no contestó"}
+            timestamp="2026-10-02T12:02:00Z" timeLabel="9:02" dateLabel={english ? "10/02/2026, 9:02 AM" : "02/10/2026, 9:02"} />
         </MessageHistory>
       </Surface>
       {/* IA1-A (2026-11-04): the proposal card, open and folded as replaced or created; the module brings its content. Its data

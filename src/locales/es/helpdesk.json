@@ -20,7 +20,8 @@
     "improvement": "Mejora"
   },
   "origins": {
-    "whatsapp": "Por WhatsApp"
+    "whatsapp": "Por WhatsApp",
+    "system": "Sistema"
   },
   "states": {
     "sending": "Enviando",

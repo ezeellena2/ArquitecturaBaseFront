@@ -45,6 +45,7 @@ describe("The shared theme", () => {
     ["--color-warning-700", "--color-warning-50"],
     ["--color-message-content", "--color-message-incoming"],
     ["--color-message-content", "--color-message-outgoing"],
+    ["--color-message-content", "--color-message-neutral"],
     ["--color-message-muted", "--color-message-background"],
     ["--color-message-muted", "--color-message-date"],
     ["--color-message-read", "--color-message-background"],

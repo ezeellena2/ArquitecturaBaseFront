@@ -77,6 +77,25 @@ for (const width of [1440, 320]) {
   });
 }
 
+for (const width of [1440, 320]) {
+  // SO62-A: what no person wrote (the «Sistema» request of Soporte) goes grey on its side, apart from the green of a person on the
+  // same side and the white of the other one.
+  test(`a message in the neutral tone is grey on its side, apart from the green and the white, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openScreen(page, "/catalogo");
+    const history = page.locator('.message-history[aria-label="Ejemplos de mensajes"]');
+    const neutral = history.locator('.message-item[data-tone="neutral"]');
+    await expect(neutral).toHaveCount(1);
+    await expect(neutral).toHaveAttribute("data-direction", "outgoing");
+    const fill = (item: Locator) => item.locator(".message-bubble").evaluate(node => getComputedStyle(node).backgroundColor);
+    const grey = await fill(neutral);
+    expect(grey).not.toBe(await fill(history.locator('.message-item[data-direction="outgoing"]:not([data-tone])').first()));
+    expect(grey).not.toBe(await fill(history.locator('.message-item[data-direction="incoming"]').first()));
+    await neutral.scrollIntoViewIfNeeded();
+    await expect(neutral).toHaveScreenshot(`message-neutral-${width}.png`);
+  });
+}
+
 async function openScreen(page: Page, screen: string, language = "es", scenario?: string) {
   const parameters = new URLSearchParams({ screen, lang: language, ...(scenario ? { scenario } : {}) });
   await page.goto(`/src/test/visual/index.html?${parameters}`);

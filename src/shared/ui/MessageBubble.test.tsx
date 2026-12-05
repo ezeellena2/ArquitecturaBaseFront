@@ -21,4 +21,13 @@ describe('MessageBubble attachments',()=>{
   expect(described).toHaveAccessibleDescription('Not read');
   expect(plain).not.toHaveAttribute('aria-describedby');
  });
+ // What no person wrote, such as a failure the app logged by itself (SO62-A), goes grey on its side; without a tone, the colour of its side.
+ it('takes the neutral tone only when it is given, on either side',()=>{
+  render(<><MessageBubble direction="outgoing" tone="neutral" text="Dónde: api" timestamp="2026-10-10T12:00:00Z" timeLabel="09:00" dateLabel="10 October 2026" author="System"/>
+   <MessageBubble direction="outgoing" text="Hello" timestamp="2026-10-10T12:01:00Z" timeLabel="09:01" dateLabel="10 October 2026"/></>);
+  const [neutral,plain]=screen.getAllByRole('article');
+  expect(neutral).toHaveAttribute('data-tone','neutral');
+  expect(neutral).toHaveAttribute('data-direction','outgoing');
+  expect(plain).not.toHaveAttribute('data-tone');
+ });
 });

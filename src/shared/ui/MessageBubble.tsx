@@ -10,8 +10,10 @@ const deliveryIcons = {
 } satisfies Record<MessageDeliveryState, typeof ClockIcon>;
 
 // Presentation only: the caller supplies localized content and the delivery stage it can confirm.
-export function MessageBubble({ direction, text, timestamp, timeLabel, dateLabel, author, delivery, attachment, describedBy, children }: {
+export function MessageBubble({ direction, tone, text, timestamp, timeLabel, dateLabel, author, delivery, attachment, describedBy, children }: {
   direction: "incoming" | "outgoing";
+  /** Grey instead of the colour of its side, for what no person wrote, such as a failure the app logged by itself. */
+  tone?: "neutral";
   text: string;
   timestamp: string;
   timeLabel: string;
@@ -26,7 +28,7 @@ export function MessageBubble({ direction, text, timestamp, timeLabel, dateLabel
   const { t } = useTranslation();
   const Icon = delivery ? deliveryIcons[delivery.state] : undefined;
   const details = Children.toArray(children);
-  return <article className="message-item" data-direction={direction} aria-label={t(`messages.${direction}`)} aria-describedby={describedBy}>
+  return <article className="message-item" data-direction={direction} data-tone={tone} aria-label={t(`messages.${direction}`)} aria-describedby={describedBy}>
     <div className="message-bubble"><p>{text}</p>{attachment}</div>
     <div className="message-metadata">
       {author ? <span>{author} ·</span> : null}

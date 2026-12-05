@@ -151,12 +151,13 @@ export function RequestPanel({ requestId, navigation, onDenied }: { requestId: s
 
   const current = !detail.isPlaceholderData;
   const zone = user?.timeZoneId;
-  // «SOP-99 · Problema · 30/10/2026, 13:05» (or «SOP-133 · Problema · Por WhatsApp · 02/12/2026, 10:05», SO72-A).
+  // «SOP-99 · Problema · 30/10/2026, 13:05» (or «SOP-133 · Problema · Por WhatsApp · 02/12/2026, 10:05», SO72-A); a failure the app
+  // logged by itself says «Sistema» where who asked goes (SO62-A).
   const line = [
     shown.ticketKey,
     t("types." + shown.type),
     shown.origin === "whatsapp" ? t("origins.whatsapp") : null,
-    shown.isMine ? null : shown.requesterName ?? t("unnamed"),
+    shown.origin === "system" ? t("origins.system") : shown.isMine ? null : shown.requesterName ?? t("unnamed"),
     formatDateTimeInZone(shown.createdAtUtc, i18n.language, zone),
   ];
   const showDelete = shown.isMine || has("helpdesk.delete");

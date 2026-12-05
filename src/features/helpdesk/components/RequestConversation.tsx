@@ -27,6 +27,8 @@ interface Entry {
   /** Only what is on its way or failed shows its delivery. */
   delivery: HelpdeskMessage["state"];
   withAttachments: boolean;
+  /** What the app wrote by itself, with nobody asking: a «Sistema» request and its «Volvió a pasar», in grey (SO62-A). */
+  bySystem: boolean;
 }
 
 type RequestAttachment =
@@ -44,21 +46,24 @@ function videoExtension(contentType: HelpdeskVideo["contentType"]): string {
  * day and a bubble per message, starting at the bottom, in the last one. The request goes first, with its captures and its video; then
  * the support's comments and the replies, by date. The people of the company go on the right with their name («Vos» for whoever
  * opens it, «Sin nombre» for an account without one, AB-259) and the support on the left; an adhesion says «A mí también me pasa.»
- * and then what was written, if anything.
+ * and then what was written, if anything. What the app wrote by itself, a «Sistema» request (its description, one line per datum)
+ * and «Volvió a pasar», goes on the right in grey, with «Sistema» (SO62-A).
  */
 export function RequestConversation({ request, timeZone }: { request: HelpdeskRequestDetail; timeZone: string | undefined }) {
   const { t, i18n } = useTranslation("helpdesk");
   const language = i18n.language;
   const viewport = useRef<HTMLDivElement>(null);
-  const requester = request.isMine ? t("panel.you") : request.requesterName ?? t("unnamed");
+  const system = request.origin === "system";
+  const requester = system ? t("origins.system") : request.isMine ? t("panel.you") : request.requesterName ?? t("unnamed");
   const entries: Entry[] = [
     { id: request.id, author: "requester", authorName: requester, text: request.description, atUtc: request.createdAtUtc, withAttachments: true,
-      delivery: request.state === "sending" || request.state === "failed" ? request.state : null },
+      delivery: request.state === "sending" || request.state === "failed" ? request.state : null, bySystem: system },
     ...request.messages.map(message => ({
       id: message.id,
       author: message.author,
       authorName: message.author === "support"
         ? t("panel.support")
+        : message.kind === "recurred" ? t("origins.system")
         : message.isMine ? t("panel.you") : message.authorName ?? t("unnamed"),
       text: message.kind === "meToo"
         ? (message.text ? `${t("join.prefix")} ${message.text}` : t("join.prefix"))
@@ -66,6 +71,7 @@ export function RequestConversation({ request, timeZone }: { request: HelpdeskRe
       atUtc: message.createdAtUtc,
       delivery: message.state,
       withAttachments: false,
+      bySystem: message.kind === "recurred",
     })),
   ];
   const count = entries.length;
@@ -83,7 +89,7 @@ export function RequestConversation({ request, timeZone }: { request: HelpdeskRe
         const newDay = index === 0 || calendarDateInZone(entries[index - 1].atUtc, timeZone) !== day;
         return <Fragment key={entry.id}>
           {newDay ? <MessageDateDivider date={day} label={formatDateInZone(entry.atUtc, language, timeZone)} /> : null}
-          <MessageBubble direction={entry.author === "requester" ? "outgoing" : "incoming"} text={entry.text}
+          <MessageBubble direction={entry.author === "requester" ? "outgoing" : "incoming"} tone={entry.bySystem ? "neutral" : undefined} text={entry.text}
             author={entry.authorName} timestamp={entry.atUtc}
             timeLabel={formatTimeInZone(entry.atUtc, language, timeZone)} dateLabel={formatDateTimeInZone(entry.atUtc, language, timeZone)}
             delivery={entry.delivery ? deliveries[entry.delivery] : undefined}
