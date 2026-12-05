@@ -87,10 +87,10 @@ describe("«Tu respuesta» (SO6-A)", () => {
     expect(box).toHaveFocus();
     expect(box).not.toHaveAccessibleDescription();
     expect(messages(region)).toHaveLength(3);
-    expect(messages(region)[2]).toHaveTextContent(/^Gracias, quedo atentaVos ·\s*11:02\s*Enviando$/);
+    expect(messages(region)[2]).toHaveTextContent(/^Gracias, quedo atentaVos ·\s*9:32\s*Enviando$/);
     // The read every 2 s takes it to sent; nothing else says it.
     await act(() => vi.advanceTimersByTimeAsync(2000));
-    await waitFor(() => expect(messages(region)[2]).toHaveTextContent(/^Gracias, quedo atentaVos ·\s*11:02$/));
+    await waitFor(() => expect(messages(region)[2]).toHaveTextContent(/^Gracias, quedo atentaVos ·\s*9:32$/));
     expect(notice()).toBeNull();
   });
 
@@ -159,14 +159,14 @@ describe("«Tu respuesta» (SO6-A)", () => {
     const user = userEvent.setup();
     renderRouteWithProviders("/soporte/" + followed.id);
     const region = await panel();
-    expect(await within(region).findByText(`${followed.ticketKey} · Problema · Ana Pruebas · 04/12/2026, 11:05`)).toBeVisible();
+    expect(await within(region).findByText(`${followed.ticketKey} · Problema · Ana Pruebas · 05/12/2026, 9:33`)).toBeVisible();
     expect(within(region).queryByRole("button", { name: "A mí también me pasa" })).not.toBeInTheDocument();
     const box = await replyBox(region);
     await user.type(box, "Me sigue pasando");
     await user.click(replyButton(region));
     await waitFor(() => expect(box).toHaveValue(""));
     expect(sent).toEqual([{ text: "Me sigue pasando" }]);
-    expect(messages(region).at(-1)).toHaveTextContent(/^Me sigue pasandoVos ·\s*11:02\s*Enviando$/);
+    expect(messages(region).at(-1)).toHaveTextContent(/^Me sigue pasandoVos ·\s*9:32\s*Enviando$/);
   });
 
   // SO42 (AB-209): in a request of several people, only a reply of whoever opens it is theirs. After an uncertain failure, the same
@@ -188,7 +188,7 @@ describe("«Tu respuesta» (SO6-A)", () => {
     await user.click(replyButton(region));
     await waitFor(() => expect(notice()).toHaveTextContent(/^No pudimos confirmar el resultado/));
     await waitFor(() => expect(messages(region)).toHaveLength(6));
-    expect(messages(region).at(-1)).toHaveTextContent(/^Me sigue pasandoAna Pruebas ·\s*11:02$/);
+    expect(messages(region).at(-1)).toHaveTextContent(/^Me sigue pasandoAna Pruebas ·\s*9:32$/);
     await waitFor(() => expect(replyButton(region)).toBeEnabled());
     expect(box).toHaveValue("Me sigue pasando");
   });
@@ -200,7 +200,7 @@ describe("«Tu respuesta» (SO6-A)", () => {
     });
     renderRouteWithProviders("/soporte/" + request.id);
     const region = await panel();
-    expect(await within(region).findByText(`${exported.ticketKey} · Mejora · Bruno Pruebas · 04/12/2026, 11:04`)).toBeVisible();
+    expect(await within(region).findByText(`${exported.ticketKey} · Mejora · Bruno Pruebas · 05/12/2026, 9:38`)).toBeVisible();
     expect(within(region).queryByRole("textbox", { name: "Tu respuesta" })).not.toBeInTheDocument();
     expect(within(region).queryByRole("button", { name: "Responder" })).not.toBeInTheDocument();
   });
@@ -251,7 +251,7 @@ describe("«Tu respuesta» (SO6-A)", () => {
     const user = userEvent.setup();
     const { region, box } = await reply(user);
     await waitFor(() => expect(box).toHaveValue(""));
-    expect(messages(region)[2]).toHaveTextContent(/^Gracias, quedo atentaVos ·\s*11:02\s*Enviando$/);
+    expect(messages(region)[2]).toHaveTextContent(/^Gracias, quedo atentaVos ·\s*9:32\s*Enviando$/);
     expect(notice()).toHaveTextContent(/^No pudimos confirmar el resultado/);
   });
 

@@ -18,7 +18,7 @@ it("qualifies the unchanged bodies of Soporte exported by the backend", () => {
   expect(provenance.sources.map(source => source.path.split("/").at(-1))).toEqual(["HelpdeskRequestEndpointsTests.cs", "HelpdeskSimilarRequestsTests.cs",
     "HelpdeskRequestListTests.cs", "HelpdeskRequestDetailTests.cs", "HelpdeskReplyTests.cs", "HelpdeskJoinTests.cs", "HelpdeskSettingsEndpointsTests.cs"]);
   expect(provenance.captures.map(capture => capture.name)).toEqual(["helpdesk-request-accepted.json", "helpdesk-video-upload.json", "helpdesk-limits.json",
-    "helpdesk-similar.json", "helpdesk-requests-mine.json", "helpdesk-requests-all.json", "helpdesk-request-detail.json",
+    "helpdesk-limits-classifies.json", "helpdesk-similar.json", "helpdesk-requests-mine.json", "helpdesk-requests-all.json", "helpdesk-request-detail.json",
     "helpdesk-request-detail-colleague.json", "helpdesk-request-detail-followed.json", "helpdesk-request-detail-video.json",
     "helpdesk-request-detail-whatsapp.json", "helpdesk-reply-accepted.json", "helpdesk-join-accepted.json", "helpdesk-settings.json"]);
 });
@@ -42,12 +42,13 @@ it("reads the accepted request, the video upload grant, the settings, the simila
 });
 
 it("reads the limits with whether the installation sorts the tickets with its AI, and without it as not sorting (phase 5)", () => {
-  // The backend adds `classifies: true` when the installation's AI is available and leaves the field out otherwise (G.0, AB-197). Until
-  // it exports its body with the field, that example is the exported limits plus the field, as G.0 writes it.
+  // The backend adds `classifies: true` while the installation's AI is available and leaves the field out otherwise (AB-197).
   const limits = cohort.json("helpdesk-limits.json") as object;
-  const classifying = { ...limits, classifies: true };
+  const classifying = cohort.json("helpdesk-limits-classifies.json") as object;
   expect(readHelpdeskLimits(classifying)).toEqual(classifying);
   expect(readHelpdeskLimits(limits)).toEqual({ ...limits, classifies: false });
+  // Only the field tells them apart, as the doubles of «Nuevo pedido» and its scenes build it from the exported limits.
+  expect(classifying).toEqual({ ...limits, classifies: true });
 });
 
 it("reads the request details (own, colleague's, followed, video and WhatsApp), the accepted reply and the accepted join as they come", () => {

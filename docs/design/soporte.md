@@ -595,8 +595,9 @@ una fila justo después de «Le llega a»:
 
 Estado: elegido y registrado el 2026-12-02, antes de programar, y programado en el front con AB-188 (subtareas AB-200 y
 AB-201, 2026-12-04), con sus escenas en `src/test/visual/helpdesk.spec.ts` (escenario `helpdesk-classifies`) en es/en a
-1440, 390 y 320 px. Faltan el back que manda `classifies` (AB-197, de AB-187), la prueba manual contra dev con la IA
-prendida y pausada, y pasar el tablero al lienzo del sistema visual.
+1440, 390 y 320 px. El back manda `classifies` desde AB-197 y la cohorte trae su ejemplo, `helpdesk-limits-classifies`
+(2026-12-05). Faltan la prueba manual contra dev con la IA prendida y pausada, y pasar el tablero al lienzo del sistema
+visual.
 
 ### Cómo quedó (fase 5)
 
