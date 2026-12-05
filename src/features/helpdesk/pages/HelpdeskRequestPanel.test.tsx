@@ -345,6 +345,31 @@ describe("Moving through the list and closing (SO6-A, SO7-A)", () => {
     expect(within(screen.getByRole("table")).getByRole("link", { name: "No guarda el formulario" })).toHaveFocus();
   });
 
+  it("shows only the conversation of the request it moves to, never the one of the request it left", async () => {
+    // Each request with its own messages: the panel keeps one conversation and one reply, also after ↓ and ↑.
+    const own = (id: string): HelpdeskRequestDetail => {
+      const base = detailOf(id);
+      return { ...base, description: "Pedido: " + base.title, messages: base.messages.map(message => ({ ...message, id: message.id.slice(0, -12) + id.slice(-12), text: message.text + " (" + base.title + ")" })) };
+    };
+    setup({ detail: id => HttpResponse.json(own(id)) });
+    const user = userEvent.setup();
+    renderRouteWithProviders(`/soporte/${followedRow.id}?sort=title`);
+    let region = await panel();
+    expect(await within(region).findByRole("heading", { level: 2, name: "El filtro tarda en abrir" })).toBeVisible();
+    await waitFor(() => expect(region).toHaveFocus());
+    await user.keyboard("{ArrowDown}");
+    region = await panel();
+    expect(await within(region).findByRole("heading", { level: 2, name: "No guarda el formulario" })).toBeVisible();
+    await waitFor(() => expect(within(region).getAllByLabelText("Conversación")).toHaveLength(1));
+    expect(messages(region).map(message => message.textContent).join(" ")).not.toContain(followedRow.title);
+    await user.keyboard("{ArrowUp}");
+    region = await panel();
+    expect(await within(region).findByRole("heading", { level: 2, name: "El filtro tarda en abrir" })).toBeVisible();
+    await waitFor(() => expect(within(region).getAllByLabelText("Conversación")).toHaveLength(1));
+    expect(within(region).getAllByRole("textbox", { name: "Tu respuesta" }).length).toBeLessThanOrEqual(1);
+    expect(messages(region).map(message => message.textContent).join(" ")).not.toContain(newsRow.title);
+  });
+
   it("asks Jira again on opening a request, not on closing it, and «Actualizar» reads the open request again", async () => {
     const reads = setup();
     const user = userEvent.setup();
