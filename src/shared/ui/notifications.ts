@@ -1,5 +1,8 @@
 import { toast } from "sonner";
 import { errorFeedback, operationalErrorMessage } from "@/shared/api/errorFeedback";
+import i18n from "@/shared/i18n";
+import { problemReporter } from "@/shared/lib/reportProblem";
+import { traceIdFormat } from "@/shared/lib/supportContext";
 
 type Notification = {
   id: string;
@@ -7,12 +10,24 @@ type Notification = {
   message: string;
   description?: string;
   action?: { label: string; onClick: () => void };
+  /** False leaves out «Reportar el problema» on an error of Soporte itself, as the send of «Nuevo pedido» (SO60-A). */
+  reportable?: boolean;
 };
 
 const durations = { success: 4000, info: 4000, warning: 8000, error: 10000 };
 
-export function notify({ id, kind, message, description, action }: Notification) {
-  return toast[kind](message, { id, description, action, closeButton: true, duration: action ? Infinity : durations[kind] });
+export function notify({ id, kind, message, description, action, reportable = true }: Notification) {
+  const shown = action ?? (kind === "error" && reportable ? reportAction(message) : undefined);
+  return toast[kind](message, { id, description, action: shown, closeButton: true, duration: shown ? Infinity : durations[kind] });
+}
+
+/// «Reportar el problema» (SO60-A) on an error whose message shows a code with the W3C shape, while Soporte is registered: the
+/// 5xx of a read («…informá el código …») and the uncertain save («…Referencia: …»). A code under a rule's detail, in the
+/// description, does not count: that error is the rule's. Sonner closes the notice when the action is touched.
+function reportAction(message: string): Notification["action"] {
+  const report = problemReporter();
+  const traceId = report ? message.split(/[^0-9a-z-]+/i).find(word => traceIdFormat.test(word)) : undefined;
+  return report && traceId ? { label: i18n.t("common:actions.reportProblem"), onClick: () => report(traceId) } : undefined;
 }
 
 // Only a notice that is shown: sonner applies every dismissal with flushSync, and a query cache that retires the notice of each

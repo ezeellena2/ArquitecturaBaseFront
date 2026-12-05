@@ -1,5 +1,9 @@
 import { toast } from "sonner";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/shared/api/ApiError";
+import { operationalErrorMessage, readErrorMessage } from "@/shared/api/errorFeedback";
+import i18n from "@/shared/i18n";
+import { problemReporter, registerProblemReporter } from "@/shared/lib/reportProblem";
 import { dismissNotification, notify } from "./notifications";
 
 afterEach(() => vi.restoreAllMocks());
@@ -26,4 +30,87 @@ it("leaves the toaster alone when the notice to retire is not shown", () => {
   const dismiss = vi.spyOn(toast, "dismiss");
   dismissNotification("query:never-shown");
   expect(dismiss).not.toHaveBeenCalled();
+});
+
+// «Reportar el problema» (SO60-A): an error notice whose text carries a code with the W3C shape offers it, while Soporte is
+// registered. The texts are the real ones of the transport: the 5xx of a read and the uncertain save.
+describe("«Reportar el problema» in an error notice (SO60-A)", () => {
+  const traceId = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
+  const read5xx = () => readErrorMessage(new ApiError(500, { status: 500, code: "General.Unexpected", traceId }), i18n.t);
+  const uncertainSave = () => operationalErrorMessage(new ApiError(500, { status: 500, code: "General.Unexpected", traceId }), i18n.t, "save");
+  const reportAction = (emit: ReturnType<typeof vi.spyOn>) => (emit.mock.lastCall?.[1] as { action?: { label: string; onClick: () => void } } | undefined)?.action;
+
+  it("is offered on an error with a code while someone is registered, keeps the notice and reports that code", () => {
+    const emit = vi.spyOn(toast, "error");
+    const report = vi.fn();
+    const clear = registerProblemReporter(report);
+    try {
+      for (const message of [read5xx(), uncertainSave()]) {
+        notify({ id: "query:users", kind: "error", message });
+        // The text does not change: it serves the same without Soporte.
+        expect(emit).toHaveBeenLastCalledWith(message, expect.objectContaining({ duration: Infinity,
+          action: { label: "Reportar el problema", onClick: expect.any(Function) } }));
+        reportAction(emit)?.onClick();
+        expect(report).toHaveBeenLastCalledWith(traceId);
+      }
+      expect(report).toHaveBeenCalledTimes(2);
+    } finally { clear(); }
+  });
+
+  it("is not offered without anyone registered, and goes away when Soporte clears it", () => {
+    const emit = vi.spyOn(toast, "error");
+    notify({ id: "query:users", kind: "error", message: read5xx() });
+    expect(emit).toHaveBeenLastCalledWith(read5xx(), expect.objectContaining({ duration: 10000, action: undefined }));
+    const clear = registerProblemReporter(vi.fn());
+    clear();
+    expect(problemReporter()).toBeNull();
+    notify({ id: "query:users", kind: "error", message: read5xx() });
+    expect(reportAction(emit)).toBeUndefined();
+  });
+
+  it("is not offered offline, with «El servicio no responde» or on an error with its detail, also with the code below it", () => {
+    const emit = vi.spyOn(toast, "error");
+    const clear = registerProblemReporter(vi.fn());
+    try {
+      const ruleError = new ApiError(409, { status: 409, code: "Users.User.Duplicated", detail: "Ya hay una persona con ese correo.", traceId });
+      for (const error of [ApiError.network(), new ApiError(502, { status: 502 }), ruleError]) {
+        notify({ id: "operation", kind: "error", message: readErrorMessage(error, i18n.t) });
+        expect(reportAction(emit)).toBeUndefined();
+        notify({ id: "operation", kind: "error", message: operationalErrorMessage(error, i18n.t) });
+        expect(reportAction(emit)).toBeUndefined();
+      }
+      // A screen may show the code under the detail («Código para reportar: …»): the error is still the rule's.
+      notify({ id: "operation", kind: "error", message: readErrorMessage(ruleError, i18n.t), description: i18n.t("common:errors.traceId", { traceId }) });
+      expect(reportAction(emit)).toBeUndefined();
+    } finally { clear(); }
+  });
+
+  it("keeps the notice's own action, and is not offered on another kind or when the notice is not reportable", () => {
+    const clear = registerProblemReporter(vi.fn());
+    try {
+      const error = vi.spyOn(toast, "error");
+      const retry = { label: "Reintentar", onClick: vi.fn() };
+      notify({ id: "query:users", kind: "error", message: read5xx(), action: retry });
+      expect(reportAction(error)).toBe(retry);
+      // The send of «Nuevo pedido» is Soporte's own error.
+      notify({ id: "helpdesk:new-request", kind: "error", message: uncertainSave(), reportable: false });
+      expect(error).toHaveBeenLastCalledWith(uncertainSave(), expect.objectContaining({ duration: 10000, action: undefined }));
+      const warning = vi.spyOn(toast, "warning");
+      notify({ id: "operation", kind: "warning", message: read5xx() });
+      expect(reportAction(warning)).toBeUndefined();
+    } finally { clear(); }
+  });
+
+  it("says «Report the problem» in English", async () => {
+    const emit = vi.spyOn(toast, "error");
+    const clear = registerProblemReporter(vi.fn());
+    await i18n.changeLanguage("en");
+    try {
+      notify({ id: "query:users", kind: "error", message: read5xx() });
+      expect(reportAction(emit)?.label).toBe("Report the problem");
+    } finally {
+      clear();
+      await i18n.changeLanguage("es");
+    }
+  });
 });

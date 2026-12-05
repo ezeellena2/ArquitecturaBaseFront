@@ -80,6 +80,12 @@ comprueba que el aviso pueda leerse y accionarse con teclado. Un toast no roba e
 cierra un editor, no descarta valores ni convierte una acción en confirmada al cerrarlo.
 La acción dice qué hace («Reintentar», «Revisar»), no «Aceptar».
 
+**«Reportar el problema» (SO60-A, 2026-12-05).** Un error sin otra acción cuyo mensaje trae un código con la forma W3C (el
+5xx de una lectura, «…informá el código …», y el guardado incierto, «…Referencia: …») suma esa acción mientras Soporte esté
+registrado en `shared/lib/reportProblem` (prendido y con `helpdesk.request`), y queda hasta cerrarse. El texto no cambia. No
+cuenta un código en la descripción, bajo el `detail` de una regla, y el envío de «Nuevo pedido» la deja afuera
+(`reportable: false`): es un error del propio Soporte.
+
 Una operación usa un identificador estable que incluye su contexto. Repetir la misma causa
 actualiza su aviso; operaciones distintas no se pisan por usar un id global fijo. Resolver,
 descartar o abandonar el contexto de una acción pendiente retira su aviso o desactiva la

@@ -9,8 +9,9 @@ export interface SupportScreen {
   readonly path: string;
 }
 
-/// The shape of the traceId that ProblemDetails carries (W3C) and the server validates: another one would end in a 400.
-const traceIdFormat = /^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$/;
+/// The shape of the traceId that ProblemDetails carries (W3C) and the server validates: another one would end in a 400. An error
+/// notice whose text shows a code with this shape offers «Reportar el problema» (SO60-A).
+export const traceIdFormat = /^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$/;
 const isSupportPath = (path: string) => path === "/soporte" || path.startsWith("/soporte/");
 
 let current: SupportScreen | null = null;

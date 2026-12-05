@@ -8,6 +8,7 @@ import { LoginPage } from "@/features/auth/pages/LoginPage";
 import { AuthLayout } from "@/layouts/AuthLayout";
 import { HomeLayout } from "@/layouts/HomeLayout";
 import { AppLayout } from "@/layouts/AppLayout";
+import { HelpdeskProblemReporter } from "@/features/helpdesk/components/HelpdeskProblemReporter";
 import { FormOverviewShell } from "./FormOverviewShell";
 import { FormMenuShell } from "./FormMenuShell";
 import { UserDataSectionShell } from "./UserDataSectionShell";
@@ -34,7 +35,8 @@ const branches: RouteObject[] = [
     HydrateFallback: Spinner,
     children: [
       {
-        element: <HomeLayout authenticatedShell={<UserDataSectionShell><FormOverviewShell><FormMenuShell><AppLayout /></FormMenuShell></FormOverviewShell></UserDataSectionShell>} />,
+        // «Reportar el problema» (SO60-A): Soporte registers what the error notices offer, without the shell importing it.
+        element: <HomeLayout authenticatedShell={<UserDataSectionShell><FormOverviewShell><FormMenuShell><HelpdeskProblemReporter /><AppLayout /></FormMenuShell></FormOverviewShell></UserDataSectionShell>} />,
         children: [
           { path: "/", lazy: async () => ({ Component: (await import("@/app/AuthenticatedHome")).AuthenticatedHome }) },
           {

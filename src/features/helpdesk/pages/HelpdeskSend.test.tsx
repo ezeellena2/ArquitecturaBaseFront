@@ -101,6 +101,8 @@ describe("El envío desde `/soporte/nuevo` (SO3 y SO30-B)", () => {
     await send(user);
     expect(await screen.findByText(text)).toBeInTheDocument();
     expect(screen.getAllByText(text)).toHaveLength(1);
+    // The send is Soporte's own error: its notice does not offer «Reportar el problema» (SO60-A), not even with a code.
+    expect(screen.queryByRole("button", { name: "Reportar el problema" })).not.toBeInTheDocument();
     expect(screen.queryByText(/no se pudo/i)).not.toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/soporte/nuevo");
     expect(screen.getByLabelText("Título")).toHaveValue("No guarda el formulario");

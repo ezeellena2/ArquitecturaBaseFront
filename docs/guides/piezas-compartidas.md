@@ -74,6 +74,9 @@ no al recibir el foco: un foco del código (el primer error al guardar) la deja 
   sin cambiar la modalidad ni crear otro Toaster. El tipo de aviso se ve en el filo izquierdo y el ícono, con el aviso
   blanco y la cruz adentro a la derecha (AV1-A, 2026-11-08): lo dibuja `index.css`, no `sonner.tsx`; sin fondos
   tintados ni `richColors`.
+- `notify` suma «Reportar el problema» a un error sin acción cuyo mensaje trae un código W3C (la expresión `traceIdFormat` de
+  `supportContext`), si Soporte se registró en `shared/lib/reportProblem` (SO60-A); `reportable: false` la deja afuera. La regla
+  está en el [contrato de mensajes](mensajes-y-estados.md).
 
 Sonner sólo se importa en notifications.ts y sonner.tsx; arquitectura verifica el límite sin excepciones de features. Dialog registra un host manual de capa superior para el único Toaster: conserva foco modal, posición y scroll del panel. Al regenerar ambos adaptadores, conservar esta integración y sus pruebas de navegador.
 

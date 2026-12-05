@@ -179,7 +179,9 @@ function NewRequestForm({ limits, onCancel }: { limits: HelpdeskLimits; onCancel
       if (feedback.kind === "session" || feedback.kind === "cancelled" || feedback.kind === "fields") return;
       if (feedback.kind === "wait") restart(Math.max(1, feedback.retryAfterSeconds ?? 60));
       if (feedback.kind === "uncertain") void queryClient.invalidateQueries({ queryKey: helpdeskRequestListsQueryKey });
-      notify({ id: feedbackId, kind: "error", message: feedback.kind === "uncertain" ? operationalErrorMessage(error, t) : feedback.detail ?? t("common:states.error") });
+      // The send is Soporte's own error: its notice does not offer «Reportar el problema» (SO60-A).
+      notify({ id: feedbackId, kind: "error", message: feedback.kind === "uncertain" ? operationalErrorMessage(error, t) : feedback.detail ?? t("common:states.error"),
+        reportable: false });
     },
   });
 
@@ -296,7 +298,7 @@ function NewRequestForm({ limits, onCancel }: { limits: HelpdeskLimits; onCancel
         if (feedback.kind === "forbidden") { setForbidden(true); reread(); return; }
         if (feedback.kind === "session" || feedback.kind === "cancelled") return;
         if (feedback.kind === "wait") restart(Math.max(1, feedback.retryAfterSeconds ?? 60));
-        notify({ id: feedbackId, kind: "error", message: feedback.detail ?? t("common:states.error") });
+        notify({ id: feedbackId, kind: "error", message: feedback.detail ?? t("common:states.error"), reportable: false });
         return;
       }
       setUploadingProgress(null);
