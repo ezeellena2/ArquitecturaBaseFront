@@ -41,9 +41,10 @@ function videoExtension(contentType: HelpdeskVideo["contentType"]): string {
 }
 
 /**
- * The conversation of a request (SO6-A and SO32), with the shape of the app's WhatsApp chat: its background, the date of each day
- * and a bubble per message, starting at the bottom, in the last one. The request goes first, with its captures and its video; then
- * the support's comments and the replies, by date.
+ * The conversation of a request (SO6-A, SO32 and SO41), with the shape of the app's WhatsApp chat: its background, the date of each
+ * day and a bubble per message, starting at the bottom, in the last one. The request goes first, with its captures and its video; then
+ * the support's comments and the replies, by date. The people of the company go on the right with their name («Vos» for whoever
+ * opens it) and the support on the left; an adhesion says «A mí también me pasa.» and then what was written, if anything.
  */
 export function RequestConversation({ request, timeZone }: { request: HelpdeskRequestDetail; timeZone: string | undefined }) {
   const { t, i18n } = useTranslation("helpdesk");

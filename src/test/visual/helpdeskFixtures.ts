@@ -16,6 +16,7 @@ import initialSettings from "../fixtures/helpdesk-http/helpdesk-settings.json" w
  * and Juan's, seen with «De todos». `helpdesk-request-loading`
  * never answers it, `helpdesk-request-error` fails with its code and `helpdesk-request-missing` does not find it. A reply is kept in
  * its conversation «Enviando», as if Jira had not taken it yet, except in `helpdesk-replying`, where it never gets an answer.
+ * `helpdesk-followed` (SO42) starts with Ana following Laura's SOP-101, with something new and a conversation of several people.
  */
 export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: string) {
   const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
@@ -114,6 +115,31 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
   const seen = new Set<string>();
   /// Requests Ana joined with «A mí también me pasa» (SO41).
   const followed = new Set<string>();
+  /// Ana follows a colleague's request: it goes into «Míos» by date, with the name of whoever asked (SO42).
+  const follow = (id: string, hasNews?: true) => {
+    followed.add(id);
+    const colleague = similarRequests.find(item => item.id === id);
+    if (!colleague || requests.some(item => item.id === id)) return;
+    const insertAt = requests.findIndex(item => item.createdAtUtc < colleague.createdAtUtc);
+    const row = { ...colleague, ...(hasNews ? { hasNews } : {}) };
+    if (insertAt < 0) requests.push(row);
+    else requests.splice(insertAt, 0, row);
+  };
+  // `helpdesk-followed` (SO42): Ana already joined Laura's SOP-101, which has something new for her, and the conversation has
+  // several people of the company: Laura, Jorge and Ana herself, on the right with their names, and the support on the left.
+  if (scenario === "helpdesk-followed") {
+    follow("0199c0de-0000-7000-8000-000000000008", true);
+    conversations["0199c0de-0000-7000-8000-000000000008"]!.messages.push(
+      adhesion("0199c0de-0000-7000-8000-000000000084", "2026-11-30T13:41:00Z", "Ana Pérez",
+        es ? "En el resumen mensual los totales tampoco coinciden con la planilla." : "In the monthly summary the totals do not match the spreadsheet either.",
+        "sent", true),
+      { ...reply("0199c0de-0000-7000-8000-000000000085", "2026-11-30T14:05:00Z",
+        es ? "Gracias por sumarse. Pasa con los filtros del mes en curso." : "Thanks for joining. It happens with the current month filters.", "sent"),
+        authorName: "Laura Ríos" },
+      support("0199c0de-0000-7000-8000-000000000086", "2026-12-01T12:20:00Z", es
+        ? "Encontramos el problema en el redondeo; sale en la próxima versión." : "We found the problem in the rounding; it comes in the next version."),
+    );
+  }
   /// A screenshot of the app as the person attached it: a band of the app and a box of color.
   const capture = async (fill: string) => {
     const canvas = new OffscreenCanvas(320, 200);
@@ -171,13 +197,7 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
       if (joined && request.method === "POST") {
         const [, id] = joined;
         const { text } = await request.json() as { text?: string | null };
-        followed.add(id);
-        const colleague = similarRequests.find(item => item.id === id);
-        if (colleague && !requests.some(item => item.id === id)) {
-          const insertAt = requests.findIndex(item => item.createdAtUtc < colleague.createdAtUtc);
-          if (insertAt < 0) requests.push(colleague);
-          else requests.splice(insertAt, 0, colleague);
-        }
+        follow(id);
         const message = adhesion("0199c0de-0000-7000-8000-000000000089", "2026-12-01T15:00:00Z", "Ana Pérez", (text ?? "").trim(), "sending", true);
         conversations[id]?.messages.push(message);
         return json(message satisfies HelpdeskMessage, 202);
@@ -239,7 +259,8 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
       const items = scenario === "helpdesk-empty" ? [] : requests
         .filter(item => all || item.requesterName === "Ana Pérez" || followed.has(item.id))
         .filter(item => (!type || item.type === type) && (!state || item.state === state) && (!search || item.title.toLocaleLowerCase().includes(search)))
-        .map(item => ({ ...item, requesterName: all ? item.requesterName : null, hasNews: seen.has(item.id) ? undefined : item.hasNews }));
+        // «Pidió» goes always, also in «Míos», as the server sends it (SO42).
+        .map(item => ({ ...item, hasNews: seen.has(item.id) ? undefined : item.hasNews }));
       const pageSize = Number(url.searchParams.get("pageSize") ?? 20);
       const page: HelpdeskRequestPage = { items, page: 1, pageSize, totalCount: items.length, totalPages: items.length ? 1 : 0, hasPrevious: false, hasNext: false };
       return json(page);

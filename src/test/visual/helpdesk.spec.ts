@@ -33,7 +33,7 @@ const words = {
     joinAction: "A mí también me pasa", joinWhat: "Contá lo tuyo (opcional)", joinSubmit: "Sumarme",
     joinRecipient: "Soporte de la app, en SOP-101",
     joinText: "En el resumen mensual los totales tampoco coinciden con la planilla.",
-    joinedNotice: "Te sumaste a SOP-101.", previous: "Anterior", next: "Siguiente",
+    joinedNotice: "Te sumaste a SOP-101.", previous: "Anterior", next: "Siguiente", you: "Vos",
     close: "Cerrar" },
   en: { title: "Support", menu: "Ana Pérez's menu", newRequest: "New request", dialog: "New request to the support", subject: "Title",
     what: "What happened", send: "Send", cancel: "Cancel", attach: "Attach", recordScreen: "Record screen", attachVideo: "Attach video",
@@ -63,7 +63,7 @@ const words = {
     joinAction: "This happens to me too", joinWhat: "Tell your case (optional)", joinSubmit: "Join",
     joinRecipient: "The app's support, on SOP-101",
     joinText: "In the monthly summary the totals do not match the spreadsheet either.",
-    joinedNotice: "You joined SOP-101.", previous: "Previous", next: "Next",
+    joinedNotice: "You joined SOP-101.", previous: "Previous", next: "Next", you: "You",
     close: "Close" },
 } as const;
 type Language = keyof typeof words;
@@ -647,8 +647,8 @@ for (const language of ["es", "en"] as const) {
   for (const width of [1440, 390, 320]) {
     test(`the request that arrived by WhatsApp (SO72-A) in ${language} at ${width}px`, async ({ page }) => {
       await open(page, language, width, "helpdesk-whatsapp", width >= 640 ? "/" + requestIds.withoutReplies : "");
-      // «Mis pedidos» keeps its six columns unchanged (SO72-A).
-      await expect(page.getByRole("table").getByRole("columnheader")).toHaveCount(6);
+      // «Mis pedidos» keeps its columns, with «Pidió» always since SO42 (SO72-A).
+      await expect(page.getByRole("table").getByRole("columnheader")).toHaveCount(7);
       if (width < 640) {
         await page.getByRole("table").getByRole("cell", { name: "SOP-118", exact: true }).click();
       }
@@ -714,5 +714,29 @@ for (const language of ["es", "en"] as const) {
     const replyBox = panel.getByRole("textbox", { name: text.reply, exact: true });
     await expect(replyBox).toBeFocused();
     await expect(page).toHaveScreenshot(`helpdesk-joined-${language}-1440.png`, { fullPage: true });
+  });
+
+  test(`«Mis pedidos» with a followed request and its conversation of several people (SO42) in ${language}`, async ({ page }) => {
+    // The followed request is in «Míos» with its dot and the name of whoever asked in «Pidió».
+    await open(page, language, 1440, "helpdesk-followed");
+    const row = page.getByRole("table").getByRole("row").filter({ hasText: "SOP-101" });
+    await expect(row.getByRole("cell", { name: "Laura Ríos", exact: true })).toBeVisible();
+    await expect(row.getByRole("img", { name: text.hasNews })).toBeVisible();
+    await expect(page).toHaveScreenshot(`helpdesk-followed-${language}-1440.png`, { fullPage: true });
+
+    // Open, it is seen as an own one: ↑ ↓, the position and «Tu respuesta», without «A mí también me pasa». The people of the
+    // company go on the right with their names («Vos» for Ana) and the support on the left; the dot is gone.
+    await row.getByRole("link").click();
+    const panel = page.getByRole("region", { name: text.panel, exact: true });
+    await expect(panel.getByRole("button", { name: text.previous, exact: true })).toBeVisible();
+    await expect(panel.getByRole("textbox", { name: text.reply, exact: true })).toBeEnabled();
+    await expect(panel.getByRole("button", { name: text.joinAction, exact: true })).toHaveCount(0);
+    const articles = panel.getByRole("article");
+    await expect(articles).toHaveCount(6);
+    await expect(articles.nth(0)).toContainText("Laura Ríos");
+    await expect(articles.nth(2)).toContainText("Jorge Díaz");
+    await expect(articles.nth(3)).toContainText(text.you);
+    await expect(row.getByRole("img", { name: text.hasNews })).toHaveCount(0);
+    await expect(page).toHaveScreenshot(`helpdesk-followed-open-${language}-1440.png`, { fullPage: true });
   });
 }

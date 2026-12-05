@@ -11,13 +11,14 @@ type Translate = (key: string, options?: Record<string, unknown>) => string;
 export const requestStateVariant: Record<HelpdeskRequestState, "outline" | "secondary" | "success" | "danger"> = {
   sending: "outline", received: "outline", inProgress: "secondary", resolved: "success", failed: "danger", deleted: "outline" };
 
-/// The columns of «Mis pedidos» (SO1 and SO7-A), in their order, one datum each; the id of each one that orders is the backend's
-/// field to order by. «Pidió» only with «De todos». `requestPath` is where the title of a row opens its request.
-export function requestColumns(t: Translate, language: string, timeZone: string | undefined, everyone: boolean,
+/// The columns of «Mis pedidos» (SO1, SO7-A and SO42), in their order, one datum each; the id of each one that orders is the backend's
+/// field to order by. «Pidió» goes always: «Míos» mixes the own requests and the followed ones. `requestPath` is where the title of a
+/// row opens its request.
+export function requestColumns(t: Translate, language: string, timeZone: string | undefined,
   requestPath: (id: string) => To): Column<HelpdeskRequestListItem>[] {
   return [
-    // Something new for whoever asked (SO7-A): a dot of the brand that the reader names. It is an icon, so it does not order, and
-    // its title («Novedad») is only for the reader. Empty when there is nothing new.
+    // Something new for whoever asked or follows the request (SO7-A and SO42): a dot of the brand that the reader names. It is an
+    // icon, so it does not order, and its title («Novedad») is only for the reader. Empty when there is nothing new.
     { id: "news", header: t("columns.news"), headerHidden: true, sortable: false,
       cell: request => request.hasNews
         ? <span role="img" aria-label={t("hasNews")} className="inline-block size-2 rounded-full bg-[var(--color-brand-600)] align-middle" />
@@ -35,8 +36,8 @@ export function requestColumns(t: Translate, language: string, timeZone: string 
         className="rounded-[var(--radius-control)] text-inherit no-underline outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-brand-600)]">
         <CellText text={request.title} />
       </Link> },
-    ...everyone ? [{ id: "requesterName", header: t("columns.requesterName"), sortable: true as const, sortKind: "text" as const,
-      cell: (request: HelpdeskRequestListItem) => request.requesterName ?? "—" }] : [],
+    { id: "requesterName", header: t("columns.requesterName"), sortable: true, sortKind: "text",
+      cell: request => request.requesterName ?? "—" },
     { id: "state", header: t("columns.state"), sortable: true, sortKind: "state",
       cell: request => <Badge variant={requestStateVariant[request.state]}>{t("states." + request.state)}</Badge> },
   ];

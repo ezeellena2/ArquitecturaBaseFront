@@ -163,7 +163,7 @@ export function HelpdeskPage() {
   // The server decides: a 403 shows the same lack of permission as the route.
   if (apiError?.status === 403 || denied) return <ForbiddenPage title={t("title")} />;
 
-  const columns = requestColumns(t, i18n.language, user?.timeZoneId, everyone, opened.path);
+  const columns = requestColumns(t, i18n.language, user?.timeZoneId, opened.path);
   // The search counts as a filter for the empty state: «Ningún pedido coincide» also with only the search.
   const appliedCount = filters.active.length + (search ? 1 : 0);
   const filtered = appliedCount > 0;

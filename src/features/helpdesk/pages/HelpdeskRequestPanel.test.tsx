@@ -124,6 +124,37 @@ describe("El pedido (SO6-A)", () => {
     expect(within(region).queryByText(/Vos/)).not.toBeInTheDocument();
   });
 
+  // SO41 and SO42 (AB-209): in a request followed by several people, the people of the company go on the right with their name
+  // («Vos» for whoever opens it) and the support on the left; an adhesion says «A mí también me pasa.» and then what was written.
+  it("puts each person of the company on the right with their name and «Vos», the support on the left, and the adhesions with their text", async () => {
+    const followed = cohort.json("helpdesk-request-detail-followed.json") as HelpdeskRequestDetail;
+    setup({ detail: () => cohort.response("helpdesk-request-detail-followed.json") });
+    renderRouteWithProviders("/soporte/" + followed.id);
+    const region = await panel();
+    expect(await within(region).findByText(`${followed.ticketKey} · Problema · Ana Pruebas · 04/12/2026, 11:05`)).toBeVisible();
+    const [request, joined, support, colleague, mineOnItsWay] = messages(region);
+    expect(request).toHaveAccessibleName("Mensaje saliente");
+    expect(request).toHaveTextContent(/^Toco Guardar y aparece un mensaje inesperado\..*Ana Pruebas ·\s*11:05$/);
+    expect(joined).toHaveAccessibleName("Mensaje saliente");
+    expect(joined).toHaveTextContent(/^A mí también me pasa\. Me pasa también desde hoy a la mañana\.Vos ·\s*11:05$/);
+    expect(support).toHaveAccessibleName("Mensaje recibido");
+    expect(support).toHaveTextContent(/^Identificamos la causa y estamos preparando el arreglo\.Soporte ·\s*11:06$/);
+    expect(colleague).toHaveAccessibleName("Mensaje saliente");
+    expect(colleague).toHaveTextContent(/^Avísenme cuando esté disponible\.Ana Pruebas ·\s*11:07$/);
+    expect(mineOnItsWay).toHaveAccessibleName("Mensaje saliente");
+    expect(mineOnItsWay).toHaveTextContent(/^Quedo atento también\.Vos ·\s*11:08\s*Enviando$/);
+  });
+
+  it("says only «A mí también me pasa.» in an adhesion without text, with the name of whoever joined", async () => {
+    const followed = cohort.json("helpdesk-request-detail-followed.json") as HelpdeskRequestDetail;
+    setup({ detail: () => HttpResponse.json({ ...followed, messages: followed.messages.map(message =>
+      message.kind === "meToo" ? { ...message, text: "", authorName: "Carla Pruebas", isMine: undefined } : message) }) });
+    renderRouteWithProviders("/soporte/" + followed.id);
+    const region = await panel();
+    await within(region).findByText(`${followed.ticketKey} · Problema · Ana Pruebas · 04/12/2026, 11:05`);
+    expect(messages(region)[1]).toHaveTextContent(/^A mí también me pasa\.Carla Pruebas ·\s*11:05$/);
+  });
+
   // SO72-A (AB-252): a request created from WhatsApp adds «Por WhatsApp» / «Via WhatsApp» right after the type in the grey line,
   // while «Mis pedidos» keeps its columns unchanged.
   it("adds «Por WhatsApp» after the type in the grey line of a WhatsApp request in both languages, without changing «Mis pedidos»", async () => {
@@ -135,7 +166,7 @@ describe("El pedido (SO6-A)", () => {
       const region = await panel();
       expect(await within(region).findByText(`${fromWhatsApp.ticketKey} · Problema · Por WhatsApp · 04/12/2026, 11:02`)).toBeVisible();
       const headers = within(screen.getByRole("table")).getAllByRole("columnheader").map(header => header.textContent?.replace(/[↑↓↕]/g, "").trim());
-      expect(headers).toEqual(["Novedad", "N°", "Enviado", "Tipo", "Título", "Estado"]);
+      expect(headers).toEqual(["Novedad", "N°", "Enviado", "Tipo", "Título", "Pidió", "Estado"]);
       first.unmount();
 
       await act(() => i18n.changeLanguage("en"));

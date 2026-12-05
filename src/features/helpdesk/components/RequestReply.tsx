@@ -19,10 +19,10 @@ interface ReplySend {
 }
 
 /**
- * «Tu respuesta» (SO6-A), at the foot of a request of whoever opens it, which goes back to the ticket as a comment. It checks on
- * replying, and then while it is corrected, that something is written and the server's limit. While the request has no ticket yet
- * («Enviando» or «No se pudo enviar») the box and «Responder» are off, with the reason on «Responder». The panel mounts one per
- * request, so what is written goes with its request.
+ * «Tu respuesta» (SO6-A and SO42), at the foot of a request of whoever opens it or that they follow, which goes back to the ticket as
+ * a comment with their name: whoever follows replies as whoever asked. It checks on replying, and then while it is corrected, that
+ * something is written and the server's limit. While the request has no ticket yet («Enviando» or «No se pudo enviar») the box and
+ * «Responder» are off, with the reason on «Responder». The panel mounts one per request, so what is written goes with its request.
  */
 export function RequestReply({ request, inputRef }: { request: HelpdeskRequestDetail; inputRef?: RefObject<HTMLTextAreaElement | null> }) {
   const { t } = useTranslation(["helpdesk", "common"]);
@@ -58,7 +58,8 @@ export function RequestReply({ request, inputRef }: { request: HelpdeskRequestDe
     },
     // A failure keeps what was written. The error of a 400 goes under the box, and a 403 reads the permissions again (SP1-B).
     // Anything else reads the request again: without a ticket the box turns off with its reason (409), a request that is gone
-    // says so in the panel (404) and, after a 5xx or a cut network, which are uncertain, the box clears only if the reply is there.
+    // says so in the panel (404) and, after a 5xx or a cut network, which are uncertain, the box clears only if the reply is there
+    // as one of whoever opens it: in a followed request, other people of the company write too (SO42).
     onError: async (error, { text: sent, known }) => {
       const feedback = errorFeedback(error, { writing: true, fields: ["text"] });
       if (feedback.kind === "session" || feedback.kind === "cancelled") return;
@@ -69,7 +70,7 @@ export function RequestReply({ request, inputRef }: { request: HelpdeskRequestDe
       else if (!(error instanceof ApiError && error.status === 404)) notify({ id: noticeId, kind: "error", message: feedback.detail ?? t("common:states.error") });
       await client.invalidateQueries({ queryKey: key });
       const read = client.getQueryData<HelpdeskRequestDetail | null>(key);
-      if (uncertain && read?.messages.some(item => item.author === "requester" && !known.has(item.id) && item.text === sent)) clear(sent);
+      if (uncertain && read?.messages.some(item => item.isMine && !known.has(item.id) && item.text === sent)) clear(sent);
     },
   });
   const trimmed = text.trim();

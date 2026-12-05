@@ -74,25 +74,28 @@ describe("Mis pedidos (SO1)", () => {
     setup();
     renderRouteWithProviders("/soporte");
     const table = await screen.findByRole("table");
-    // The dot of what is new goes first, with its title only for the screen reader (SO7-A).
-    expect(headers(table)).toEqual(["Novedad", "N°", "Enviado", "Tipo", "Título", "Estado"]);
-    // The number in grey while the ticket does not exist, and the date and time in the person's zone.
+    // The dot of what is new goes first, with its title only for the screen reader (SO7-A); «Pidió» goes always, also in «Míos»,
+    // which mixes the own requests and the followed ones (SO42).
+    expect(headers(table)).toEqual(["Novedad", "N°", "Enviado", "Tipo", "Título", "Pidió", "Estado"]);
+    // The number in grey while the ticket does not exist, the date and time in the person's zone and the name of whoever asked.
     expect(rows(table)).toEqual([
-      ["", "—", "04/12/2026, 11:04", "Mejora", "Exportar a planilla", "Enviando"],
-      ["", "SOP-132", "04/12/2026, 11:04", "Problema", "El filtro tarda en abrir", "Recibido"],
-      ["", "SOP-131", "04/12/2026, 11:04", "Problema", "No guarda el formulario", "En curso"],
+      ["", "—", "04/12/2026, 11:04", "Mejora", "Exportar a planilla", "Ana Pruebas", "Enviando"],
+      ["", "SOP-132", "04/12/2026, 11:04", "Problema", "El filtro tarda en abrir", "Bruno Pruebas", "Recibido"],
+      ["", "SOP-131", "04/12/2026, 11:04", "Problema", "No guarda el formulario", "Ana Pruebas", "En curso"],
     ]);
+    // «Pidió» orders from its header, by the backend's field, as any column with a datum.
+    expect(within(table).getByRole("button", { name: "Pidió" })).toBeVisible();
     // Without «Ver los pedidos de la empresa» there is no scope to choose.
     expect(screen.queryByRole("button", { name: /^Pedidos / })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tipo Todos los tipos" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Estado Todos los estados" })).toBeVisible();
   });
 
-  it("offers «De todos» with «Ver los pedidos de la empresa», and then says who asked", async () => {
+  it("offers «De todos» with «Ver los pedidos de la empresa», with who asked as in «Míos»", async () => {
     const reads = setup({ permissions: readAll });
     const user = userEvent.setup();
     const { router } = renderRouteWithProviders("/soporte");
-    expect(headers(await screen.findByRole("table"))).not.toContain("Pidió");
+    expect(headers(await screen.findByRole("table"))).toContain("Pidió");
     await choose(user, "Pedidos Míos", "De todos");
     await waitFor(() => expect(address(router)).toEqual({ pageSize: "20", scope: "all" }));
     await waitFor(() => expect(headers(screen.getByRole("table"))).toEqual(["Novedad", "N°", "Enviado", "Tipo", "Título", "Pidió", "Estado"]));

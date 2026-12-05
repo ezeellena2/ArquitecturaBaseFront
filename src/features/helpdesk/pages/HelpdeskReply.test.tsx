@@ -146,6 +146,53 @@ describe("«Tu respuesta» (SO6-A)", () => {
     expect(sent).toHaveLength(0);
   });
 
+  // SO42 and JT41 (AB-209): whoever follows a request replies as whoever asked, and the reply goes with their name: «Vos».
+  it("lets whoever follows someone else's request reply as whoever asked, with «Vos» under the reply", async () => {
+    const followed = cohort.json("helpdesk-request-detail-followed.json") as HelpdeskRequestDetail;
+    const own: HelpdeskMessage = { ...accepted, authorName: "Bruno Pruebas", text: "Me sigue pasando" };
+    let saved = false;
+    const { sent } = setup({
+      // Each read of the request, every 2 s while something is on its way, brings the reply once it is saved.
+      detail: () => HttpResponse.json(saved ? { ...followed, messages: [...followed.messages, own] } : followed),
+      reply: () => { saved = true; return HttpResponse.json(own, { status: 202 }); },
+    });
+    const user = userEvent.setup();
+    renderRouteWithProviders("/soporte/" + followed.id);
+    const region = await panel();
+    expect(await within(region).findByText(`${followed.ticketKey} · Problema · Ana Pruebas · 04/12/2026, 11:05`)).toBeVisible();
+    expect(within(region).queryByRole("button", { name: "A mí también me pasa" })).not.toBeInTheDocument();
+    const box = await replyBox(region);
+    await user.type(box, "Me sigue pasando");
+    await user.click(replyButton(region));
+    await waitFor(() => expect(box).toHaveValue(""));
+    expect(sent).toEqual([{ text: "Me sigue pasando" }]);
+    expect(messages(region).at(-1)).toHaveTextContent(/^Me sigue pasandoVos ·\s*11:02\s*Enviando$/);
+  });
+
+  // SO42 (AB-209): in a request of several people, only a reply of whoever opens it is theirs. After an uncertain failure, the same
+  // text from someone else does not take what is written out of the box.
+  it("keeps the text when the read after an uncertain failure shows the same text only from someone else", async () => {
+    const followed = cohort.json("helpdesk-request-detail-followed.json") as HelpdeskRequestDetail;
+    const colleague = { id: "01a2415e-0000-7000-8000-000000000001", author: "requester", text: "Me sigue pasando",
+      createdAtUtc: accepted.createdAtUtc, state: "sent", authorName: "Ana Pruebas" };
+    let answered = false;
+    setup({
+      detail: () => HttpResponse.json(answered ? { ...followed, messages: [...followed.messages, colleague] } : followed),
+      reply: () => { answered = true; return HttpResponse.error(); },
+    });
+    const user = userEvent.setup();
+    renderRouteWithProviders("/soporte/" + followed.id);
+    const region = await panel();
+    const box = await replyBox(region);
+    await user.type(box, "Me sigue pasando");
+    await user.click(replyButton(region));
+    await waitFor(() => expect(notice()).toHaveTextContent(/^No pudimos confirmar el resultado/));
+    await waitFor(() => expect(messages(region)).toHaveLength(6));
+    expect(messages(region).at(-1)).toHaveTextContent(/^Me sigue pasandoAna Pruebas ·\s*11:02$/);
+    await waitFor(() => expect(replyButton(region)).toBeEnabled());
+    expect(box).toHaveValue("Me sigue pasando");
+  });
+
   it("has no box in someone else's request", async () => {
     setup({
       permissions: ["helpdesk.request", "helpdesk.readall"],
