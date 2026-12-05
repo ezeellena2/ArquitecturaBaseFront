@@ -1,9 +1,9 @@
 # Helpdesk: los pedidos al soporte de la app
 
-«Soporte» (`/soporte`, `/soporte/nuevo` y `/configuracion/soporte`, fases 1 a 4 y 7): «Mis pedidos», el pedido en su panel con su
-conversación, video, origen «Por WhatsApp» y borrado de cerrados, la pantalla «Nuevo pedido» con zonas, sus pedidos parecidos,
-subida directa de video y grabación de pantalla, sumarse al pedido de un compañero y seguirlo, y «Configuración › Soporte», iguales
-a los tableros SO1 a SO8, SO30-B, SO31-A, SO32 a SO35, SO40-A, SO41 a SO43 y SO72-A del
+«Soporte» (`/soporte`, `/soporte/nuevo` y `/configuracion/soporte`, fases 1 a 5 y 7): «Mis pedidos», el pedido en su panel con su
+conversación, video, origen «Por WhatsApp» y borrado de cerrados, la pantalla «Nuevo pedido» con zonas, sus pedidos parecidos y
+«Lo ordena» cuando la IA clasifica, subida directa de video y grabación de pantalla, sumarse al pedido de un compañero y seguirlo, y
+«Configuración › Soporte», iguales a los tableros SO1 a SO8, SO30-B, SO31-A, SO32 a SO35, SO40-A, SO41 a SO43, SO50-A y SO72-A del
 [diseño registrado](../../../docs/design/soporte.md). El contrato son los DTO del back, sus
 [reglas](../../../../ArquitecturaBase/docs/features/soporte.md) y los cuerpos que exporta a `src/test/fixtures/helpdesk-http`;
 las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-soporte-como-modulo-opcional.md).
@@ -36,14 +36,15 @@ las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-s
   `deleted`, apagado con «Se puede borrar cuando el pedido está cerrado en Jira.» mientras sigue abierto, y con `ConfirmDialog`
   (`pending`) antes de `DELETE api/helpdesk/requests/{id}`. «Tu respuesta» va en pedidos propios y se apaga sin ticket o con
   `deleted` («El ticket ya no existe en Jira.»), con su motivo sobre «Responder».
-- **«Nuevo pedido» (SO30-B, SO31-A y SO34)** (`pages/NewRequestPage`, `newRequestDraft`, `videoUpload`): pantalla propia en
-  `/soporte/nuevo` con migas «Inicio / Soporte / Nuevo pedido», cuatro zonas `Surface` («El pedido», «Capturas», «Video» y «Lo
-  que le llega al soporte») y borrador en memoria por usuario que se conserva al navegar o grabar y se limpia al recargar,
-  cancelar o enviar. Un video por pedido (MP4, MOV o WebM, hasta `maxVideoBytes`): «Grabar la pantalla» aparece sólo con
-  `getDisplayMedia` + `MediaRecorder` (no en el celular), usa `shared/lib/screenRecording` sin audio y muestra la barra global
-  `ScreenRecordingBar` abajo al centro hasta detener, dejar de compartir o llegar al tope de duración o tamaño; al tocar Enviar,
-  `videoUpload` sube el archivo en bloques de 4 MiB con reintento por bloque, `If-None-Match: *` en `Put Block List` y
-  reanudación si falla o vence el SAS.
+- **«Nuevo pedido» (SO30-B, SO31-A, SO34 y SO50-A)** (`pages/NewRequestPage`, `newRequestDraft`, `videoUpload`): pantalla
+  propia en `/soporte/nuevo` con migas «Inicio / Soporte / Nuevo pedido», cuatro zonas `Surface` («El pedido», «Capturas»,
+  «Video» y «Lo que le llega al soporte») y borrador en memoria por usuario que se conserva al navegar o grabar y se limpia al
+  recargar, cancelar o enviar. Con `classifies` en los topes, «Lo que le llega al soporte» suma la fila «Lo ordena» («La IA de
+  la app») justo después de «Le llega a»; sin él, no la muestra. Un video por pedido (MP4, MOV o WebM, hasta `maxVideoBytes`):
+  «Grabar la pantalla» aparece sólo con `getDisplayMedia` + `MediaRecorder` (no en el celular), usa `shared/lib/screenRecording`
+  sin audio y muestra la barra global `ScreenRecordingBar` abajo al centro hasta detener, dejar de compartir o llegar al tope de
+  duración o tamaño; al tocar Enviar, `videoUpload` sube el archivo en bloques de 4 MiB con reintento por bloque,
+  `If-None-Match: *` en `Put Block List` y reanudación si falla o vence el SAS.
 - **Configuración › Soporte (SO33)** (`pages/HelpdeskSettingsPage`): zonas «Video» (`maxVideoMiB` 1–100, `maxRecordingMinutes`
   1–10) y «Pedidos cerrados» (`closedRequestRetentionDays` 1–3650), lectura fresca al montar, validación por rango en
   `FormField`, guardado atómico con `expectedRevision` que invalida `helpdeskLimitsQueryKey`, y revisión con `ComparisonTable`

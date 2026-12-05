@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Soporte (SO1, SO2, SO3 and SO5, boards chosen on 2026-11-29, and SO6-A, SO7-A, SO8 and the boards of the phases 3, 4 and 7, chosen
-// on 2026-12-02, docs/design/soporte.md):
+// Soporte (SO1, SO2, SO3 and SO5, boards chosen on 2026-11-29, and SO6-A, SO7-A, SO8 and the boards of the phases 3, 4, 5 and 7,
+// chosen on 2026-12-02, docs/design/soporte.md):
 // «Mis pedidos» and «De todos» with their states and the dot of what is new, «Actualizar», the open request in its panel with its
 // conversation, «Tu respuesta» and its states, on the phone at full screen, the dialog «Nuevo pedido» and what happens on sending,
 // in es/en at 1440, 390 and 320. The clock stays on 2026-12-01.
@@ -35,6 +35,8 @@ const words = {
     joinRecipient: "Soporte de la app, en SOP-101",
     joinText: "En el resumen mensual los totales tampoco coinciden con la planilla.",
     joinedNotice: "Te sumaste a SOP-101.", previous: "Anterior", next: "Siguiente", you: "Vos",
+    sentSection: "Lo que le llega al soporte", recipient: "Le llega a", sortedBy: "Lo ordena", sortedByValue: "La IA de la app",
+    yourName: "Tu nombre",
     close: "Cerrar" },
   en: { title: "Support", menu: "Ana Pérez's menu", newRequest: "New request", dialog: "New request to the support", subject: "Title",
     what: "What happened", send: "Send", cancel: "Cancel", attach: "Attach", recordScreen: "Record screen", attachVideo: "Attach video",
@@ -65,6 +67,8 @@ const words = {
     joinRecipient: "The app's support, on SOP-101",
     joinText: "In the monthly summary the totals do not match the spreadsheet either.",
     joinedNotice: "You joined SOP-101.", previous: "Previous", next: "Next", you: "You",
+    sentSection: "What reaches support", recipient: "Goes to", sortedBy: "Sorted by", sortedByValue: "The app's AI",
+    yourName: "Your name",
     close: "Close" },
 } as const;
 type Language = keyof typeof words;
@@ -804,6 +808,30 @@ for (const language of ["es", "en"] as const) {
       }
       expect(await fitsWidth(page)).toBe(true);
       await expect(page).toHaveScreenshot(`helpdesk-join-dialog-${language}-${width}.png`);
+    });
+  }
+
+  for (const width of [1440, 390, 320]) {
+    test(`«Lo ordena» in «Nuevo pedido» when the installation's AI sorts the requests (SO50-A) in ${language} at ${width}px`, async ({ page }) => {
+      // One more row of «Lo que le llega al soporte», right after «Le llega a» and like the others; without `classifies` the
+      // page stays as in `helpdesk-new-*`.
+      await open(page, language, width, "helpdesk-classifies");
+      await openNewRequest(page, language);
+      const sentZone = page.getByRole("region", { name: text.sentSection, exact: true });
+      const labels = sentZone.getByRole("term");
+      await expect(labels.nth(0)).toHaveText(text.recipient);
+      await expect(labels.nth(1)).toHaveText(text.sortedBy);
+      await expect(labels.nth(2)).toHaveText(text.yourName);
+      await expect(sentZone.getByRole("definition").nth(1)).toHaveText(text.sortedByValue);
+      if (width < 640) {
+        // On the phone the zone ends under the buttons at the foot: it is brought into view, whole, above them.
+        await sentZone.evaluate(element => element.scrollIntoView({ block: "center" }));
+        const zone = (await sentZone.boundingBox())!;
+        const cancel = (await page.getByRole("button", { name: text.cancel, exact: true }).boundingBox())!;
+        expect(zone.y + zone.height).toBeLessThanOrEqual(cancel.y);
+      }
+      expect(await fitsWidth(page)).toBe(true);
+      await expect(page).toHaveScreenshot(`helpdesk-new-classifies-${language}-${width}.png`, { fullPage: true });
     });
   }
 }

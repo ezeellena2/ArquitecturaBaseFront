@@ -318,6 +318,7 @@ function NewRequestForm({ limits, onCancel }: { limits: HelpdeskLimits; onCancel
 
   const sent = [
     { key: "recipient", label: t("dialog.recipient"), value: t("dialog.recipientValue") },
+    ...limits.classifies ? [{ key: "sortedBy", label: t("dialog.sortedBy"), value: t("dialog.sortedByValue") }] : [],
     { key: "name", label: t("dialog.yourName"), value: user?.displayName ?? "—" },
     { key: "email", label: t("dialog.yourEmail"), value: user?.email ?? "—" },
     { key: "screen", label: t("dialog.screen"), value: screen.name },

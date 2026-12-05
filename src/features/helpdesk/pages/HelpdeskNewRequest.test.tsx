@@ -235,3 +235,23 @@ describe("Nuevo pedido, pantalla propia (SO30-B)", () => {
     await waitFor(() => expect(router.state.location.pathname + router.state.location.search).toBe("/soporte?scope=all&pageSize=20"));
   });
 });
+
+// «Último error» depends on what this file already remembered: these tests look at the rows from «Le llega a» on.
+describe("«Lo ordena» in what reaches the support (SO50-A)", () => {
+  it("adds «Lo ordena» with «La IA de la app» right after «Le llega a» when the installation sorts the requests with its AI", async () => {
+    setup({ limits: { classifies: true } });
+    renderRouteWithProviders("/soporte/nuevo");
+    const sentZone = await screen.findByRole("region", { name: "Lo que le llega al soporte" });
+    expect(terms(sentZone).slice(0, 3)).toEqual(["Le llega a", "Lo ordena", "Tu nombre"]);
+    expect(definition(sentZone, "Lo ordena")).toBe("La IA de la app");
+  });
+
+  it("leaves what reaches the support as before when the limits come without `classifies`", async () => {
+    setup();
+    renderRouteWithProviders("/soporte/nuevo");
+    const sentZone = await screen.findByRole("region", { name: "Lo que le llega al soporte" });
+    expect(terms(sentZone).slice(0, 2)).toEqual(["Le llega a", "Tu nombre"]);
+    expect(terms(sentZone)).not.toContain("Lo ordena");
+    expect(within(sentZone).queryByText("La IA de la app")).not.toBeInTheDocument();
+  });
+});

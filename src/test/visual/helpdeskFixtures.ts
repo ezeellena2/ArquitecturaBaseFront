@@ -3,8 +3,9 @@ import limits from "../fixtures/helpdesk-http/helpdesk-limits.json" with { type:
 import initialSettings from "../fixtures/helpdesk-http/helpdesk-settings.json" with { type: "json" };
 
 /**
- * Soporte (SO1, SO2, SO3, SO5, SO6-A, SO7-A, SO8, SO30-B, SO31-A, SO32 to SO35 and SO72-A) without a server. The limits are the body
- * the backend exports (`fixtures/helpdesk-http`);
+ * Soporte (SO1, SO2, SO3, SO5, SO6-A, SO7-A, SO8, SO30-B, SO31-A, SO32 to SO35, SO50-A and SO72-A) without a server. The limits are
+ * the body the backend exports (`fixtures/helpdesk-http`), with `classifies` in `helpdesk-classifies`, where the installation's AI
+ * sorts the requests (SO50-A);
  * the requests are a double written by hand with the shape of the exported pages, with titles of any business, the people of the
  * other scenes and the five states, two of Ana's with something new. `helpdesk` is whoever asks for help and `helpdesk-all` also
  * reads the requests of the company («De todos»). `helpdesk-loading` never answers the list, `helpdesk-empty` has no requests,
@@ -165,6 +166,7 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
       }
       if (url.pathname === "/api/helpdesk/limits") {
         if (scenario === "helpdesk-no-captures") return json({ ...limits, maxCaptures: 0, maxVideoBytes: 0, maxRecordingSeconds: 0, videoTypes: [] } satisfies HelpdeskLimitsBody);
+        if (scenario === "helpdesk-classifies") return json({ ...limits, classifies: true } satisfies HelpdeskLimitsBody);
         return json(limits satisfies HelpdeskLimitsBody);
       }
       if (url.pathname === "/api/helpdesk/videos" && request.method === "POST") {

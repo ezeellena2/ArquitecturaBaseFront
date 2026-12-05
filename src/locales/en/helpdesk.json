@@ -133,6 +133,8 @@
     "videoUploadResume": "When you send again, it continues from where it left off.",
     "recipient": "Goes to",
     "recipientValue": "The app's support",
+    "sortedBy": "Sorted by",
+    "sortedByValue": "The app's AI",
     "yourName": "Your name",
     "yourEmail": "Your email",
     "screen": "Screen",
