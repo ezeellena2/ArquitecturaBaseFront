@@ -237,11 +237,12 @@ describe("correcting a response in the full page (VF1-A, decision 5)", () => {
     const { reads } = setup({ open: () => HttpResponse.json({ title: "Conflict", status: 409, code: "Forms.Record.AmendUnavailable" }, { status: 409 }) });
     const user = userEvent.setup({ delay: null });
     const { router } = await correctInFull(user);
-    expect(await screen.findByText("Esta respuesta ya no se puede corregir.")).toBeInTheDocument();
+    // Queried again on each try: a node found once can be the one the next render replaces, and under load it is gone by the expect.
+    await waitFor(() => expect(screen.getByText("Esta respuesta ya no se puede corregir.")).toBeInTheDocument());
     replace(reads);
     await user.click(screen.getByRole("button", { name: "Ver la actual" }));
     await waitFor(() => expect(router.state.location.pathname).toBe(full(corrected)));
-    expect(await screen.findByRole("heading", { name: "TEST-000002", level: 1 })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("heading", { name: "TEST-000002", level: 1 })).toBeInTheDocument());
   });
 
   // Board «VF · A completa»: corrected by someone else, decided or voided while it was corrected, the save comes back with a 409;
