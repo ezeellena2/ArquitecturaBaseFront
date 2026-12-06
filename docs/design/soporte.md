@@ -1,10 +1,10 @@
-# Soporte: los tableros elegidos (SO1, SO2, SO3, SO5, SO6-A, SO7-A, SO8 y los de las fases 3, 4 y 6)
+# Soporte: los tableros elegidos (SO1, SO2, SO3, SO5, SO6-A, SO7-A, SO8 y los de las fases 3 a 7)
 
 Fecha: **2026-11-29**. Una persona de cualquier empresa le cuenta un problema o le pide una mejora al soporte de quien
 provee la app, desde una sección «Soporte». Cada pedido termina siendo un ticket en el Jira del proveedor, con la
-etiqueta de su empresa. El titular aprobó estos tableros el 2026-11-29. El alcance y las decisiones (JT8 a JT12 y lo
-decidido en el diseño) están en [G.0](../../../ArquitecturaBase/docs/plans/integraciones/estudio-2026-10-22.md#g0-el-soporte-de-la-app-2026-11-29);
-esta es su fase 1, «El pedido».
+etiqueta de su empresa. El titular aprobó estos tableros el 2026-11-29. Las decisiones (JT8 a JT74) están en el
+[ADR 0036](../../../ArquitecturaBase/docs/decisions/0036-soporte-como-modulo-opcional.md#las-decisiones-del-titular), y lo
+decidido en el diseño, en [Soporte](../../../ArquitecturaBase/docs/features/soporte.md); esta es su fase 1, «El pedido».
 
 Origen: el lienzo aparte [Soporte](https://claude.ai/artifact/6r6nDpTdQ5MuBwBaFqtUen), tableros `SO1-Pedidos`,
 `SO2-Nuevo`, `SO3-Enviado` y `SO5-Celular`. El lienzo es privado y puede cambiar fuera de Git: este documento congela lo
@@ -180,8 +180,7 @@ con sus escenas en `src/test/visual/helpdesk.spec.ts`. Falta pasar los tableros 
 Fecha: **2026-12-02**. Quien pidió ve en «Soporte» el estado de su pedido en el Jira del proveedor y lo que le contesta
 el soporte, y le responde desde ahí. El titular eligió **SO6-A** y **SO7-A** el 2026-12-02. Descartó SO6-B (el pedido
 en una pantalla propia) y SO7-B (lo nuevo con la fila en negrita). Las decisiones son JT16 (la consulta a pedido) y JT17
-(sin avisos que lleguen solos), de
-[G.0](../../../ArquitecturaBase/docs/plans/integraciones/estudio-2026-10-22.md#g0-el-soporte-de-la-app-2026-11-29), y la
+(sin avisos que lleguen solos), de la
 [enmienda del ADR 0036](../../../ArquitecturaBase/docs/decisions/0036-soporte-como-modulo-opcional.md#enmienda-2026-12-02-la-fase-2-ver-la-respuesta).
 
 Origen: el lienzo aparte [Soporte](https://claude.ai/artifact/6r6nDpTdQ5MuBwBaFqtUen), tableros `SO6-Detalle`
@@ -280,7 +279,8 @@ siguiente de la lista, y × o Escape lo cierran.
   ([lo apagado](visual-baseline.md#el-motivo-de-lo-apagado--2026-11-09)).
 - **Sin texto en una conversación vacía:** el pedido ya está a la vista.
 - **Sin «Nuevo» en cada mensaje:** el punto de la lista lleva al pedido, y lo último queda abajo.
-- **La respuesta va sin capturas** (G.0), así que no hay «Adjuntar».
+- **La respuesta va sin capturas** ([Soporte](../../../ArquitecturaBase/docs/features/soporte.md#la-respuesta)), así que
+  no hay «Adjuntar».
 - **Sin avisos que lleguen solos** (JT17): el SO7 anterior dibujaba el número en «Soporte», el aviso con la app abierta
   y WhatsApp. No van, y el menú no cambia.
 
@@ -308,8 +308,7 @@ al lienzo del sistema visual.
 Fecha: **2026-12-02**. Un video por pedido, grabado en el navegador o adjuntado, que llega a Jira como adjunto, y el
 borrado de los pedidos cerrados. El titular eligió **SO30-B** y **SO31-A** el 2026-12-02 y aprobó SO32 a SO35. Descartó
 SO30-A, el diálogo con zonas (el diálogo de hoy no le convencía, con los datos sueltos sobre blanco), y SO31-B, la barra
-en la banda. Las decisiones son JT30 a JT38 de
-[G.0](../../../ArquitecturaBase/docs/plans/integraciones/estudio-2026-10-22.md#g0-el-soporte-de-la-app-2026-11-29) y la
+en la banda. Las decisiones son JT30 a JT38, de la
 [enmienda del ADR 0036](../../../ArquitecturaBase/docs/decisions/0036-soporte-como-modulo-opcional.md#enmienda-2026-12-02-la-fase-3-video-y-borrar-pedidos).
 
 Origen: el lienzo aparte [Soporte · fase 3: video](https://claude.ai/artifact/91UVP98H4S113iSqaWbY1f), tableros
@@ -459,8 +458,7 @@ Fecha: **2026-12-02**. Mientras alguien escribe un pedido nuevo, «Nuevo pedido�
 empresa que se parecen. Si el problema es el mismo, abre ese pedido y toca «A mí también me pasa»: suma un comentario al
 ticket que ya existe, en lugar de otro ticket, y sigue el pedido como si fuera suyo. El titular eligió **SO40-A** el
 2026-12-02 y descartó SO40-B (elegir el pedido en el mismo diálogo, que dejaba sumarse sin verlo). Las decisiones son
-JT40 a JT42 de
-[G.0](../../../ArquitecturaBase/docs/plans/integraciones/estudio-2026-10-22.md#g0-el-soporte-de-la-app-2026-11-29) y la
+JT40 a JT42, de la
 [enmienda del ADR 0036](../../../ArquitecturaBase/docs/decisions/0036-soporte-como-modulo-opcional.md#enmienda-2026-12-02-la-fase-4-pedidos-parecidos).
 
 Origen: el lienzo aparte [Soporte · fase 4: pedidos parecidos](https://claude.ai/artifact/RWFkVST38aQVqayDkmyP7d),
@@ -578,8 +576,8 @@ visual.
 ## La fase 5: la IA en «Lo que se envía» (SO50-A)
 
 Fecha: **2026-12-02**. Al enviar un pedido, la IA de la instalación elige el componente y la prioridad del ticket en el
-Jira del proveedor, y la persona nunca ve la clasificación (JT50 a JT53 de
-[G.0](../../../ArquitecturaBase/docs/plans/integraciones/estudio-2026-10-22.md#g0-el-soporte-de-la-app-2026-11-29)). En
+Jira del proveedor, y la persona nunca ve la clasificación (JT50 a JT53 de la
+[enmienda del ADR 0036](../../../ArquitecturaBase/docs/decisions/0036-soporte-como-modulo-opcional.md#enmienda-2026-12-02-la-fase-5-la-clasificación-con-ia)). En
 pantalla sólo cambia «Nuevo pedido». Origen: el lienzo aparte
 [Soporte · fase 5: clasificación](https://claude.ai/artifact/4Xhw4ARzHEovFpvNmmDJxf), tablero SO50, con «Hoy», A y B.
 
@@ -612,8 +610,7 @@ visual.
 Fecha: **2026-12-02**. Un error con código ofrece «Reportar el problema»; quien pidió confirma si se arregló o lo
 reabre; y una falla que nadie vio llega sola como un pedido «Sistema». El titular eligió **SO60-A**, **SO61-A** y
 **SO62-A** el 2026-12-02. Descartó SO60-B (acortar el texto del aviso), SO61-B (escribir lo que sigue pasando en un
-diálogo) y SO62-B (los datos de la falla arriba, en una lista de datos). Las decisiones son JT60 a JT65 de
-[G.0](../../../ArquitecturaBase/docs/plans/integraciones/estudio-2026-10-22.md#g0-el-soporte-de-la-app-2026-11-29) y la
+diálogo) y SO62-B (los datos de la falla arriba, en una lista de datos). Las decisiones son JT60 a JT65, de la
 [enmienda del ADR 0036](../../../ArquitecturaBase/docs/decisions/0036-soporte-como-modulo-opcional.md#enmienda-2026-12-02-la-fase-6-reportar-el-problema-y-el-cierre).
 
 Origen: el lienzo aparte [Soporte · fase 6: reportar y cerrar](https://claude.ai/artifact/LuxrTCtjNM8AJfAmVcgKf4),
@@ -755,8 +752,7 @@ incidencias» en `SOP`) y en un celular real, y pasar los tableros al lienzo del
 ## La fase 7: pedidos por WhatsApp (SO70, SO71-A y SO72-A)
 
 Fecha: **2026-12-02**. Una persona le pide ayuda al soporte por el WhatsApp de su empresa, con un audio, una foto o un
-texto, y lo confirma en el chat (JT70 a JT74 de
-[G.0](../../../ArquitecturaBase/docs/plans/integraciones/estudio-2026-10-22.md#g0-el-soporte-de-la-app-2026-11-29) y la
+texto, y lo confirma en el chat (JT70 a JT74, de la
 [enmienda del ADR 0036](../../../ArquitecturaBase/docs/decisions/0036-soporte-como-modulo-opcional.md#enmienda-2026-12-02-la-fase-7-pedidos-por-whatsapp)).
 El titular eligió **SO71-A** y **SO72-A** el 2026-12-02. Descartó SO71-B (el caso primero entre los casos propios) y
 SO72-B (una columna «Desde» en «Mis pedidos»).
