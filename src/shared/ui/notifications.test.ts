@@ -18,9 +18,8 @@ it.each([["success", 4000], ["info", 4000], ["warning", 8000], ["error", 10000]]
 it("keeps an actionable notice until its owner retires it", () => {
   const emit = vi.spyOn(toast, "error");
   const dismiss = vi.spyOn(toast, "dismiss");
-  const action = { label: "Retry", onClick: vi.fn() };
-  notify({ id: "read:42", kind: "error", message: "Offline", action });
-  expect(emit).toHaveBeenCalledWith("Offline", expect.objectContaining({ duration: Infinity, action }));
+  notify({ id: "read:42", kind: "error", message: "Offline", action: { label: "Retry", onClick: vi.fn() } });
+  expect(emit).toHaveBeenCalledWith("Offline", expect.objectContaining({ duration: Infinity, action: { label: "Retry", onClick: expect.any(Function) } }));
   dismissNotification("read:42");
   expect(dismiss).toHaveBeenCalledWith("read:42");
 });
@@ -113,7 +112,13 @@ describe("«Reportar el problema» in an error notice (SO60-A)", () => {
       const error = vi.spyOn(toast, "error");
       const retry = { label: "Reintentar", onClick: vi.fn() };
       notify({ id: "query:users", kind: "error", message: read5xx(), action: retry });
-      expect(reportAction(error)).toBe(retry);
+      const shown = reportAction(error);
+      expect(shown?.label).toBe("Reintentar");
+      // AB-264: touching it retires the notice by its id, and then runs the action.
+      const dismiss = vi.spyOn(toast, "dismiss");
+      shown?.onClick();
+      expect(dismiss).toHaveBeenCalledWith("query:users");
+      expect(retry.onClick).toHaveBeenCalledOnce();
       // The send of «Nuevo pedido» is Soporte's own error.
       notify({ id: "helpdesk:new-request", kind: "error", message: uncertainSave(), reportable: false });
       expect(error).toHaveBeenLastCalledWith(uncertainSave(), expect.objectContaining({ duration: 10000, action: undefined }));

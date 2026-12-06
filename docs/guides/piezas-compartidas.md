@@ -78,7 +78,7 @@ no al recibir el foco: un foco del código (el primer error al guardar) la deja 
   `supportContext`), si Soporte se registró en `shared/lib/reportProblem` (SO60-A); `reportable: false` la deja afuera. La regla
   está en el [contrato de mensajes](mensajes-y-estados.md).
 
-Sonner sólo se importa en notifications.ts y sonner.tsx; arquitectura verifica el límite sin excepciones de features. Dialog registra un host manual de capa superior para el único Toaster: conserva foco modal, posición y scroll del panel. Al regenerar ambos adaptadores, conservar esta integración y sus pruebas de navegador.
+Sonner sólo se importa en notifications.ts y sonner.tsx; arquitectura verifica el límite sin excepciones de features. Dialog registra un host manual de capa superior para el único Toaster: conserva foco modal, posición y scroll del panel. Cerrar el diálogo vuelve a montar el Toaster, así que `notify` retira el aviso por su id al tocar cualquier acción, antes de correrla; si no, el aviso reaparece (AB-264). Al regenerar ambos adaptadores, conservar esta integración y sus pruebas de navegador.
 
 ## Archivos, imágenes y audio
 
