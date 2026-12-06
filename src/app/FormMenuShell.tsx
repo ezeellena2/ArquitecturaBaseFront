@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useCurrentUser } from "@/auth/useCurrentUser";
 import { useSystemPresentation } from "@/shared/api/presentation";
 import { FolderMenuNavigationContext, isEntryPath, type FolderMenuAction, type FolderMenuEntry, type FolderMenuNavigation } from "@/layouts/folderMenuNavigation";
+import { useScreenState } from "@/layouts/useScreenState";
 
 const Reader = lazy(() => import("./FormMenuReader").then(module => ({ default: module.FormMenuReader })));
 const Dialogs = lazy(() => import("./FormMenuDialogs").then(module => ({ default: module.FormMenuDialogs })));
@@ -14,7 +15,8 @@ export type FolderMenuState = Pick<FolderMenuNavigation, "content" | "pending" |
 /// The folders of the side menu (CM1) for the shell: with the forms module installed and a permission that reads the menu, the
 /// reader of the module (loaded lazily) brings them; otherwise there is nothing to draw. It also keeps which form was opened
 /// from the menu, until its screens are left, and, for whoever administers forms, draws the dialog of what the menu asks for a
-/// folder (CM2, CM4), loaded lazily the first time; the folder created there opens in the menu.
+/// folder (CM2, CM4), loaded lazily the first time, which closes when the screen changes (AB-264); the folder created there opens
+/// in the menu.
 export function FormMenuShell({ children }: { children: ReactNode }) {
   const { data: user, isPending: userPending } = useCurrentUser();
   const presentation = useSystemPresentation();
@@ -25,8 +27,8 @@ export function FormMenuShell({ children }: { children: ReactNode }) {
   const [loaded, setLoaded] = useState<{ owner: string; value: FolderMenuState } | null>(null);
   // The entry is recorded on the click, before the router moves: it goes away once the path leaves the form's screens.
   const [entry, setEntry] = useState<{ owner: string; value: FolderMenuEntry; from: string } | null>(null);
-  // Each action is a dialog of its own (`id`), and it belongs to whoever asked for it.
-  const [action, setAction] = useState<{ id: number; owner: string; value: FolderMenuAction; returnFocus: RefObject<HTMLElement | null> } | null>(null);
+  // Each action is a dialog of its own (`id`), and it belongs to whoever asked for it and to the screen where it was asked.
+  const [action, setAction] = useScreenState<{ id: number; owner: string; value: FolderMenuAction; returnFocus: RefObject<HTMLElement | null> } | null>(null);
   const [created, setCreated] = useState<{ owner: string; id: string } | null>(null);
   // Once its screens open, `from` no longer counts: going back where the click was also leaves them.
   if (entry && isEntryPath(pathname, entry.value) && entry.from !== "") setEntry({ ...entry, from: "" });
@@ -34,7 +36,7 @@ export function FormMenuShell({ children }: { children: ReactNode }) {
   const onState = useCallback((value: FolderMenuState) => setLoaded({ owner, value }), [owner]);
   const enter = useCallback((value: FolderMenuEntry) => setEntry({ owner, value, from: pathname }), [owner, pathname]);
   const act = useCallback((value: FolderMenuAction, returnFocus: RefObject<HTMLElement | null>) =>
-    setAction(previous => ({ id: (previous?.id ?? 0) + 1, owner, value, returnFocus })), [owner]);
+    setAction(previous => ({ id: (previous?.id ?? 0) + 1, owner, value, returnFocus })), [owner, setAction]);
   const unknown = userPending || presentation.isPending;
   const state = enabled && loaded?.owner === owner ? loaded.value : null;
   const canManage = state?.content?.canManage === true;

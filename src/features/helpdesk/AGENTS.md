@@ -98,7 +98,9 @@ las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-s
   `/soporte/nuevo` con «Problema», el código del aviso y la vuelta a la pantalla del error, en el estado de la navegación y nunca
   en storage. La pantalla y su dirección las toma el aviso al crearse («Soporte» si el error pasó adentro) y el clic lee el
   registro en ese momento; con un borrador a medias, «Nuevo pedido» lo conserva con su tipo y sólo le suma el código y la
-  pantalla (AB-262). Sin el módulo o sin el permiso no hay registro: ningún aviso lo ofrece y el clic de uno abierto no hace nada.
+  pantalla (AB-262). Lo que el caparazón tenía abierto (un diálogo del menú, «Editar usuario», el cajón) se cierra al llegar,
+  porque cambia la pantalla (`layouts/useScreenState`, AB-264). Sin el módulo o sin el permiso no hay registro: ningún aviso lo
+  ofrece y el clic de uno abierto no hace nada.
 - **Lo que viaja con el pedido** además de lo escrito: la pantalla anterior a Soporte y el último `traceId` (`supportContext`,
   sólo en memoria). Textos en `helpdesk` (`es` y `en`) y enlaces del menú en `common` (`navigation.support`,
   `navigation.helpdeskSettings`).

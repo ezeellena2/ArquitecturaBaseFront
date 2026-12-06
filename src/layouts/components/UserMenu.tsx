@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { notify } from "@/shared/ui/notifications";
@@ -22,6 +22,7 @@ import {
 import { ChevronDownIcon, LogOutIcon } from "@/shared/ui/icons";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { ActionTooltip } from "@/shared/ui/ActionTooltip";
+import { useScreenState } from "../useScreenState";
 
 /// Menú del usuario, en el avatar de la barra superior (sección 7.2): datos de la sesión, el acceso a su
 /// perfil, el idioma y cerrar sesión.
@@ -37,7 +38,8 @@ export function UserMenu() {
   const signOut = useSignOut();
   const { data: user, isPending } = useCurrentUser();
   const { change: changeLanguage } = useLanguagePreference();
-  const [pendingLanguage, setPendingLanguage] = useState<SupportedLanguage | null>(null);
+  // The question belongs to the screen with the changes: changing the screen closes it (AB-264).
+  const [pendingLanguage, setPendingLanguage] = useScreenState<SupportedLanguage | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   if (!user) {

@@ -1,10 +1,11 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useCurrentUser } from "@/auth/useCurrentUser";
 import { fetchUser, userQueryKey } from "@/features/users/api/users";
 import { errorFeedback } from "@/shared/api/errorFeedback";
 import { useSystemPresentation } from "@/shared/api/presentation";
+import { useScreenState } from "@/layouts/useScreenState";
 import { UserDataSectionContext, type UserDataSectionProps } from "@/shared/hooks/userDataSectionContext";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
@@ -37,11 +38,14 @@ export function UserDataSectionShell({ children }: { children: ReactNode }) {
  const owner = JSON.stringify([user?.id, i18n.language, [...(user?.permissions ?? [])].sort()]);
  const enabled = presentation?.installedFeatures?.includes("forms") === true && user?.permissions.includes("users.manage") === true;
  const canOpen = user?.permissions.includes("users.read") === true;
- const [target, setTarget] = useState<{ owner: string; userId: string } | null>(null);
+ // The editor belongs to the screen that opened it: changing the screen closes it (AB-264).
+ const [target, setTarget] = useScreenState<{ owner: string; userId: string } | null>(null);
  // The opener's notice belongs to the open editor; it is taken before calling it, so a second close never repeats it.
  const closed = useRef<(() => void) | undefined>(undefined);
- const close = useCallback(() => { const notify = closed.current; closed.current = undefined; setTarget(null); notify?.(); }, []);
- const openUser = useCallback((userId: string, onClosed?: () => void) => { if (enabled && canOpen) { closed.current = onClosed; setTarget({ owner, userId }); } }, [enabled, canOpen, owner]);
+ const close = useCallback(() => { const notify = closed.current; closed.current = undefined; setTarget(null); notify?.(); }, [setTarget]);
+ // Closed by a change of screen, the opener gets its notice all the same.
+ useEffect(() => { if (target === null) close(); }, [target, close]);
+ const openUser = useCallback((userId: string, onClosed?: () => void) => { if (enabled && canOpen) { closed.current = onClosed; setTarget({ owner, userId }); } }, [enabled, canOpen, owner, setTarget]);
  const value = useMemo(() => enabled ? { Section, openUser } : null, [enabled, openUser]);
  return <UserDataSectionContext.Provider value={value}>{children}{enabled && target?.owner === owner ? <Target key={owner + target.userId} userId={target.userId} onClose={close} /> : null}</UserDataSectionContext.Provider>;
 }

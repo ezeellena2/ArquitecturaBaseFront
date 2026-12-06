@@ -2,6 +2,7 @@ import { useContext } from "react";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, delay, http, type HttpHandler } from "msw";
+import { MemoryRouter, RouterProvider, createMemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/utils/renderWithProviders";
 import { server } from "@/test/mocks/server";
@@ -17,7 +18,7 @@ function Opener({ onClosed }: { onClosed?: () => void }) { const extension = use
 const presentation = (features: string[]) => http.get("/api/settings/presentation", () => HttpResponse.json({ appearance: initialAppearance, defaultCulture: "es", defaultTimeZoneId: "UTC", defaultPageSize: 20, installedFeatures: features }));
 async function mount(features: string[]) {
  server.use(http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["users.manage"] })), presentation(features));
- await act(async () => { renderWithProviders(<UserDataSectionShell><Probe /></UserDataSectionShell>); });
+ await act(async () => { renderWithProviders(<MemoryRouter><UserDataSectionShell><Probe /></UserDataSectionShell></MemoryRouter>); });
 }
 /** The real account editor with the optional section and no person attributes defined. */
 const editorHandlers = (latency = 0) => [
@@ -28,8 +29,11 @@ const editorHandlers = (latency = 0) => [
 ];
 async function openPerson(person: HttpHandler[], onClosed?: () => void) {
  server.use(http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["users.manage", "users.read"] })), presentation(["forms"]), ...person);
- await act(async () => { renderWithProviders(<UserDataSectionShell><Opener onClosed={onClosed} /></UserDataSectionShell>); });
+ // The shell stays mounted between screens, like the route of the app that holds it.
+ const router = createMemoryRouter([{ path: "*", element: <UserDataSectionShell><Opener onClosed={onClosed} /></UserDataSectionShell> }]);
+ await act(async () => { renderWithProviders(<RouterProvider router={router} />); });
  await userEvent.click(await screen.findByRole("button", { name: "Abrir persona" }));
+ return router;
 }
 it("does not contribute data to accounts when the optional module is absent", async () => { await mount([]); expect(await screen.findByText("without extension")).toBeInTheDocument(); });
 it("contributes a neutral account section only for an installed module", async () => { await mount(["forms"]); expect(await screen.findByText("extension")).toBeInTheDocument(); });
@@ -55,6 +59,16 @@ it("returns the focus to the opener after the editor that loaded inside the dial
  await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Editar usuario" })).not.toBeInTheDocument());
  await waitFor(() => expect(screen.getByRole("button", { name: "Abrir persona" })).toHaveFocus());
+});
+// Like the dialogs of the side menu, the editor opened from another screen does not stay over the next one, and its opener gets
+// the notice all the same (AB-264).
+it("closes the edit dialog when the screen changes and notifies the opener once", async () => {
+ const closed = vi.fn();
+ const router = await openPerson(editorHandlers(), closed);
+ await screen.findByRole("textbox", { name: "Nombre" });
+ await act(() => router.navigate("/soporte/nuevo"));
+ expect(screen.queryByRole("dialog", { name: "Editar usuario" })).not.toBeInTheDocument();
+ expect(closed).toHaveBeenCalledOnce();
 });
 it("notifies the opener once when the edit dialog closes", async () => {
  const closed = vi.fn();

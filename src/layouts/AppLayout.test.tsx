@@ -67,6 +67,23 @@ describe("AppLayout", () => {
     expect(screen.getByRole("complementary")).toBe(sidebar);
   });
 
+  // On the phone the drawer is over the screen: its links close it, and so does any other change of screen, like «Reportar el
+  // problema» from a notice (AB-264).
+  it("closes the drawer when the screen changes without one of its links", async () => {
+    const phone = vi.spyOn(globalThis, "matchMedia").mockImplementation(query => ({ matches: query === "(max-width: 767px)", media: query, onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() }));
+    try {
+      const { router } = renderRouteWithProviders("/");
+      const toggle = await screen.findByRole("button", { name: "Menú de navegación" });
+      await userEvent.click(toggle);
+      expect(toggle).toHaveAttribute("aria-expanded", "true");
+      await act(() => router.navigate("/perfil"));
+      await screen.findByRole("heading", { level: 1, name: "Mi perfil" });
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+    } finally {
+      phone.mockRestore();
+    }
+  });
+
   // Re Pág, Av Pág, Espacio y las flechas mueven lo que tiene el foco, y el que scrollea es `main`: con el foco en el
   // menú o en ninguna parte no movían nada hasta hacer clic en el contenido. jsdom no scrollea: acá se prueba que la
   // tecla le pasa el foco al contenido, y `design.spec` prueba en el navegador que la misma tecla lo mueve.

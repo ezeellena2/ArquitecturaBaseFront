@@ -1,8 +1,8 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactElement } from "react";
+import { useEffect, type ReactElement } from "react";
 import { HttpResponse, http } from "msw";
-import { MemoryRouter, RouterProvider, createMemoryRouter } from "react-router";
+import { MemoryRouter, Outlet, RouterProvider, createMemoryRouter } from "react-router";
 import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { UserMenu } from "./UserMenu";
@@ -228,6 +228,28 @@ describe("UserMenu", () => {
     await waitFor(() =>
       expect(saved).toEqual([{ displayName: "Ana", culture: "en", timeZoneId: "America/Argentina/Buenos_Aires", expectedRevision: 1 }]),
     );
+  });
+
+  // The menu belongs to the shell, which stays mounted between screens: its question does not stay over the next one
+  // (AB-264). Here the person leaves the editor from its own question, which this screen answers by itself.
+  it("closes the question about the language when the screen changes, without changing it", async () => {
+    function LeavingScreen() {
+      const guard = useUnsavedChangesGuard(true, { remountsOnLanguageChange: true });
+      useEffect(() => { if (guard.isBlocked) guard.leave(); }, [guard]);
+      return <h1>Pantalla con cambios</h1>;
+    }
+    const router = createMemoryRouter([{ element: <><UserMenu /><Outlet /></>, children: [{ path: "/", element: <LeavingScreen /> }, { path: "/otra", element: <h1>Otra pantalla</h1> }] }]);
+    renderWithProviders(<RouterProvider router={router} />);
+
+    await openMenu();
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: /inglés/i }));
+    await screen.findByRole("dialog", { name: "¿Descartar los cambios?" });
+    await act(() => router.navigate("/otra"));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/otra"));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Otra pantalla" })).toBeInTheDocument();
+    expect(i18n.language).toBe("es");
   });
 
   it("changes the language without asking when the screen with unsaved changes keeps them in the new language", async () => {

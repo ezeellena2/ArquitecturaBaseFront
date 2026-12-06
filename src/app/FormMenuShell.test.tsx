@@ -1,8 +1,8 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { useContext, type MouseEvent } from "react";
-import { MemoryRouter, useNavigate } from "react-router";
+import { MemoryRouter, RouterProvider, createMemoryRouter, useNavigate } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { initialAppearance } from "@/shared/lib/appearance";
 import { renderWithProviders } from "@/test/utils/renderWithProviders";
@@ -164,6 +164,22 @@ describe("the dialogs of the folders of the menu (CM2, CM4)", () => {
     await actor.click(await within(dialog).findByRole("button", { name: "Borrar carpeta" }));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Repartos" })).not.toBeInTheDocument());
     await waitFor(() => expect(screen.getByRole("button", { name: "Nueva carpeta" })).toHaveFocus());
+  });
+
+  // The shell stays mounted between screens: «Reportar el problema», on the notice of an error of the dialog, opened «Nuevo
+  // pedido» with the dialog still over it (AB-264). The dialog closes when the screen changes, with what was written in it, and
+  // going back does not bring it back.
+  it("closes the dialog when the screen changes, as «Reportar el problema» does from the notice of its error", async () => {
+    serve(administers, managed);
+    const router = createMemoryRouter([{ path: "*", element: <FormMenuShell><Menu /></FormMenuShell> }]);
+    renderWithProviders(<RouterProvider router={router} />);
+    await waitFor(() => expect(screen.getByTestId("actions")).toHaveTextContent("offered"));
+    await userEvent.click(screen.getByRole("button", { name: "Crear" }));
+    await userEvent.type(within(await screen.findByRole("dialog", { name: "Nueva carpeta" })).getByRole("textbox", { name: "Nombre" }), "Compras");
+    await act(() => router.navigate("/soporte/nuevo"));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await act(() => router.navigate(-1));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("offers no actions to whoever does not administer forms", async () => {

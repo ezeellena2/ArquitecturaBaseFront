@@ -1,9 +1,10 @@
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router";
 import { Sidebar } from "./components/Sidebar";
 import { ScreenRecordingBar } from "./components/ScreenRecordingBar";
 import { Topbar } from "./components/Topbar";
+import { useScreenState } from "./useScreenState";
 import { useIsSigningOut } from "@/auth/signOutStatus";
 import { useProfileLanguageSync } from "@/auth/useLanguagePreference";
 import { useLocalStorage } from "@/shared/hooks/useLocalStorage";
@@ -22,7 +23,8 @@ const scrollKeys = new Set(["PageUp", "PageDown", "Home", "End", "ArrowUp", "Arr
 export function AppLayout() {
   const { t } = useTranslation();
   const [sidebarState, setSidebarState] = useLocalStorage<SidebarState>("sidebar", "expanded");
-  const [mobileOpen, setMobileOpen] = useState(false);
+  // The drawer closes with its links and with any other change of screen, like «Reportar el problema» from a notice (AB-264).
+  const [mobileOpen, setMobileOpen] = useScreenState(false);
   const isMobile = useMediaQuery("(max-width: 767px)");
   const isSigningOut = useIsSigningOut();
   const shellRef = useRef<HTMLDivElement>(null);
