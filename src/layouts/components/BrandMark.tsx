@@ -1,9 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { brandImageUrl, useSystemPresentation } from "@/shared/api/presentation";
+import { BrandLogo } from "./BrandLogo";
 
-/// ME1-A: the band at the top of the main menu carries the installation's logo, as a link home. Without a logo, its name in text
-/// (ME6); collapsed, the icon or nothing. While the public presentation arrives the band stays empty, with its height.
+/// ME1-A: the band at the top of the main menu carries the installation's logo, as a link home, as tall as the band allows and
+/// with the name beside it when the logo is not wide (LG3-C). Without a logo, its name in text (ME6); collapsed, the icon or
+/// nothing. While the public presentation arrives the band stays empty, with its height.
 export function BrandMark({ collapsed = false }: { collapsed?: boolean }) {
   const { t } = useTranslation();
   const brand = useSystemPresentation().data?.brand;
@@ -16,9 +18,9 @@ export function BrandMark({ collapsed = false }: { collapsed?: boolean }) {
         </Link>
       : null;
   }
-  return <Link to="/" aria-label={label} className="flex min-w-0 items-center rounded-[var(--radius-control)]">
+  return <Link to="/" aria-label={label} className="flex min-w-0 items-center gap-2.5 rounded-[var(--radius-control)]">
     {brand.logoVersion
-      ? <img src={brandImageUrl("logo", brand.logoVersion)} alt="" className="block h-7 w-auto max-w-full object-contain object-left" />
+      ? <BrandLogo version={brand.logoVersion} name={brand.appName} imageClassName="h-10 max-w-full" nameClassName="text-sm" />
       : <span className="truncate text-sm font-semibold">{brand.appName}</span>}
   </Link>;
 }

@@ -129,3 +129,15 @@ Piezas propias: línea de la barra `#A88E5D`, fondo del panel `#F8F4EC`, rengló
 `#201818`, texto secundario `#545454`, líneas `#D8CBB0`, fila bajo el mouse `#F1E6CF`, superficies apagadas y filtros `#F6EFDF`
 y renglón del menú bajo el mouse `#352A1F`. Con botones del mismo negro que el menú, los enlaces van en dorado oscuro para que
 se distingan del texto. La letra de su catálogo es Poppins, que la lista de Apariencia todavía no ofrece.
+
+## El logo y el nombre (LG3-C, 2026-12-08)
+
+Elegida por el titular en el mismo lienzo, fila «El tamaño del logo», entre más alto en la misma banda (LG1-A), la banda del menú
+más alta (LG2-B) y el logo con el nombre al lado (LG3-C). A 22 px, un logo casi cuadrado (un escudo, un sello) quedaba diminuto.
+
+- **Menú:** el logo ocupa la banda (2,5 rem de alto en la banda de 3 rem); la banda no cambia de alto.
+- **Ingreso, solicitud y página pública:** el logo pasa a 3,5 rem.
+- **El nombre al lado:** si el logo es menos de dos veces más ancho que alto, el nombre de la aplicación va a su derecha, en
+  negrita y cortado con «…» si no entra. Un logo apaisado suele traer el nombre y se muestra solo. Se decide con las medidas de la
+  imagen al cargarse, sin otro dato en Apariencia.
+- Contraído, el menú sigue mostrando sólo el ícono.

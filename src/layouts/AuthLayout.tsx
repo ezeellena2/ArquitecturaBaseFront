@@ -3,11 +3,12 @@ import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation, useSearchParams } from "react-router";
 import { getLoginMethods, loginMethodsQueryKey } from "@/shared/api/loginMethods";
-import { brandImageUrl, useSystemPresentation } from "@/shared/api/presentation";
+import { useSystemPresentation } from "@/shared/api/presentation";
 import { changePublicLanguage, supportedLanguages } from "@/shared/i18n";
 import { Button } from "@/shared/ui/button";
 import { Picker } from "@/shared/ui/Picker";
 import { PublicPresentationDefaults } from "@/shared/i18n/PublicPresentationDefaults";
+import { BrandLogo } from "./components/BrandLogo";
 
 export function AuthLayout({ children }: { children?: ReactNode }) {
   const { t, i18n } = useTranslation("auth");
@@ -25,10 +26,10 @@ export function AuthLayout({ children }: { children?: ReactNode }) {
       <PublicPresentationDefaults />
       <header className="access-header topbar-surface">
         <div className="access-header-inner">
-          {/* ME1-A: the installation's logo, or its name, on every access page; while the presentation arrives, the landing keeps its words. */}
+          {/* ME1-A: the installation's logo (with its name beside it when it is not wide, LG3-C), or its name, on every access page; while the presentation arrives, the landing keeps its words. */}
           {brand ? <Link to="/" className="access-brand" aria-label={brand.logoVersion ? t("common:layout.brandHome", { name: brand.appName }) : undefined}>
             {brand.logoVersion
-              ? <img src={brandImageUrl("logo", brand.logoVersion)} alt="" className="access-logo" />
+              ? <BrandLogo version={brand.logoVersion} name={brand.appName} imageClassName="access-logo" />
               : <><span aria-hidden="true">{brand.appName.charAt(0)}</span>{brand.appName}</>}
           </Link> : home ? <Link to="/" className="access-brand"><span aria-hidden="true">{t("landing.brand").charAt(0)}</span>{t("landing.brand")}</Link> : <span />}
           <nav aria-label={t("access.navigation")}>
