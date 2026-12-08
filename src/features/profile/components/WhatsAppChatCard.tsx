@@ -24,7 +24,7 @@ import { VerificationBadge } from "@/shared/ui/VerificationBadge";
 ///   volver a la pestaña se lee de nuevo, y aparece «Vincular» o los avisos vuelven.
 ///
 /// Se ve sólo con WhatsApp prendido y el número verificado: sin eso no hay chat que vincular.
-export function WhatsAppChatCard({ user }: { user: CurrentUser }) {
+export function WhatsAppChatCard({ user }: { user?: CurrentUser }) {
   const { t, i18n } = useTranslation("profile");
   const queryClient = useQueryClient();
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -36,10 +36,10 @@ export function WhatsAppChatCard({ user }: { user: CurrentUser }) {
     // Si no llegan, no hay nada que mostrar: los medios de ingreso tampoco ofrecen WhatsApp.
     meta: { silent: true },
   });
-  const shown = methods?.whatsapp === true && user.phoneNumber !== null && user.phoneNumberConfirmed;
+  const shown = methods?.whatsapp === true && user !== undefined && user.phoneNumber !== null && user.phoneNumberConfirmed;
 
   const chat = useQuery({
-    queryKey: whatsAppChatQueryKey,
+    queryKey: whatsAppChatQueryKey(user?.id),
     queryFn: getWhatsAppChat,
     enabled: shown,
     // Lo que lo cambia pasa afuera de la app (la persona le escribe al negocio desde WhatsApp): al volver a la pestaña
@@ -49,11 +49,12 @@ export function WhatsAppChatCard({ user }: { user: CurrentUser }) {
     meta: { silent: true },
   });
 
-  if (!shown || methods === undefined || user.phoneNumber === null) {
+  if (!shown || methods === undefined || user === undefined || user.phoneNumber === null) {
     return null;
   }
 
-  const phoneNumber = user.phoneNumber;
+  const phoneNumber: string = user.phoneNumber;
+  const currentUser = user;
   const openChat = methods.whatsappNumber === null ? null : (
     <Button asChild variant="outline">
       <a
@@ -85,7 +86,7 @@ export function WhatsAppChatCard({ user }: { user: CurrentUser }) {
       ) : data.state === "NoChat" ? openChat : null;
     const notices = !linked ? t("chat.notices.none") : data.noticesUntilUtc === null ? (
       <VerificationBadge verified={false}>{t("chat.notices.paused")}</VerificationBadge>
-    ) : t("chat.notices.until", { date: formatDateTimeInZone(data.noticesUntilUtc, i18n.language, user.timeZoneId) });
+    ) : t("chat.notices.until", { date: formatDateTimeInZone(data.noticesUntilUtc, i18n.language, currentUser.timeZoneId) });
 
     return (
       <AccountRows>
@@ -136,7 +137,7 @@ export function WhatsAppChatCard({ user }: { user: CurrentUser }) {
           focusFallback={titleRef}
           onClose={() => {
             setIsLinking(false);
-            void queryClient.invalidateQueries({ queryKey: whatsAppChatQueryKey });
+            void queryClient.invalidateQueries({ queryKey: whatsAppChatQueryKey(currentUser.id) });
           }}
         />
       ) : null}

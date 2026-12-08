@@ -16,7 +16,11 @@ export interface WhatsAppChat {
   readonly noticesUntilUtc: string | null;
 }
 
-export const whatsAppChatQueryKey = ["profile", "whatsapp-chat"] as const;
+export const whatsAppChatQueryKeyRoot = ["profile", "whatsapp-chat"] as const;
+
+export function whatsAppChatQueryKey(userId?: string | null) {
+  return ["profile", "whatsapp-chat", userId || "anonymous"] as const;
+}
 
 export function getWhatsAppChat(): Promise<WhatsAppChat> {
   return api.get<WhatsAppChat>("/api/me/whatsapp");

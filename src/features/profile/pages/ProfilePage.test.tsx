@@ -418,4 +418,51 @@ describe("ProfilePage", () => {
     expect(methods.getByText("Sin correo")).toBeInTheDocument();
     expect(methods.getByText("+54 9 11 2345-6789")).toBeInTheDocument();
   });
+
+  it("refreshes a cached current-user on mount before seeding the draft revision and loads login methods in parallel", async () => {
+    let releaseMe = () => {};
+    const meBarrier = new Promise<void>((resolve) => {
+      releaseMe = resolve;
+    });
+    let loginMethodsRequests = 0;
+    const putRevisions: number[] = [];
+
+    // Simulamos una caché caliente de hasta 5 minutos atrás con revisión 1, mientras en el servidor ya está en revisión 2.
+    queryClient.setQueryData(["current-user", "anonymous"], { ...currentUser, revision: 1 });
+    queryClient.setQueryData(["current-user"], { ...currentUser, revision: 1 });
+
+    server.use(
+      http.get("/api/me", async () => {
+        await meBarrier;
+        return HttpResponse.json({ ...currentUser, revision: 2 });
+      }),
+      http.get("/account/login-methods", () => {
+        loginMethodsRequests += 1;
+        return HttpResponse.json({ email: true, google: false, whatsapp: false, whatsappNumber: null, whatsappCountries: [] });
+      }),
+      http.put("/api/me", async ({ request }) => {
+        const body = (await request.json()) as ProfileBody & { expectedRevision: number };
+        putRevisions.push(body.expectedRevision);
+        if (body.expectedRevision !== 2) {
+          return HttpResponse.json({ status: 409, code: "Users.User.RevisionConflict", detail: conflictText }, { status: 409 });
+        }
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    renderRouteWithProviders("/perfil");
+
+    // LoginMethodsCard se monta en paralelo sin esperar en serie a que vuelva /api/me.
+    await waitFor(() => expect(loginMethodsRequests).toBe(1));
+
+    releaseMe();
+
+    const details = await screen.findByRole("region", { name: "Datos del perfil" });
+    const name = within(details).getByRole("textbox", { name: "Nombre" });
+    await userEvent.clear(name);
+    await userEvent.type(name, "Ana Fresca");
+    await userEvent.click(within(details).getByRole("button", { name: "Guardar" }));
+
+    await waitFor(() => expect(putRevisions).toEqual([2]));
+  });
 });

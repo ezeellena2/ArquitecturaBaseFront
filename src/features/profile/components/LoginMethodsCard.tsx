@@ -7,7 +7,7 @@ import { profileActionErrorMessage } from "../errors";
 import { Surface } from "@/shared/ui/Surface";
 import { UnlinkWhatsAppCodeDialog, UnlinkWhatsAppDialog } from "./UnlinkWhatsAppDialog";
 import { VerifyDestinationDialog } from "./VerifyDestinationDialog";
-import { currentUserQueryKey, type CurrentUser } from "@/auth/useCurrentUser";
+import { currentUserQueryKeyRoot, type CurrentUser } from "@/auth/useCurrentUser";
 import { ApiError } from "@/shared/api/ApiError";
 import { getLoginMethods, loginMethodsQueryKey } from "@/shared/api/loginMethods";
 import { formatDateTimeInZone } from "@/shared/lib/dateTime";
@@ -16,6 +16,7 @@ import { Button } from "@/shared/ui/button";
 import { DisabledReason } from "@/shared/ui/DisabledReason";
 import { GoogleIcon } from "@/shared/ui/GoogleIcon";
 import { ClockIcon, MailIcon, SmartphoneIcon } from "@/shared/ui/icons";
+import { Skeleton } from "@/shared/ui/skeleton";
 import { VerificationBadge } from "@/shared/ui/VerificationBadge";
 
 type OpenDialog = "addEmail" | "linkWhatsApp" | "verifyWhatsApp" | "unlinkWhatsApp";
@@ -44,7 +45,7 @@ function hasLoginMethodBesidesPhone(user: CurrentUser): boolean {
 ///   código a ese número (si WhatsApp no manda códigos, «Agregar correo» queda apagado con el porqué), y vincular o
 ///   desvincular el número con un correo verificado, un código a ese correo. Los dos diálogos de verificación lo resuelven
 ///   solos con el perfil de la sesión; desvincular elige acá entre la confirmación y el diálogo con código.
-export function LoginMethodsCard({ user }: { user: CurrentUser }) {
+export function LoginMethodsCard({ user, loading = false }: { user?: CurrentUser; loading?: boolean }) {
   const { t, i18n } = useTranslation("profile");
   const queryClient = useQueryClient();
   const [openDialog, setOpenDialog] = useState<OpenDialog | undefined>();
@@ -74,18 +75,18 @@ export function LoginMethodsCard({ user }: { user: CurrentUser }) {
   });
   const whatsappCountries = methods?.whatsapp === true ? methods.whatsappCountries : [];
   const canLinkWhatsApp = whatsappCountries.length > 0;
-  const canUnlinkWhatsApp = hasLoginMethodBesidesPhone(user);
-  const verifiedEmail = user.email !== null && user.emailConfirmed ? user.email : null;
+  const canUnlinkWhatsApp = user ? hasLoginMethodBesidesPhone(user) : false;
+  const verifiedEmail = user && user.email !== null && user.emailConfirmed ? user.email : null;
   // Sin canal que mande el código al número verificado, no se puede confirmar el correo nuevo. Mientras se leen los
   // medios, no se apaga: si no llegan, lo dice el servidor.
   const addEmailBlocked =
-    user.phoneNumber !== null && user.phoneNumberConfirmed && methods !== undefined && methods.whatsapp !== true;
+    user !== undefined && user.phoneNumber !== null && user.phoneNumberConfirmed && methods !== undefined && methods.whatsapp !== true;
 
   const unlink = useMutation({
     mutationFn: unlinkPhone,
     onSuccess: async () => {
       notify({ id: "features/profile/components/LoginMethodsCard:1", kind: "success", message: t("unlinkWhatsApp.success") });
-      await queryClient.invalidateQueries({ queryKey: currentUserQueryKey });
+      await queryClient.invalidateQueries({ queryKey: currentUserQueryKeyRoot });
     },
     onError: async (error) => {
       // El servidor pide el código del correo: el perfil que se veía no tenía uno verificado (se verificó desde otro
@@ -100,10 +101,19 @@ export function LoginMethodsCard({ user }: { user: CurrentUser }) {
       // El servidor dice que el número es lo único: el perfil que se ve está viejo (se sacó el correo o Google desde
       // otro lado). Con el perfil nuevo, «Desvincular» queda apagado con el porqué como motivo.
       if (codeNowRequired || (error instanceof ApiError && error.code === "Users.User.LastLoginMethod")) {
-        await queryClient.invalidateQueries({ queryKey: currentUserQueryKey });
+        await queryClient.invalidateQueries({ queryKey: currentUserQueryKeyRoot });
       }
     },
   });
+
+  if (!user) {
+    return loading ? (
+      <Surface padded>
+        <Skeleton aria-hidden="true" className="h-14" />
+        <Skeleton aria-hidden="true" className="h-14" />
+      </Surface>
+    ) : null;
+  }
 
   const closeDialog = () => setOpenDialog(undefined);
   const badge = (verified: boolean) =>

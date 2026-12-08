@@ -1,11 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useMemo, useRef, useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "react-oidc-context";
 import { dismissNotification, notify } from "@/shared/ui/notifications";
 import { LoginMethodsCard } from "../components/LoginMethodsCard";
 import { WhatsAppChatCard } from "../components/WhatsAppChatCard";
 import { Surface } from "@/shared/ui/Surface";
-import { currentUserQueryKey, fetchCurrentUser, useCurrentUser, type CurrentUser } from "@/auth/useCurrentUser";
+import { currentUserQueryKey, currentUserQueryKeyRoot, currentUserSubOf, fetchCurrentUser, useCurrentUser, type CurrentUser } from "@/auth/useCurrentUser";
 import { ApiError } from "@/shared/api/ApiError";
 import { errorFeedback, operationalErrorMessage } from "@/shared/api/errorFeedback";
 import { displayNameMaxLength } from "@/shared/api/accountRules";
@@ -117,7 +118,12 @@ function ProfileReview({ current, kept, disabled, titleRef, onAccept }: {
 /// «Chat de WhatsApp» (`WhatsAppChatCard`), si el chat del número está vinculado y si llegan los avisos.
 export function ProfilePage() {
   const { t, i18n } = useTranslation("profile");
-  const { data: user, isPending } = useCurrentUser();
+  const auth = useAuth();
+  const userQueryKey = currentUserQueryKey(currentUserSubOf(auth));
+  // EC-1: se refresca al montar aunque haya caché de 5 min del caparazón, para no sembrar el borrador con una revisión vieja.
+  const currentUserQuery = useCurrentUser({ refetchOnMount: "always" });
+  const { data: user, isPending, isError } = currentUserQuery;
+  const hasFreshUser = currentUserQuery.isSuccess && currentUserQuery.isFetchedAfterMount && !currentUserQuery.isFetching;
   const queryClient = useQueryClient();
   const formId = useId();
 
@@ -147,7 +153,7 @@ export function ProfilePage() {
     } catch (error) {
       if (!(error instanceof ApiError && error.code === "Users.User.RevisionConflict")) throw error;
       const current = await queryClient
-        .fetchQuery({ queryKey: currentUserQueryKey, queryFn: fetchCurrentUser, staleTime: 0, meta: { errorOwner: "local" } })
+        .fetchQuery({ queryKey: userQueryKey, queryFn: fetchCurrentUser, staleTime: 0, meta: { errorOwner: "local" } })
         .catch(() => undefined);
       if (current === undefined || current.displayName !== base.displayName) throw error;
       await updateProfile({ ...body, expectedRevision: current.revision });
@@ -162,13 +168,13 @@ export function ProfilePage() {
       // Lo guardado es la base nueva, y también el perfil de la sesión hasta que llegue la relectura: con el perfil viejo
       // un momento en caché, el idioma recién guardado sería distinto del de la base y la pantalla lo seguiría hacia atrás
       // (abajo). La relectura trae la revisión que dejó el guardado, que se adopta con el mismo nombre.
-      queryClient.setQueryData<CurrentUser>(currentUserQueryKey, (saved) => saved && { ...saved, displayName: body.displayName, culture: body.culture, timeZoneId: body.timeZoneId });
+      queryClient.setQueryData<CurrentUser>(userQueryKey, (saved) => saved && { ...saved, displayName: body.displayName, culture: body.culture, timeZoneId: body.timeZoneId });
       if (active.current) setBaseline({ displayName: body.displayName, culture: body.culture, timeZoneId: body.timeZoneId, revision });
       notify({ id: "features/profile/pages/ProfilePage:1", kind: "success", message: t("feedback.saved") });
       // El perfil lo usa medio front (el menú, la barra lateral, las fechas de los listados). Y si cambió el
       // idioma, es esta consulta la que lo aplica: `useProfileLanguageSync` mira el `culture` que llegue acá.
       // Por eso la pantalla no toca i18next por su cuenta: el idioma de la cuenta se aplica en un solo lugar.
-      await queryClient.invalidateQueries({ queryKey: currentUserQueryKey });
+      await queryClient.invalidateQueries({ queryKey: currentUserQueryKeyRoot });
     },
     onError: (error) => {
       if (active.current && error instanceof ApiError && error.code === "Users.User.RevisionConflict") {
@@ -184,10 +190,9 @@ export function ProfilePage() {
     },
   });
 
-  // Los valores del formulario salen del perfil, y se ajustan durante el render en vez de copiarlos con un
-  // efecto. Mientras el id no cambie no se vuelven a pisar: lo que esté escrito a medias es de la persona
-  // (mismo criterio que `UserEditDialog`).
-  if (user && loadedUserId !== user.id) {
+  // Los valores del formulario salen del perfil leído en este montaje (`hasFreshUser`), igual que en `UserEditDialog` y
+  // `RoleEditorPage`. Mientras el id no cambie no se vuelven a pisar: lo que esté escrito a medias es de la persona.
+  if (user && hasFreshUser && loadedUserId !== user.id) {
     setLoadedUserId(user.id);
     setBaseline(baselineOf(user));
     setDraft(draftOf(user));
@@ -219,7 +224,7 @@ export function ProfilePage() {
     if (!active.current) return;
     setReading(true);
     try {
-      const current = await queryClient.fetchQuery({ queryKey: currentUserQueryKey, queryFn: fetchCurrentUser, staleTime: 0, meta: { errorOwner: "local" } });
+      const current = await queryClient.fetchQuery({ queryKey: userQueryKey, queryFn: fetchCurrentUser, staleTime: 0, meta: { errorOwner: "local" } });
       if (!active.current) return;
       setReview(current);
       dismissNotification(reviewNoticeId);
@@ -251,24 +256,9 @@ export function ProfilePage() {
   // The memo keeps it from being built again on every key typed in the name.
   const timeZones = useMemo(() => timeZoneOptions(i18n.language, [user?.timeZoneId]), [i18n.language, user?.timeZoneId]);
 
-  if (!user || !draft || !baseline) {
-    return (
-      <Page title={t("title")}>
-        {/* Mientras el perfil no llegó, las zonas ocupan su lugar. Si `/api/me` falló no hay nada que editar: de ese
-            error se ocupa el aviso global del queryClient, igual que en el tablero. */}
-        {isPending ? (
-          <div className={zonesClassName}>
-            <Surface padded>
-              <Skeleton aria-hidden="true" className="h-14" />
-            </Surface>
-            <Surface padded>
-              <Skeleton aria-hidden="true" className="h-14" />
-              <Skeleton aria-hidden="true" className="h-14" />
-            </Surface>
-          </div>
-        ) : null}
-      </Page>
-    );
+  if (isError && !user) {
+    // Si `/api/me` falló sin caché previa no hay nada que editar: de ese error se ocupa el aviso global del queryClient.
+    return <Page title={t("title")}>{null}</Page>;
   }
 
   const apiError = mutation.error instanceof ApiError ? mutation.error : undefined;
@@ -277,81 +267,89 @@ export function ProfilePage() {
   return (
     <Page title={t("title")}>
       <div className={zonesClassName}>
-        {/* Guardar actúa sobre toda la zona: va en su banda, a la altura del título, y envía el formulario por su id,
-            como en el editor de roles. */}
-        {/* Tras un 409 de revisión, «Revisar valores actuales» va antes de Guardar, que se apaga con el motivo hasta
-            elegir, aunque se cierre el aviso (como en Configuración). */}
-        <Surface
-          title={t("sections.details")}
-          actions={<>
-            {needsReview ? (
-              <Button type="button" variant="outline" pending={reading} disabled={reading || mutation.isPending} onClick={() => void readCurrent()}>
-                {reading ? t("common:revisionReview.reading") : t("common:revisionReview.action")}
-              </Button>
-            ) : null}
-            <DisabledReason reason={needsReview && !reading ? t("common:revisionReview.pending") : null}>
-              <Button type="submit" form={formId} disabled={!hasChanges(draft, baseline) || needsReview || reading} pending={mutation.isPending}>
-                {mutation.isPending ? t("form.saving") : t("form.submit")}
-              </Button>
-            </DisabledReason>
-          </>}
-        >
-          <form
-            id={formId}
-            noValidate
-            className="flex flex-wrap gap-4 p-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (needsReview || reading) return;
-              mutation.mutate({ body: { displayName: sentName(draft), culture: draft.culture, timeZoneId: draft.timeZoneId, expectedRevision: baseline.revision }, base: baseline });
-            }}
-          >
-            {/* Del ancho de lo que llevan, como en Configuración: el idioma y la zona horaria miden lo mismo allá. En el
-                celular, todo el ancho. */}
-            <div className="w-full sm:w-80">
-              <FormField label={t("form.displayName")} error={fieldErrors?.displayName?.[0]}>
-                <Input
-                  type="text"
-                  autoComplete="name"
-                  maxLength={displayNameMaxLength}
-                  value={draft.displayName}
-                  onChange={(event) => setDraft({ ...draft, displayName: event.target.value })}
-                />
-              </FormField>
-            </div>
+        {!user || !draft || !baseline ? (
+          <Surface padded>
+            <Skeleton aria-hidden="true" className="h-14" />
+          </Surface>
+        ) : (
+          <>
+            {/* Guardar actúa sobre toda la zona: va en su banda, a la altura del título, y envía el formulario por su id,
+                como en el editor de roles. */}
+            {/* Tras un 409 de revisión, «Revisar valores actuales» va antes de Guardar, que se apaga con el motivo hasta
+                elegir, aunque se cierre el aviso (como en Configuración). */}
+            <Surface
+              title={t("sections.details")}
+              actions={<>
+                {needsReview ? (
+                  <Button type="button" variant="outline" pending={reading} disabled={reading || mutation.isPending} onClick={() => void readCurrent()}>
+                    {reading ? t("common:revisionReview.reading") : t("common:revisionReview.action")}
+                  </Button>
+                ) : null}
+                <DisabledReason reason={needsReview && !reading ? t("common:revisionReview.pending") : null}>
+                  <Button type="submit" form={formId} disabled={!hasChanges(draft, baseline) || needsReview || reading} pending={mutation.isPending}>
+                    {mutation.isPending ? t("form.saving") : t("form.submit")}
+                  </Button>
+                </DisabledReason>
+              </>}
+            >
+              <form
+                id={formId}
+                noValidate
+                className="flex flex-wrap gap-4 p-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (needsReview || reading) return;
+                  mutation.mutate({ body: { displayName: sentName(draft), culture: draft.culture, timeZoneId: draft.timeZoneId, expectedRevision: baseline.revision }, base: baseline });
+                }}
+              >
+                {/* Del ancho de lo que llevan, como en Configuración: el idioma y la zona horaria miden lo mismo allá. En el
+                    celular, todo el ancho. */}
+                <div className="w-full sm:w-80">
+                  <FormField label={t("form.displayName")} error={fieldErrors?.displayName?.[0]}>
+                    <Input
+                      type="text"
+                      autoComplete="name"
+                      maxLength={displayNameMaxLength}
+                      value={draft.displayName}
+                      onChange={(event) => setDraft({ ...draft, displayName: event.target.value })}
+                    />
+                  </FormField>
+                </div>
 
-            <div className="w-full sm:w-72">
-              {/* The language goes in the shared piece for choosing, like any list (DS1-A, 2026-11-22). */}
-              <FormField label={t("form.language")} error={fieldErrors?.culture?.[0]}>
-                <Picker
-                  label={t("form.language")}
-                  value={draft.culture}
-                  options={supportedLanguages.map((language) => ({ id: language, label: t(`common:language.${language}`) }))}
-                  onChange={(language) => {
-                    if (language !== draft.culture) setDraft({ ...draft, culture: language as typeof draft.culture });
-                  }}
-                />
-              </FormField>
-            </div>
+                <div className="w-full sm:w-72">
+                  {/* The language goes in the shared piece for choosing, like any list (DS1-A, 2026-11-22). */}
+                  <FormField label={t("form.language")} error={fieldErrors?.culture?.[0]}>
+                    <Picker
+                      label={t("form.language")}
+                      value={draft.culture}
+                      options={supportedLanguages.map((language) => ({ id: language, label: t(`common:language.${language}`) }))}
+                      onChange={(language) => {
+                        if (language !== draft.culture) setDraft({ ...draft, culture: language as typeof draft.culture });
+                      }}
+                    />
+                  </FormField>
+                </div>
 
-            {/* The city and, in grey, the time of its country and its offset, with the search inside the list (on the
-                phone, the list takes the screen). What travels is still the IANA identifier. */}
-            <div className="w-full sm:w-96">
-              <FormField label={t("form.timeZone")} error={fieldErrors?.timeZoneId?.[0]}>
-                <Picker
-                  label={t("form.timeZone")}
-                  options={timeZones}
-                  value={draft.timeZoneId}
-                  onChange={(timeZoneId) => setDraft({ ...draft, timeZoneId })}
-                />
-              </FormField>
-            </div>
-          </form>
-        </Surface>
+                {/* The city and, in grey, the time of its country and its offset, with the search inside the list (on the
+                    phone, the list takes the screen). What travels is still the IANA identifier. */}
+                <div className="w-full sm:w-96">
+                  <FormField label={t("form.timeZone")} error={fieldErrors?.timeZoneId?.[0]}>
+                    <Picker
+                      label={t("form.timeZone")}
+                      options={timeZones}
+                      value={draft.timeZoneId}
+                      onChange={(timeZoneId) => setDraft({ ...draft, timeZoneId })}
+                    />
+                  </FormField>
+                </div>
+              </form>
+            </Surface>
 
-        {review ? <ProfileReview current={review} kept={keepDraftChanges(draft, baseline, draftOf(review))} disabled={reading || mutation.isPending} titleRef={reviewTitle} onAccept={acceptReview} /> : null}
+            {review ? <ProfileReview current={review} kept={keepDraftChanges(draft, baseline, draftOf(review))} disabled={reading || mutation.isPending} titleRef={reviewTitle} onAccept={acceptReview} /> : null}
+          </>
+        )}
 
-        <LoginMethodsCard user={user} />
+        <LoginMethodsCard user={user} loading={isPending} />
 
         <WhatsAppChatCard user={user} />
       </div>

@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { requestEmailConfirmationCode, unlinkPhone } from "../api/loginMethods";
-import { currentUserQueryKey } from "@/auth/useCurrentUser";
+import { currentUserQueryKeyRoot } from "@/auth/useCurrentUser";
 import { ApiError } from "@/shared/api/ApiError";
 import { attemptsLeftOf, codeRequestErrorMessage, isWrongCodeError, verifyCodeErrorMessage } from "@/shared/api/codeErrors";
 import { useCountdown } from "@/shared/hooks/useCountdown";
@@ -88,7 +88,7 @@ export function UnlinkWhatsAppCodeDialog({ maskedPhone, email, focusFallback, on
   async function closeOnConflict(error: ApiError) {
     notify({ id: "unlink-whatsapp:conflict", kind: "error", message: error.detail ?? t("common:states.error") });
     onClose();
-    await queryClient.invalidateQueries({ queryKey: currentUserQueryKey });
+    await queryClient.invalidateQueries({ queryKey: currentUserQueryKeyRoot });
   }
 
   const request = useMutation({
@@ -127,7 +127,7 @@ export function UnlinkWhatsAppCodeDialog({ maskedPhone, email, focusFallback, on
     mutationFn: () => unlinkPhone(code),
     onSuccess: async () => {
       notify({ id: "features/profile/components/UnlinkWhatsAppDialog:1", kind: "success", message: t("unlinkWhatsApp.success") });
-      await queryClient.invalidateQueries({ queryKey: currentUserQueryKey });
+      await queryClient.invalidateQueries({ queryKey: currentUserQueryKeyRoot });
       onClose();
     },
     onError: async (error) => {

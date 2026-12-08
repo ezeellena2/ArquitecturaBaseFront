@@ -162,7 +162,9 @@ subrayado, con `appearance="public"`, en «Ingresar con» del acceso desde el 20
   (`useProfileLanguageSync` en `AppLayout`), cuando ningún editor que se reinicia con el idioma tiene cambios sin guardar. `changeLanguage` no registra una elección pública. Viaja en
   `Accept-Language`; `lang` sigue a `languageChanged`. Configurar la instalación no cambia la sesión actual.
 - Datos con TanStack Query, sin `useEffect` con `fetch`; HTTP solo por `shared/api/httpClient` (token, idioma, `ApiError`).
-  Tokens en memoria. Los permisos del front son experiencia; decide el backend.
+  Tokens en memoria; al vencer la sesión (`onSessionExpired`), `AuthProvider` ejecuta `queryClient.clear()` además de quitar el
+  usuario, y las claves dependientes de la sesión incluyen la identidad (`currentUserQueryKey(sub)`, `whatsAppChatQueryKey(userId)`).
+  Los permisos del front son experiencia; decide el backend.
 - Tailwind y tokens de `index.css`; `shared/ui` sin colores propios. Clases con `cn` de `shared/lib/utils`, que reexporta el paquete `cn` de shadcn (los generados lo importan directo), sin `clsx` ni `tailwind-merge`.
 - Un `fieldset` con rótulo propio deja el `legend` en `sr-only` y dibuja la banda con `aria-hidden`. Nunca `fieldset` en
   una tabla: en `PermissionPicker` cada área es un `tbody` con `aria-labelledby`, nombrado por su banda, en escritorio y
@@ -201,9 +203,10 @@ subrayado, con `appearance="public"`, en «Ingresar con» del acceso desde el 20
 - **Errores por `code`:** `errors.ts` de cada feature hace `switch` sobre `ApiError.code` para los códigos con texto propio
   (`Users.LastAdmin`) y deja pasar el `detail`. `Roles.Role.HasUsers` arma el texto con `userCount` (`ApiError.problem`);
   `{{count}}` necesita `_one` y `_other`.
-- **Usuarios, roles y perfil con revisión (N2):** cada PUT manda `expectedRevision`, la de lo que sembró el borrador, que en
-  «Editar usuario» y en el editor de roles sale de la lectura de ese montaje (`refetchOnMount: "always"` e
-  `isFetchedAfterMount`), nunca de la caché. Ante un 409 (`Users.User.RevisionConflict`, `Roles.Role.RevisionConflict`)
+- **Usuarios, roles y perfil con revisión (N2 y EC-1):** cada PUT manda `expectedRevision`, la de lo que sembró el borrador, que en
+  «Editar usuario», en el editor de roles y en `/perfil` sale de la lectura de ese montaje (`refetchOnMount: "always"` e
+  `isFetchedAfterMount`), nunca de la caché (mientras `/perfil` monta en paralelo `LoginMethodsCard` y `WhatsAppChatCard` con sus
+  propios estados de carga). Ante un 409 (`Users.User.RevisionConflict`, `Roles.Role.RevisionConflict`)
   el editor relee: si lo que su PUT reemplaza sigue como en la base (el nombre y los roles de la cuenta; el nombre del
   perfil; el nombre, la descripción y los permisos del rol), adopta la revisión y guarda una sola vez más, sin
   comparación. Si algo difiere, la relectura falla o el reintento vuelve a chocar, conserva el borrador y repite el
@@ -214,7 +217,7 @@ subrayado, con `appearance="public"`, en «Ingresar con» del acceso desde el 20
   El idioma y la zona no avanzan la revisión: el perfil sigue aparte el idioma que cambia el menú, que, sin borrador, ante
   un 409 relee y guarda una sola vez más.
 - Lo de varias features sube a `shared/api` (`shared/api/roles.ts`). Las mutaciones invalidan por prefijo
-  (`usersQueryKeyRoot`), detalle y `currentUserQueryKey` si cambian permisos propios.
+  (`usersQueryKeyRoot`), detalle y `currentUserQueryKeyRoot` si cambian permisos propios.
 - **Editores privados** (IA, negocio, formularios, envíos de chat e Inicio): borrador y cuerpo/UUID congelados en memoria
   del editor, fuera de MutationCache, URL, storage y logs, sin reintentos automáticos. Lo incierto se consulta por UUID;
   un 404 no prueba rollback y solo una acción explícita repite el cuerpo idéntico. Las lecturas privadas usan claves por
