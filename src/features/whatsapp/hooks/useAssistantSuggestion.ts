@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "@/shared/api/ApiError";
 import { errorFeedback, readErrorMessage } from "@/shared/api/errorFeedback";
+import { useLiveNotice } from "@/shared/api/liveNotices";
 import { dismissNotification, notify } from "@/shared/ui/notifications";
 import { chatKey } from "../api/chat";
 import { discardAssistantSuggestion, getAssistantSuggestion, requestAssistantSuggestion, sendAssistantSuggestion, type AssistantSuggestion, type AssistantSuggestionPointer } from "../api/assistant";
@@ -182,12 +183,14 @@ export function useAssistantSuggestion(contactId: string, modeRevision: number, 
     return () => { active.current = false; operation.current?.abort(); operation.current = null; dismissNotification(noticeId); };
   }, [noticeId]);
   useEffect(() => { if (canRequest && !initialStarted.current && !pointer.current) initialize(); }, [canRequest]);
-  const poll = useEffectEvent(() => { if (!pollPaused.current && suggestionRef.current?.state === "Pending" && document.visibilityState === "visible") void consult(); });
-  useEffect(() => {
-    if (suggestion?.state !== "Pending") return;
-    const timer = window.setInterval(poll, 5000);
-    return () => window.clearInterval(timer);
-  }, [suggestion?.state]);
+  const refreshPending = () => {
+    if (!pollPaused.current && suggestionRef.current?.state === "Pending") void consult();
+  };
+  useLiveNotice("whatsapp.chat", refreshPending, {
+    id: contactId,
+    enabled: enabled && !denied && suggestion?.state === "Pending",
+    onResync: refreshPending,
+  });
   useEffect(() => {
     if (waitUntil <= Date.now()) return;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);

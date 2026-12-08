@@ -7,6 +7,7 @@ import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
 import { currentUser } from "@/test/mocks/handlers";
 import { server } from "@/test/mocks/server";
 import { currentUserQueryKey } from "@/auth/useCurrentUser";
+import { emitLiveNoticeForTest, resetLiveNoticesForTest } from "@/shared/api/liveNotices";
 import { queryClient } from "@/shared/api/queryClient";
 import * as chatApi from "../api/chat";
 import type { Chat, Outgoing, Thread } from "../api/chat";
@@ -33,7 +34,7 @@ beforeEach(() => {
     http.put("/api/whatsapp/chats/:id/read", () => new HttpResponse(null, { status: 204 })),
     http.post("/api/whatsapp/chats/:id/messages", async ({ request }) => { const body = await request.json() as typeof requests[number]; requests.push(body); thread.outgoing = [pending(body.requestId, body.body)]; return HttpResponse.json(thread.outgoing[0], { status: 202 }); }));
 });
-afterEach(() => { queryClient.clear(); toast.dismiss(); vi.restoreAllMocks(); });
+afterEach(() => { resetLiveNoticesForTest(); queryClient.clear(); toast.dismiss(); vi.restoreAllMocks(); });
 const open = async () => { renderRouteWithProviders("/whatsapp/chat"); await userEvent.click(await screen.findByRole("button", { name: "Ana" })); return contact.mode === "Assistant" ? screen.findByRole("region", { name: "Asistente" }) : screen.findByLabelText("Respuesta al cliente"); };
 
 function expectPrivateSendOutsideMutationCache(request: typeof requests[number]) {
@@ -622,4 +623,43 @@ it("keeps keyboard focus in the conversation after the mode trigger disappears o
   await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Tomar atención manual" }));
   await waitFor(() => expect(take).not.toBeInTheDocument());
   await waitFor(() => expect(screen.getByRole("heading", { name: "Ana" })).toHaveFocus());
+});
+
+it("refreshes inbox and open thread on whatsapp.chat live notice while preserving unsent draft and composer focus", async () => {
+  const input = await open();
+  input.focus();
+  fireEvent.change(input, { target: { value: "Borrador que no se pierde" } });
+  expect(input).toHaveFocus();
+
+  contact = { ...contact, preview: "Nuevo mensaje entrante", lastInboundSequence: 2 };
+  thread = {
+    ...thread,
+    contact,
+    messages: [
+      ...thread.messages,
+      {
+        audio: null,
+        quickReplies: null,
+        assistant: null,
+        origin: "Conversation" as const,
+        id: "message-2",
+        direction: "Inbound",
+        body: "Nuevo mensaje entrante",
+        kind: "Text",
+        occurredAtUtc: new Date().toISOString(),
+        inboundSequence: 2,
+        operatorUserId: null,
+        status: null,
+        errorCode: null,
+      },
+    ],
+  };
+
+  act(() => {
+    emitLiveNoticeForTest({ type: "whatsapp.chat", id: "chat-1" });
+  });
+
+  expect(await screen.findByText("Nuevo mensaje entrante")).toBeVisible();
+  expect(input).toHaveValue("Borrador que no se pierde");
+  expect(input).toHaveFocus();
 });

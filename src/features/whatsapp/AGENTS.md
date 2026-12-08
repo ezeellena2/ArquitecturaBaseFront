@@ -22,7 +22,7 @@ Tres rutas: `/whatsapp/chat` (`whatsapp.read`), la bandeja y la conversación, c
 ## Temas
 
 - [Rutas](../../../docs/features/whatsapp-paginas.md#rutas): qué reúne cada pantalla.
-- [Página del chat](../../../docs/features/whatsapp-paginas.md#página-del-chat): `WhatsAppChatPage`, la conversación en `?conversacion=`, el sondeo cada 5 s con la ventana visible y las esperas de la bandeja.
+- [Página del chat](../../../docs/features/whatsapp-paginas.md#página-del-chat): `WhatsAppChatPage`, la conversación en `?conversacion=`, los avisos en vivo `whatsapp.chat` por SSE y las esperas de la bandeja.
 - [Borradores](../../../docs/features/whatsapp-paginas.md#borradores): texto, intento y formulario por conversación, la guarda de salida y las filas y el historial en `memo`.
 - [Asistente](../../../docs/features/whatsapp-paginas.md#asistente): `AssistantAgentPage` (AS1-A): pestañas en `?pestana=`, un solo Guardar con revisión y 409, y Probar.
 - [Configuración › WhatsApp](../../../docs/features/whatsapp-paginas.md#configuración--whatsapp): `WhatsAppSettingsPage` (RC3-A), con el recorrido de Configuración general.

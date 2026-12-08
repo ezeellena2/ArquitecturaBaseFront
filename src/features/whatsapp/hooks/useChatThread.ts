@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ApiError } from "@/shared/api/ApiError";
+import { useLiveQueryInvalidation } from "@/shared/api/liveNotices";
 import { getThread, markRead, type AssistantEvent, type ChatMessage, type Thread } from "../api/chat";
 import { mergeAssistantEvents, mergeMessages } from "../lib/history";
 import { withoutFormReplyValues } from "../lib/threadPrivacy";
@@ -59,7 +60,6 @@ export function useChatThread(id: string, scope: ChatReadScope, atBottom: boolea
     const result = await getThread(id, undefined, signal);
     return receive(result, signal, "latest", revision);
   },
-    refetchInterval: query => query.state.error instanceof ApiError && query.state.error.status === 403 ? false : visible ? 5000 : false,
     refetchOnWindowFocus: true });
   const history = useInfiniteQuery({ queryKey: [...root, "older"], enabled: false,
     initialPageParam: latest.data?.beforeAtUtc && latest.data.beforeId ? { at: latest.data.beforeAtUtc, id: latest.data.beforeId } : undefined,
@@ -72,6 +72,10 @@ export function useChatThread(id: string, scope: ChatReadScope, atBottom: boolea
   const forbidden = latest.error instanceof ApiError && latest.error.status === 403 || history.error instanceof ApiError && history.error.status === 403;
   const readDenied = forbidden || deniedScope === scopeStamp;
   if (forbidden && deniedScope !== scopeStamp) setDeniedScope(scopeStamp);
+  useLiveQueryInvalidation("whatsapp.chat", [...root, "thread"], {
+    id,
+    enabled: enabled && !readDenied,
+  });
   useEffect(() => {
     if (!readDenied) return;
     const queryKey: readonly unknown[] = JSON.parse(scopeStamp) as readonly unknown[];

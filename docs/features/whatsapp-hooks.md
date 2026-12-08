@@ -4,9 +4,9 @@ Es el detalle de la guía [`src/features/whatsapp/hooks/AGENTS.md`](../../src/fe
 
 ## Hilo
 
-- **Hilo.** Sin `whatsapp.read` no se pide nada. La última página se sondea cada 5 s mientras la ventana está visible (al perder el foco se pausa) y se relee al volver; un 403 corta el sondeo. Las páginas anteriores usan el cursor de la última y sólo se piden explícitamente.
+- **Hilo.** Sin `whatsapp.read` no se pide nada. La última página se invalida al llegar un aviso en vivo `whatsapp.chat` para ese `contactId` (y se relee al volver a enfocar o reconectar el stream SSE; un 403 corta la suscripción). Las páginas anteriores usan el cursor de la última y sólo se piden explícitamente.
 - **Leído.** Se marca con la ventana visible, al final del historial, sin error y con una secuencia nueva; un fallo no se reintenta solo. Invalida la bandeja.
-- **Viewport.** Al final del historial se sigue lo nuevo; al cargar anteriores o cambiar la altura de una burbuja (`preserveViewport`) se ancla el primer mensaje visible, aunque el sondeo agregue mensajes al mismo tiempo.
+- **Viewport.** Al final del historial se sigue lo nuevo; al cargar anteriores o cambiar la altura de una burbuja (`preserveViewport`) se ancla el primer mensaje visible, aunque un refresco en vivo agregue mensajes al mismo tiempo.
 
 ## Acciones del hilo
 
@@ -21,7 +21,7 @@ Es el detalle de la guía [`src/features/whatsapp/hooks/AGENTS.md`](../../src/fe
 
 ## Sugerencia
 
-- **Sugerencia.** El dueño (armado por `ChatThread`) combina actor, conversación, cultura, permisos, revisión de modo, fuente y revisión del destinatario. Cambiarlo reinicia sólo el estado privado con un UUID nuevo, sin remontar el editor ordinario; la disponibilidad de IA no forma parte del dueño. Con puntero se consulta por GET; sin puntero y con permiso de análisis se pide una vez (el servidor deduplica). Una operación a la vez con `AbortController` (`busyAction` dice cuál, para que cada control muestre su progreso, y `searching` cuando se pide o consulta sin el diálogo abierto o está Pending); un resultado tardío de otro dueño se descarta. Enviar congela `requestId` e IDs incluidos; incierto o 409 obliga a consultar antes de repetir. Pending se consulta cada 5 s con la pestaña visible y una falla pausa ese sondeo. Un 403 retira propuesta, intento y diálogo sin tocar la lectura del chat. Nada va a QueryCache, MutationCache, URL ni storage.
+- **Sugerencia.** El dueño (armado por `ChatThread`) combina actor, conversación, cultura, permisos, revisión de modo, fuente y revisión del destinatario. Cambiarlo reinicia sólo el estado privado con un UUID nuevo, sin remontar el editor ordinario; la disponibilidad de IA no forma parte del dueño. Con puntero se consulta por GET; sin puntero y con permiso de análisis se pide una vez (el servidor deduplica). Una operación a la vez con `AbortController` (`busyAction` dice cuál, para que cada control muestre su progreso, y `searching` cuando se pide o consulta sin el diálogo abierto o está Pending); un resultado tardío de otro dueño se descarta. Enviar congela `requestId` e IDs incluidos; incierto o 409 obliga a consultar antes de repetir. Pending se consulta al llegar `whatsapp.chat` para la conversación (o `resync` de SSE) y una falla pausa la lectura automática hasta consulta explícita. Un 403 retira propuesta, intento y diálogo sin tocar la lectura del chat. Nada va a QueryCache, MutationCache, URL ni storage.
 
 ## El agente en el chat
 
@@ -29,7 +29,7 @@ Es el detalle de la guía [`src/features/whatsapp/hooks/AGENTS.md`](../../src/fe
 
 ## Transcripción
 
-- **Transcripción.** En Manual con `whatsapp.read` (sin exigir Send) pide una vez cada audio Pending cargado, sin cuerpo. Pausar la lectura aborta el transporte y conserva las identidades intentadas; sólo un dueño nuevo (actor, conversación, cultura, permisos) las olvida. Un GET del hilo que falla de forma transitoria no cancela un POST en vuelo y un resultado tardío de otro dueño se ignora. Completar no fuerza otro GET: el sondeo del hilo observa todos los audios. Un 403 llama a `denyRead`.
+- **Transcripción.** En Manual con `whatsapp.read` (sin exigir Send) pide una vez cada audio Pending cargado, sin cuerpo. Pausar la lectura aborta el transporte y conserva las identidades intentadas; sólo un dueño nuevo (actor, conversación, cultura, permisos) las olvida. Un GET del hilo que falla de forma transitoria no cancela un POST en vuelo y un resultado tardío de otro dueño se ignora. Completar no fuerza otro GET local: el aviso en vivo `whatsapp.chat` del hilo observa todos los audios. Un 403 llama a `denyRead`.
 
 ## Asistente
 

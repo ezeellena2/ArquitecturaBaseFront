@@ -17,11 +17,11 @@ import { useUnsavedChangesGuard } from "@/shared/hooks/useUnsavedChangesGuard";
 import { formatNumber } from "@/shared/lib/numberFormat";
 import { cn } from "@/shared/lib/utils";
 import { ApiError } from "@/shared/api/ApiError";
+import { useLiveQueryInvalidation } from "@/shared/api/liveNotices";
 import { listChats, type Chat, type ChatFilter } from "../api/chat";
 import { ChatThread } from "../components/ChatThread";
 import type { ChatDraft } from "../components/ChatComposer";
 import { NeedsPersonBadge } from "../components/ChatNeedsPerson";
-import { useVisibleChat } from "../hooks/useChatThread";
 import { chatReadScopeKey, useChatReadCleanup } from "../hooks/useChatReadScope";
 import { previewText } from "../lib/messagePresentation";
 
@@ -55,7 +55,6 @@ function Inbox({ actor, timeZone }: { actor: string; timeZone: string }) {
   // A reply written, an attempt not settled or the message of a form the operator edited. Choosing a form writes its opening,
   // which the operator did not write: after «Cancelar» nothing is left unsent (O54, 2026-11-24).
   const guard = useUnsavedChangesGuard(Object.values(drafts).some(draft => Boolean(draft.body.trim()) || Boolean(draft.attempt) || Boolean(draft.form?.messageEdited) || Boolean(draft.form?.attempt)));
-  const visible = useVisibleChat();
   const listStamp = JSON.stringify(listRoot);
   const list = useQuery({ queryKey: [...listRoot, page, search, filter], enabled: has("whatsapp.read"), queryFn: async ({ signal }) => {
       const result = await listChats(page, search, filter, signal);
@@ -64,10 +63,12 @@ function Inbox({ actor, timeZone }: { actor: string; timeZone: string }) {
     },
     // Another search, filter or page keeps the conversations and their counts in sight while it reads; another reader
     // (account, language, permissions) starts from zero, so nothing withdrawn stays on screen.
-    placeholderData: (previous, previousQuery) => previousQuery && JSON.stringify(previousQuery.queryKey.slice(0, listRoot.length)) === listStamp ? previous : undefined,
-    refetchInterval: query => query.state.error instanceof ApiError && query.state.error.status === 403 ? false : visible ? 5000 : false });
+    placeholderData: (previous, previousQuery) => previousQuery && JSON.stringify(previousQuery.queryKey.slice(0, listRoot.length)) === listStamp ? previous : undefined });
+  useLiveQueryInvalidation("whatsapp.chat", listRoot, {
+    enabled: has("whatsapp.read") && !(list.error instanceof ApiError && list.error.status === 403),
+  });
   const changeSearch = useCallback((value: string) => { setSearch(value); setPage(1); }, []);
-  // «Actualizar» has its own state: the 5-second polling also fetches, and it is not the operator's action.
+  // «Actualizar» has its own state: live notices also refresh in the background, and they are not the operator's action.
   async function refresh() {
     setRefreshing(true);
     try { await list.refetch(); } finally { setRefreshing(false); }

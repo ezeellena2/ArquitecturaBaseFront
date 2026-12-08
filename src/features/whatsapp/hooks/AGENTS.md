@@ -4,7 +4,7 @@ Coordinan TanStack Query, permisos y estado en memoria del chat. Cada hook tiene
 
 | Responsabilidad | Archivos |
 |---|---|
-| Lectura del hilo, sondeo, marcado de leído y retiro privado | `useChatThread` (`useVisibleChat`), `useChatReadScope`, `formReplyReadGate` |
+| Lectura del hilo, avisos en vivo, marcado de leído y retiro privado | `useChatThread` (`useVisibleChat`), `useChatReadScope`, `formReplyReadGate` |
 | Modo y revisión de una salida incierta | `useChatThreadActions` |
 | Posición de lectura del historial | `useChatHistoryViewport` |
 | Envío de un formulario | `useFormComposer` |
@@ -23,7 +23,7 @@ Coordinan TanStack Query, permisos y estado en memoria del chat. Cada hook tiene
 
 ## Temas
 
-- [Hilo](../../../../docs/features/whatsapp-hooks.md#hilo): el sondeo de la última página cada 5 s con la ventana visible, el marcado de leído y el viewport que ancla el primer mensaje visible.
+- [Hilo](../../../../docs/features/whatsapp-hooks.md#hilo): la invalidación de la última página con el aviso en vivo `whatsapp.chat` del contacto, el marcado de leído y el viewport que ancla el primer mensaje visible.
 - [Acciones del hilo](../../../../docs/features/whatsapp-hooks.md#acciones-del-hilo): modo y revisión, sin reintentos y con la confirmación abierta mientras trabajan.
 - [Formulario](../../../../docs/features/whatsapp-hooks.md#formulario): habilitación (`canOpen`), listado y preparación, el borrador y su apertura (`messageEdited`) y el envío congelado antes del POST, que nunca se repite solo.
 - [Sugerencia](../../../../docs/features/whatsapp-hooks.md#sugerencia): un dueño por actor, conversación, cultura, permisos y revisiones, con una operación a la vez.

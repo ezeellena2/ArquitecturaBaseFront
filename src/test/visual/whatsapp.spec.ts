@@ -99,7 +99,7 @@ test("delivery details and recovery stay usable at 320px without overwriting the
   await page.screenshot({ path: "test-results/visual/whatsapp-states-320.png", fullPage: true });
 });
 
-test("history pagination and incoming polling preserve the reading position", async ({ page }) => {
+test("history pagination and incoming live notice preserve the reading position", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.clock.install({ time: new Date("2026-10-02T12:10:00Z") });
   await page.goto("/src/test/visual/index.html?screen=/whatsapp/chat&scenario=chat-history");
@@ -127,14 +127,14 @@ test("history pagination and incoming polling preserve the reading position", as
       return response;
     };
   });
-  await page.clock.runFor(5100);
+  await page.evaluate(() => (window as unknown as { emitVisualLiveNotice: (type: string, id: string) => void }).emitVisualLiveNotice("whatsapp.chat", "chat-ana"));
   await expect(page.getByText("Nuevo mensaje mientras leo", { exact: true })).toBeAttached();
   expect(await viewport.evaluate(node => node.scrollTop)).toBeCloseTo(scrollBefore, 0);
   await page.getByRole("button", { name: "Ir a los mensajes recientes", exact: true }).click();
   await expect(page.getByText("Nuevo mensaje mientras leo", { exact: true })).toBeVisible();
 });
 
-test("incoming polling during a pending history page preserves the visible message", async ({ page }) => {
+test("incoming live notice during a pending history page preserves the visible message", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.clock.install({ time: new Date("2026-10-02T12:10:00Z") });
   await page.goto("/src/test/visual/index.html?screen=/whatsapp/chat&scenario=chat-history");
@@ -168,7 +168,7 @@ test("incoming polling during a pending history page preserves the visible messa
   // Keep reading while the previous page is loading, after clicking scrolled its button into view.
   await viewport.evaluate(node => { node.scrollTop = 100; });
   const before = (await anchor.boundingBox())!.y;
-  await page.clock.runFor(5100);
+  await page.evaluate(() => (window as unknown as { emitVisualLiveNotice: (type: string, id: string) => void }).emitVisualLiveNotice("whatsapp.chat", "chat-ana"));
   await expect(page.getByText("Llegó mientras cargaba", { exact: true })).toBeAttached();
   await page.evaluate(() => window.dispatchEvent(new Event("release-history")));
   await expect(page.getByText("Mensaje 0", { exact: true })).toBeAttached();

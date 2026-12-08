@@ -3,6 +3,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/shared/api/ApiError";
+import { emitLiveNoticeForTest, resetLiveNoticesForTest } from "@/shared/api/liveNotices";
 import { createQueryClient } from "@/shared/api/queryClient";
 import * as chatApi from "../api/chat";
 import type { Thread } from "../api/chat";
@@ -21,7 +22,7 @@ function harness(strict = false) {
   function Wrapper({ children }: PropsWithChildren) { return <QueryClientProvider client={client}>{strict ? <StrictMode>{children}</StrictMode> : children}</QueryClientProvider>; }
   return { client, wrapper: Wrapper };
 }
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { resetLiveNoticesForTest(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe("chat private read context", () => {
   it.each(["permission", "actor", "culture", "conversation"])("removes all historical pages and the latest cached payload after %s changes", async change => {
@@ -233,5 +234,27 @@ it("cancels historical reads on thread GET403 and refuses a late private page wi
   await act(async () => { resolve({ ...thread("PRIVATE late chat", true), canReadFormRecords: true }); await loading; });
   expect(hook.result.current.messages).toEqual([]);
   expect(JSON.stringify(h.client.getQueryCache().getAll().map(query => query.state.data))).not.toContain("PRIVATE");
+  hook.unmount();
+});
+
+it("makes zero background GET polls while idle and refreshes thread only when whatsapp.chat matches the open contact", async () => {
+  const h = harness();
+  let version = 1;
+  const reads = vi.spyOn(chatApi, "getThread").mockImplementation(async () => thread(`message v${version}`));
+  const hook = renderHook(() => useChatThread("chat-a", scope, false), h);
+  await waitFor(() => expect(hook.result.current.messages.map(m => m.body)).toEqual(["message v1"]));
+  expect(reads).toHaveBeenCalledTimes(1);
+
+  act(() => {
+    emitLiveNoticeForTest({ type: "whatsapp.chat", id: "chat-other" });
+  });
+  expect(reads).toHaveBeenCalledTimes(1);
+
+  version = 2;
+  act(() => {
+    emitLiveNoticeForTest({ type: "whatsapp.chat", id: "chat-a" });
+  });
+  await waitFor(() => expect(hook.result.current.messages.map(m => m.body)).toEqual(["message v2"]));
+  expect(reads).toHaveBeenCalledTimes(2);
   hook.unmount();
 });

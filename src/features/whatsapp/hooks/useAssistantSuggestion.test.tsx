@@ -5,11 +5,12 @@ import { toast } from "sonner";
 import { afterEach, expect, it, vi } from "vitest";
 import { createQueryClient } from "@/shared/api/queryClient";
 import { ApiError } from "@/shared/api/ApiError";
+import { emitLiveNoticeForTest, emitLiveResyncForTest, resetLiveNoticesForTest } from "@/shared/api/liveNotices";
 import * as assistantApi from "../api/assistant";
 import { useAssistantSuggestion } from "./useAssistantSuggestion";
 
-afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
-it("pauses pending consultation after 429 and resumes only on an explicit read after Retry-After", async () => {
+afterEach(() => { resetLiveNoticesForTest(); vi.useRealTimers(); vi.restoreAllMocks(); });
+it("does not poll on a fixed timer, consults on whatsapp.chat live notice, pauses after 429, and resumes only on an explicit read after Retry-After", async () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-10-17T12:00:00Z"));
   const pending: assistantApi.AssistantSuggestion = { requestId: "request", sourceMessageId: "source", state: "Pending", proposal: null, outgoing: null };
@@ -20,11 +21,19 @@ it("pauses pending consultation after 429 and resumes only on an explicit read a
   const hook = renderHook(() => useAssistantSuggestion("chat", 7, { sourceMessageId: "source", pointer: null, owner: "operator:chat:source", available: true }, true, true, true), { wrapper: Wrapper });
   await act(async () => {});
   expect(request).toHaveBeenCalledOnce();
-  await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+
+  // En reposo durante 60 s no hace ningún GET periódico, y un aviso de otro contacto se ignora.
+  await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+  act(() => { emitLiveNoticeForTest({ type: "whatsapp.chat", id: "other-chat" }); });
+  expect(read).not.toHaveBeenCalled();
+
+  // El aviso en vivo de este contacto dispara la lectura; ante 429 queda pausada hasta una consulta explícita tras Retry-After.
+  await act(async () => { emitLiveNoticeForTest({ type: "whatsapp.chat", id: "chat" }); });
   expect(read).toHaveBeenCalledOnce();
   await act(async () => { await hook.result.current.consult(); });
   expect(read).toHaveBeenCalledOnce();
   await act(async () => { await vi.advanceTimersByTimeAsync(31000); });
+  act(() => { emitLiveNoticeForTest({ type: "whatsapp.chat", id: "chat" }); emitLiveResyncForTest(); });
   expect(read).toHaveBeenCalledOnce();
   await act(async () => { await hook.result.current.consult(); });
   expect(read).toHaveBeenCalledTimes(2);
