@@ -29,3 +29,5 @@ QueryCache emite una vez por queryHash, conserva datos previos y retira acciones
 `api.blob` reutiliza token, idioma, renovación y errores del transporte; pide contenido privado con `cache: no-store`. Las rutas de archivo viven bajo la respuesta; no se siguen URLs del servidor ni se usa SAS.
 
 `api.download` hace POST binario con el cuerpo privado, sesión/idioma/renovación, cancelación y ProblemDetails comunes. Lee el nombre de Content-Disposition (incluido filename*); no guarda cuerpo ni bytes en caché/storage.
+
+`liveNotices` mantiene la única conexión SSE autenticada (`GET /api/live-notices`, ADR 0043) con `openAuthenticatedStream` de `httpClient` (token en `Authorization: Bearer`, renovación única ante 401, sin toasts ni `rememberTraceId`). Expone `useLiveNoticesConnection` (montado en `AppLayout`), `useLiveQueryInvalidation` y `useLiveNotice`; con la pestaña oculta conserva el stream abierto y difiere los refrescos hasta volver a estar visible, y ante `event: replaced` pausa la reconexión mientras esté oculta.

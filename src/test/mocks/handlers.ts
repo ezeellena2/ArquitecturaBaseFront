@@ -74,4 +74,17 @@ export const handlers = [
   http.get("/api/forms/menu", () => HttpResponse.json({ canManage: false, menus: [] })),
   // No import of a proposal's spreadsheet pending in a catalog (IA2). Tests of that import bring their own.
   http.get("/api/forms/catalogs/:id/assistant-import", ({ params }) => HttpResponse.json({ catalogId: params.id, pending: null })),
+  // Canal único de avisos en vivo por SSE (ADR 0043): abierto y en reposo salvo que un test lo pise.
+  http.get("/api/live-notices", ({ request }) => {
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode("event: ready\nretry: 3000\ndata: {\"v\":1}\n\n"));
+        request.signal.addEventListener("abort", () => {
+          try { controller.close(); } catch { /* stream ya cerrado */ }
+        }, { once: true });
+      },
+    });
+    return new HttpResponse(stream, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+  }),
 ];

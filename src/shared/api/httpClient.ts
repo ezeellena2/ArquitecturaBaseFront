@@ -163,6 +163,40 @@ async function request<T>(path: string, init: RequestInit = {}, binary: boolean 
   return (text === "" ? undefined : JSON.parse(text)) as T;
 }
 
+function sendStream(path: string, signal: AbortSignal, token: string | undefined): Promise<Response> {
+  const headers = new Headers();
+  headers.set("accept", "text/event-stream");
+  if (token) {
+    headers.set("authorization", `Bearer ${token}`);
+  }
+  const language = options.getLanguage?.();
+  if (language) {
+    headers.set("accept-language", language);
+  }
+
+  return fetch(path, { method: "GET", cache: "no-store", signal, headers });
+}
+
+/// Abre un stream autenticado de larga duración (SSE, ADR 0043). Comparte el token en memoria y el candado único
+/// de renovación ante 401, sin registrar traceId ni mostrar notificaciones globales ante cortes de red.
+export async function openAuthenticatedStream(path: string, signal: AbortSignal): Promise<Response> {
+  let token = options.getAccessToken?.();
+  let response = await sendStream(path, signal, token);
+
+  if (response.status === 401 && options.renewSession && !signal.aborted) {
+    token = await renewOnce();
+    if (token && !signal.aborted) {
+      response = await sendStream(path, signal, token);
+    }
+  }
+
+  if (response.status === 401 && !signal.aborted) {
+    options.onSessionExpired?.();
+  }
+
+  return response;
+}
+
 export interface ApiDownload { blob: Blob; fileName: string | null }
 
 export interface ApiFile extends ApiDownload { contentLanguage: string | null }

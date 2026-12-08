@@ -424,6 +424,23 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
       return json(detail);
     }
     if (path === "/.well-known/openid-configuration") return json({ issuer: location.origin, authorization_endpoint: `${location.origin}/connect/authorize` });
+    if (path === "/api/live-notices") {
+      const encoder = new TextEncoder();
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(encoder.encode("event: ready\nretry: 3000\ndata: {\"v\":1}\n\n"));
+          Object.assign(globalThis, {
+            emitVisualLiveNotice: (type: string, id: string | null = null) => {
+              controller.enqueue(encoder.encode(`event: notice\ndata: ${JSON.stringify({ type, id })}\n\n`));
+            },
+          });
+          request.signal.addEventListener("abort", () => {
+            try { controller.close(); } catch { /* closed */ }
+          }, { once: true });
+        },
+      });
+      return new Response(stream, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+    }
     throw new Error(`Missing visual fixture for ${request.method} ${path}`);
   };
 }

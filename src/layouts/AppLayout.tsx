@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "react-oidc-context";
 import { Outlet } from "react-router";
 import { Sidebar } from "./components/Sidebar";
 import { ScreenRecordingBar } from "./components/ScreenRecordingBar";
@@ -7,6 +8,7 @@ import { Topbar } from "./components/Topbar";
 import { useScreenState } from "./useScreenState";
 import { useIsSigningOut } from "@/auth/signOutStatus";
 import { useProfileLanguageSync } from "@/auth/useLanguagePreference";
+import { useLiveNoticesConnection } from "@/shared/api/liveNotices";
 import { useLocalStorage } from "@/shared/hooks/useLocalStorage";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { resetScreenRecording } from "@/shared/lib/screenRecording";
@@ -26,6 +28,7 @@ export function AppLayout() {
   // The drawer closes with its links and with any other change of screen, like «Reportar el problema» from a notice (AB-264).
   const [mobileOpen, setMobileOpen] = useScreenState(false);
   const isMobile = useMediaQuery("(max-width: 767px)");
+  const auth = useAuth();
   const isSigningOut = useIsSigningOut();
   const shellRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLElement>(null);
@@ -33,6 +36,7 @@ export function AppLayout() {
   // El idioma guardado en la cuenta manda sobre el de este navegador, y acá es donde se aplica: apenas llega
   // el perfil, y para toda pantalla con sesión (sección 9 del spec de la Fase 4).
   useProfileLanguageSync();
+  useLiveNoticesConnection(auth.isAuthenticated && !isSigningOut);
 
   useEffect(() => {
     if (isSigningOut) resetScreenRecording();
