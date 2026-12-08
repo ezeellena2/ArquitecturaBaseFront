@@ -39,7 +39,7 @@ it.each([400, 401, 403, 404])("does not render cached task metadata in the first
   function SeededPanel() {
     const client = useQueryClient();
     useState(() => {
-      client.setQueryData(currentUserQueryKey, { ...currentUser, permissions });
+      client.setQueryData(currentUserQueryKey(), { ...currentUser, permissions });
       client.setQueryDefaults(key, { enabled: false });
       client.setQueryData(key, { ...approvalTaskFixture(), role: { id: approvalTaskId, name: privateRole } });
       client.getQueryCache().find({ queryKey: key, exact: true })!.setState({ error: new ApiError(status, { code: "Authorization.Forbidden" }), status: "error" });
@@ -129,7 +129,7 @@ it("keeps a live task query when one of two panels leaves and purges it after pe
   expect(taskQuery()).toBe(originalQuery);
   expect(taskQuery()?.getObserversCount()).toBe(1);
   expect(screen.getByText("Supervisión")).toBeInTheDocument();
-  await act(async () => { client!.setQueryData(currentUserQueryKey, { ...user, permissions: [] }); });
+  await act(async () => { client!.setQueryData(currentUserQueryKey(), { ...user, permissions: [] }); });
   await waitFor(() => expect(screen.queryByText("Supervisión")).not.toBeInTheDocument());
   await waitFor(() => expect(taskQuery()).toBeUndefined());
   expect(client!.getQueryData(otherKey)).toEqual({ private: "Other actor metadata" });

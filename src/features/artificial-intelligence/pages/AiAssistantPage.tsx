@@ -12,7 +12,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useLocation, useSearchParams, Link } from "react-router";
 import { useAuiState } from "@assistant-ui/react";
-import { useCurrentUser, currentUserQueryKey } from "@/auth/useCurrentUser";
+import { useCurrentUser, currentUserQueryKeyRoot } from "@/auth/useCurrentUser";
 import { AccountRecoveryNotice } from "@/auth/components/AccountRecoveryNotice";
 import { ApiError } from "@/shared/api/ApiError";
 import { readAssistantDraft } from "@/shared/hooks/assistantDraftState";
@@ -247,7 +247,7 @@ export function AiAssistantPage() {
     onForbidden: () => {
       setDraft("");
       setForbidden(true);
-      void client.invalidateQueries({ queryKey: currentUserQueryKey });
+      void client.invalidateQueries({ queryKey: currentUserQueryKeyRoot });
     },
     // I2: what the turn named expired, so the next send uploads the same recording and file again.
     onSourceExpired: ({ body }) => {
@@ -315,7 +315,7 @@ export function AiAssistantPage() {
           setDraft("");
           setForbidden(true);
           client.removeQueries({ queryKey: assistantKey(userId) });
-          void client.invalidateQueries({ queryKey: currentUserQueryKey });
+          void client.invalidateQueries({ queryKey: currentUserQueryKeyRoot });
         }
       }),
     [client, userId],

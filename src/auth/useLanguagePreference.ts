@@ -1,9 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "react-oidc-context";
 import { useHasUnsavedChanges } from "@/shared/hooks/useUnsavedChangesGuard";
 import { notify } from "@/shared/ui/notifications";
-import { currentUserQueryKey, fetchCurrentUser, useCurrentUser } from "./useCurrentUser";
+import { currentUserQueryKey, currentUserQueryKeyRoot, currentUserSubOf, fetchCurrentUser, useCurrentUser } from "./useCurrentUser";
 import { ApiError } from "@/shared/api/ApiError";
 import { updateProfile } from "@/shared/api/profile";
 import i18n, { changeLanguage, isSupportedLanguage, type SupportedLanguage } from "@/shared/i18n";
@@ -60,8 +61,10 @@ export function useProfileLanguageSync(): void {
 /// tres formas, es que la interfaz y la cuenta queden diciendo cosas distintas.
 export function useLanguagePreference(): { change: (language: SupportedLanguage) => Promise<void> } {
   const { t } = useTranslation();
+  const auth = useAuth();
   const queryClient = useQueryClient();
   const { data: user } = useCurrentUser();
+  const userQueryKey = currentUserQueryKey(currentUserSubOf(auth));
 
   async function change(language: SupportedLanguage): Promise<void> {
     const previous = isSupportedLanguage(i18n.language) ? i18n.language : "es";
@@ -90,14 +93,14 @@ export function useLanguagePreference(): { change: (language: SupportedLanguage)
         // 409 de revisión (N2): la cuenta cambió en otro lado y el perfil de acá quedó viejo. El menú no tiene un borrador
         // de la persona que proteger: relee el perfil y guarda el idioma una sola vez más, con el nombre, la zona y la
         // revisión releídos, nunca con los viejos. Si vuelve a fallar, queda el aviso de siempre.
-        const current = await queryClient.fetchQuery({ queryKey: currentUserQueryKey, queryFn: fetchCurrentUser, staleTime: 0, meta: { errorOwner: "local" } });
+        const current = await queryClient.fetchQuery({ queryKey: userQueryKey, queryFn: fetchCurrentUser, staleTime: 0, meta: { errorOwner: "local" } });
         await updateProfile({ displayName: current.displayName, culture: language, timeZoneId: current.timeZoneId, expectedRevision: current.revision });
       }
 
       // El perfil lo usa medio front (el menú, la barra lateral, las fechas de los listados) y además es de
       // donde `useProfileLanguageSync` toma el idioma: si esto no se invalida, la caché queda diciendo el
       // idioma viejo y lo reaplica en el próximo montaje.
-      await queryClient.invalidateQueries({ queryKey: currentUserQueryKey });
+      await queryClient.invalidateQueries({ queryKey: currentUserQueryKeyRoot });
     } catch {
       await changeLanguage(previous);
       notify({ id: "auth/useLanguagePreference:1", kind: "error", message: t("language.saveFailed") });

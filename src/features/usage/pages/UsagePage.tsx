@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
-import { currentUserQueryKey } from "@/auth/useCurrentUser";
+import { currentUserQueryKeyRoot } from "@/auth/useCurrentUser";
 import { usePermissions } from "@/auth/usePermissions";
 import { useSystemPresentation } from "@/shared/api/presentation";
 import { useQueryUpdate } from "@/shared/hooks/useQueryUpdate";
@@ -46,7 +46,7 @@ export function UsagePage() {
   const aiForbidden = isForbidden(ai.error);
   const whatsappForbidden = isForbidden(whatsapp.error);
   // SP1-B: a zone whose permission was taken away leaves, and the permissions are read again for the menu.
-  useEffect(() => { if (aiForbidden || whatsappForbidden) void client.invalidateQueries({ queryKey: currentUserQueryKey }); }, [aiForbidden, whatsappForbidden, client]);
+  useEffect(() => { if (aiForbidden || whatsappForbidden) void client.invalidateQueries({ queryKey: currentUserQueryKeyRoot }); }, [aiForbidden, whatsappForbidden, client]);
 
   if (presentation.isPending) return <PageLoading />;
   if (!presentation.data) return <Page title={t("title")}><EmptyState title={t("common:states.loadFailed")}

@@ -1,14 +1,22 @@
 import { HttpResponse, http } from "msw";
 import { screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import type { User } from "oidc-client-ts";
 import type { AuthContextProps } from "react-oidc-context";
+import { AppProviders } from "@/app/providers";
+import { api } from "@/shared/api/httpClient";
+import { queryClient } from "@/shared/api/queryClient";
 import { authConfig } from "./authConfig";
-import { useCurrentUser } from "./useCurrentUser";
+import { currentUserQueryKey, useCurrentUser } from "./useCurrentUser";
+import { whatsAppChatQueryKey } from "@/features/profile/api/whatsappChat";
 import { renderWithProviders } from "@/test/utils/renderWithProviders";
 import { currentUser } from "@/test/mocks/handlers";
 import { server } from "@/test/mocks/server";
+
+const removeUserMock = vi.fn(() => Promise.resolve());
+const signinSilentMock = vi.fn<() => Promise<User | null>>(() => Promise.resolve(null));
+let currentSub: string | undefined;
 
 // Se reemplaza el módulo entero, no solo useAuth: el AuthProvider real arma un UserManager y ejecuta el flujo
 // OIDC, y este test no tiene por qué depender de lo que ese objeto haga con la red. El puente con el cliente HTTP
@@ -16,18 +24,24 @@ import { server } from "@/test/mocks/server";
 vi.mock("react-oidc-context", async () => {
   const actual = await vi.importActual<typeof import("react-oidc-context")>("react-oidc-context");
 
-  type SignedInAuth = Pick<AuthContextProps, "isAuthenticated" | "isLoading" | "user">;
-
-  const auth: SignedInAuth = {
-    isAuthenticated: true,
-    isLoading: false,
-    user: { access_token: "token-123" } as User,
-  };
+  type SignedInAuth = Pick<AuthContextProps, "isAuthenticated" | "isLoading" | "user" | "removeUser" | "signinSilent">;
 
   return {
     ...actual,
     AuthProvider: ({ children }: { children?: ReactNode }) => <>{children}</>,
-    useAuth: () => auth as AuthContextProps,
+    useAuth: () => {
+      const auth: SignedInAuth = {
+        isAuthenticated: true,
+        isLoading: false,
+        user: {
+          access_token: "token-123",
+          ...(currentSub ? { profile: { sub: currentSub } } : {}),
+        } as User,
+        removeUser: removeUserMock,
+        signinSilent: signinSilentMock,
+      };
+      return auth as AuthContextProps;
+    },
   };
 });
 
@@ -36,6 +50,14 @@ function Profile() {
 
   return <p>{data?.email ?? "sin sesión"}</p>;
 }
+
+afterEach(() => {
+  currentSub = undefined;
+  removeUserMock.mockClear();
+  signinSilentMock.mockReset();
+  signinSilentMock.mockResolvedValue(null);
+  queryClient.clear();
+});
 
 describe("auth", () => {
   it("keeps the tokens out of browser storage", async () => {
@@ -77,5 +99,31 @@ describe("auth", () => {
 
     expect(authorization).toBe("Bearer token-123");
     expect(language).toBe("es");
+  });
+
+  it("clears the query cache and removes the user when the session expires on an unrecoverable 401", async () => {
+    queryClient.setQueryData(["users", "private"], { secret: "ana@example.com" });
+    server.use(
+      http.get("/api/private-probe", () => HttpResponse.json({ code: "Http.Unauthorized" }, { status: 401 })),
+    );
+
+    const view = renderWithProviders(<AppProviders><span>probe</span></AppProviders>);
+    await expect(api.get("/api/private-probe")).rejects.toThrow();
+
+    expect(removeUserMock).toHaveBeenCalledTimes(1);
+    expect(queryClient.getQueryData(["users", "private"])).toBeUndefined();
+    view.unmount();
+  });
+
+  it("scopes currentUserQueryKey and whatsAppChatQueryKey by user identity", () => {
+    const keyFn = currentUserQueryKey as unknown as (sub?: string | null) => readonly string[];
+    const chatKeyFn = whatsAppChatQueryKey as unknown as (userId?: string | null) => readonly string[];
+
+    expect(typeof currentUserQueryKey).toBe("function");
+    expect(typeof whatsAppChatQueryKey).toBe("function");
+    expect(keyFn("user-a")).toEqual(["current-user", "user-a"]);
+    expect(keyFn("user-b")).toEqual(["current-user", "user-b"]);
+    expect(keyFn(undefined)).toEqual(["current-user", "anonymous"]);
+    expect(chatKeyFn("user-a")).toEqual(["profile", "whatsapp-chat", "user-a"]);
   });
 });

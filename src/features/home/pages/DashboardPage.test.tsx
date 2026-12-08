@@ -39,7 +39,7 @@ describe("DashboardPage", () => {
     renderRouteWithProviders("/");
 
     await screen.findByRole("heading", { name: "Inicio" });
-    await waitFor(() => expect(queryClient.getQueryState(currentUserQueryKey)?.status).toBe("success"));
+    await waitFor(() => expect(queryClient.getQueryState(currentUserQueryKey())?.status).toBe("success"));
     expect(screen.queryByText(notice)).not.toBeInTheDocument();
   });
 

@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { currentUserQueryKey } from "@/auth/useCurrentUser";
+import { currentUserQueryKeyRoot } from "@/auth/useCurrentUser";
 import { queryClient } from "@/shared/api/queryClient";
 import { initialAppearance } from "@/shared/lib/appearance";
 import { problemReporter } from "@/shared/lib/reportProblem";
@@ -100,7 +100,7 @@ describe("«Reportar el problema» (SO60-A)", () => {
     renderRouteWithProviders("/usuarios");
     await screen.findByRole("button", { name: "Reportar el problema" });
     server.use(http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["users.read"] })));
-    await queryClient.invalidateQueries({ queryKey: currentUserQueryKey });
+    await queryClient.invalidateQueries({ queryKey: currentUserQueryKeyRoot });
     await waitFor(() => expect(problemReporter()).toBeNull());
   });
 
@@ -110,7 +110,7 @@ describe("«Reportar el problema» (SO60-A)", () => {
     const { router } = renderRouteWithProviders("/usuarios");
     const report = await screen.findByRole("button", { name: "Reportar el problema" });
     server.use(http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["users.read"] })));
-    await queryClient.invalidateQueries({ queryKey: currentUserQueryKey });
+    await queryClient.invalidateQueries({ queryKey: currentUserQueryKeyRoot });
     await waitFor(() => expect(problemReporter()).toBeNull());
     await touch(report);
     expect(router.state.location.pathname).toBe("/usuarios");

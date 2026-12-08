@@ -4,7 +4,7 @@ import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
-import type { CurrentUser } from "@/auth/useCurrentUser";
+import { currentUserQueryKey, type CurrentUser } from "@/auth/useCurrentUser";
 import { AppProviders } from "@/app/providers";
 import { queryClient } from "@/shared/api/queryClient";
 import i18n from "@/shared/i18n";
@@ -187,7 +187,7 @@ it("retires approval controls when Manage is revoked and drops a late confirmed 
  server.use(http.post("/api/forms/catalogs/" + id + "/proposal/approve", () => new Promise<Response>(done => { resolve = done; })));
  await rename("Mi borrador"); await chooseSample(); await userEvent.click(screen.getByRole("button", { name: "Aprobar y activar" }));
  await waitFor(() => expect(resolve).toBeDefined());
- act(() => queryClient.setQueryData<CurrentUser>(["current-user"], previous => previous ? { ...previous, permissions: ["formcatalogs.read"] } : previous));
+ act(() => queryClient.setQueryData<CurrentUser>(currentUserQueryKey(), previous => previous ? { ...previous, permissions: ["formcatalogs.read"] } : previous));
  await waitFor(() => expect(screen.getByRole("textbox", { name: "Nombre" })).toHaveAttribute("readonly"));
  await act(async () => { resolve(HttpResponse.json({ catalog: approved(), itemIdentityMap: {}, fieldIdentityMap: {} })); });
  expect(screen.getByRole("textbox", { name: "Nombre" })).toHaveValue("Mi borrador");

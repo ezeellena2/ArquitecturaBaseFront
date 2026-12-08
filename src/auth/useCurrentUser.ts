@@ -29,19 +29,29 @@ export interface CurrentUser {
   readonly revision: number;
 }
 
-export const currentUserQueryKey = ["current-user"] as const;
+export const currentUserQueryKeyRoot = ["current-user"] as const;
+
+export function currentUserSubOf(auth: { readonly user?: { readonly profile?: { readonly sub?: string } } | null }): string {
+  return auth.user?.profile?.sub || "anonymous";
+}
+
+export function currentUserQueryKey(sub?: string | null) {
+  return ["current-user", sub || "anonymous"] as const;
+}
 
 export function fetchCurrentUser(): Promise<CurrentUser> {
   return api.get<CurrentUser>("/api/me");
 }
 
-export function useCurrentUser() {
+export function useCurrentUser(options?: { readonly refetchOnMount?: boolean | "always" }) {
   const auth = useAuth();
+  const sub = currentUserSubOf(auth);
 
   return useQuery({
-    queryKey: currentUserQueryKey,
+    queryKey: currentUserQueryKey(sub),
     queryFn: fetchCurrentUser,
     enabled: auth.isAuthenticated,
     staleTime: 5 * 60_000,
+    ...(options?.refetchOnMount === undefined ? {} : { refetchOnMount: options.refetchOnMount }),
   });
 }

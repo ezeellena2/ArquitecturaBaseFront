@@ -3,6 +3,7 @@ import {act,screen,waitFor,within} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {http,HttpResponse} from "msw";
 import {beforeEach,expect,it,vi} from "vitest";
+import {currentUserQueryKey} from "@/auth/useCurrentUser";
 import {queryClient} from "@/shared/api/queryClient";
 import {renderRouteWithProviders} from "@/test/utils/renderWithProviders";
 import {cellUnder} from "@/test/utils/tableCells";
@@ -117,7 +118,7 @@ it("does not apply an old actor's discard result or retain its query data",async
  setup();let release!:()=>void;const gate=new Promise<void>(resolve=>{release=resolve;});let started=false;
  server.use(http.post("/api/forms/missing-requests/:id/discard",async()=>{started=true;await gate;return HttpResponse.json({...topic,revision:3,state:"Discarded",discardedBy:{userId:id,displayName:"Ana"},discardedAtUtc:"2026-10-17T13:00:00Z"});}));
  renderRouteWithProviders("/formularios/faltantes");await screen.findByText(topic.name);await userEvent.click(screen.getByRole("button",{name:"Descartar Reclamos de clientes"}));await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button",{name:"Descartar"}));await waitFor(()=>expect(started).toBe(true));
- await act(async()=>{queryClient.setQueryData(["current-user"],(old:Record<string,unknown>|undefined)=>({...old,id:"other",permissions:[]}));});await screen.findByText("No tenés permiso");await act(async()=>release());
+ await act(async()=>{queryClient.setQueryData(currentUserQueryKey(),(old:Record<string,unknown>|undefined)=>({...old,id:"other",permissions:[]}));});await screen.findByText("No tenés permiso");await act(async()=>release());
  expect(vi.mocked(notify).mock.calls.some(([notice])=>notice.kind==="success")).toBe(false);expect(queryClient.getQueryCache().findAll({queryKey:["form-missing-requests","actor"]})).toHaveLength(0);
 });
 it("does not replace an already edited new draft with a later navigation seed",async()=>{

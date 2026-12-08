@@ -19,7 +19,7 @@ import { PermissionAreaLoading, PermissionPicker } from "../components/Permissio
 import { roleActionErrorMessage } from "../errors";
 import { allowedPermissions, sameSelection } from "../lib/permissionPicker";
 import { isAdminRole } from "../lib/systemRoles";
-import { currentUserQueryKey } from "@/auth/useCurrentUser";
+import { currentUserQueryKeyRoot } from "@/auth/useCurrentUser";
 import { ForbiddenPage } from "@/shared/ui/ForbiddenPage";
 import { ApiError } from "@/shared/api/ApiError";
 import { errorFeedback } from "@/shared/api/errorFeedback";
@@ -355,7 +355,7 @@ function RoleEditor({ roleId }: { roleId: string | undefined }): ReactNode {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: rolesQueryKey }),
         // Cambiar los permisos de un rol puede cambiar los propios: el backend ya invalidó su caché.
-        queryClient.invalidateQueries({ queryKey: currentUserQueryKey }),
+        queryClient.invalidateQueries({ queryKey: currentUserQueryKeyRoot }),
       ]);
     },
     onError: (error) => {

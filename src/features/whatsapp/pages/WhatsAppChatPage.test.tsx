@@ -505,7 +505,7 @@ it("removes inbox and thread payloads on permission changes without discarding t
   fireEvent.change(input, { target: { value: "Private draft kept" } });
   expect(JSON.stringify(queryClient.getQueryCache().getAll().map(q => q.state.data))).toContain("obsolete inbox marker");
   contact.preview = "Allowed inbox"; thread.messages[0].body = "Allowed history";
-  act(() => { queryClient.setQueryData(currentUserQueryKey, { ...currentUser, permissions: ["whatsapp.read", "whatsapp.send"] }); });
+  act(() => { queryClient.setQueryData(currentUserQueryKey(), { ...currentUser, permissions: ["whatsapp.read", "whatsapp.send"] }); });
   await waitFor(() => expect(screen.queryByText("obsolete thread marker")).not.toBeInTheDocument());
   await waitFor(() => expect(JSON.stringify(queryClient.getQueryCache().getAll().map(q => q.state.data))).not.toContain("obsolete"));
   expect(await screen.findByLabelText("Respuesta al cliente")).toHaveValue("Private draft kept");
@@ -521,7 +521,7 @@ it("cancels an in-flight inbox query and refuses its old result after form recor
   renderRouteWithProviders("/whatsapp/chat");
   await waitFor(() => expect(reads).toHaveBeenCalledOnce());
   const oldSignal = reads.mock.calls[0][3]!;
-  act(() => { queryClient.setQueryData(currentUserQueryKey, { ...currentUser, permissions: ["whatsapp.read"] }); });
+  act(() => { queryClient.setQueryData(currentUserQueryKey(), { ...currentUser, permissions: ["whatsapp.read"] }); });
   await waitFor(() => expect(reads).toHaveBeenCalledTimes(2));
   expect(oldSignal.aborted).toBe(true);
   await act(async () => { resolve({ ...safe, page: { ...safe.page, items: [{ ...contact, preview: "revoked inbox marker" }] } }); });
@@ -556,7 +556,7 @@ it("retires the manual mode confirmation immediately when Send is revoked", asyn
   await open();
   await userEvent.click(screen.getByRole("button", { name: "Tomar atención manual" }));
   expect(screen.getByRole("dialog")).toBeInTheDocument();
-  act(() => queryClient.setQueryData(currentUserQueryKey, { ...currentUser, permissions: ["whatsapp.read", "whatsapp.configureassistant"] }));
+  act(() => queryClient.setQueryData(currentUserQueryKey(), { ...currentUser, permissions: ["whatsapp.read", "whatsapp.configureassistant"] }));
   await within(await screen.findByRole("region", { name: "Asistente" })).findByText("Tenés permiso para ver el chat. Para contestar necesitás el permiso de responder.");
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Tomar atención manual" })).not.toBeInTheDocument();

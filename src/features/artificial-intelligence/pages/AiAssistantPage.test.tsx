@@ -15,6 +15,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
+import { currentUserQueryKey } from "@/auth/useCurrentUser";
 import { queryClient } from "@/shared/api/queryClient";
 import { server } from "@/test/mocks/server";
 import { currentUser } from "@/test/mocks/handlers";
@@ -592,7 +593,7 @@ describe("authenticated assistant", () => {
     await screen.findByText("Hay tres usuarios activos.");
     access = "blocked";
     await act(async () => {
-      queryClient.setQueryData(["current-user"], {
+      queryClient.setQueryData(currentUserQueryKey(), {
         ...currentUser,
         permissions: ["ai.assistant.use"],
       });

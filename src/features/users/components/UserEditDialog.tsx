@@ -19,7 +19,7 @@ import { userName } from "../identity";
 import { LastInvitationStrip } from "./LastInvitationStrip";
 import { RolesField } from "./RolesField";
 import { UnlinkUserWhatsAppDialog } from "./UnlinkUserWhatsAppDialog";
-import { currentUserQueryKey, useCurrentUser } from "@/auth/useCurrentUser";
+import { currentUserQueryKeyRoot, useCurrentUser } from "@/auth/useCurrentUser";
 import { VerifyDestinationDialog } from "@/shared/ui/VerifyDestinationDialog";
 import { displayNameMaxLength } from "@/shared/api/accountRules";
 import { ApiError } from "@/shared/api/ApiError";
@@ -300,7 +300,7 @@ export function UserEditDialog({ user, onClose }: { user: UserListItem; onClose:
         queryClient.invalidateQueries({ queryKey: userQueryKey(user.id) }),
         queryClient.invalidateQueries({ queryKey: rolesQueryKey }),
         // Si se cambió los roles a sí mismo, sus propios permisos pueden haber cambiado.
-        queryClient.invalidateQueries({ queryKey: currentUserQueryKey }),
+        queryClient.invalidateQueries({ queryKey: currentUserQueryKeyRoot }),
       ]);
       if (isMounted.current && extraSaved) {
         notify({ id: "features/users/components/UserEditDialog:1", kind: "success", message: t("edit.success") });
@@ -332,7 +332,7 @@ export function UserEditDialog({ user, onClose }: { user: UserListItem; onClose:
         queryClient.invalidateQueries({ queryKey: usersQueryKeyRoot }),
         queryClient.invalidateQueries({ queryKey: userQueryKey(user.id) }),
         // Desvincularse a uno mismo cambia su propio perfil.
-        queryClient.invalidateQueries({ queryKey: currentUserQueryKey }),
+        queryClient.invalidateQueries({ queryKey: currentUserQueryKeyRoot }),
       ]);
     },
     // El 409 del admin sobre sí mismo sin otro medio de ingreso trae el porqué en el `detail`.

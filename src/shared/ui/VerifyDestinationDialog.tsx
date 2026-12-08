@@ -12,7 +12,7 @@ import {
   requestPhoneLinkCode,
 } from "@/shared/api/destinationVerification";
 import { isSpentCodeError, isTakenError } from "@/shared/api/destinationErrors";
-import { currentUserQueryKey, useCurrentUser, type CurrentUser } from "@/auth/useCurrentUser";
+import { currentUserQueryKeyRoot, useCurrentUser, type CurrentUser } from "@/auth/useCurrentUser";
 import { ApiError } from "@/shared/api/ApiError";
 import {
   attemptsLeftOf,
@@ -183,7 +183,7 @@ export function VerifyDestinationDialog(props: VerifyDestinationDialogProps) {
   }
 
   /// El servidor dijo algo que el perfil a la vista no sabía (un medio que se verificó o se quitó desde otro lado).
-  const refreshProfile = () => queryClient.invalidateQueries({ queryKey: currentUserQueryKey });
+  const refreshProfile = () => queryClient.invalidateQueries({ queryKey: currentUserQueryKeyRoot });
 
   /// El código que confirma el cambio, al medio que la cuenta ya tiene. Se pide apenas el servidor aceptó el del destino,
   /// pero por separado: si falla, el diálogo sigue en el paso del código y el error queda debajo de su campo, con su botón.
@@ -319,7 +319,7 @@ export function VerifyDestinationDialog(props: VerifyDestinationDialogProps) {
     onSuccess: async () => {
       notify({id: "verify-destination:success", kind: "success", message: copy.success});
       // El perfil lo usan las filas de esta pantalla, el menú del usuario, la barra lateral y el aviso del inicio.
-      await queryClient.invalidateQueries({ queryKey: currentUserQueryKey });
+      await queryClient.invalidateQueries({ queryKey: currentUserQueryKeyRoot });
       onClose();
     },
     onError: async (error) => {

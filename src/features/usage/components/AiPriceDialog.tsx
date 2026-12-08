@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { currentUserQueryKey } from "@/auth/useCurrentUser";
+import { currentUserQueryKeyRoot } from "@/auth/useCurrentUser";
 import { errorFeedback, operationalErrorMessage, readErrorMessage } from "@/shared/api/errorFeedback";
 import { useRestoreFocusOnClose } from "@/shared/hooks/useRestoreFocusOnClose";
 import { Button } from "@/shared/ui/button";
@@ -64,7 +64,7 @@ export function AiPriceDialog({ month, model, onClose }: { month: string; model:
     } catch (error) {
       if (!active.current) return;
       const feedback = errorFeedback(error);
-      if (feedback.kind === "forbidden") { setForbidden(true); void client.invalidateQueries({ queryKey: currentUserQueryKey }); return; }
+      if (feedback.kind === "forbidden") { setForbidden(true); void client.invalidateQueries({ queryKey: currentUserQueryKeyRoot }); return; }
       if (feedback.kind !== "session" && feedback.kind !== "cancelled") notify({ id: noticeId, kind: "error", message: t("prices.reviewFailed"),
         description: feedback.traceId ? t("common:errors.traceId", { traceId: feedback.traceId }) : undefined,
         action: { label: t("common:revisionReview.action"), onClick: () => void readCurrent() } });
@@ -84,7 +84,7 @@ export function AiPriceDialog({ month, model, onClose }: { month: string; model:
       const feedback = errorFeedback(error, { writing: true, fields: priceRequestFields, conflictCodes: [priceConflictCode] });
       if (feedback.kind === "session" || feedback.kind === "cancelled") return;
       // SP2: a dialog that was open answers in its place, and the permissions are read again.
-      if (feedback.kind === "forbidden") { if (active.current) setForbidden(true); void client.invalidateQueries({ queryKey: currentUserQueryKey }); return; }
+      if (feedback.kind === "forbidden") { if (active.current) setForbidden(true); void client.invalidateQueries({ queryKey: currentUserQueryKeyRoot }); return; }
       if (feedback.kind === "fields") {
         if (active.current) setErrors(Object.fromEntries(Object.entries(feedback.fields).map(([field, messages]) => [requestField[field as PriceRequestField], messages.join(" ")])));
         return;

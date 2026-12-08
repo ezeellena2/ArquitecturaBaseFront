@@ -4,7 +4,7 @@ import { RouterProvider, createMemoryRouter } from "react-router";
 import { render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
-import type { CurrentUser } from "@/auth/useCurrentUser";
+import { currentUserQueryKey, type CurrentUser } from "@/auth/useCurrentUser";
 import { AppProviders } from "@/app/providers";
 import { queryClient } from "@/shared/api/queryClient";
 import i18n from "@/shared/i18n";
@@ -900,7 +900,7 @@ describe("Manual catalog page with synthetic current DTO responses", () => {
   it("keeps the draft read-only when Manage is revoked while Read remains", async () => {
     setup(); await mount("/catalogos/" + id); const user = userEvent.setup();
     const name = await screen.findByRole("textbox", { name: "Nombre" }); await user.clear(name); await pasteText(user, name, "Borrador conservado");
-    act(() => queryClient.setQueryData<CurrentUser>(["current-user"], previous => previous ? ({ ...previous, permissions: ["formcatalogs.read"] }) : previous));
+    act(() => queryClient.setQueryData<CurrentUser>(currentUserQueryKey(), previous => previous ? ({ ...previous, permissions: ["formcatalogs.read"] }) : previous));
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Nombre" })).toHaveAttribute("readonly"));
     expect(screen.getByRole("textbox", { name: "Nombre" })).toHaveValue("Borrador conservado");
     expect(screen.queryByRole("button", { name: "Guardar" })).not.toBeInTheDocument();
