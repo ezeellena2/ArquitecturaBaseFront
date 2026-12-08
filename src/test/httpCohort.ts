@@ -38,6 +38,9 @@ const cohorts = {
   // classifies), similar open requests, pages of «Míos» and «De todos», request details (own, colleague's, followed, video,
   // WhatsApp), reply (202), join (202) and settings.
   helpdesk: ["helpdesk-http", "HELPDESK_HTTP_CONTRACT_INPUT", "helpdesk"],
+  // BC1-A (AB-302): unused and used catalog details, localized catalog pages (es/en and without formtemplates.read), 409 InUse
+  // with uses, and 409 RevisionConflict on DELETE /api/forms/catalogs/{id}.
+  catalogDeletion: ["catalogs-http/deletion", "FORMS_CATALOG_DELETION_HTTP_INPUT", "catalog-deletion"],
 } as const;
 export type HttpCohort = keyof typeof cohorts;
 const sha256 = z.string().regex(/^[0-9a-f]{64}$/);

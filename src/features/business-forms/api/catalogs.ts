@@ -47,6 +47,7 @@ export const fetchCatalogItems = async (id: string, query: CatalogItemsQuery, si
 export const checkCatalogPresentation = async (id: string, presentation: CatalogPresentation, signal?: AbortSignal) => readCatalogPresentationCheck(await api.post<unknown>(`/api/forms/catalogs/${catalogId(id)}/presentation-checks`, { presentation }, { signal }));
 export const createManualCatalog = async (body: CreateManualCatalogBody, signal?: AbortSignal) => readCatalogSave(await api.post<unknown>("/api/forms/catalogs", body, { signal }), body.items.filter(item => item.itemId === null).map(item => item.localId), undefined, undefined, body.fields?.filter(field => field.id === null).map(field => field.localId) ?? []);
 export const updateManualCatalog = async (id: string, body: UpdateManualCatalogBody, signal?: AbortSignal) => readCatalogSave(await api.put<unknown>(`/api/forms/catalogs/${catalogId(id)}`, body, { signal }), body.items.filter(item => item.itemId === null).map(item => item.localId), id, body.expectedRevision, body.fields?.filter(field => field.id === null).map(field => field.localId) ?? []);
+export const deleteCatalog = (id: string, expectedRevision: number, signal?: AbortSignal) => api.delete<void>(`/api/forms/catalogs/${catalogId(id)}`, { body: JSON.stringify({ expectedRevision }), signal });
 
 /// The fields the server orders the list by (OT1-C); `kind` and `state` follow their circuit, not their text.
 export type CatalogSortField = "name" | "kind" | "revision" | "optionsCount" | "usageCount" | "state";

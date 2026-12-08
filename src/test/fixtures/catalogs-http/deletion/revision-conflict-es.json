@@ -1,0 +1,1 @@
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflicto","status":409,"detail":"El catálogo cambió. Recargalo e intentá de nuevo.","traceId":"00-bdf3068fe19beced84345f7b13cc7161-8aa67d9222dcd2d5-01","code":"Forms.Catalog.RevisionConflict"}

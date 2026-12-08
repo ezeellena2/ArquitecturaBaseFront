@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { CatalogDeletionDialog } from "../components/CatalogDeletionDialog";
 import { ItemFoldersDialog } from "../components/ItemFoldersDialog";
 import { useNavigate } from "react-router";
 import { ApiError } from "@/shared/api/ApiError";
@@ -26,13 +28,15 @@ import { openCatalogFilters } from "../catalogFilterDraft";
 import { CatalogFiltersEditor } from "../components/CatalogFiltersEditor";
 import { CatalogReviewDialog } from "../components/CatalogReviewDialog";
 import { CatalogActionsMenu } from "../components/CatalogActionsMenu";
+import { catalogDeletionDisabledReason } from "../catalogDeletion";
 import { CatalogMetadataFields } from "../components/CatalogMetadataFields";
 import { useCatalogDraftEditor, type CatalogReadScope } from "../hooks/useCatalogDraftEditor";
-import { useCatalogFilterOptions } from "../hooks/useCatalogQueries";
+import { catalogActorKey, useCatalogFilterOptions } from "../hooks/useCatalogQueries";
+import { folderActorKey } from "../hooks/useFormFolders";
 import { usePickerPages } from "../hooks/usePickerPages";
 
-export function CatalogFiltersEditorPage({ scope, initial, timeZoneId }: { scope: CatalogReadScope; initial?: CatalogDetail; timeZoneId?: string }) {
-  const { t } = useTranslation("forms"); const navigate = useNavigate();
+export function CatalogFiltersEditorPage({ scope, initial, latestDetail, onRefreshDetail, timeZoneId }: { scope: CatalogReadScope; initial?: CatalogDetail; latestDetail?: CatalogDetail; onRefreshDetail?: () => void; timeZoneId?: string }) {
+  const { t } = useTranslation("forms"); const queryClient = useQueryClient(); const navigate = useNavigate();
   const editor = useCatalogDraftEditor(scope, initial, "Filters");
   // No language selector: the texts are edited in the menu language, and changing it keeps the draft. The catalog's original
   // (a new one's is the menu language) is the only required one and, with the menu in the other language, the reference.
@@ -44,8 +48,9 @@ export function CatalogFiltersEditorPage({ scope, initial, timeZoneId }: { scope
   const [previousManage, setPreviousManage] = useState(scope.permissions.includes("formcatalogs.manage"));
   const [reviewOpen, setReviewOpen] = useState(false); const [discardOpen, setDiscardOpen] = useState(false);
   const [discardProposalOpen, setDiscardProposalOpen] = useState(false);
-  // «Carpetas…» of ⋮ (AC1-A, CP2-A) mounts its dialog while it is open; closing it gives the focus back to ⋮.
+  // «Carpetas…» and «Borrar» of ⋮ (AC1-A, CP2-A, BC1-A) mount their dialogs while open; closing them gives the focus back to ⋮.
   const [foldersOpen, setFoldersOpen] = useState(false);
+  const [deleting, setDeleting] = useState<{ revision: number; itemsCount: number | null } | null>(null);
   const actionsTrigger = useRef<HTMLButtonElement>(null);
   // Save does not wait for the sample person: trying it without one marks the person, and from then on it validates live.
   const [attempted, setAttempted] = useState(false);
@@ -109,11 +114,14 @@ export function CatalogFiltersEditorPage({ scope, initial, timeZoneId }: { scope
   const samples = samplePages.list({ ...options, data: options.data?.sampleUsers ?? undefined });
   // Each wait shows on the control that started it (LC1-A), and the preview spins only for what fills it.
   const saving = editor.working === "save", rereading = editor.working === "readCurrent", previewing = saving || editor.working === "preview";
+  const confirmed = editor.confirmed ?? initial;
+  const deletion = latestDetail?.revision === confirmed?.revision ? latestDetail?.deletion ?? confirmed?.deletion : confirmed?.deletion;
   return <Page title={currentName} backTo={{ to: "/catalogos", label: t("catalogs.title") }} status={<span className="text-xs text-[var(--color-content-muted)]">{pendingProposal ? <Badge variant="outline" className="border-[var(--color-warning)] text-[var(--color-warning-700)]">{t("catalogs.proposal.title")}</Badge> : t(draft.isActive ? "catalogs.state.Active" : "catalogs.state.Inactive")}</span>}
     actions={canManage ? <>{pendingProposal ? <Button variant="outline" disabled={!editor.canSave} onClick={() => setDiscardProposalOpen(true)}>{t("catalogs.proposal.discard")}</Button> : <Button variant="outline" disabled={editor.busy} onClick={() => setDiscardOpen(true)}>{t("discard")}</Button>}<Button key="catalog-save" pending={saving} disabled={!editor.canSave || (!pendingProposal && !editor.dirty)} onClick={() => void save()}>{t(pendingProposal ? saving ? "catalogs.proposal.approving" : "catalogs.proposal.approve" : saving ? "saving" : "common:actions.save")}</Button>
-      {/* AC1-A: the folders and deactivating or reactivating are something else done with the catalog, in ⋮ after the task of the editor. */}
+      {/* AC1-A, BC1-A: the folders, deactivating or reactivating, and deleting are in ⋮ after the task of the editor. */}
       <CatalogActionsMenu key="catalog-actions" triggerRef={actionsTrigger} onFolders={draft.id && !pendingProposal ? () => setFoldersOpen(true) : undefined}
-        state={draft.id && (!proposal || proposal.state === "Approved") ? { isActive: draft.isActive, disabled: !editor.canSave, onChange: isActive => editor.changeMetadata({ isActive }) } : undefined} /></> : undefined}>
+        state={draft.id && (!proposal || proposal.state === "Approved") ? { isActive: draft.isActive, disabled: !editor.canSave, onChange: isActive => editor.changeMetadata({ isActive }) } : undefined}
+        deletion={draft.id && (!proposal || proposal.state === "Approved") && deletion ? { disabled: !editor.canSave, disabledReason: catalogDeletionDisabledReason(t, deletion), onDelete: () => { if (deletion.canDelete) setDeleting({ revision: deletion.revision, itemsCount: deletion.itemsCount }); } } : undefined} /></> : undefined}>
     {proposal ? <div ref={proposalResult} tabIndex={-1} className="mb-4 flex flex-col gap-2">
       <Banner>{/* EP1-A (2026-11-06): a pending proposal is the label of the header; the notice says who asked for it and when. */}{!pendingProposal ? <><strong>{t("catalogs.proposal.states." + proposal.state)}.</strong>{" "}</> : null}{t(proposal.requestedIn === "app" ? "catalogs.proposal.requestedInApp" : "catalogs.proposal.requested", { name: proposal.requestedBy.displayName ?? t("responses.unknownPerson"), date: formatDateTimeInZone(proposal.requestedAtUtc, scope.culture, timeZoneId) })}{" "}{!pendingProposal && proposal.decidedBy && proposal.decidedAtUtc ? t("catalogs.proposal.decided", { name: proposal.decidedBy.displayName ?? t("responses.unknownPerson"), date: formatDateTimeInZone(proposal.decidedAtUtc, scope.culture, timeZoneId) }) : null}</Banner>
       {(proposal.originalProposal?.limitations ?? []).map((limitation, index) => <p key={index} className="break-words text-sm text-[var(--color-warning-700)]">{t("catalogs.proposal.unsupportedColumn", { criterion: limitation.criterion })}</p>)}
@@ -147,5 +155,8 @@ export function CatalogFiltersEditorPage({ scope, initial, timeZoneId }: { scope
     <ConfirmDialog open={guard.isBlocked} onOpenChange={open => { if (!open) guard.stay(); }} title={t("discardTitle")} description={t("discardDescription")} confirmLabel={t("discard")} onConfirm={guard.leave} />
     <ConfirmDialog open={discardOpen} onOpenChange={setDiscardOpen} title={t("discardTitle")} description={t("discardDescription")} confirmLabel={t("discard")} onConfirm={() => { guard.allowNextNavigation(); void navigate("/catalogos"); }} />
     {foldersOpen && canManage && draft.id && !pendingProposal ? <ItemFoldersDialog kind="catalogs" id={draft.id} name={currentName} focusFallback={actionsTrigger} onClose={() => setFoldersOpen(false)} /> : null}
+    {deleting && canManage && draft.id ? <CatalogDeletionDialog id={draft.id} name={currentName} revision={deleting.revision} itemsCount={deleting.itemsCount} scope={scope} focusFallback={actionsTrigger} onChanged={onRefreshDetail}
+      onDeleted={() => { void queryClient.invalidateQueries({ queryKey: catalogActorKey(scope.actorId) }); void queryClient.invalidateQueries({ queryKey: folderActorKey(scope.actorId) }); guard.allowNextNavigation(); void navigate("/catalogos"); }}
+      onClose={() => setDeleting(null)} /> : null}
   </Page>;
 }

@@ -15,7 +15,9 @@ import { catalogSortColumnName, catalogSortKind } from "../catalogSort";
 import { useCatalogExport } from "../hooks/useCatalogExport";
 import { isCatalogValueType, parseCatalogValue, type CatalogValueType } from "../catalogValues";
 import { useEffect, useId, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { CatalogDeletionDialog } from "../components/CatalogDeletionDialog";
 import { ItemFoldersDialog } from "../components/ItemFoldersDialog";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { useCurrentUser } from "@/auth/useCurrentUser";
@@ -51,9 +53,11 @@ import { CatalogItemsDialog } from "../components/CatalogItemsDialog";
 import { CatalogReviewDialog } from "../components/CatalogReviewDialog";
 import { CatalogManualItemsEditor } from "../components/CatalogManualItemsEditor";
 import { CatalogActionsMenu } from "../components/CatalogActionsMenu";
+import { catalogDeletionDisabledReason } from "../catalogDeletion";
 import { CatalogMetadataFields } from "../components/CatalogMetadataFields";
 import { useCatalogDraftEditor, type CatalogReadScope } from "../hooks/useCatalogDraftEditor";
-import { useCatalogDetail, useCatalogItems, useCatalogLookup } from "../hooks/useCatalogQueries";
+import { catalogActorKey, useCatalogDetail, useCatalogItems, useCatalogLookup } from "../hooks/useCatalogQueries";
+import { folderActorKey } from "../hooks/useFormFolders";
 import { catalogFeedFailure, catalogFeedUpdate } from "../catalogOrigin";
 
 import { CatalogFiltersEditorPage } from "./CatalogFiltersEditorPage";
@@ -111,14 +115,15 @@ export function CatalogEditorPage() {
   if (catalogId && detail.isPending && !initial) return <Page title={t("catalogs.title")}><Spinner /></Page>;
   if (catalogId && !initial) return <Page title={t("catalogs.title")} backTo={{ to: "/catalogos", label: t("catalogs.title") }}><EmptyState title={t(detail.error instanceof ApiError && detail.error.status === 404 ? "catalogs.notFound" : "catalogs.detailFailed")} action={<Button variant="outline" onClick={() => void detail.refetch()}>{t("common:actions.retry")}</Button>} /></Page>;
   if (!catalogId && !scope.permissions.includes("formcatalogs.manage")) return <ForbiddenPage title={t("catalogs.title")} />;
-  if ((initial?.kind ?? searchParams.get("kind")) === "Filters") return <CatalogFiltersEditorPage key={detailOwner} scope={scope} initial={initial} timeZoneId={user.timeZoneId} />;
+  if ((initial?.kind ?? searchParams.get("kind")) === "Filters") return <CatalogFiltersEditorPage key={detailOwner} scope={scope} initial={initial} latestDetail={detail.data} onRefreshDetail={() => { void detail.refetch(); }} timeZoneId={user.timeZoneId} />;
   const requestedType = searchParams.get("valueType");
   const valueType = isCatalogValueType(requestedType) ? requestedType : "Text";
-  return <ManualCatalogEditor key={JSON.stringify([scope.actorId, catalogId, initial?.valueType ?? valueType])} scope={scope} initial={initial} valueType={valueType} timeZoneId={user.timeZoneId} />;
+  return <ManualCatalogEditor key={JSON.stringify([scope.actorId, catalogId, initial?.valueType ?? valueType])} scope={scope} initial={initial} latestDetail={detail.data} onRefreshDetail={() => { void detail.refetch(); }} valueType={valueType} timeZoneId={user.timeZoneId} />;
 }
 
-function ManualCatalogEditor({ scope, initial, valueType, timeZoneId }: { scope: CatalogReadScope; initial?: CatalogDetail; valueType: CatalogValueType; timeZoneId: string }) {
+function ManualCatalogEditor({ scope, initial, latestDetail, onRefreshDetail, valueType, timeZoneId }: { scope: CatalogReadScope; initial?: CatalogDetail; latestDetail?: CatalogDetail; onRefreshDetail?: () => void; valueType: CatalogValueType; timeZoneId: string }) {
   const { t } = useTranslation("forms");
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const editor = useCatalogDraftEditor(scope, initial, "Manual", valueType);
   // No language selector: the texts are edited in the menu language, which is the original of a new catalog. Changing the
@@ -132,8 +137,9 @@ function ManualCatalogEditor({ scope, initial, valueType, timeZoneId }: { scope:
   const [importOpen, setImportOpen] = useState(false);
   // «Ordenar por…» (OR1-A) mounts its dialog while it is open.
   const [sortOpen, setSortOpen] = useState(false);
-  // «Carpetas…» of ⋮ (AC1-A, CP2-A) mounts its dialog while it is open; closing it gives the focus back to ⋮.
+  // «Carpetas…» and «Borrar» of ⋮ (AC1-A, CP2-A, BC1-A) mount their dialogs while open; closing them gives the focus back to ⋮.
   const [foldersOpen, setFoldersOpen] = useState(false);
+  const [deleting, setDeleting] = useState<{ revision: number; itemsCount: number | null } | null>(null);
   const actionsTrigger = useRef<HTMLButtonElement>(null);
   // The fields modal, opened from «Campos» or, on a field with an error, from «Revisar».
   const [fieldsDialog, setFieldsDialog] = useState<{ fieldId: string | null } | null>(null);
@@ -380,14 +386,17 @@ function ManualCatalogEditor({ scope, initial, valueType, timeZoneId }: { scope:
   // OR1-A: the pending order names its column as the table's header does and its direction in the words of the column's data.
   const sortNotice = draft.sort ? t("catalogs.actions.sortPending", { column: catalogSortColumnName(draft.sort, draft.fields, culture, { text: t("catalogs.items.text"), code: t("catalogs.items.code") }),
     order: t("common:sort." + catalogSortKind(draft.sort.column, draft.fields) + (draft.sort.descending ? ".descPhrase" : ".ascPhrase")) }) : null;
+  const confirmed = editor.confirmed ?? initial;
+  const deletion = latestDetail?.revision === confirmed?.revision ? latestDetail?.deletion ?? confirmed?.deletion : confirmed?.deletion;
   return <Page title={currentName} backTo={{ to: "/catalogos", label: t("catalogs.title") }} status={<span className="text-xs text-[var(--color-content-muted)]">{initial?.usageCount !== null && initial?.usageCount !== undefined ? <>{t("catalogs.usageHeader", { count: initial.usageCount })} · </> : null}{pendingProposal ? <Badge variant="outline" className="border-[var(--color-warning)] text-[var(--color-warning-700)]">{t("catalogs.proposal.title")}</Badge>
       : feedUpdate ? <>{t(feedUpdate.recent ? "catalogs.feed.updatedAgo" : "catalogs.feed.updatedOn", { when: feedUpdate.recent ? formatRelativeTime(feedUpdate.at, scope.culture) : formatDateInZone(feedUpdate.at, scope.culture, timeZoneId) })}<InfoTip label={t("catalogs.feed.help")} text={t("catalogs.feed.helpText")} /></>
       : t(draft.isActive ? "catalogs.state.Active" : "catalogs.state.Inactive")}</span>}
     actions={canManage ? <>{pendingProposal ? <Button variant="outline" disabled={!editor.canSave} onClick={() => setDiscardProposalOpen(true)}>{t("catalogs.proposal.discard")}</Button> : null}<Button variant="outline" disabled={editor.busy} onClick={() => setDiscardOpen(true)}>{t("discard")}</Button><Button variant={pendingProposal ? "outline" : "default"} pending={saving} disabled={readOnly || !editor.dirty} onClick={() => void save()}>{t(saving ? "saving" : "common:actions.save")}</Button>
       {pendingProposal ? <DisabledReason reason={editor.dirty ? t("catalogs.proposal.saveFirst") : null}><Button pending={editor.working === "approveProposal"} disabled={!editor.canSave || editor.dirty} onClick={() => void approveProposal()}>{t(editor.working === "approveProposal" ? "catalogs.proposal.approving" : "catalogs.proposal.approve")}</Button></DisabledReason> : null}
-      {/* AC1-A: the folders and deactivating or reactivating are something else done with the catalog, in ⋮ after the task of the editor. */}
+      {/* AC1-A, BC1-A: the folders, deactivating or reactivating, and deleting are in ⋮ after the task of the editor. */}
       <CatalogActionsMenu triggerRef={actionsTrigger} onFolders={draft.id && !pendingProposal ? () => setFoldersOpen(true) : undefined}
-        state={draft.id && (!proposal || proposal.state === "Approved") ? { isActive: draft.isActive, disabled: !editor.canSave, onChange: isActive => editor.changeMetadata({ isActive }) } : undefined} /></> : undefined}>
+        state={draft.id && (!proposal || proposal.state === "Approved") ? { isActive: draft.isActive, disabled: !editor.canSave, onChange: isActive => editor.changeMetadata({ isActive }) } : undefined}
+        deletion={draft.id && (!proposal || proposal.state === "Approved") && deletion ? { disabled: !editor.canSave, disabledReason: catalogDeletionDisabledReason(t, deletion), onDelete: () => { if (deletion.canDelete) setDeleting({ revision: deletion.revision, itemsCount: deletion.itemsCount }); } } : undefined} /></> : undefined}>
     <div ref={host} className="flex flex-col gap-4">
       {/* CA1: the last update of an External catalog failed. It is a lasting condition, so a notice on the page and not a toast. */}
       {feedFailure ? <Banner tone="warning"><strong>{t("catalogs.feed.failedTitle")}.</strong>{" "}{feedFailure.unavailable ? <>{t("catalogs.feed.unavailable")}{" "}</> : null}{feedFailure.copyAt ? t("catalogs.feed.keepsCopy", { date: formatDateInZone(feedFailure.copyAt, scope.culture, timeZoneId) }) : t("catalogs.feed.retrying")}</Banner> : null}
@@ -416,5 +425,8 @@ function ManualCatalogEditor({ scope, initial, valueType, timeZoneId }: { scope:
       rereading={rereading} busy={editor.busy} canReread={!!draft.id} onReread={() => void editor.readCurrent()} onAdopt={() => { editor.adoptCurrent(); setErrorRows(null); setAttempted(new Set()); setTouched(new Set()); setItemsDialog(null); }} />
     <ConfirmDialog open={discardProposalOpen} onOpenChange={setDiscardProposalOpen} title={t("catalogs.proposal.discardTitle")} description={t("catalogs.proposal.discardHint")} confirmLabel={t("catalogs.proposal.discard")} pending={editor.working === "discardProposal"} pendingLabel={t("catalogs.proposal.discarding")} destructive onConfirm={() => void discardProposal()} />
     {foldersOpen && canManage && draft.id && !pendingProposal ? <ItemFoldersDialog kind="catalogs" id={draft.id} name={currentName} focusFallback={actionsTrigger} onClose={() => setFoldersOpen(false)} /> : null}
+    {deleting && canManage && draft.id ? <CatalogDeletionDialog id={draft.id} name={currentName} revision={deleting.revision} itemsCount={deleting.itemsCount} scope={scope} focusFallback={actionsTrigger} onChanged={onRefreshDetail}
+      onDeleted={() => { void queryClient.invalidateQueries({ queryKey: catalogActorKey(scope.actorId) }); void queryClient.invalidateQueries({ queryKey: folderActorKey(scope.actorId) }); guard.allowNextNavigation(); void navigate("/catalogos"); }}
+      onClose={() => setDeleting(null)} /> : null}
   </Page>;
 }

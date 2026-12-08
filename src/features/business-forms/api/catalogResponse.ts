@@ -60,20 +60,40 @@ const filterPreview = z.strictObject({ items: z.array(z.strictObject({ id: guid,
 // its stable code; a successful read clears the failure. The others do not bring it.
 const catalogFeed = z.strictObject({ refreshedAtUtc: instant.nullable(), failedAtUtc: instant.nullable(), failureCode: z.string().min(1).nullable() })
   .refine(value => (value.failedAtUtc === null) === (value.failureCode === null));
+export const catalogDeletionUseKinds = ["forms", "records", "rules", "suggestions", "catalogs", "people"] as const;
+export const catalogDeletionUseSchema = z.strictObject({
+  kind: z.enum(catalogDeletionUseKinds),
+  name: z.string().min(1).max(200).nullable(),
+  count: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+  versionCount: count.optional(),
+  responseCount: count.optional(),
+}).refine(value => value.kind === "forms"
+  ? (value.versionCount === undefined || value.name !== null) && (value.responseCount === undefined || value.versionCount !== undefined)
+  : value.versionCount === undefined && value.responseCount === undefined);
+export const catalogDeletionSchema = z.strictObject({
+  canDelete: z.boolean(),
+  revision,
+  itemsCount: count.nullable(),
+  uses: z.array(catalogDeletionUseSchema).max(6),
+}).refine(value => value.canDelete === (value.uses.length === 0));
 // The key is the id without hyphens, or the stable key a standard or a feed gave it («arca.customers»), as the server checks it.
 const standardKey = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
-const catalog = z.strictObject({ id: guid, key: z.string(), name: textMap(120), description: textMap(1000), originalCulture: z.enum(["es", "en"]), kind: z.enum(["Manual", "Filters", "External"]), valueType: z.enum(catalogValueTypes), revision, isActive: z.boolean(), itemsCount: count.nullable(), usageCount: count.nullable(), unavailableReasonCode: z.string().nullable(), filters: filters.nullable(), proposal: proposal.nullable(), fields: z.array(catalogField).max(20).nullable(), presentation: presentation.nullable(), presentationCheck: catalogPresentationCheckSchema.nullable(), feed: catalogFeed.optional() })
+const catalog = z.strictObject({ id: guid, key: z.string(), name: textMap(120), description: textMap(1000), originalCulture: z.enum(["es", "en"]), kind: z.enum(["Manual", "Filters", "External"]), valueType: z.enum(catalogValueTypes), revision, isActive: z.boolean(), itemsCount: count.nullable(), usageCount: count.nullable(), unavailableReasonCode: z.string().nullable(), filters: filters.nullable(), proposal: proposal.nullable(), fields: z.array(catalogField).max(20).nullable(), presentation: presentation.nullable(), presentationCheck: catalogPresentationCheckSchema.nullable(), feed: catalogFeed.optional(), deletion: catalogDeletionSchema.optional() })
   .refine(value => value.proposal ? (value.kind === "Filters" ? value.filters !== null && !!value.proposal.originalProposal : !!value.proposal.manual)
     && !!value.name[value.proposal.originalCulture]?.trim() && (value.proposal.state === "Approved" || !value.isActive) : anyText(value.name))
   .refine(value => value.key === value.id.replaceAll("-", "").toLowerCase() || value.key.length <= 32 && standardKey.test(value.key))
   .refine(value => (value.feed !== undefined) === (value.kind === "External"))
+  .refine(value => !value.deletion || value.kind !== "External" && value.proposal?.state !== "Pending" && value.proposal?.state !== "Discarded"
+    && value.deletion.revision === value.revision && (value.kind === "Manual" ? value.deletion.itemsCount === value.itemsCount : value.deletion.itemsCount === null))
   .refine(value => value.kind !== "Filters" || value.valueType === "Text")
   .refine(value => value.kind !== "Manual" || value.fields !== null && value.presentationCheck !== null)
   .refine(value => !value.fields || new Set(value.fields.map(field => field.id.toLowerCase())).size === value.fields.length && new Set(value.fields.map(field => field.key)).size === value.fields.length);
 const item = z.strictObject({ id: guid, code: z.string().min(1).max(80), text: z.record(cultureKey, z.string().min(1).max(200).nullable()).refine(anyText), detail: nullableText(500), value: z.string().max(64).nullable(), position: z.number().int().min(1).max(10000), isActive: z.boolean(), fields: z.record(guid, z.string().max(300)), fieldTexts: z.record(guid, textMap(200).refine(anyText)) });
 const itemPage = z.strictObject({ items: z.array(item), page: z.number().int().min(1), pageSize: z.number().int().min(1).max(100), totalCount: count, totalPages: count, hasPrevious: z.boolean(), hasNext: z.boolean() })
   .refine(value => new Set(value.items.map(row => row.id.toLowerCase())).size === value.items.length);
-const listItem = z.strictObject({ id: guid, name: z.string().min(1), description: z.string().nullable(), origin: z.enum(["Manual", "Filters", "External"]), valueType: z.enum(catalogValueTypes), optionsCount: count.nullable(), usageCount: count.nullable(), state: z.enum(["Active", "Inactive", "Unavailable"]), stateReason: z.string().nullable(), canEdit: z.boolean() }).refine(value => value.origin !== "Filters" || value.valueType === "Text");
+const listItem = z.strictObject({ id: guid, name: z.string().min(1), description: z.string().nullable(), origin: z.enum(["Manual", "Filters", "External"]), valueType: z.enum(catalogValueTypes), optionsCount: count.nullable(), usageCount: count.nullable(), state: z.enum(["Active", "Inactive", "Unavailable"]), stateReason: z.string().nullable(), canEdit: z.boolean(), deletion: catalogDeletionSchema.optional() })
+  .refine(value => value.origin !== "Filters" || value.valueType === "Text")
+  .refine(value => !value.deletion || value.origin !== "External" && (value.origin === "Manual" ? value.deletion.itemsCount !== null : value.deletion.itemsCount === null));
 // `external` comes only when some catalog is External.
 const catalogPage = z.strictObject({ filterCounts: z.strictObject({ byKind: z.strictObject({ all: count, manual: count, filters: count, external: count.optional() }) }), items: z.array(listItem), page: z.number().int().min(1), pageSize: z.number().int().min(1).max(100), totalCount: count, totalPages: count, hasPrevious: z.boolean(), hasNext: z.boolean() })
   .refine(value => new Set(value.items.map(row => row.id.toLowerCase())).size === value.items.length);
@@ -124,6 +144,8 @@ export type CatalogLookup = z.infer<typeof lookup>;
 export type CatalogLookupResult = z.infer<typeof lookupResult>;
 export type CatalogKind = z.infer<typeof catalog>["kind"];
 export type CatalogFeed = z.infer<typeof catalogFeed>;
+export type CatalogDeletionUse = z.infer<typeof catalogDeletionUseSchema>;
+export type CatalogDeletion = z.infer<typeof catalogDeletionSchema>;
 export type CatalogListItem = z.infer<typeof listItem>;
 export type CatalogDetail = z.infer<typeof catalog>;
 export type CatalogItem = z.infer<typeof item>;

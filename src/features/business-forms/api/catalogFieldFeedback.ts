@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { catalogFieldUsageSchema } from "./catalogResponse";
+import { catalogDeletionUseSchema, catalogFieldUsageSchema, type CatalogDeletionUse } from "./catalogResponse";
 
 const count = z.number().int().nonnegative().safe().optional();
 const feedbackSchema = z.strictObject({
@@ -30,5 +30,13 @@ export type CatalogItemUse = z.infer<typeof itemUsesSchema>[number];
 export function readCatalogItemUses(value: unknown): readonly CatalogItemUse[] | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const result = itemUsesSchema.safeParse((value as Record<string, unknown>).uses);
+  return result.success ? result.data : null;
+}
+
+const catalogUsesSchema = z.array(catalogDeletionUseSchema).min(1).max(6);
+/** What keeps a catalog from being deleted (`Forms.Catalog.InUse`), in the server's order; null if the error does not say. */
+export function readCatalogInUseUses(value: unknown): readonly CatalogDeletionUse[] | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const result = catalogUsesSchema.safeParse((value as Record<string, unknown>).uses);
   return result.success ? result.data : null;
 }

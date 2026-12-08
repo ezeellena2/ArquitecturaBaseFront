@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { assistantDraftState, canAskAssistant } from "@/shared/hooks/assistantDraftState";
@@ -20,13 +21,14 @@ import { dismissNotification, notify } from "@/shared/ui/notifications";
 import type { CatalogListQuery } from "../api/catalogs";
 import { catalogOriginKey } from "../catalogOrigin";
 import { CatalogListTable } from "../components/CatalogListTable";
+import { CatalogDeletionDialog } from "../components/CatalogDeletionDialog";
 import { catalogListColumns, type CatalogListActions } from "../components/catalogListColumns";
 import { FolderFilter } from "../components/FolderFilter";
 import { ItemFoldersDialog } from "../components/ItemFoldersDialog";
 import { folderListQuery } from "../folderTree";
-import { useFolderEmpty, useListingFolders } from "../hooks/useFormFolders";
+import { folderActorKey, useFolderEmpty, useListingFolders } from "../hooks/useFormFolders";
 import { CatalogOriginDialog } from "../components/CatalogOriginDialog";
-import { useCatalogPage } from "../hooks/useCatalogQueries";
+import { catalogActorKey, useCatalogPage } from "../hooks/useCatalogQueries";
 import type { CatalogReadScope } from "../hooks/useCatalogDraftEditor";
 
 const filterKeys = ["kind", "state"] as const;
@@ -37,6 +39,7 @@ const sortFields = ["name", "-name", "kind", "-kind", "revision", "-revision", "
 const usualSort = "name";
 export function CatalogsPage() {
   const { t, i18n } = useTranslation("forms");
+  const queryClient = useQueryClient();
   const { data: user } = useCurrentUser();
   const presentation = useSystemPresentation();
   const pagination = usePagination(presentation.data?.defaultPageSize, true, usualSort);
@@ -48,6 +51,7 @@ export function CatalogsPage() {
   // CM3: the «Carpeta» filter of the address filters the listing, with its subfolders, before paging.
   const folders = useListingFolders("catalogs");
   const [foldersOf, setFoldersOf] = useState<{ id: string; name: string } | null>(null);
+  const [deleting, setDeleting] = useState<{ id: string; name: string; revision: number; itemsCount: number | null } | null>(null);
   const scope: CatalogReadScope = { actorId: pagination.ready ? user?.id ?? null : null, culture: i18n.language.startsWith("en") ? "en" : "es", permissions: user?.permissions ?? [] };
   const query: CatalogListQuery = { page: pagination.page, pageSize: pagination.pageSize, search: pagination.search, sort: sortFields.find(field => field === pagination.sort), kind, state, ...folderListQuery(folders.selection) };
   const list = useCatalogPage(scope, query);
@@ -56,7 +60,8 @@ export function CatalogsPage() {
   const visiblePage = list.data ? { ...list.data, items: list.data.items.map(row => ({ ...row, stateReason: row.state === "Unavailable" && row.stateReason ? t("catalogs.unavailableReason") : null })) } : undefined;
   const canManage = !!user?.permissions.includes("formcatalogs.manage");
   const rowActions: CatalogListActions = { canManage, onEdit: id => { void navigate("/catalogos/" + id); }, onViewUsage: id => { void navigate("/catalogos/" + id); },
-    onFolders: row => setFoldersOf({ id: row.id, name: row.name }) };
+    onFolders: row => setFoldersOf({ id: row.id, name: row.name }),
+    onDelete: row => { if (row.deletion?.canDelete) setDeleting({ id: row.id, name: row.name, revision: row.deletion.revision, itemsCount: row.deletion.itemsCount }); } };
   // The catalogs a module keeps (External) are a choice only when the server counts some, or when the address already chose them.
   const kindOptions = ["Manual", "Filters", ...(list.data?.filterCounts.byKind.external !== undefined || kind === "External" ? ["External"] as const : [])] as const;
   const feedbackId = `catalogs:list:${scope.actorId}:${scope.culture}`;
@@ -90,6 +95,10 @@ export function CatalogsPage() {
       emptyAction={folderEmpty?.searchAll ? <div className="flex flex-wrap justify-center gap-2"><Button type="button" variant="outline" onClick={folderEmpty.searchAll.run}>{folderEmpty.searchAll.label}</Button><Button type="button" variant="outline" onClick={filters.clear}>{t("clearFilters")}</Button></div>
         : folderEmpty ? undefined : hasFilters ? <Button type="button" variant="outline" onClick={filters.clear}>{t("clearFilters")}</Button> : newAction} />
     {foldersOf && canManage ? <ItemFoldersDialog kind="catalogs" id={foldersOf.id} name={foldersOf.name} onClose={() => setFoldersOf(null)} /> : null}
+    {deleting && canManage ? <CatalogDeletionDialog id={deleting.id} name={deleting.name} revision={deleting.revision} itemsCount={deleting.itemsCount} scope={scope}
+      onChanged={() => { void queryClient.invalidateQueries({ queryKey: catalogActorKey(scope.actorId) }); }}
+      onDeleted={() => { void queryClient.invalidateQueries({ queryKey: catalogActorKey(scope.actorId) }); void queryClient.invalidateQueries({ queryKey: folderActorKey(scope.actorId) }); }}
+      onClose={() => setDeleting(null)} /> : null}
     {choosingOrigin && canManage ? <CatalogOriginDialog onOpenChange={setChoosingOrigin} onSelect={(origin, valueType) => { void navigate(origin === "Filters" ? "/catalogos/nuevo?kind=Filters" : "/catalogos/nuevo" + (valueType === "Text" ? "" : "?valueType=" + valueType)); }} /> : null}
   </Page>;
 }

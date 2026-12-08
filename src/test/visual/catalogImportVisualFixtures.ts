@@ -44,8 +44,8 @@ export function createCatalogImportVisualStore(culture: "es" | "en", catalog: Pi
       const submission: ImportSubmission = { mode: "Replace", expectedRevision: body.expectedRevision, fileName: "clientes.xlsx", bytes: 0 };
       if (url.pathname.endsWith("/assistant-import-previews")) { previews.push(submission); return json(preview("Replace")); }
       applies.push(submission); applied = true;
-      const current = await base.handle(new Request(url.origin + "/api/forms/catalogs/" + catalogId));
-      return json({ catalog: { ...await current.json() as CatalogDetail, revision: 2 }, itemIdentityMap: {}, fieldIdentityMap: {} });
+      const current = await (await base.handle(new Request(url.origin + "/api/forms/catalogs/" + catalogId))).json() as CatalogDetail;
+      return json({ catalog: { ...current, revision: 2, ...(current.deletion ? { deletion: { ...current.deletion, revision: 2 } } : {}) }, itemIdentityMap: {}, fieldIdentityMap: {} });
     }
     if (url.pathname.endsWith("/import-previews") || url.pathname.endsWith("/imports")) {
       if (request.method !== "POST") return json({ code: "MethodNotAllowed" }, 405);
@@ -57,11 +57,11 @@ export function createCatalogImportVisualStore(culture: "es" | "en", catalog: Pi
       applies.push(submission); applied = true;
       const current = await base.handle(new Request(url.origin + "/api/forms/catalogs/" + catalogId));
       const catalog = await current.json() as CatalogDetail;
-      return json({ catalog: { ...catalog, revision: 2 }, itemIdentityMap: {}, fieldIdentityMap: {} });
+      return json({ catalog: { ...catalog, revision: 2, ...(catalog.deletion ? { deletion: { ...catalog.deletion, revision: 2 } } : {}) }, itemIdentityMap: {}, fieldIdentityMap: {} });
     }
     if (applied && request.method === "GET" && url.pathname === "/api/forms/catalogs/" + catalogId) {
       const response = await base.handle(request); const catalog = await response.json() as CatalogDetail;
-      return json({ ...catalog, revision: 2 });
+      return json({ ...catalog, revision: 2, ...(catalog.deletion ? { deletion: { ...catalog.deletion, revision: 2 } } : {}) });
     }
     return base.handle(request);
   } };

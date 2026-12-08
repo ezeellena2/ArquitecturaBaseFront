@@ -13,15 +13,32 @@ export const visualCatalogId = "01990000-0000-7000-8000-000000000080";
 export function createCatalogFixtureStore(culture: "es" | "en", scenario: string) {
   if (scenario.startsWith("forms-catalog")) return createQuestionCatalogFixtureStore(culture);
   if (scenario.startsWith("catalogs-filters")) return createFiltersFixtureStore(culture, scenario);
-  let catalog: CatalogDetail = { valueType: "Text" as const, proposal: null, id: visualCatalogId, key: visualCatalogId.replaceAll("-", ""), name: { es: "Clientes", en: "Customers" }, description: { es: "Clientes para las visitas", en: "Customers for visits" }, kind: "Manual", revision: 1, isActive: true, itemsCount: 3, usageCount: null, originalCulture: "es", unavailableReasonCode: null, filters: null, fields: [], presentation: null, presentationCheck: { cultures: [{ culture: "es", titleTooLongCount: 0, titleExamples: [], descriptionTooLongCount: 0, descriptionExamples: [] }, { culture: "en", titleTooLongCount: 0, titleExamples: [], descriptionTooLongCount: 0, descriptionExamples: [] }] } };
+  let catalog: CatalogDetail = {
+    valueType: "Text" as const, proposal: null, id: visualCatalogId, key: visualCatalogId.replaceAll("-", ""),
+    name: { es: "Clientes", en: "Customers" }, description: { es: "Clientes para las visitas", en: "Customers for visits" },
+    kind: "Manual", revision: 1, isActive: true, itemsCount: 3, usageCount: null, originalCulture: "es", unavailableReasonCode: null,
+    filters: null, fields: [], presentation: null,
+    presentationCheck: { cultures: [{ culture: "es", titleTooLongCount: 0, titleExamples: [], descriptionTooLongCount: 0, descriptionExamples: [] }, { culture: "en", titleTooLongCount: 0, titleExamples: [], descriptionTooLongCount: 0, descriptionExamples: [] }] },
+    deletion: { canDelete: true, revision: 1, itemsCount: 3, uses: [] },
+  };
   let items: CatalogItem[] = ["Pérez", "López", "Ríos"].map((name, index) => ({ value: null, id: "01990000-0000-7000-8000-00000000008" + (index + 1), code: "C" + (index + 1), text: { es: name, en: null }, detail: { es: null, en: null }, position: index + 1, isActive: true, fields: {}, fieldTexts: {} }));
+  if (scenario === "catalogs-delete-in-use") {
+    catalog = {
+      ...catalog,
+      deletion: {
+        canDelete: false, revision: 1, itemsCount: 3,
+        uses: [{ kind: "forms", name: culture === "es" ? "Visita a clientes" : "Customer visit", count: 1, versionCount: 2, responseCount: 14 }],
+      },
+    };
+  }
   if (scenario === "catalogs-typed" || scenario === "catalogs-import-typed") {
     catalog = { ...catalog, valueType: "Decimal", name: { es: "Recargo por zona", en: "Zone surcharge" } };
     items = items.map((item, index) => ({ ...item, value: ["0", "1500.5", "3200"][index]!, text: { es: ["CABA", "GBA", "Interior"][index]!, en: ["CABA", "GBA", "Inland"][index]! } }));
   }
   // IA2 (2026-11-04): a Manual catalog the Home assistant proposed, inactive and pending, before importing its options.
   if (scenario === "catalogs-manual-proposal") {
-    catalog = { ...catalog, name: { es: "Transportistas" }, description: { es: "Empresas que traen la carga" }, isActive: false, itemsCount: 0,
+    const { deletion: _omitted, ...withoutDeletion } = catalog;
+    catalog = { ...withoutDeletion, name: { es: "Transportistas" }, description: { es: "Empresas que traen la carga" }, isActive: false, itemsCount: 0,
       proposal: { state: "Pending", originalCulture: "es", requestedBy: { userId: "01990000-0000-7000-8000-000000000088", displayName: "Ana Pérez" },
         requestedAtUtc: "2026-11-03T13:00:00Z", decidedBy: null, decidedAtUtc: null,
         provenance: { modelProfileId: "visual-profile", modelProfileVersion: 1, instructionsId: "home-system", instructionsVersion: 2, occurredAtUtc: "2026-11-03T13:00:00Z", channelId: "home" },
@@ -34,32 +51,51 @@ export function createCatalogFixtureStore(culture: "es" | "en", scenario: string
   if (scenario === "catalogs-manual-long") {
     items = Array.from({ length: 40 }, (_, index) => ({ value: null, id: "01990000-0000-7000-8000-" + String(800 + index).padStart(12, "0"), code: "C" + (index + 1),
       text: { es: "Cliente " + (index + 1), en: null }, detail: { es: null, en: null }, position: index + 1, isActive: true, fields: {}, fieldTexts: {} }));
-    catalog = { ...catalog, itemsCount: items.length };
+    catalog = { ...catalog, itemsCount: items.length, deletion: { canDelete: true, revision: 1, itemsCount: items.length, uses: [] } };
   }
   // A scene holds the reads of the options to look at the screen while they arrive, then releases them.
   let holdingItems = false;
   const heldItems: (() => void)[] = [];
   let conflict = scenario === "catalogs-conflict";
+  let deleteRace = scenario === "catalogs-delete-race";
+  let deleted = false;
   let identity = 100;
   const writes: { method: string; body: CreateManualCatalogBody | UpdateManualCatalogBody }[] = [];
+  const deletes: { expectedRevision: number }[] = [];
   const reads: string[] = [];
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
   const page = <T,>(rows: T[], params: URLSearchParams) => {
     const number = Number(params.get("page") ?? 1), size = Number(params.get("pageSize") ?? 20), totalPages = Math.ceil(rows.length / size);
     return { items: rows.slice((number - 1) * size, number * size), page: number, pageSize: size, totalCount: rows.length, totalPages, hasPrevious: number > 1, hasNext: number < totalPages };
   };
-  const store = { writes, reads,
+  const store = { writes, deletes, reads,
     holdItems() { holdingItems = true; },
     releaseItems() { holdingItems = false; heldItems.splice(0).forEach(resolve => resolve()); },
     get waitingItems() { return heldItems.length > 0; },
     async handle(request: Request): Promise<Response> {
     const url = new URL(request.url);
     if (scenario === "catalogs-denied") return json({ code: "Authorization.Forbidden" }, 403);
+    if (request.method === "DELETE") {
+      const body = await request.json() as { expectedRevision: number };
+      deletes.push(body);
+      if (scenario === "catalogs-read") return json({ code: "Authorization.Forbidden" }, 403);
+      if (deleted) return json({ code: "Forms.Catalog.NotFound" }, 404);
+      if (deleteRace) {
+        deleteRace = false;
+        const uses = [{ kind: "forms" as const, name: culture === "es" ? "Pedido de visita" : "Visit request", count: 1, versionCount: 0, responseCount: 0 }];
+        catalog = { ...catalog, deletion: { canDelete: false, revision: catalog.revision, itemsCount: items.length, uses } };
+        return json({ code: "Forms.Catalog.InUse", detail: "In use", uses }, 409);
+      }
+      if (!catalog.deletion?.canDelete) return json({ code: "Forms.Catalog.InUse", detail: "In use", uses: catalog.deletion?.uses ?? [] }, 409);
+      if (body.expectedRevision !== catalog.revision) return json({ code: "Forms.Catalog.RevisionConflict" }, 409);
+      deleted = true;
+      return new Response(null, { status: 204 });
+    }
     if (request.method === "POST" || request.method === "PUT") {
       const body = await request.json() as CreateManualCatalogBody | UpdateManualCatalogBody;
       writes.push({ method: request.method, body });
       if (scenario === "catalogs-read") return json({ code: "Authorization.Forbidden" }, 403);
-      if (request.method === "PUT" && conflict) { conflict = false; catalog = { ...catalog, revision: 2, name: { es: "Clientes actuales", en: "Current customers" } }; return json({ code: "Forms.Catalog.RevisionConflict" }, 409); }
+      if (request.method === "PUT" && conflict) { conflict = false; catalog = { ...catalog, revision: 2, name: { es: "Clientes actuales", en: "Current customers" }, deletion: catalog.deletion ? { ...catalog.deletion, revision: 2 } : undefined }; return json({ code: "Forms.Catalog.RevisionConflict" }, 409); }
       if ("expectedRevision" in body && body.expectedRevision !== catalog.revision) return json({ code: "Forms.Catalog.RevisionConflict" }, 409);
       if (request.method === "POST") items = [];
       const itemIdentityMap: Record<string, string> = {};
@@ -75,17 +111,25 @@ export function createCatalogFixtureStore(culture: "es" | "en", scenario: string
         if (index >= 0 && target >= 0 && target < items.length) { const item = items.splice(index, 1)[0]!; items.splice(target, 0, item); }
       }
       items = items.map((item, index) => ({ ...item, position: index + 1 }));
-      catalog = { ...catalog, valueType: "valueType" in body ? body.valueType ?? "Text" : catalog.valueType, ...(request.method === "POST" ? { originalCulture: culture } : {}), name: { ...body.name }, description: { ...body.description }, isActive: "isActive" in body ? body.isActive ?? catalog.isActive : catalog.isActive, revision: request.method === "POST" ? 1 : catalog.revision + 1, itemsCount: items.length };
+      const nextRevision = request.method === "POST" ? 1 : catalog.revision + 1;
+      const nextDeletion = catalog.proposal?.state === "Pending" || catalog.proposal?.state === "Discarded"
+        ? undefined
+        : { canDelete: catalog.deletion?.canDelete ?? true, revision: nextRevision, itemsCount: items.length, uses: catalog.deletion?.uses ?? [] };
+      catalog = { ...catalog, valueType: "valueType" in body ? body.valueType ?? "Text" : catalog.valueType, ...(request.method === "POST" ? { originalCulture: culture } : {}), name: { ...body.name }, description: { ...body.description }, isActive: "isActive" in body ? body.isActive ?? catalog.isActive : catalog.isActive, revision: nextRevision, itemsCount: items.length, ...(nextDeletion ? { deletion: nextDeletion } : {}) };
       return json({ catalog, itemIdentityMap, fieldIdentityMap: {} }, request.method === "POST" ? 201 : 200);
     }
     reads.push(url.pathname + url.search);
+    if (url.pathname.endsWith("/assistant-import")) return json({ catalogId: catalog.id, pending: null });
+    if (url.pathname.endsWith("/lookup")) return json({ code: "Forms.Catalog.LookupUnavailable" }, 404);
     if (url.pathname.endsWith("/items") && holdingItems) await new Promise<void>(resolve => heldItems.push(resolve));
     if (url.pathname.endsWith("/items")) return json(page(items.filter(item => !url.searchParams.get("search") || item.text.es?.toLowerCase().includes(url.searchParams.get("search")!.toLowerCase())), url.searchParams));
     if (url.pathname === "/api/forms/catalogs") {
+      if (deleted) return json({ ...page([], url.searchParams), filterCounts: { byKind: { all: 0, manual: 0, filters: 0 } } });
       const matches = (!url.searchParams.get("search") || administrativeName(catalog.name, culture).toLowerCase().includes(url.searchParams.get("search")!.toLowerCase())) && (!url.searchParams.get("state") || url.searchParams.get("state") === (catalog.isActive ? "Active" : "Inactive"));
-      const rows = matches && (!url.searchParams.get("kind") || url.searchParams.get("kind") === "Manual") ? [{ valueType: catalog.valueType, id: catalog.id, name: administrativeName(catalog.name, culture), description: administrativeName(catalog.description, culture), origin: "Manual", optionsCount: items.length, usageCount: null, state: catalog.isActive ? "Active" : "Inactive", stateReason: null, canEdit: scenario !== "catalogs-read" }] : [];
+      const rows = matches && (!url.searchParams.get("kind") || url.searchParams.get("kind") === "Manual") ? [{ valueType: catalog.valueType, id: catalog.id, name: administrativeName(catalog.name, culture), description: administrativeName(catalog.description, culture), origin: "Manual", optionsCount: items.length, usageCount: null, state: catalog.isActive ? "Active" : "Inactive", stateReason: null, canEdit: scenario !== "catalogs-read", ...(catalog.deletion ? { deletion: catalog.deletion } : {}) }] : [];
       return json({ ...page(rows, url.searchParams), filterCounts: { byKind: { all: matches ? 1 : 0, manual: matches ? 1 : 0, filters: 0 } } });
     }
+    if (deleted) return json({ code: "Forms.Catalog.NotFound" }, 404);
     return json(catalog);
   } };
   // IA2: `catalogs-import-chat` has the import of a proposal's spreadsheet pending; in `catalogs-import-chat-gone` its copy is gone.
@@ -95,7 +139,7 @@ export function createCatalogFixtureStore(culture: "es" | "en", scenario: string
 
 function createFiltersFixtureStore(culture: "es" | "en", scenario: string) {
   // Synthetic current DTO. Actual producer bodies remain covered by the HTTP contract tests.
-  let catalog: CatalogDetail = { valueType: "Text", proposal: null, id: visualCatalogId, key: visualCatalogId.replaceAll("-", ""), name: { es: "Personas por filtro", en: "People by filter" }, description: { es: "Descripción del filtro", en: "Filter description" }, kind: "Filters", revision: 1, isActive: true, itemsCount: 0, usageCount: null, originalCulture: "es", unavailableReasonCode: null, filters: filterPreviewRequest.filters, fields: null, presentation: null, presentationCheck: null };
+  let catalog: CatalogDetail = { valueType: "Text", proposal: null, id: visualCatalogId, key: visualCatalogId.replaceAll("-", ""), name: { es: "Personas por filtro", en: "People by filter" }, description: { es: "Descripción del filtro", en: "Filter description" }, kind: "Filters", revision: 1, isActive: true, itemsCount: 0, usageCount: null, originalCulture: "es", unavailableReasonCode: null, filters: filterPreviewRequest.filters, fields: null, presentation: null, presentationCheck: null, deletion: { canDelete: true, revision: 1, itemsCount: null, uses: [] } };
   const readOnly = scenario === "catalogs-filters-read";
   const missingRole = scenario === "catalogs-filters-missing-role";
   if (missingRole) catalog = { ...catalog, filters: { ...filterPreviewRequest.filters, conditions: [{ column: "role", operator: "has", value: "01990000-0000-7000-8000-000000000699" }] } };
@@ -127,16 +171,17 @@ function createFiltersFixtureStore(culture: "es" | "en", scenario: string) {
     if (request.method === "POST" || request.method === "PUT") {
       const body = await request.json() as FiltersCatalogBody & { expectedRevision?: number; isActive?: boolean }; writes.push({ method: request.method, body });
       if (readOnly) return json({ code: "Authorization.Forbidden" }, 403);
-      if (request.method === "PUT" && conflict) { conflict = false; catalog = { ...catalog, revision: 2, name: { es: "Personas actuales", en: "Current people" } }; return json({ code: "Forms.Catalog.RevisionConflict" }, 409); }
+      if (request.method === "PUT" && conflict) { conflict = false; catalog = { ...catalog, revision: 2, name: { es: "Personas actuales", en: "Current people" }, deletion: { canDelete: true, revision: 2, itemsCount: null, uses: [] } }; return json({ code: "Forms.Catalog.RevisionConflict" }, 409); }
       if (body.expectedRevision !== undefined && body.expectedRevision !== catalog.revision) return json({ code: "Forms.Catalog.RevisionConflict" }, 409);
-      catalog = { ...catalog, ...(request.method === "POST" ? { originalCulture: culture } : {}), name: { ...body.name }, description: { ...body.description }, filters: { ...body.filters, conditions: body.filters.conditions.map(condition => ({ ...condition })) }, isActive: body.isActive ?? catalog.isActive, revision: request.method === "POST" ? 1 : catalog.revision + 1, unavailableReasonCode: null };
+      const nextRevision = request.method === "POST" ? 1 : catalog.revision + 1;
+      catalog = { ...catalog, ...(request.method === "POST" ? { originalCulture: culture } : {}), name: { ...body.name }, description: { ...body.description }, filters: { ...body.filters, conditions: body.filters.conditions.map(condition => ({ ...condition })) }, isActive: body.isActive ?? catalog.isActive, revision: nextRevision, unavailableReasonCode: null, deletion: { canDelete: true, revision: nextRevision, itemsCount: null, uses: [] } };
       return json({ catalog, itemIdentityMap: {}, fieldIdentityMap: {} }, request.method === "POST" ? 201 : 200);
     }
     reads.push(url.pathname + url.search);
     if (url.pathname === "/api/forms/catalogs") {
       const state = catalog.isActive ? "Active" : "Inactive";
       const matches = (!url.searchParams.get("search") || administrativeName(catalog.name, culture).toLowerCase().includes(url.searchParams.get("search")!.toLowerCase())) && (!url.searchParams.get("state") || url.searchParams.get("state") === state);
-      const rows = matches && (!url.searchParams.get("kind") || url.searchParams.get("kind") === "Filters") ? [{ valueType: "Text" as const, id: catalog.id, name: administrativeName(catalog.name, culture), description: administrativeName(catalog.description, culture), origin: "Filters", optionsCount: null, usageCount: null, state, stateReason: null, canEdit: !readOnly }] : [];
+      const rows = matches && (!url.searchParams.get("kind") || url.searchParams.get("kind") === "Filters") ? [{ valueType: "Text" as const, id: catalog.id, name: administrativeName(catalog.name, culture), description: administrativeName(catalog.description, culture), origin: "Filters", optionsCount: null, usageCount: null, state, stateReason: null, canEdit: !readOnly, ...(catalog.deletion ? { deletion: catalog.deletion } : {}) }] : [];
       return json({ ...paged(rows, url.searchParams), filterCounts: { byKind: { all: matches ? 1 : 0, manual: 0, filters: matches ? 1 : 0 } } });
     }
     return json(catalog);

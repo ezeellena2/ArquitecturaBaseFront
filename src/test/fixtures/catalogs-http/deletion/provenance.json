@@ -1,0 +1,61 @@
+{
+    "schemaVersion":  1,
+    "artifactSet":  "catalog-deletion",
+    "runId":  "20261208-060004-67ebf70c60f54ea381f41f116a1bb950",
+    "generatedAtUtc":  "2026-12-08T06:00:04.8283342Z",
+    "repositoryHead":  "b0962a589d5adc31d4e9915005179274061855bd",
+    "sourceState":  [
+
+                    ],
+    "command":  "dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj -- --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.BusinessForms.FormCatalogDeletionIntegrationTests",
+    "producer":  "FormCatalogDeletionIntegrationTests",
+    "sources":  [
+                    {
+                        "path":  "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormCatalogDeletionIntegrationTests.cs",
+                        "sha256":  "676a49ba4704ae4f5a5b9933105cae5f4e3655bd5a3a19c02c6e3286b438cae5"
+                    }
+                ],
+    "transport":  "Actual HTTP; PostgreSQL/Redis Testcontainers",
+    "captures":  [
+                     {
+                         "name":  "detail-unused-es.json",
+                         "length":  1011,
+                         "sha256":  "96c72b9a875344ebdbf3859fa4da60b1cc67d622a252f1ac18ec5844b34c97b6"
+                     },
+                     {
+                         "name":  "detail-used-es.json",
+                         "length":  2580,
+                         "sha256":  "c817031dfe9630809ea2a6cc404230a1dcae109f97d18ea189edbd650aa0748a"
+                     },
+                     {
+                         "name":  "list-es.json",
+                         "length":  1966,
+                         "sha256":  "ef5cd226cf6625df0223584b2850f424ce12ba1222bf88d397f3bdaf4081cc9d"
+                     },
+                     {
+                         "name":  "list-en.json",
+                         "length":  1965,
+                         "sha256":  "232c7836c6483444dc77b91c9ab7b0b1f0ba77c9ffe6cff371a20aa66df42423"
+                     },
+                     {
+                         "name":  "list-without-forms-read-es.json",
+                         "length":  1923,
+                         "sha256":  "6d1cd57dedb8c3e8dd6b4fc9dce2f86551d4fd8ee5835f8aa2806cd44bb0b8bd"
+                     },
+                     {
+                         "name":  "in-use-es.json",
+                         "length":  421,
+                         "sha256":  "37e7f90c98e11fbba5c7b3649858873df10aacdcb15609627c72538e48f23ef9"
+                     },
+                     {
+                         "name":  "in-use-en.json",
+                         "length":  429,
+                         "sha256":  "9fc853222f4be1ca13a483aefaf91ba03a7459c04410488bc995ef6bfe6faf68"
+                     },
+                     {
+                         "name":  "revision-conflict-es.json",
+                         "length":  267,
+                         "sha256":  "7f21d1dc6fa5d5ce051aadb5297284e9989428c555665b0949678cf63a92d70a"
+                     }
+                 ]
+}
