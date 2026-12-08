@@ -54,6 +54,26 @@ describe("ActionsMenu", () => {
     expect(menu).toBeVisible();
   });
 
+  it("shows the disabledReason of an unavailable item in a tooltip while keeping the item on one line", async () => {
+    const onDelete = vi.fn();
+    const reason = "No se puede borrar: lo usa «Visita a clientes» (2 versiones y 14 respuestas). Podés darlo de baja.";
+    renderWithProviders(<ActionsMenu label="Acciones del catálogo" items={[
+      { label: "Dar de baja", onSelect: vi.fn() },
+      { label: "Borrar", destructive: true, disabledReason: reason, onSelect: onDelete },
+    ]} />);
+
+    const { menu } = await open("Acciones del catálogo");
+    const item = within(menu).getByRole("menuitem", { name: "Borrar" });
+    expect(item.textContent).toBe("Borrar");
+    expect(item).toHaveAttribute("aria-disabled", "true");
+    expect(item).toHaveAccessibleDescription(reason);
+    await userEvent.hover(item);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(reason);
+    await userEvent.click(item);
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(menu).toBeVisible();
+  });
+
   it("groups its items with the lines it is given and ends with a note", async () => {
     renderWithProviders(<ActionsMenu label="Más acciones" note="No se puede eliminar: tiene respuestas." items={[
       { label: "Descargar la plantilla", onSelect: vi.fn() },

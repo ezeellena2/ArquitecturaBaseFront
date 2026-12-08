@@ -1,4 +1,5 @@
 import { useId, type ComponentType, type ReactNode, type Ref } from "react";
+import { ActionTooltip } from "./ActionTooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./dropdown-menu";
 import { IconButton } from "./IconButton";
 import { MoreVerticalIcon } from "./icons";
@@ -9,10 +10,12 @@ export interface ActionsMenuItem {
   icon?: ComponentType<{ className?: string }>;
   /// Lo que destruye (eliminar, anular): va al final, en rojo y después de una línea.
   destructive?: boolean;
-  /// Apagado: elegirlo no hace nada y el menú sigue abierto. Con `reason`, también queda apagado.
+  /// Apagado: elegirlo no hace nada y el menú sigue abierto. Con `reason` o `disabledReason`, también queda apagado.
   unavailable?: boolean;
   /// Por qué está apagado, adentro del ítem y debajo de su texto: un ítem de menú muestra su motivo adentro (MA1-A).
   reason?: string | null;
+  /// Por qué está apagado, en un tooltip sobre el renglón compacto (BC1-A).
+  disabledReason?: string | null;
   onSelect: () => void;
 }
 
@@ -96,13 +99,22 @@ function ActionsMenuChoiceGroup({ choice }: { choice: ActionsMenuChoice }): Reac
 }
 
 function ActionsMenuEntryItem({ item }: { item: ActionsMenuItem }): ReactNode {
-  const unavailable = item.unavailable || !!item.reason;
+  const reasonId = useId();
+  const unavailable = item.unavailable || !!item.reason || !!item.disabledReason;
   const Icon = item.icon;
-  return (
-    <DropdownMenuItem variant={item.destructive ? "destructive" : "default"} aria-disabled={unavailable || undefined}
-      onSelect={event => { if (unavailable) event.preventDefault(); else item.onSelect(); }}>
+  const entry = (
+    <DropdownMenuItem
+      variant={item.destructive && !item.disabledReason ? "destructive" : "default"}
+      aria-disabled={unavailable || undefined}
+      aria-describedby={item.disabledReason ? reasonId : undefined}
+      className={item.disabledReason ? "focus:bg-transparent focus:text-popover-foreground" : undefined}
+      onSelect={event => { if (unavailable) event.preventDefault(); else item.onSelect(); }}
+    >
       {Icon ? <Icon className="size-4" /> : null}
       <span>{item.label}{item.reason ? <span className="block text-xs">{item.reason}</span> : null}</span>
     </DropdownMenuItem>
   );
+  return item.disabledReason
+    ? <><ActionTooltip informative side="left" label={item.disabledReason}>{entry}</ActionTooltip><span id={reasonId} hidden>{item.disabledReason}</span></>
+    : entry;
 }

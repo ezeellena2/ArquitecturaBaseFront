@@ -158,4 +158,22 @@ describe("RowActions", () => {
     expect(boton.querySelector("[data-slot='button-spinner']")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Eliminar a ana@ejemplo.com" }).querySelector("svg")).not.toBeNull();
   });
+
+  it("keeps an action with disabledReason reachable by keyboard and explains why in its tooltip without running onSelect", async () => {
+    const onSelect = vi.fn();
+    const reason = "No se puede borrar: lo usa «Visita a clientes» (2 versiones y 14 respuestas). Podés darlo de baja.";
+    renderWithProviders(<RowActions actions={[
+      accion({ label: "Borrar", accessibleName: "Borrar Clientes", destructive: true, disabledReason: reason, onSelect }),
+    ]} />);
+
+    const boton = screen.getByRole("button", { name: "Borrar Clientes" });
+    expect(boton).toHaveAttribute("aria-disabled", "true");
+    expect(boton).not.toBeDisabled();
+    expect(boton).toHaveAccessibleDescription(reason);
+    await userEvent.tab();
+    expect(boton).toHaveFocus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(reason);
+    await userEvent.click(boton);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
 });
