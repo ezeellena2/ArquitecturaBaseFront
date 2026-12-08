@@ -37,6 +37,7 @@ export default defineConfig({
       "/signin-google": backend,
       "/.well-known": backend,
       "/webhooks": backend,
+      "/hangfire": backend,
     },
   },
   test: {
