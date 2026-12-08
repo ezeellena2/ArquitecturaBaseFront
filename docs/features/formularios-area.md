@@ -4,11 +4,11 @@ Es el detalle de la guía [`src/features/business-forms/AGENTS.md`](../../src/fe
 
 ## La raíz
 
-- Raíz: lógica pura con su test al lado. Borrador (`model`, `draftSession`, `editorModel`, `validationPaths`, `fileQuestions`, `rowsQuestions`, `sectionTitles`, `missingFormSeed`) catálogos (`catalogDraft`, `catalogItemEdits`, `catalogFilterDraft`, `catalogOrigin` y `catalogPartyLookup`, CA1) y la carga desde la app (`entryForm`, `entryHandoff`) se explican en `hooks`; `responses`, `rules`, `suggestions`, `pdfDesign`, `approvals`, `workflow*`, `issuance` (la zona «Comprobante») y las presentaciones de publicación y ciclo de vida, en `components`.
+- Raíz: lógica pura con su test al lado. Borrador (`model`, `draftSession`, `editorModel`, `validationPaths`, `fileQuestions`, `rowsQuestions`, `sectionTitles`, `missingFormSeed`) catálogos (`catalogDraft`, `catalogItemEdits`, `catalogFilterDraft`, `catalogDeletion`, `catalogOrigin` y `catalogPartyLookup`, CA1 y BC1-A) y la carga desde la app (`entryForm`, `entryHandoff`) se explican en `hooks`; `responses`, `rules`, `suggestions`, `pdfDesign`, `approvals`, `workflow*`, `issuance` (la zona «Comprobante») y las presentaciones de publicación y ciclo de vida, en `components`.
 
 ## Guardar y recuperar
 
-- Sólo el borrador del formulario y la publicación se recuperan por UUID. Reglas, diseño PDF, sugerencias y catálogos guardan con revisión: un 409 de revisión conserva el borrador y exige releer y adoptar explícitamente; red o 5xx permiten otro Guardar con la misma revisión. En catálogos sólo `Forms.Catalog.RevisionConflict` pasa a revisión: los demás 409 (`FieldInUse`, `SourceInUse`) son errores que se corrigen en el editor.
+- Sólo el borrador del formulario y la publicación se recuperan por UUID. Reglas, diseño PDF, sugerencias y catálogos guardan con revisión: un 409 de revisión conserva el borrador y exige releer y adoptar explícitamente; red o 5xx permiten otro Guardar con la misma revisión. En catálogos sólo `Forms.Catalog.RevisionConflict` pasa a revisión: los demás 409 (`FieldInUse`, `SourceInUse`, `InUse` en el diálogo de borrar) son errores que se muestran donde se intentó la acción.
 
 ## Idiomas
 
