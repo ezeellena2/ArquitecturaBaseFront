@@ -701,6 +701,17 @@ código armado con el borrador. Se guarda con los colores, con un solo Guardar.
   con la tabla por modelo y el diálogo de precios, y la de WhatsApp por tipo de mensaje, cada una con su permiso y su módulo.
   Tablero CO1-B, lo que se fijó al registrar y piezas: [consumo.md](consumo.md). Capturas `usage-*.png`.
 
+### Etapas 2 a 4 de módulos por instalación (2026-12-07, elegidas, sin programar)
+
+- **Configuración › WhatsApp, zona «Conexión» (WC):** una `Surface` de sólo lectura arriba de las tres de hoy, con el
+  estado en la banda, «Volver a comprobar» y un `DataList` con el número, Meta, los secretos («Cargado» o «Falta») y las
+  plantillas: [whatsapp-conexion.md](whatsapp-conexion.md).
+- **Configuración › Bases externas (BE):** listado con «Probar conexión» por fila y el diálogo de alta y edición, módulo
+  `external-databases`: [bases-externas.md](bases-externas.md).
+- **Configuración › Conexiones MCP (MC):** lista y ruta hija `/configuracion/mcp/:connectionId` con las herramientas
+  descubiertas, el tope de la instalación y los diálogos para habilitar y revisar, módulo `mcp`:
+  [conexiones-mcp.md](conexiones-mcp.md).
+
 ### Chat de WhatsApp
 
 - `/whatsapp/chat`: panel con la geometría de Administración, bandeja y conversación en `Surface`, historial y compositor.
@@ -775,7 +786,8 @@ confirmado. Títulos autorizados por el backend. Inicio abre vacío; una convers
 Sin elección; no se implementan sin ella.
 
 - Contactos, Plantillas y diagnóstico de la conexión de WhatsApp ([propuesta](whatsapp-chat-propuesta.md)); no es el
-  contrato del chat productivo.
+  contrato del chat productivo. El diagnóstico de la conexión quedó elegido aparte, como zona de Configuración ›
+  WhatsApp ([WC, 2026-12-07](whatsapp-conexion.md)).
 - Burbujas con forma inspirada en Chatscope (`libraries/shapes.html`): [diseño](whatsapp-bibliotecas-propuesta.md).
 
 Las sugerencias de IA (`?screen=sugerencias`, con «Sugerir con IA») dejaron de ser propuesta: el chat muestra la sugerencia
@@ -1678,3 +1690,25 @@ formulario» del chat de WhatsApp («No puede ser que haya modales que se sigan 
 
 Una tarjeta nueva del chat con datos sigue la misma forma (`AssistantProposalCard` con `footer`, `DataList` y
 `assistant-proposal-table`), y un dato con su valor en cualquier pantalla usa `DataList`.
+
+## Botones en el celular — 2026-12-07
+
+En los tableros de las Etapas 2 a 4 ([WC](whatsapp-conexion.md), [BE](bases-externas.md), [MC](conexiones-mcp.md)) el
+titular dijo que «en el celular siempre queda mal los botones»: quedaban chicos, arrinconados a la derecha en un renglón
+aparte, con las migas tapando el avatar. Para «Agregar» pidió el + redondo abajo a la derecha, «como todas las apps». Vale
+para toda la app (RF3), en el celular (menos de 640 px):
+
+- **Las acciones de `Page` van en su renglón, a todo el ancho**, con 44 px de alto: una sola ocupa el renglón; dos se
+  reparten («Descartar» y «Guardar cambios», la principal última); el ⋮ queda fijo en 44 px a la derecha. El título, el
+  volver y las etiquetas de estado van en el renglón de arriba y pasan al siguiente si no entran.
+- **Crear o agregar en un listado es el + redondo** (`Fab`): 56 px, relleno de la acción con el + blanco, a 16 px del borde
+  derecho y del de abajo, fijo sobre el contenido, con el nombre accesible de la acción («Agregar base externa») y sin texto.
+  Reemplaza al botón primario de `Page` sólo en el celular; en la compu sigue el botón con texto. La lista deja lugar abajo
+  para que el + no tape la última tarjeta, y los avisos salen arriba del +. Es la única pieza sin borde de línea que lleva
+  sombra fuera de los popovers: flota sobre lo que se desplaza.
+- **El botón de una zona** («Volver a comprobar») baja al segundo renglón de su banda, a todo el ancho.
+- **Las migas de más de tres niveles** empiezan con «…» y muestran los dos últimos: nunca tapan el avatar.
+- Los filtros, que el titular aprobó así: el buscador a todo el ancho y, debajo, los desplegables repartidos en un renglón.
+
+`Fab` es una pieza nueva de `shared/ui`; la lleva la primera pantalla que se programe con ella (Bases externas) y después
+se pasan a la regla los listados que hoy tienen su primaria en `Page` (Usuarios, Roles, Formularios, Carpetas).
