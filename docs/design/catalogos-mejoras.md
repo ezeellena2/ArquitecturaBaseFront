@@ -222,3 +222,18 @@ servidor con las mismas reglas.
 Es `CatalogSortDialog`, con `catalogSort.ts` para las columnas y las palabras del sentido; el borrador guarda `sort`
 (`catalogDraft.ts`) y el PUT lo manda como `sort` (`column`, `descending`) en lugar de `sortAlphabetically`. La escena
 `catalogSort` de `src/test/visual` recorre el diálogo, el aviso y el PUT en los dos idiomas, a 1440, 390 y 320 px.
+
+## Borrar un catálogo que nunca se usó (BC1-A, 2026-12-08)
+
+Elegida por el titular en el tablero «BC1 · A · borrar un catálogo sin uso» del [Sistema visual](https://claude.ai/artifact/HPbmDPLnr8JZ9TxevtTqJJ#artboard-FWA-BC1-Borrar).
+El alcance y las tareas están en la [hoja de ruta de catálogos](../../../ArquitecturaBase/docs/plans/2026-10-21-catalogos-con-origenes-externos.md#borrar-un-catálogo-que-nunca-se-usó-bc1-a-2026-12-08).
+
+- **Editor del catálogo:** en el menú ⋮, debajo de «Dar de baja» y separado por una línea, «Borrar» en rojo, con el ícono del tacho.
+- **Lista de catálogos:** un tacho rojo en las acciones de la fila, después de carpetas, con el tooltip «Borrar».
+- **Con uso:** los dos aparecen apagados y el motivo va en el tooltip, con el primer uso y las cantidades: «No se puede borrar: lo
+  usa «Visita a clientes» (2 versiones y 14 respuestas). Podés darlo de baja.». El servidor decide; la pantalla sólo lo muestra.
+- **Confirmación:** «¿Borrar «Clientes»?», con la cantidad de opciones, que no lo usó nada y «No se puede deshacer»; «Cancelar» y
+  «Borrar catálogo» en rojo.
+- **Lo empezaron a usar mientras tanto:** el 409 queda en el diálogo, en rojo, con el uso nuevo, y «Borrar catálogo» se apaga;
+  no se borra nada.
+- **Después de borrar:** vuelve a la lista con el aviso «Borramos el catálogo «Clientes».».
