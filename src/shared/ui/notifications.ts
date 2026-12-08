@@ -20,10 +20,24 @@ const durations = { success: 4000, info: 4000, warning: 8000, error: 10000 };
 // action (AB-264). Sonner would retire it 200 ms later through the Toaster that showed it, but an action that navigates or closes
 // a dialog moves the Toaster out of the dialog's notification host before that, which mounts sonner's Toaster again: that
 // retirement was lost and the new Toaster brought the notice back as it subscribed. Retired by its id, no Toaster shows it again.
+//
+// That retirement still runs by sonner's id, 200 ms after the touch (its time before unmounting a toast): a notice with the same
+// id given in between, as «Guardamos los formularios…» right after «Volver a leer» or a «Reintentar» that fails again at once, was
+// taken with it. So once its action is touched, the next notice of that id goes under another sonner id and the touched one is
+// retired alone. `dismissNotification` follows the id in use.
+const inUse = new Map<string, string>();
+let renamed = 0;
+const sonnerId = (id: string) => inUse.get(id) ?? id;
+
 export function notify({ id, kind, message, description, action, reportable = true }: Notification) {
   const shown = action ?? (kind === "error" && reportable ? reportAction(message) : undefined);
-  const closing = shown && { label: shown.label, onClick: () => { toast.dismiss(id); shown.onClick(); } };
-  return toast[kind](message, { id, description, action: closing, closeButton: true, duration: shown ? Infinity : durations[kind] });
+  const current = sonnerId(id);
+  const closing = shown && { label: shown.label, onClick: () => {
+    toast.dismiss(current);
+    if (sonnerId(id) === current) inUse.set(id, `${id}#${++renamed}`);
+    shown.onClick();
+  } };
+  return toast[kind](message, { id: current, description, action: closing, closeButton: true, duration: shown ? Infinity : durations[kind] });
 }
 
 /// «Reportar el problema» (SO60-A) on an error whose message shows a code with the W3C shape, while Soporte is registered: the
@@ -41,7 +55,8 @@ function reportAction(message: string): Notification["action"] {
 // Only a notice that is shown: sonner applies every dismissal with flushSync, and a query cache that retires the notice of each
 // collected query would otherwise restart, over and over, a route that is still rendering.
 export function dismissNotification(id: string) {
-  if (toast.getToasts().some(shown => shown.id === id)) toast.dismiss(id);
+  const current = sonnerId(id);
+  if (toast.getToasts().some(shown => shown.id === current)) toast.dismiss(current);
 }
 
 // Returns true when this technical failure was handled, leaving local field/terminal states to the caller.

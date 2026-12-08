@@ -45,6 +45,19 @@ describe("a notice whose action closes the dialog that holds the Toaster (AB-264
     expect(screen.queryByText("No se pudo crear la carpeta.")).not.toBeInTheDocument();
   });
 
+  // Sonner retires a notice whose action was touched 200 ms later, by its id: a notice with the same id given in between, as
+  // «Guardamos los formularios…» right after «Volver a leer» or a «Reintentar» that fails again at once, was taken with it.
+  it("shows the next notice with the same id even right after its action", async () => {
+    act(() => { notify({ id: "folders:forms", kind: "error", message: "Los formularios cambiaron.", action: { label: "Volver a leer", onClick: () => {} } }); });
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    fireEvent.click(screen.getByRole("button", { name: "Volver a leer" }));
+    await act(() => vi.advanceTimersByTimeAsync(20));
+    act(() => { notify({ id: "folders:forms", kind: "success", message: "Guardamos los formularios." }); });
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(screen.queryByText("Los formularios cambiaron.")).not.toBeInTheDocument();
+    expect(screen.getByText("Guardamos los formularios.")).toBeInTheDocument();
+  });
+
   it("goes away with «Reportar el problema»", async () => {
     const traceId = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
     const message = operationalErrorMessage(new ApiError(500, { status: 500, code: "General.Unexpected", traceId }), i18n.t, "save");

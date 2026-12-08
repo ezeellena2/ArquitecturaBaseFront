@@ -114,11 +114,16 @@ describe("«Reportar el problema» in an error notice (SO60-A)", () => {
       notify({ id: "query:users", kind: "error", message: read5xx(), action: retry });
       const shown = reportAction(error);
       expect(shown?.label).toBe("Reintentar");
-      // AB-264: touching it retires the notice by its id, and then runs the action.
+      // AB-264: touching it retires the notice by the id it was shown with, and then runs the action. The next notice of that id
+      // goes under another one, so the retirement does not take it.
+      const shownId = error.mock.lastCall?.[1]?.id;
+      expect(String(shownId)).toMatch(/^query:users/);
       const dismiss = vi.spyOn(toast, "dismiss");
       shown?.onClick();
-      expect(dismiss).toHaveBeenCalledWith("query:users");
+      expect(dismiss).toHaveBeenCalledWith(shownId);
       expect(retry.onClick).toHaveBeenCalledOnce();
+      notify({ id: "query:users", kind: "error", message: read5xx() });
+      expect(error.mock.lastCall?.[1]?.id).not.toBe(shownId);
       // The send of «Nuevo pedido» is Soporte's own error.
       notify({ id: "helpdesk:new-request", kind: "error", message: uncertainSave(), reportable: false });
       expect(error).toHaveBeenLastCalledWith(uncertainSave(), expect.objectContaining({ duration: 10000, action: undefined }));
