@@ -108,3 +108,24 @@ paleta inicial. Logo en color con fondo transparente y la letra Nunito Sans.
 Piezas propias: línea de la barra `#9CC525`, líneas del menú `#DCE3D2`, líneas `#D9DFD0`, borde de los campos `#87927B` (3:1 sobre su fondo),
 texto del menú `#2F3A26` y renglón del menú bajo el mouse `#E7ECDF`. Con un menú claro, las líneas y el texto automáticos
 salen casi invisibles: estas piezas los fijan. Los íconos siguen siendo los de línea de la app.
+
+## Marca de un cliente: negro y dorado (DD-A2, 2026-12-07)
+
+Elegida por el titular en el lienzo [Apariencia de un cliente](https://claude.ai/artifact/Af22Sv5qVzRp5fqpNcNVHP), entre negro y
+dorado (A), dorado en los botones (B), clara con línea dorada (C) y dos variantes de A con más dorado: encabezados dorados (A2)
+y la barra superior dorada (A3). Sale del logo (escudo negro con borde dorado) y del catálogo de la empresa. Es sólo un dato de
+su instalación: no cambia el código ni la paleta inicial.
+
+| Color | Valor |
+|---|---|
+| Botones y enlaces | `#201818` |
+| Menú lateral | `#201818` |
+| Encabezados de secciones y tablas | `#DCC79C` |
+| Filas alternadas | `#FAF5EA` |
+| Acento del menú | `#C9A96E` (7,8:1 sobre el menú) |
+
+Piezas propias: línea de la barra `#A88E5D`, fondo del panel `#F8F4EC`, renglón elegido del panel `#E6D5AE`, botón secundario
+`#EFE3C8`, etiquetas `#E9DAB8`, fondo de lo elegido `#F5EBD5`, enlaces `#7A6136` (5,9:1) y bajo el mouse `#5E4A28`, títulos
+`#201818`, texto secundario `#545454`, líneas `#D8CBB0`, fila bajo el mouse `#F1E6CF`, superficies apagadas y filtros `#F6EFDF`
+y renglón del menú bajo el mouse `#352A1F`. Con botones del mismo negro que el menú, los enlaces van en dorado oscuro para que
+se distingan del texto. La letra de su catálogo es Poppins, que la lista de Apariencia todavía no ofrece.
