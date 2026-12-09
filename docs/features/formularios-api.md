@@ -17,6 +17,10 @@ Es el detalle de la guía [`src/features/business-forms/api/AGENTS.md`](../../sr
 
 ## Formularios y publicación
 
+El detalle de la definición puede traer `catalogNames`, un mapa de nombres localizados por ID de
+los catálogos que usan las preguntas del borrador. Se omite sin `formcatalogs.read` o si no hay
+nombres que resolver. Los encabezados de las preguntas plegadas leen ese mapa.
+
 - El detalle es `{ definition, lifecycle, capabilities, audit, publication }`. `lifecycle` es metadata hermana del borrador: no participa del guardado ni de la revisión, y `responseCount` null es desconocido, nunca cero.
 - La definición guardada exige nombre de hasta 120 caracteres sin espacios sobrantes, textos del idioma original no vacíos, ids únicos, `key = field_<FieldId sin guiones>`, hasta 40 preguntas; single admite hasta 50 opciones y multi hasta 20. `selection` se exige sólo en multiChoice: mínimo 0..máximo, máximo 1..20, required iff mínimo >0 y mínimo no mayor a opciones propias. Null se omite fuera de ese tipo. `maxLength` sólo en textos; `options` u `source` sólo en una lista y mutuamente excluyentes: `options` siempre viaja (null sin opciones propias) y `source`, como su `match` y su `presentation`, se omite cuando falta, nunca llega null; `files` sólo en Foto o Documento, con `required` igual a `minFiles > 0`; su `photoSource` siempre viaja: el origen en Foto y null en Documento. Los snapshots anteriores a archivos omiten `files`, sin inventar valores. `help` es null o trae textos no vacíos. `offerWhen` es null o hasta 1000 caracteres recortados y no viaja en el chequeo ni en la aceptación.
 - La proyección separa versión activa y operación actual: sólo con `canPublish` la operación trae `requestId` y su ruta propia; `canPreview` exige versión activa. Alta y guardado devuelven el commit con mapa de identidad; la recuperación envuelve el resultado original junto a `currentRevision`.

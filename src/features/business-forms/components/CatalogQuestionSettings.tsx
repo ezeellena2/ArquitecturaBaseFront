@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { ApiError } from "@/shared/api/ApiError";
 import { Button } from "@/shared/ui/button";
 import { CollapsibleSection } from "@/shared/ui/CollapsibleSection";
 import { DataList } from "@/shared/ui/DataList";
@@ -68,7 +69,7 @@ function useZoneOpen(problem: string) {
   return [open, setOpen] as const;
 }
 
-export function CatalogQuestionSettings({ scope, source, type = "choice", questionId = "catalog", definitionId = null, contentCulture = scope.culture, readOnly: readOnlyProp, error, errors = {}, answers, onCatalogChange, onSourceChange, onPreviewChange, children, inApp = false, lockedReason = null }: {
+export function CatalogQuestionSettings({ scope, source, type = "choice", questionId = "catalog", definitionId = null, contentCulture = scope.culture, readOnly: readOnlyProp, error, errors = {}, answers, onCatalogChange, onSourceChange, onPreviewChange, onCatalogNameRead, children, inApp = false, lockedReason = null }: {
   scope: CatalogReadScope; source: DraftQuestionSource; type?: "choice" | "multiChoice"; questionId?: string; definitionId?: string | null; contentCulture?: FormCulture; readOnly: boolean; error?: string; errors?: Readonly<Record<string, readonly string[]>>; children?: ReactNode;
   /** The questions of the form a list can depend on (CW7). */
   answers?: AnswerQuestions;
@@ -77,12 +78,18 @@ export function CatalogQuestionSettings({ scope, source, type = "choice", questi
   /** BI1-A: the library standard needs the question: the catalog says why it is off, and filters and presentation stay as they are. */
   lockedReason?: string | null;
   onCatalogChange: (catalogId: string) => void; onSourceChange?: (source: DraftQuestionSource) => void; onPreviewChange?: (questionId: string, preview: CatalogQuestionPreview | null) => void;
+  onCatalogNameRead?: (value: { id: string; name: Readonly<Record<string, string>> } | null) => void;
 }) {
   const { t } = useTranslation("forms"), { t: content } = useTranslation("forms", { lng: contentCulture });
   const readOnly = readOnlyProp || !!lockedReason;
   const canRead = !!scope.actorId && scope.permissions.includes("formcatalogs.read");
   const detail = useCatalogDetail(scope, onSourceChange ? source.catalog ?? "" : "");
-  const catalog = canRead ? detail.data : undefined;
+  const deniesCatalog = detail.error instanceof ApiError && [401, 403].includes(detail.error.status);
+  const catalog = canRead && !deniesCatalog ? detail.data : undefined;
+  useEffect(() => {
+    if (catalog) onCatalogNameRead?.({ id: catalog.id, name: catalog.name });
+    if (deniesCatalog) onCatalogNameRead?.(null);
+  }, [catalog, deniesCatalog, onCatalogNameRead]);
   const fields = useMemo(() => catalog?.fields ?? [], [catalog]);
   const attributes = usePersonAttributes(scope, !!onSourceChange && canRead && fields.some(field => field.isActive && field.role === "filter"));
   const items = useCatalogItems(scope, catalog?.kind === "Manual" ? catalog.id : "", catalog?.revision ?? null, { page: 1, pageSize: 20, isActive: true, sort: "text" });

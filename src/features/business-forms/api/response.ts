@@ -125,7 +125,8 @@ const lifecycle = z.strictObject({ deprecationState: z.enum(["Pending", "Uncerta
   publishedOnlyInApp: z.literal(true).optional() });
 const deactivation = z.strictObject({ definitionId: guid, revision, lifecycle });
 const deactivationPreview = deactivation.extend({ affectedSuggestions: z.array(z.strictObject({ definitionId: guid, name: nameText })) });
-const detail = z.strictObject({ definition, lifecycle, capabilities: z.strictObject({ canSave: z.boolean(), canPublish: z.boolean(), canPreview: z.boolean() }), audit, publication: publicationProjection });
+const detail = z.strictObject({ definition, lifecycle, capabilities: z.strictObject({ canSave: z.boolean(), canPublish: z.boolean(), canPreview: z.boolean() }),
+  audit, publication: publicationProjection, catalogNames: z.record(guid, nameText).optional() });
 const commit = z.strictObject({ requestId: guid, definition,
   identityMap: z.strictObject({ fields: z.array(z.strictObject({ localId: z.string(), fieldId: guid, key: z.string(), replacesFieldId: guid.nullable() })),
     choices: z.array(z.strictObject({ fieldLocalId: z.string(), localId: z.string(), fieldId: guid, choiceId: guid })) }),

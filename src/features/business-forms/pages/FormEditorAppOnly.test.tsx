@@ -6,7 +6,7 @@ import { queryClient } from "@/shared/api/queryClient";
 import { initialAppearance } from "@/shared/lib/appearance";
 import { server } from "@/test/mocks/server";
 import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
-import { createFormFixtureStore, fixtureFormId } from "@/test/visual/formFixtures";
+import { createFormFixtureStore, fixtureFormId, fixtureLifecycle, wireDefinition } from "@/test/visual/formFixtures";
 vi.mock("react-oidc-context", async () => ({ ...await vi.importActual<typeof import("react-oidc-context")>("react-oidc-context"), useAuth: () => ({ isAuthenticated: true, isLoading: false, user: { access_token: "test" } }) }));
 
 // SA1-A, SA2-A and SA5 (2026-11-09): «Dónde se completa» next to the prefix; with «Sólo en la app» the editor has nothing of WhatsApp.
@@ -53,6 +53,30 @@ it("without a form channel has no setting and publishes in the app (SA5)", async
   expect(await screen.findByRole("button", { name: "Publicar" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /^Dónde se completa/ })).not.toBeInTheDocument();
   expect(screen.queryByRole("textbox", { name: "Cuándo lo ofrece el asistente" })).not.toBeInTheDocument();
+});
+
+it("opens five folded catalog questions using the form detail's catalog names", async () => {
+  const definition = store.definitions.get(fixtureFormId)!;
+  const sources = Array.from({ length: 5 }, (_, index) => `01990000-0000-7000-8000-00000000010${index}`);
+  const fields = sources.map((catalog, index) => {
+    const fieldId = `01990000-0000-7000-8000-00000000020${index}`;
+    return { type: "choice" as const, fieldId, key: `field_${fieldId.replaceAll("-", "")}`,
+      label: { es: `Pregunta ${index + 1}` }, required: false, help: null, source: { catalog } };
+  });
+  const detail = await (await store.handle(new Request("http://localhost/api/forms/definitions/" + fixtureFormId))).json();
+  const reads = vi.fn();
+  server.use(
+    http.get("/api/forms/definitions/" + fixtureFormId, () => HttpResponse.json({
+      ...detail, definition: wireDefinition({ ...definition, draft: { ...definition.draft, fields } }),
+      lifecycle: fixtureLifecycle(),
+      catalogNames: Object.fromEntries(sources.map((id, index) => [id, { es: `Origen ${index + 1}` }])),
+    })),
+    http.get("/api/forms/catalogs/:id", () => { reads(); return HttpResponse.json({}, { status: 404 }); }));
+
+  renderRouteWithProviders("/formularios/" + fixtureFormId);
+  await screen.findByText("· Origen 5");
+  sources.forEach((_, index) => expect(screen.getByText(`· Origen ${index + 1}`)).toBeVisible());
+  expect(reads).not.toHaveBeenCalled();
 });
 
 // The Picker opens with the keyboard, like the other Radix lists in the tests; its button says the label and the chosen one.

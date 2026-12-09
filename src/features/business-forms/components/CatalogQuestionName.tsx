@@ -1,10 +1,7 @@
-import { ApiError } from "@/shared/api/ApiError";
 import { administrativeName } from "../editorModel";
-import { useCatalogDetail } from "../hooks/useCatalogQueries";
-import type { CatalogReadScope } from "../hooks/useCatalogDraftEditor";
+import type { FormCulture } from "../model";
 
-export function CatalogQuestionName({ scope, id }: { scope: CatalogReadScope; id: string }) {
-  const detail = useCatalogDetail(scope, id, "global");
-  if (!scope.actorId || !scope.permissions.includes("formcatalogs.read") || !detail.data || detail.error instanceof ApiError && [401, 403].includes(detail.error.status)) return null;
-  return <span>{" · "}{administrativeName(detail.data.name, scope.culture)}</span>;
+export function CatalogQuestionName({ name, culture }: { name: Readonly<Record<string, string>> | undefined; culture: FormCulture }) {
+  const label = administrativeName(name, culture);
+  return label ? <span>{" · "}{label}</span> : null;
 }

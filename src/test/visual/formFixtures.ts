@@ -4,6 +4,7 @@ import { readSuggestionOptions, type FormSuggestionSet } from "@/features/busine
 import { createRuleVisualFixtures } from "./formRuleFixtures";
 import { createFolderVisualFixtures } from "./folderFixtures";
 import { readingCatalog, readingDefinition, readingStats } from "./documentReadingFixtures";
+import { visualCatalogId } from "./catalogFixtures";
 import { deliveryDefinition } from "./locationContactFixtures";
 import budgetEsCheck from "../fixtures/forms-http/budget-http/es.json" with { type: "json" };
 import budgetEnCheck from "../fixtures/forms-http/budget-http/en.json" with { type: "json" };
@@ -412,7 +413,15 @@ export function createFormFixtureStore(culture: FormCulture = "es", scenario = "
     }
     if (request.method === "GET") {
       const definition = definitions.get(path.split("/").at(-1)!);
-      return definition ? json({ definition: wireDefinition(definition), capabilities: { canSave, canPublish: true, canPreview: !!overview(definition.id).activeVersion }, publication: overview(definition.id), audit, lifecycle: lifecycleOf(definition) }) : json({ code: "Forms.Definition.NotFound" }, 404);
+      if (!definition) return json({ code: "Forms.Definition.NotFound" }, 404);
+      const catalogNames = Object.fromEntries(definition.draft.fields.flatMap(question => {
+        const id = (question.type === "choice" || question.type === "multiChoice") ? question.source?.catalog : undefined;
+        if (!id) return [];
+        const name = id === visualCatalogId ? { es: "Clientes", en: "Customers" } : readingCatalog(id)?.name;
+        return name ? [[id, name]] : [];
+      }));
+      return json({ definition: wireDefinition(definition), capabilities: { canSave, canPublish: true, canPreview: !!overview(definition.id).activeVersion },
+        publication: overview(definition.id), audit, lifecycle: lifecycleOf(definition), ...(Object.keys(catalogNames).length ? { catalogNames } : {}) });
     }
     if (!canSave) return json({ code: "General.Forbidden" }, 403);
     const body = await request.json() as DraftWriteBody;

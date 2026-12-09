@@ -164,7 +164,7 @@ it("uses the original name of an approved monolingual catalog outside the curren
   const value = proposalCatalog();
   const approved = { ...value, isActive: true, revision: 2, proposal: { ...value.proposal, state: "Approved", decidedBy: { userId: proposalActorId, displayName: "Ana" }, decidedAtUtc: "2026-10-17T13:00:00Z" } };
   server.use(http.get("/api/forms/catalogs", () => HttpResponse.json({ ...page, items: [], totalCount: 0, totalPages: 0 })), http.get("/api/forms/catalogs/" + value.id, () => HttpResponse.json(approved)));
-  await act(async () => { renderWithProviders(<MemoryRouter><CatalogQuestionSelector scope={{ ...scope, culture: "en" }} value={value.id} readOnly onChange={() => {}} /><CatalogQuestionName id={value.id} scope={{ ...scope, culture: "en" }} /></MemoryRouter>); });
+  await act(async () => { renderWithProviders(<MemoryRouter><CatalogQuestionSelector scope={{ ...scope, culture: "en" }} value={value.id} readOnly onChange={() => {}} /><CatalogQuestionName name={value.name} culture="en" /></MemoryRouter>); });
   await waitFor(() => expect(catalog()).toHaveAccessibleName("Catálogo Supervisores activos"));
   expect(screen.getByText("· Supervisores activos")).toBeInTheDocument();
   expect(catalog()).not.toHaveAccessibleDescription();
