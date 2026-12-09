@@ -141,8 +141,12 @@ subrayado, con `appearance="public"`, en «Ingresar con» del acceso desde el 20
   query string. `setParams((previous) => …)` recibe la query **confirmada**: dos llamadas en el mismo tick se pisan. Lo que
   viaja junto va en una llamada (`setFilter` incluye el reset de página); lo cubre `useFilters.test.tsx`.
 - `useFilters` recibe las claves del backend (`userFilterKeys`). Escribe con `replace: true`.
-- Opciones de los filtros: `GET /api/users/filter-counts`, bajo `usersQueryKeyRoot` como el listado, así una mutación invalida
-  ambos. Se pide una vez, sin la búsqueda ni los filtros, porque las cantidades no se muestran (N30).
+- Opciones de los filtros de `/usuarios`: `GET /api/users/filter-counts` (`{ roles, createdWithin }`, validado con Zod estricto),
+  bajo su propia clave `userFilterOptionsQueryKey` (`["user-filter-options"]`), fuera de `usersQueryKeyRoot`: editar, crear,
+  activar o eliminar cuentas no vuelve a pedirla; sólo la invalidan el alta, la edición o el borrado de un rol
+  (`invalidateRoleCatalogs` en `shared/api/roles.ts`). Los selectores de roles en usuarios (`RolesField`) consumen el resumen
+  liviano `GET /api/roles/options` (`roleOptionsQueryKey`). `UsersPage` no bloquea `GET /api/users` detrás de `presentation`
+  cuando `pageSize` ya viene en la URL o ya está resuelto.
 - `DataTable` recibe `emptyTitle`, `emptyDescription` y `emptyAction`. Cambiar el orden también vuelve a la página 1.
 - Parámetros de `PagedRequest`; `sort`: `campo` o `-campo`; fuera de la whitelist, 400.
 
@@ -240,7 +244,7 @@ subrayado, con `appearance="public"`, en «Ingresar con» del acceso desde el 20
 - Apariencia: `AppearancePreview` para la vista previa; `AppProviders` monta `SystemTheme` una vez y la proyección pública
   aplica variables a la raíz y los portales. `shared/lib/appearance` valida y deriva texto/foco/hover. Sin localStorage.
 - `shared/api/presentation.ts` consume `/api/settings/presentation`; usuarios y roles la esperan si la URL omite tamaño.
-  `Pagination` ofrece 10/20/50/100 y vuelve a página 1. El catálogo de roles para selectores lee `/api/roles` completo.
+  `Pagination` ofrece 10/20/50/100 y vuelve a página 1. El catálogo de roles para selectores lee `/api/roles/options`.
 - App y arnés comparten emisor, clasificador y fábrica de QueryClient; `errorOwner` local evita duplicados y
   `meta.silent` queda en consultas auditadas.
 

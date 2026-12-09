@@ -8,7 +8,7 @@ import type { UserListItem } from "../api/users";
 import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
 import { cellUnder } from "@/test/utils/tableCells";
 import { queryClient } from "@/shared/api/queryClient";
-import { fetchRoles, rolesQueryKey } from "@/shared/api/roles";
+import { fetchRoleOptions, fetchRoles, roleOptionsQueryKey, rolesQueryKey, userFilterOptionsQueryKey } from "@/shared/api/roles";
 import { server } from "@/test/mocks/server";
 
 vi.mock("react-oidc-context", async () => {
@@ -742,6 +742,59 @@ describe("UsersPage", () => {
     // Eliminar una cuenta cambia el `userCount` de los roles que tenía. Sin invalidar, /roles muestra el
     // conteo viejo durante los 30 s de staleTime, y puede ofrecer borrar un rol que todavía tiene gente.
     await waitFor(() => expect(queryClient.getQueryState(rolesQueryKey)?.isInvalidated).toBe(true));
+  });
+
+  it("keeps user filter options and lightweight role options cached across user mutations and does not block GET /api/users behind presentation when pageSize is in the URL", async () => {
+    let releasePresentation = () => {};
+    const presentationHold = new Promise<void>((resolve) => {
+      releasePresentation = resolve;
+    });
+    let filterOptionCalls = 0;
+    server.use(...adminHandlers());
+    server.use(
+      http.get("/api/settings/presentation", async () => {
+        await presentationHold;
+        return HttpResponse.json({
+          appearance: {
+            primaryColor: "#285A3D",
+            menuColor: "#24352B",
+            headerColor: "#DFE8D9",
+            alternateRowColor: "#F4F6F0",
+            menuAccentColor: "#E8A33D",
+            font: "public-sans",
+            overrides: {},
+          },
+          defaultCulture: "es",
+          defaultTimeZoneId: "America/Argentina/Buenos_Aires",
+          defaultPageSize: 20,
+        });
+      }),
+      http.get("/api/users/filter-counts", () => {
+        filterOptionCalls += 1;
+        return HttpResponse.json(counts);
+      }),
+      http.delete("/api/users/1", () => new HttpResponse(null, { status: 204 })),
+    );
+
+    renderRouteWithProviders("/usuarios?pageSize=20");
+
+    // La tabla llega con pageSize=20 de la URL aunque /api/settings/presentation siga pendiente.
+    await rowOf(ana);
+    releasePresentation();
+    await waitFor(() => expect(filterOptionCalls).toBe(1));
+
+    await queryClient.fetchQuery({ queryKey: rolesQueryKey, queryFn: fetchRoles });
+    await queryClient.fetchQuery({ queryKey: roleOptionsQueryKey, queryFn: fetchRoleOptions });
+    expect(queryClient.getQueryState(userFilterOptionsQueryKey)?.isInvalidated).toBe(false);
+    expect(queryClient.getQueryState(roleOptionsQueryKey)?.isInvalidated).toBe(false);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Eliminar a ana@example.com" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Eliminar" }));
+    await waitFor(() => expect(queryClient.getQueryState(rolesQueryKey)?.isInvalidated).toBe(true));
+
+    expect(queryClient.getQueryState(userFilterOptionsQueryKey)?.isInvalidated).toBe(false);
+    expect(queryClient.getQueryState(roleOptionsQueryKey)?.isInvalidated).toBe(false);
+    expect(filterOptionCalls).toBe(1);
   });
 
   it("hides the new user button and the row actions without users.manage", async () => {

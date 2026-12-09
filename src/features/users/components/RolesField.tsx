@@ -1,21 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { usePermissions } from "@/auth/usePermissions";
-import { fetchRoles, rolesQueryKey } from "@/shared/api/roles";
+import { fetchRoleOptions, roleCatalogStaleTime, roleOptionsQueryKey } from "@/shared/api/roles";
 import { DisabledReason } from "@/shared/ui/DisabledReason";
 import { FormField } from "@/shared/ui/FormField";
 import { Picker } from "@/shared/ui/Picker";
 import { Skeleton } from "@/shared/ui/skeleton";
 
-/// Los roles de una cuenta, en el alta y en la edición. El catálogo sale de `GET /api/roles`, que pide `roles.read`:
-/// sin ese permiso no hay qué ofrecer, y el campo queda apagado con ese motivo (`DisabledReason`), sin un texto en su
-/// lugar. Muestra los roles que ya tiene: un control apagado conserva su valor legible.
+/// Los roles de una cuenta, en el alta y en la edición. El resumen liviano sale de `GET /api/roles/options` (EC-2), que pide
+/// `roles.read`: sin ese permiso no hay qué ofrecer, y el campo queda apagado con ese motivo (`DisabledReason`), sin un texto
+/// en su lugar. Muestra los roles que ya tiene: un control apagado conserva su valor legible.
 export function RolesField({ value, onChange }: { value: readonly string[]; onChange: (roles: string[]) => void }) {
   const { t } = useTranslation("users");
   const { has } = usePermissions();
   const canReadRoles = has("roles.read");
 
-  const rolesQuery = useQuery({ queryKey: rolesQueryKey, queryFn: fetchRoles, enabled: canReadRoles });
+  const rolesQuery = useQuery({ queryKey: roleOptionsQueryKey, queryFn: fetchRoleOptions, staleTime: roleCatalogStaleTime, enabled: canReadRoles });
   const availableRoles = rolesQuery.data ?? [];
 
   if (!canReadRoles) {

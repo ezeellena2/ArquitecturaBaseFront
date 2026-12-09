@@ -9,10 +9,11 @@ export interface PersonDataScope { readonly actorId: string | null; readonly cul
 export const personDataScopeKey = (scope: PersonDataScope) => ["forms-person-data", scope.actorId, [...new Set(scope.permissions)].sort().join(","), scope.culture] as const;
 const attributeAccess = (scope: PersonDataScope) => !!scope.actorId && ["users.manage", "formpersondata.manage", "formtemplates.manage"].some(permission => scope.permissions.includes(permission));
 export const personDataForbidden = (error: unknown) => error instanceof ApiError && (error.status === 401 || error.status === 403);
+export const personAttributesStaleTime = 30_000;
+export const personAttributesGcTime = 60_000;
 export function usePersonAttributes(scope: PersonDataScope, enabled = true) {
  const key = [...personDataScopeKey(scope), "attributes"] as const;
- useUnobservedQueryCleanup(key);
- return useQuery({ queryKey: key, queryFn: ({ signal }) => fetchPersonAttributes(signal), enabled: attributeAccess(scope) && enabled, staleTime: 0, gcTime: 0, meta: { errorOwner: "local" } });
+ return useQuery({ queryKey: key, queryFn: ({ signal }) => fetchPersonAttributes(signal), enabled: attributeAccess(scope) && enabled, staleTime: personAttributesStaleTime, gcTime: personAttributesGcTime, meta: { errorOwner: "local" } });
 }
 export function usePersonDataPage(scope: PersonDataScope, query: PersonDataPageQuery, enabled = true) {
  const root = personDataScopeKey(scope), owner = JSON.stringify(root), key = [...root, "page", query] as const;

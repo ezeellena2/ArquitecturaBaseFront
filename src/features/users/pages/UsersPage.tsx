@@ -52,7 +52,11 @@ export function UsersPage() {
   const { has } = usePermissions();
   const queryClient = useQueryClient();
   const presentation = useSystemPresentation();
-  const { page, pageSize, sort, search, ready, setPage, setPageSize, setSearch, toggleSort, setSort } = usePagination(presentation.data?.defaultPageSize, true, usualSort);
+  const { page, pageSize, sort, search, ready, setPage, setPageSize, setSearch, toggleSort, setSort } = usePagination(
+    presentation.data?.defaultPageSize,
+    presentation.isPending,
+    usualSort,
+  );
   const filters = useFilters(userFilterKeys);
 
   const [isCreating, setIsCreating] = useState(false);

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
 import { currentUser } from "@/test/mocks/handlers";
 import { queryClient } from "@/shared/api/queryClient";
+import { roleOptionsQueryKey, userFilterOptionsQueryKey } from "@/shared/api/roles";
 import { server } from "@/test/mocks/server";
 import type { PermissionGroup } from "../api/roles";
 
@@ -413,5 +414,22 @@ describe("RolesPage", () => {
     expect(screen.queryByRole("button", { name: "Eliminar el rol Soporte" })).not.toBeInTheDocument();
     // Sin ninguna acción, tampoco queda la columna vacía.
     expect(screen.queryByRole("columnheader", { name: "Acciones" })).not.toBeInTheDocument();
+  });
+
+  it("invalidates role options and user filter options after deleting a role", async () => {
+    server.use(
+      ...managerHandlers(),
+      http.delete("/api/roles/r2", () => new HttpResponse(null, { status: 204 })),
+    );
+    queryClient.setQueryData(roleOptionsQueryKey, []);
+    queryClient.setQueryData(userFilterOptionsQueryKey, { roles: ["Admin", "Soporte", "User"], createdWithin: [7, 30] });
+
+    renderRouteWithProviders("/roles");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Eliminar el rol Soporte" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Eliminar" }));
+
+    await waitFor(() => expect(queryClient.getQueryState(roleOptionsQueryKey)?.isInvalidated).toBe(true));
+    expect(queryClient.getQueryState(userFilterOptionsQueryKey)?.isInvalidated).toBe(true);
   });
 });

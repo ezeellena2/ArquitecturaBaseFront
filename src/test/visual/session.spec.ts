@@ -41,8 +41,8 @@ for (const screen of ["/", "/usuarios", "/configuracion"]) {
       });
       const settings = { appearance: initialAppearance, defaultCulture: "es", defaultTimeZoneId: "America/Argentina/Buenos_Aires", defaultPageSize: 20, registrationMode: "Open", revision: 1 };
       if (url.pathname === "/api/settings/presentation" || url.pathname === "/api/settings") return json(settings);
-      if (url.pathname === "/api/users/filter-counts") return json({ status: { all: 0, active: 0, inactive: 0 }, roles: [], createdWithin: [] });
-      if (url.pathname === "/api/roles") return json([]);
+      if (url.pathname === "/api/users/filter-counts") return json({ roles: [], createdWithin: [] });
+      if (url.pathname === "/api/roles" || url.pathname === "/api/roles/options") return json([]);
       if (url.pathname === "/api/users") return json({ items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0, hasPrevious: false, hasNext: false });
       throw new Error(`Missing session fixture: ${request.method()} ${url.pathname}`);
     });

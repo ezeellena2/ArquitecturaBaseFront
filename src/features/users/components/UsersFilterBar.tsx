@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { fetchUserFilterCounts, userFilterCountsQueryKey, type UserFilterKey, type UserListItem } from "../api/users";
+import { roleCatalogStaleTime } from "@/shared/api/roles";
 import type { Filters } from "@/shared/hooks/useFilters";
 import { Button } from "@/shared/ui/button";
 import type { Column } from "@/shared/ui/DataTable";
@@ -32,10 +33,11 @@ export function UsersFilterBar({ filters, search, onSearchChange, columns, sort,
   const { t } = useTranslation("users");
   const { values, active, setFilter, clear } = filters;
 
-  // La misma clave raíz que el listado, así una mutación invalida las dos y un rol nuevo aparece entre las opciones.
+  // Desacoplada de `usersQueryKeyRoot`: cambiar usuarios no vuelve a pedirla; sólo las mutaciones de roles la invalidan.
   const countsQuery = useQuery({
     queryKey: userFilterCountsQueryKey(),
     queryFn: fetchUserFilterCounts,
+    staleTime: roleCatalogStaleTime,
   });
   const counts = countsQuery.data;
   // While the options arrive, or if they failed, the open list says so: they are not missing.
@@ -85,7 +87,7 @@ export function UsersFilterBar({ filters, search, onSearchChange, columns, sort,
           label={t("filters.role.label")}
           {...optionsState}
           first={{ id: "", label: t("filters.role.any") }}
-          options={roleOptions.map((role) => ({ id: role.name, label: role.name }))}
+          options={roleOptions.map((name) => ({ id: name, label: name }))}
           // The role of the URL is named before its options arrive.
           selectedOptions={values.role ? [{ id: values.role, label: values.role }] : undefined}
           value={values.role ?? ""}
@@ -109,9 +111,9 @@ export function UsersFilterBar({ filters, search, onSearchChange, columns, sort,
           titled
           {...optionsState}
           first={{ id: "", label: t("filters.createdWithin.any") }}
-          options={createdOptions.map((option) => ({
-            id: String(option.days),
-            label: t("filters.createdWithin.option", { count: option.days }),
+          options={createdOptions.map((days) => ({
+            id: String(days),
+            label: t("filters.createdWithin.option", { count: days }),
           }))}
           value={values.createdWithinDays ?? ""}
           onChange={(days) => choose("createdWithinDays", days)}

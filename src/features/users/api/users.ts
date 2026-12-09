@@ -1,5 +1,7 @@
+import { z } from "zod";
 import { api } from "@/shared/api/httpClient";
 import type { PagedResult } from "@/shared/api/pagedResult";
+import { userFilterOptionsQueryKey } from "@/shared/api/roles";
 
 /// Una fila de `GET /api/users`. Una cuenta puede no tener correo (la creó el bot, o un admin con el número), y
 /// entonces se la nombra por el número.
@@ -71,14 +73,19 @@ export interface UsersQuery extends UserFilters {
   readonly search?: string;
 }
 
-/// Lo que devuelve `GET /api/users/filter-counts`: las opciones de los filtros (los roles y los plazos de "Creado") y
-/// cuántos traería cada una. El front sólo usa las opciones, que no dependen de la búsqueda ni de los filtros, y no
-/// muestra las cantidades (N30).
-export interface UserFilterCounts {
-  readonly status: { readonly all: number; readonly active: number; readonly inactive: number };
-  readonly roles: readonly { readonly name: string; readonly count: number }[];
-  readonly createdWithin: readonly { readonly days: number; readonly count: number }[];
+/// Lo que devuelve `GET /api/users/filter-counts` (EC-2, EC-D5): nombres de roles ordenados y plazos de "Creado", en una
+/// sola consulta liviana sobre `AspNetRoles` sin conteos muertos sobre `AspNetUsers` (FO1-A, N30).
+export interface UserFilterOptions {
+  readonly roles: readonly string[];
+  readonly createdWithin: readonly number[];
 }
+
+export type UserFilterCounts = UserFilterOptions;
+
+const userFilterOptionsSchema = z.strictObject({
+  roles: z.array(z.string()),
+  createdWithin: z.array(z.number().int()),
+});
 
 /// Un número como lo carga el admin: el país elegido y el número tal como se escribió. El que lo interpreta es el
 /// servidor, con las mismas reglas que el ingreso (un celular de un país habilitado).
@@ -122,9 +129,9 @@ export const usersQueryKeyRoot = ["users"] as const;
 
 export const usersQueryKey = (query: UsersQuery) => ["users", query] as const;
 
-/// Cuelga del mismo prefijo que el listado: una mutación que invalida `usersQueryKeyRoot` se lleva también las
-/// opciones, por un rol nuevo. Sin la búsqueda ni los filtros: una sola por visita, no una por búsqueda (N30).
-export const userFilterCountsQueryKey = () => ["users", "filter-counts"] as const;
+/// Clave desacoplada de `usersQueryKeyRoot`: editar, crear, activar o eliminar usuarios no re-ejecuta esta consulta;
+/// sólo se invalida al crear, editar o eliminar un rol (`invalidateRoleCatalogs`).
+export const userFilterCountsQueryKey = () => userFilterOptionsQueryKey;
 
 export const userQueryKey = (id: string) => ["user", id] as const;
 
@@ -155,10 +162,9 @@ export function fetchUsers(query: UsersQuery): Promise<PagedResult<UserListItem>
   return api.get<PagedResult<UserListItem>>(`/api/users?${params.toString()}`);
 }
 
-/// Sin filtros ni búsqueda: el backend cuenta sobre todas las cuentas, una vez, en lugar de cinco consultas más una por
-/// rol en cada búsqueda para unos números que no se muestran (N30).
-export function fetchUserFilterCounts(): Promise<UserFilterCounts> {
-  return api.get<UserFilterCounts>("/api/users/filter-counts");
+/// Sin filtros ni búsqueda: el backend lee sólo los nombres ordenados de `AspNetRoles` (0 lecturas de `AspNetUsers`).
+export async function fetchUserFilterCounts(): Promise<UserFilterOptions> {
+  return userFilterOptionsSchema.parse(await api.get<unknown>("/api/users/filter-counts"));
 }
 
 export function fetchUser(id: string): Promise<UserDetail> {

@@ -153,7 +153,7 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
       { code: "settings.manage", name: english ? "Manage settings" : "Administrar la configuración", description: english ? "Registration and general preferences." : "El modo de registro y los ajustes generales.", includes: [] },
     ] },
   ];
-  const counts: UserFilterCounts = { status: { all: 4, active: 3, inactive: 1 }, roles: [{ name: "Admin", count: 1 }, { name: "User", count: 3 }], createdWithin: [{ days: 7, count: 0 }, { days: 30, count: 4 }] };
+  const counts: UserFilterCounts = { roles: ["Admin", "User"], createdWithin: [7, 30] };
   // ME2: the scenes of a brand show the shell with a generic logo, accent and font (the others keep the band empty, as before).
   const brandScenario = scenario?.startsWith("brand") ?? false;
   let settings: SystemSettings = { appearance: scenario === "dark-palette" ? { primaryColor: "#FFFF00", menuColor: "#FFFFFF", headerColor: "#000000", alternateRowColor: "#000000", menuAccentColor: "#000000", font: "public-sans", overrides: {} }
@@ -409,6 +409,7 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
     // RC4-A: Configuración › Formularios with today's values, as nobody saved them yet.
     if (path === "/api/forms/settings") return json({ maxFileSizeMiB: 25, dailyRereadsPerAsker: 5, similarDocumentsToSuggest: 3, proposedExpiryDays: 90, discardedRetentionDays: 90, revision: 0 });
     if (path === "/api/roles/paged") return json(pageOf(roles));
+    if (path === "/api/roles/options") return json(roles.map(({ id, name, description, isSystemRole }) => ({ id, name, description, isSystemRole })));
     if (path === "/api/roles") return json(roles);
     if (path.startsWith("/api/roles/")) return json(roles.find(role => role.id === path.split("/").at(-1)) ?? null);
     if (path === "/api/permissions") return json(permissions);

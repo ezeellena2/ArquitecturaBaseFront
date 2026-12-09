@@ -167,7 +167,7 @@ describe("Sidebar", () => {
     server.use(
       http.get("/api/roles/paged", () => HttpResponse.json({ items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0, hasPrevious: false, hasNext: false })),
       http.get("/api/users", () => HttpResponse.json({ items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0, hasPrevious: false, hasNext: false })),
-      http.get("/api/users/filter-counts", () => HttpResponse.json({ status: { all: 0, active: 0, inactive: 0 }, roles: [], createdWithin: [] })),
+      http.get("/api/users/filter-counts", () => HttpResponse.json({ roles: [], createdWithin: [] })),
     );
     queryClient.clear();
     globalThis.localStorage.clear();

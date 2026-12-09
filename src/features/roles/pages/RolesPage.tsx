@@ -10,7 +10,7 @@ import { Can } from "@/auth/Can";
 import { usePermissions } from "@/auth/usePermissions";
 import { ForbiddenPage } from "@/shared/ui/ForbiddenPage";
 import { ApiError } from "@/shared/api/ApiError";
-import { rolesQueryKey, type RoleListItem } from "@/shared/api/roles";
+import { invalidateRoleCatalogs, rolesQueryKey, type RoleListItem } from "@/shared/api/roles";
 import { Button } from "@/shared/ui/button";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 import { DataTable, type Column } from "@/shared/ui/DataTable";
@@ -57,7 +57,7 @@ export function RolesPage() {
     mutationFn: (role: RoleListItem) => deleteRole(role.id),
     onSuccess: async (_result, role) => {
       notify({ id: `roles:delete:${role.id}`, kind: "success", message: t("feedback.deleted") });
-      await queryClient.invalidateQueries({ queryKey: rolesQueryKey });
+      await invalidateRoleCatalogs(queryClient);
     },
     // La confirmación espera abierta la respuesta y se cierra con ella, también si falla: el porqué va a un aviso.
     onError: (mutationError, role) => notify({ id: `roles:delete:${role.id}`, kind: "error", message: roleActionErrorMessage(mutationError, t) }),

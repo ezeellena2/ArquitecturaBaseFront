@@ -91,16 +91,8 @@ export const roles = [
 ];
 
 export const counts = {
-  status: { all: 2, active: 1, inactive: 1 },
-  roles: [
-    { name: "Admin", count: 1 },
-    { name: "Soporte", count: 0 },
-    { name: "User", count: 1 },
-  ],
-  createdWithin: [
-    { days: 7, count: 0 },
-    { days: 30, count: 2 },
-  ],
+  roles: ["Admin", "Soporte", "User"],
+  createdWithin: [7, 30],
 };
 
 /// El arnés corre con `onUnhandledRequest: "error"`: cada test declara todo lo que su pantalla va a pedir. Los medios
@@ -110,6 +102,7 @@ export function adminHandlers(items: readonly UserListItem[] = [ana, beto]) {
     http.get("/api/me", () => HttpResponse.json(admin)),
     http.get("/api/users", () => HttpResponse.json(pageOf(items))),
     http.get("/api/roles", () => HttpResponse.json(roles)),
+    http.get("/api/roles/options", () => HttpResponse.json(roles.map(({ id, name, description, isSystemRole }) => ({ id, name, description, isSystemRole })))),
     http.get("/api/users/filter-counts", () => HttpResponse.json(counts)),
   ];
 }

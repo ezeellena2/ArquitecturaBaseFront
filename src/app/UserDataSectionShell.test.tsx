@@ -23,7 +23,7 @@ async function mount(features: string[]) {
 /** The real account editor with the optional section and no person attributes defined. */
 const editorHandlers = (latency = 0) => [
  http.get(`/api/users/${personId}`, async () => { await delay(latency); return HttpResponse.json(detailOf({ ...juan, id: personId })); }),
- http.get("/api/roles", () => HttpResponse.json(roles)),
+ http.get("/api/roles/options", () => HttpResponse.json(roles.map(({ id, name, description, isSystemRole }) => ({ id, name, description, isSystemRole })))),
  http.get("/api/forms/person-attributes", () => HttpResponse.json({ items: [] })),
  http.get(`/api/forms/person-data/${personId}`, () => HttpResponse.json({ userId: personId, revision: null, values: {} })),
 ];
@@ -78,4 +78,36 @@ it("notifies the opener once when the edit dialog closes", async () => {
  await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Editar usuario" })).not.toBeInTheDocument());
  expect(closed).toHaveBeenCalledOnce();
+});
+it("fetches user detail once per opening, uses lightweight role options, and reuses person attributes within staleTime", async () => {
+ let userDetailCalls = 0;
+ let roleOptionCalls = 0;
+ let fullRolesCalls = 0;
+ let personAttributeCalls = 0;
+ server.use(
+  http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["users.manage", "users.read", "roles.read"] })),
+  presentation(["forms"]),
+  http.get(`/api/users/${personId}`, () => { userDetailCalls += 1; return HttpResponse.json(detailOf({ ...juan, id: personId })); }),
+  http.get("/api/roles/options", () => { roleOptionCalls += 1; return HttpResponse.json(roles); }),
+  http.get("/api/roles", () => { fullRolesCalls += 1; return HttpResponse.json(roles); }),
+  http.get("/api/forms/person-attributes", () => { personAttributeCalls += 1; return HttpResponse.json({ items: [] }); }),
+  http.get(`/api/forms/person-data/${personId}`, () => HttpResponse.json({ userId: personId, revision: null, values: {} })),
+ );
+ const router = createMemoryRouter([{ path: "*", element: <UserDataSectionShell><Opener /></UserDataSectionShell> }]);
+ await act(async () => { renderWithProviders(<RouterProvider router={router} />); });
+
+ await userEvent.click(await screen.findByRole("button", { name: "Abrir persona" }));
+ await screen.findByRole("textbox", { name: "Nombre" });
+ await waitFor(() => expect(roleOptionCalls).toBe(1));
+ expect(userDetailCalls).toBe(1);
+ expect(fullRolesCalls).toBe(0);
+ expect(personAttributeCalls).toBe(1);
+
+ await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+ await waitFor(() => expect(screen.queryByRole("dialog", { name: "Editar usuario" })).not.toBeInTheDocument());
+
+ await userEvent.click(screen.getByRole("button", { name: "Abrir persona" }));
+ await screen.findByRole("textbox", { name: "Nombre" });
+ expect(userDetailCalls).toBe(2);
+ expect(personAttributeCalls).toBe(1);
 });

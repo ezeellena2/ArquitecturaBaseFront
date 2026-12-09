@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { ApiError } from "@/shared/api/ApiError";
 import { createQueryClient } from "@/shared/api/queryClient";
 import { fetchPersonAttributes, fetchPersonData, savePersonData } from "../api/personData";
-import { usePersonData } from "./usePersonData";
+import { usePersonAttributes, usePersonData } from "./usePersonData";
 vi.mock("../api/personData", () => ({ fetchPersonAttributes: vi.fn(), fetchPersonData: vi.fn(), savePersonData: vi.fn() }));
 const attribute = { id: "01990000-0000-7000-8000-000000000001", key: "branch", name: { es: "Sucursal" }, originalCulture: "es" as const, type: "Text" as const, sourceCatalogId: null, sourceCatalogName: null, position: 1, isActive: true, revision: 1, usedBy: [] };
 const userId = "01990000-0000-7000-8000-000000000002";
@@ -66,4 +66,25 @@ it("retires private values and query data when the server denies a save", async 
  await waitFor(() => expect(result.current.denied).toBe(true));
  expect(result.current.values).toBeNull();
  expect(client.getQueryCache().findAll({ queryKey: ["forms-person-data"] }).every(query => query.state.data === undefined)).toBe(true);
+});
+
+it("reuses cached person attributes across unmounts within staleTime and partitions by actor, permissions, and culture", async () => {
+ const client = createQueryClient(); client.setDefaultOptions({ queries: { retry: false } });
+ function Wrapper({ children }: PropsWithChildren) { return <QueryClientProvider client={client}>{children}</QueryClientProvider>; }
+ const baseScope = { actorId: "first", culture: "es" as const, permissions: ["users.manage"] };
+
+ const firstMount = renderHook(() => usePersonAttributes(baseScope), { wrapper: Wrapper });
+ await waitFor(() => expect(firstMount.result.current.isSuccess).toBe(true));
+ expect(fetchPersonAttributes).toHaveBeenCalledTimes(1);
+ firstMount.unmount();
+
+ const secondMount = renderHook(() => usePersonAttributes(baseScope), { wrapper: Wrapper });
+ await waitFor(() => expect(secondMount.result.current.isSuccess).toBe(true));
+ expect(fetchPersonAttributes).toHaveBeenCalledTimes(1);
+ secondMount.unmount();
+
+ const englishMount = renderHook(() => usePersonAttributes({ ...baseScope, culture: "en" }), { wrapper: Wrapper });
+ await waitFor(() => expect(englishMount.result.current.isSuccess).toBe(true));
+ expect(fetchPersonAttributes).toHaveBeenCalledTimes(2);
+ englishMount.unmount();
 });

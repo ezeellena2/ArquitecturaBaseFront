@@ -214,9 +214,8 @@ async function installMarketingRoutes(page, origin, options = {}) {
     }
 
     if (path === "/api/users/filter-counts") return json({
-      status: { all: users.length, active: users.filter(user => user.isActive).length, inactive: users.filter(user => !user.isActive).length },
-      roles: ["Admin", "Atención al cliente", "Taller", "Ventas"].map(name => ({ name, count: countRole(name) })),
-      createdWithin: [{ days: 7, count: 1 }, { days: 30, count: 4 }],
+      roles: ["Admin", "Atención al cliente", "Taller", "User", "Ventas"],
+      createdWithin: [7, 30],
     });
     if (path === "/api/users" && method === "GET") {
       const search = (url.searchParams.get("search") ?? "").toLocaleLowerCase("es");
@@ -232,6 +231,7 @@ async function installMarketingRoutes(page, origin, options = {}) {
     }
 
     if (path === "/api/roles/paged") return json(pageOf(roles));
+    if (path === "/api/roles/options") return json(roles.map(({ id, name, description, isSystemRole }) => ({ id, name, description, isSystemRole })));
     if (path === "/api/roles") return json(roles);
     if (path.startsWith("/api/roles/") && method === "GET") return json(roles.find(role => role.id === path.split("/").at(-1)) ?? null);
     if (path === "/api/permissions") return json(permissionGroups);

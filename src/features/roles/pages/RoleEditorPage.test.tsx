@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { roleQueryKey, type PermissionGroup } from "../api/roles";
 import { queryClient } from "@/shared/api/queryClient";
-import { rolesQueryKey, type RoleListItem } from "@/shared/api/roles";
+import { roleOptionsQueryKey, rolesQueryKey, userFilterOptionsQueryKey, type RoleListItem } from "@/shared/api/roles";
 import { currentUser } from "@/test/mocks/handlers";
 import { server } from "@/test/mocks/server";
 import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
@@ -1249,5 +1249,35 @@ describe("RoleEditorPage", () => {
     ).toBeChecked();
     // Lo sembrado del rol nuevo es su punto de partida: llega sin nada que guardar.
     expect(screen.getByRole("button", { name: "Guardar" })).toBeDisabled();
+  });
+
+  it("invalidates role options and user filter options when creating or updating a role", async () => {
+    server.use(
+      ...editorHandlers(),
+      http.get("/api/roles/paged", () => HttpResponse.json({ items: [admin, user, support], page: 1, pageSize: 20, totalCount: 3, totalPages: 1, hasPrevious: false, hasNext: false })),
+      http.post("/api/roles", () => roleCreated()),
+      http.put("/api/roles/r3", () => new HttpResponse(null, { status: 204 })),
+    );
+
+    queryClient.setQueryData(roleOptionsQueryKey, []);
+    queryClient.setQueryData(userFilterOptionsQueryKey, { roles: ["Admin", "Soporte", "User"], createdWithin: [7, 30] });
+    renderRouteWithProviders("/roles/nuevo");
+    await userEvent.type(await screen.findByRole("textbox", { name: "Nombre" }), "Ventas");
+    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+    await waitFor(() => expect(queryClient.getQueryState(roleOptionsQueryKey)?.isInvalidated).toBe(true));
+    expect(queryClient.getQueryState(userFilterOptionsQueryKey)?.isInvalidated).toBe(true);
+
+    queryClient.clear();
+    queryClient.setQueryData(roleOptionsQueryKey, []);
+    queryClient.setQueryData(userFilterOptionsQueryKey, { roles: ["Admin", "Soporte", "User"], createdWithin: [7, 30] });
+    await renderSupport();
+    const nameInput = screen.getByRole("textbox", { name: "Nombre" });
+    await userEvent.clear(nameInput);
+    await userEvent.type(nameInput, "Soporte Nivel 2");
+    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+    await waitFor(() => expect(queryClient.getQueryState(roleOptionsQueryKey)?.isInvalidated).toBe(true));
+    expect(queryClient.getQueryState(userFilterOptionsQueryKey)?.isInvalidated).toBe(true);
   });
 });

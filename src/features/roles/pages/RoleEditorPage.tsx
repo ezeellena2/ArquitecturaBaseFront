@@ -23,7 +23,7 @@ import { currentUserQueryKeyRoot } from "@/auth/useCurrentUser";
 import { ForbiddenPage } from "@/shared/ui/ForbiddenPage";
 import { ApiError } from "@/shared/api/ApiError";
 import { errorFeedback } from "@/shared/api/errorFeedback";
-import { rolesQueryKey, type RoleListItem } from "@/shared/api/roles";
+import { invalidateRoleCatalogs, type RoleListItem } from "@/shared/api/roles";
 import { useBreadcrumbLeaf } from "@/shared/hooks/useBreadcrumbLeaf";
 import { useUnsavedChangesGuard } from "@/shared/hooks/useUnsavedChangesGuard";
 import { Button } from "@/shared/ui/button";
@@ -353,7 +353,7 @@ function RoleEditor({ roleId }: { roleId: string | undefined }): ReactNode {
     onSuccess: async () => {
       notify({ id: "features/roles/pages/RoleEditorPage:1", kind: "success", message: isEditing ? t("feedback.updated") : t("feedback.created") });
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: rolesQueryKey }),
+        invalidateRoleCatalogs(queryClient),
         // Cambiar los permisos de un rol puede cambiar los propios: el backend ya invalidó su caché.
         queryClient.invalidateQueries({ queryKey: currentUserQueryKeyRoot }),
       ]);

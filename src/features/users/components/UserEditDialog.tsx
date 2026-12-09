@@ -20,12 +20,13 @@ import { LastInvitationStrip } from "./LastInvitationStrip";
 import { RolesField } from "./RolesField";
 import { UnlinkUserWhatsAppDialog } from "./UnlinkUserWhatsAppDialog";
 import { currentUserQueryKeyRoot, useCurrentUser } from "@/auth/useCurrentUser";
+import { usePermissions } from "@/auth/usePermissions";
 import { VerifyDestinationDialog } from "@/shared/ui/VerifyDestinationDialog";
 import { displayNameMaxLength } from "@/shared/api/accountRules";
 import { ApiError } from "@/shared/api/ApiError";
 import { errorFeedback } from "@/shared/api/errorFeedback";
 import { getLoginMethods, loginMethodsQueryKey } from "@/shared/api/loginMethods";
-import { rolesQueryKey } from "@/shared/api/roles";
+import { fetchRoleOptions, roleCatalogStaleTime, roleOptionsQueryKey, rolesQueryKey } from "@/shared/api/roles";
 import { UserDataSectionContext, type UserDataSaveState } from "@/shared/hooks/userDataSectionContext";
 import { useRestoreFocusOnClose } from "@/shared/hooks/useRestoreFocusOnClose";
 import { Surface } from "@/shared/ui/Surface";
@@ -159,7 +160,7 @@ function FieldRow({ icon: Icon, children }: { icon: IconComponent; children: Rea
 /// Guardar es el único primario. Desvincular y reenviar la invitación actúan en el momento, sin esperar a Guardar.
 ///
 /// La pantalla lo monta solo mientras está abierto, así arranca con lo que trae el detalle.
-export function UserEditDialog({ user, onClose }: { user: UserListItem; onClose: () => void }) {
+export function UserEditDialog({ user, prefetchedDetail, onClose }: { user: UserListItem; prefetchedDetail?: UserDetail; onClose: () => void }) {
   const { t } = useTranslation("users");
   const queryClient = useQueryClient();
   const restoreFocus = useRestoreFocusOnClose();
@@ -200,15 +201,29 @@ export function UserEditDialog({ user, onClose }: { user: UserListItem; onClose:
   const [isConfirmingUnlink, setIsConfirmingUnlink] = useState(false);
   const [isLinkingOwnPhone, setIsLinkingOwnPhone] = useState(false);
   const { data: currentUser } = useCurrentUser();
+  const { has } = usePermissions();
   const isOwnAccount = currentUser?.id === user.id;
   const [errors, setErrors] = useState<UserFormErrors>({ fields: {} });
   const emailRef = useRef<HTMLInputElement>(null);
   const numberRef = useRef<HTMLInputElement>(null);
 
-  // Se pide de nuevo al abrir, aunque haya caché: el PUT reemplaza el nombre y los roles con la revisión del detalle
-  // sembrado, y sembrar con lo viejo terminaría en un conflicto o en una comparación que no hacía falta (como el editor de
-  // roles).
-  const detailQuery = useQuery({ queryKey: userQueryKey(user.id), queryFn: () => fetchUser(user.id), refetchOnMount: "always" });
+  // Se pide de nuevo al abrir desde el listado, aunque haya caché: el PUT reemplaza el nombre y los roles con la revisión
+  // del detalle sembrado, y sembrar con lo viejo terminaría en un conflicto o en una comparación que no hacía falta. Cuando
+  // lo abre UserDataSectionShell, esa apertura ya trajo el detalle fresco y lo pasa en `prefetchedDetail` sin duplicar el GET.
+  const detailQuery = useQuery({
+    queryKey: userQueryKey(user.id),
+    queryFn: () => fetchUser(user.id),
+    initialData: prefetchedDetail,
+    refetchOnMount: prefetchedDetail === undefined ? "always" : false,
+  });
+  // Lanza la lectura liviana de roles en paralelo con el detalle en lugar de esperar a que monte RolesField.
+  useQuery({
+    queryKey: roleOptionsQueryKey,
+    queryFn: fetchRoleOptions,
+    staleTime: roleCatalogStaleTime,
+    enabled: has("roles.read"),
+    meta: { silent: true },
+  });
   const { data: methods } = useQuery({
     queryKey: loginMethodsQueryKey,
     queryFn: getLoginMethods,
@@ -221,8 +236,11 @@ export function UserEditDialog({ user, onClose }: { user: UserListItem; onClose:
 
   const detail = detailQuery.data;
   // Mientras se pide, `data` sigue siendo lo que había en caché, y si el pedido falla también: se siembra sólo con la
-  // lectura de este montaje, terminada y bien (como `RoleEditorPage`). Hasta entonces, la carga.
-  const hasFreshDetail = detailQuery.isSuccess && detailQuery.isFetchedAfterMount && !detailQuery.isFetching;
+  // lectura de este montaje, terminada y bien (o con `prefetchedDetail`, recién leído por `UserDataSectionShell`).
+  const hasFreshDetail =
+    detailQuery.isSuccess &&
+    !detailQuery.isFetching &&
+    (prefetchedDetail !== undefined || detailQuery.isFetchedAfterMount);
 
   // El borrador arranca con lo que trajo el detalle. Se ajusta durante el render y no con un efecto que copia
   // datos a otro estado (regla de rendimiento del CLAUDE.md del front). Si el detalle se vuelve a consultar
