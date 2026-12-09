@@ -598,7 +598,7 @@ it("shows a missing form without an operational error toast", async () => {
   expect(vi.mocked(notify).mock.calls.filter(([notice]) => notice.kind === "error")).toHaveLength(0);
 });
 
-it("retains the table and sort focus through loading and failure without refetching unchanged facets", async () => {
+it("retains the table and sort focus through loading and failure without opening the facets", async () => {
   const store = setup();
   let reads = 0, release = () => {};
   const pending = new Promise<void>(resolve => { release = resolve; });
@@ -620,7 +620,7 @@ it("retains the table and sort focus through loading and failure without refetch
   await waitFor(() => expect(vi.mocked(notify).mock.calls.some(([notice]) => notice.message.includes("sort-refresh"))).toBe(true));
   expect(screen.getByRole("link", { name: "Registrar visita" })).toBeInTheDocument();
   expect(sort).toHaveFocus();
-  expect(store.calls.filter(call => call.path.endsWith("/facets"))).toHaveLength(1);
+  expect(store.calls.filter(call => call.path.endsWith("/facets"))).toHaveLength(0);
 });
 
 it("shows Forbidden without issuing form reads when Read is absent", async () => {
