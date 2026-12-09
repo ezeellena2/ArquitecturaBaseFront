@@ -1544,7 +1544,7 @@ it("keeps the unsaved catalog when the menu language changes and shows the other
   const english = await screen.findByRole("textbox", { name: "Name" });
   expect(english).toHaveValue("Customers");
   expect(english).toHaveAccessibleDescription("Original (Spanish): Clientes editado");
-  await user.click(screen.getByRole("button", { name: "Edit Pérez" }));
+  await user.click(await screen.findByRole("button", { name: "Edit Pérez" }));
   expect(await screen.findByRole("textbox", { name: "Value · Decimal" })).toHaveValue("2,500.75");
   await doneOptions(user);
   await user.click(screen.getByRole("button", { name: "Save" }));
