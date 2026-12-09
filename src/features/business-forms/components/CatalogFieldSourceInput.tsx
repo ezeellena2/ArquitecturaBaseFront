@@ -18,7 +18,9 @@ type CatalogRow = NonNullable<ReturnType<typeof useCatalogPage>["data"]>["items"
 export function CatalogFieldSourceInput({ scope, value, label, readOnly, anyKind = false, selectedName, onChange, ...field }: { scope: CatalogReadScope; value: string | null; label: string; readOnly: boolean; anyKind?: boolean; selectedName?: string | null; onChange: (id: string) => void; id?: string; "aria-invalid"?: boolean; "aria-describedby"?: string; "data-question-control"?: string }) {
   const { t } = useTranslation("forms");
   const pages = usePickerPages<CatalogRow>();
-  const query = useCatalogPage(scope, { page: pages.page, pageSize: 20, sort: "name", search: pages.settled, ...(anyKind ? {} : { kind: "Manual" as const, state: "Active" as const }) }, "global");
+  const [opened, setOpened] = useState(false);
+  const needsName = !!value && selectedName === undefined;
+  const query = useCatalogPage(scope, { page: pages.page, pageSize: 20, sort: "name", search: pages.settled, ...(anyKind ? {} : { kind: "Manual" as const, state: "Active" as const }) }, "global", opened || needsName);
   const list = pages.list(query);
   // The last one chosen keeps its name while another search shows other catalogs.
   const [picked, setPicked] = useState<{ id: string; name: string } | null>(null);
@@ -32,5 +34,6 @@ export function CatalogFieldSourceInput({ scope, value, label, readOnly, anyKind
     selectedOptions={value ? [{ id: value, label: currentName || "…" }] : undefined}
     search={pages.search} onSearchChange={pages.onSearchChange} total={list.total} loading={list.loading} failed={list.failed} onRetry={() => void query.refetch()}
     onLoadMore={list.onLoadMore} loadingMore={list.loadingMore} pageSize={list.pageSize}
+    onOpenChange={setOpened}
     onChange={id => { const row = list.options.find(item => item.id === id); if (row) setPicked({ id, name: row.name }); onChange(id); }} />;
 }

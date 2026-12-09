@@ -51,12 +51,12 @@ export function useCatalogPresentationCheck(scope: CatalogReadScope, id: string,
   return useQuery({ queryKey: [...root, JSON.stringify(presentation)], queryFn: ({ signal }) => checkCatalogPresentation(id, presentation!, signal), enabled: canRead(scope) && id !== "" && revision !== null && presentation !== null, gcTime: 0, meta: { errorOwner: "local" } });
 }
 
-export function useCatalogPage(scope: CatalogReadScope, query: CatalogListQuery, errorOwner: "local" | "global" = "local") {
+export function useCatalogPage(scope: CatalogReadScope, query: CatalogListQuery, errorOwner: "local" | "global" = "local", enabled = true) {
   const root = [...catalogScopeKey(scope), "list"] as const;
   useUnobservedQueryCleanup(root);
   const owner = JSON.stringify(root);
   const [lastLoaded, setLastLoaded] = useState<{ owner: string; data: Awaited<ReturnType<typeof fetchCatalogPage>> } | null>(null);
-  const list = useQuery({ queryKey: [...root, query], queryFn: ({ signal }) => fetchCatalogPage(query, signal), enabled: canRead(scope),
+  const list = useQuery({ queryKey: [...root, query], queryFn: ({ signal }) => fetchCatalogPage(query, signal), enabled: enabled && canRead(scope),
     placeholderData: (previous, previousQuery) => JSON.stringify(previousQuery?.queryKey.slice(0, root.length)) === owner ? keepPreviousData(previous) : undefined,
     gcTime: 0, meta: { errorOwner } });
   if (list.data && !list.isPlaceholderData && (lastLoaded?.owner !== owner || lastLoaded.data !== list.data)) setLastLoaded({ owner, data: list.data });

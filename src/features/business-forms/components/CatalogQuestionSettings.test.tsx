@@ -110,6 +110,16 @@ function serveRecipientPreview() {
 }
 const settings = (catalog: string, onPreviewChange = vi.fn()) => <MemoryRouter><CatalogQuestionSettings scope={previewScope} source={{ catalog }} questionId="q" definitionId={formId} readOnly={false} onCatalogChange={vi.fn()} onSourceChange={vi.fn()} onPreviewChange={onPreviewChange}/></MemoryRouter>;
 
+it("reads recipient samples only after opening the filters section", async () => {
+  const requests = serveRecipientPreview();
+  renderWithProviders(settings(manualId));
+  await screen.findByRole("button", { name: "Expandir «" + filtersTitle + "»" });
+  await act(async () => {});
+  expect(requests.samples).toBe(0);
+  await expand(filtersTitle);
+  await waitFor(() => expect(requests.samples).toBe(1));
+});
+
 it("drops the recipient chosen for a Manual catalog when the question moves to a Filters catalog", async () => {
   const requests = serveRecipientPreview(), onPreviewChange = vi.fn();
   const view = renderWithProviders(settings(manualId, onPreviewChange));
@@ -220,6 +230,7 @@ it("retries the recipient samples after they fail", async () => {
   const requests = serveRecipientPreview();
   server.use(http.get("/api/forms/recipient-samples", () => { requests.samples++; return requests.samples === 1 ? HttpResponse.json({ title: "Error", status: 500, traceId: "trace" }, { status: 500 }) : HttpResponse.json(page([{ id: juan, name: "Juan" }])); }));
   renderWithProviders(settings(manualId));
+  await expand(filtersTitle);
   const failed = await screen.findByRole("alert");
   expect(failed).toHaveTextContent("No se pudo preparar la vista previa.");
   await userEvent.click(within(failed).getByRole("button", { name: "Reintentar" }));
@@ -231,6 +242,7 @@ it("keeps Retry disabled during the wait of a 429 on the recipient samples", asy
   const requests = serveRecipientPreview();
   server.use(http.get("/api/forms/recipient-samples", () => { requests.samples++; return HttpResponse.json({ code: "RateLimit.Exceeded", retryAfter: 5 }, { status: 429 }); }));
   renderWithProviders(settings(manualId));
+  await expand(filtersTitle);
   const failed = await screen.findByRole("alert");
   expect(failed).toHaveTextContent("No se pudo preparar la vista previa.");
   const retry = within(failed).getByRole("button", { name: "Reintentar" });
@@ -255,6 +267,7 @@ it.each([
   const requests = serveRecipientPreview();
   server.use(http.get("/api/forms/recipient-samples", () => { requests.samples++; return HttpResponse.json(body, { status }); }));
   renderWithProviders(settings(manualId));
+  await expand(filtersTitle);
   const failed = await screen.findByRole("alert");
   expect(failed).toHaveTextContent(text);
   expect(within(failed).queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument();
@@ -373,6 +386,7 @@ it("says it is searching while the people to try with load again after Retry", a
   const gate = new Promise<void>(resolve => { release = resolve; });
   server.use(http.get("/api/forms/recipient-samples", async () => { requests.samples++; if (requests.samples === 1) return HttpResponse.json({ title: "Error", status: 500 }, { status: 500 }); await gate; return HttpResponse.json(page([{ id: juan, name: "Juan" }])); }));
   renderWithProviders(settings(manualId));
+  await expand(filtersTitle);
   const failed = await screen.findByRole("alert");
   await userEvent.click(within(failed).getByRole("button", { name: "Reintentar" }));
   expect(await screen.findByText("Buscando…")).toBeInTheDocument();

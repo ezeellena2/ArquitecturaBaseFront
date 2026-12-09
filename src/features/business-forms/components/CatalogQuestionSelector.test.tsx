@@ -23,6 +23,19 @@ async function openList() {
   return screen.findByRole("listbox", { name: "Catálogo" });
 }
 
+it("keeps the catalog list unread while the picker with a known name is closed", async () => {
+  const reads = vi.fn(() => HttpResponse.json(page));
+  server.use(http.get("/api/forms/catalogs", reads));
+  await act(async () => {
+    renderWithProviders(<MemoryRouter><CatalogQuestionSelector scope={scope} value={id}
+      selectedName="Clientes privados" readOnly={false} onChange={vi.fn()} /></MemoryRouter>);
+  });
+  expect(catalog()).toHaveAccessibleName("Catálogo Clientes privados");
+  expect(reads).not.toHaveBeenCalled();
+  expect(await within(await openList()).findByRole("option", { name: "Clientes privados" })).toBeInTheDocument();
+  expect(reads).toHaveBeenCalledTimes(1);
+});
+
 // The same dropdown as a catalog field and a person attribute (2026-10-31): the first catalogs when it opens, of every kind;
 // an inactive or unavailable one shows why and cannot be chosen. No select, search, pages, link or notes of its own.
 it("is the catalog dropdown, with every kind of catalog and the unusable ones off with their reason", async () => {

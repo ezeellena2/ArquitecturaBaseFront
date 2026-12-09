@@ -112,7 +112,7 @@ export function PersonAttributeDialog({ scope, attribute, takenKeys, onClose, on
     options={(["Catalog", "Text"] as const).map(option => ({ id: option, label: t(option === "Catalog" ? "catalogs.fields.types.catalog" : "catalogs.fields.types.text") }))} /></DisabledReason>
   </FormField>
   {type === "Catalog" ? <FormField label={t("catalogQuestion.catalog")} required error={message("sourceCatalogId") ?? required("sourceCatalogId")}>
-   {canReadCatalogs ? <DisabledReason reason={inUseReason} className="grid w-full"><CatalogFieldSourceInput scope={scope} value={sourceCatalogId} label={t("catalogQuestion.catalog")} readOnly={busy || inUse} onChange={changeSource} /></DisabledReason>
+   {canReadCatalogs ? <DisabledReason reason={inUseReason} className="grid w-full"><CatalogFieldSourceInput scope={scope} value={sourceCatalogId} selectedName={sourceCatalogId === attribute?.sourceCatalogId ? attribute.sourceCatalogName : null} label={t("catalogQuestion.catalog")} readOnly={busy || inUse} onChange={changeSource} /></DisabledReason>
     : <DisabledReason reason={t("catalogQuestion.requiresRead")} className="grid w-full"><Input disabled value={attribute?.sourceCatalogName ?? ""} /></DisabledReason>}
   </FormField> : null}
   {removalCount !== null && removalPending ? <CheckboxField label={t("personData.confirmValueRemoval", { count: removalCount })} checked={confirmValues} disabled={busy} onCheckedChange={setConfirmValues} /> : null}
