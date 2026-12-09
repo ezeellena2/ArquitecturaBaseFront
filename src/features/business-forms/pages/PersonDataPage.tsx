@@ -28,7 +28,7 @@ import { WideTable } from "@/shared/ui/WideTable";
 import type { PersonAttribute, PersonDataPageQuery, PersonDataRow } from "../api/personData";
 import { PersonAttributeDialog } from "../components/PersonAttributeDialog";
 import { administrativeName } from "../editorModel";
-import { personDataForbidden, personDataScopeKey, usePersonAttributes, usePersonDataPage, type PersonDataScope } from "../hooks/usePersonData";
+import { personDataForbidden, personDataScopeKey, usePersonAttributes, usePersonDataPage, usePersonMissing, type PersonDataScope } from "../hooks/usePersonData";
 
 const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // OT1-C: the people order by their name or by a datum, as its cell reads it, with whoever lacks it last. The table names a datum's
@@ -64,16 +64,20 @@ function PersonDataWorkspace({ scope }: { scope: PersonDataScope }) {
  const [denied, setDenied] = useState(false), [peopleDenied, setPeopleDenied] = useState(false);
  const [editing, setEditing] = useState<PersonAttribute | "new" | null>(null);
  const attributes = usePersonAttributes(scope, !denied);
- const people = usePersonDataPage(scope, { page: pagination.page, pageSize: pagination.pageSize, search: pagination.search, ...peopleSortQuery(sort) }, !denied && !peopleDenied && pagination.ready);
- const lostAttributes = personDataForbidden(attributes.error), lostPeople = personDataForbidden(people.error);
+ const list = attributes.data?.items ?? [], active = list.filter(attribute => attribute.isActive);
+ const used = active.filter(attribute => attribute.usedBy.length > 0);
+ const canRequestPeople = !denied && !peopleDenied && pagination.ready;
+ const people = usePersonDataPage(scope, { page: pagination.page, pageSize: pagination.pageSize, search: pagination.search, includeMissing: false, ...peopleSortQuery(sort) }, canRequestPeople);
+ const missing = usePersonMissing(scope, pagination.search ?? "", canRequestPeople && used.length > 0);
+ const lostAttributes = personDataForbidden(attributes.error), lostPeople = personDataForbidden(people.error) || personDataForbidden(missing.error);
  if (lostAttributes && !denied) { setDenied(true); setEditing(null); }
  if (lostPeople && !peopleDenied) setPeopleDenied(true);
  useEffect(() => {
-  const key = denied ? privateKey : peopleDenied ? [...privateKey, "page"] : null;
-  if (key) { void client.cancelQueries({ queryKey: key }); client.removeQueries({ queryKey: key }); }
+  const keys = denied ? [privateKey] : peopleDenied ? [[...privateKey, "page"], [...privateKey, "missing"]] : [];
+  for (const key of keys) { void client.cancelQueries({ queryKey: key }); client.removeQueries({ queryKey: key }); }
  }, [denied, peopleDenied, client, privateKey]);
  if (denied || lostAttributes) return <ForbiddenPage title={t("personData.title")} />;
- const list = attributes.data?.items ?? [], active = list.filter(attribute => attribute.isActive), canReadPeople = scope.permissions.includes("users.read") && !peopleDenied && !lostPeople;
+ const canReadPeople = scope.permissions.includes("users.read") && !peopleDenied && !lostPeople;
  const title = (attribute: PersonAttribute) => administrativeName(attribute.name, scope.culture);
  // The forms are named only with formtemplates.read; without it each use comes unnamed and only how many is shown.
  const usage = (attribute: PersonAttribute) => !attribute.usedBy.length ? "—" : attribute.usedBy.every(use => use.name !== null) ? attribute.usedBy.map(use => use.name).join(", ") : t("personData.usedInForms", { count: attribute.usedBy.length });
@@ -82,10 +86,16 @@ function PersonDataWorkspace({ scope }: { scope: PersonDataScope }) {
  const columns: Column<PersonDataRow>[] = [
   { id: "displayName", header: t("personData.person"), sortable: true, sortKind: "text", cell: person => person.displayName ?? t("personData.unnamed") },
   ...active.map(attribute => ({ id: attribute.id, header: title(attribute), sortable: true as const, sortKind: "text" as const, cell: (person: PersonDataRow) => person.values[attribute.id]?.text || "—" })),
-  ...(canEditPeople ? [{ id: "actions", header: t("actionsColumn"), sortable: false as const, cell: (person: PersonDataRow) => <IconButton label={t("personData.editPerson", { name: person.displayName ?? t("personData.unnamed") })} size="icon-sm" onClick={() => extension.openUser(person.userId, () => void client.invalidateQueries({ queryKey: [...privateKey, "page"] }))}><PencilIcon className="size-4" /></IconButton> }] : []),
+  ...(canEditPeople ? [{ id: "actions", header: t("actionsColumn"), sortable: false as const, cell: (person: PersonDataRow) => <IconButton label={t("personData.editPerson", { name: person.displayName ?? t("personData.unnamed") })} size="icon-sm" onClick={() => extension.openUser(person.userId, () => {
+   void client.invalidateQueries({ queryKey: [...privateKey, "page"] });
+   void client.invalidateQueries({ queryKey: [...privateKey, "missing"] });
+  })}><PencilIcon className="size-4" /></IconButton> }] : []),
  ];
  // The server counts the whole filtered set; only the attributes a filter uses are summarized, as in CE4-A.
- const summary = people.data ? [t("personData.peopleCount", { count: people.data.totalCount }), ...active.filter(attribute => attribute.usedBy.length > 0).flatMap(attribute => { const entry = people.data.missing.find(item => item.attributeId === attribute.id); return entry ? [t("personData.missingCount", { count: entry.count, name: title(attribute) })] : []; })].join(" · ") : null;
+ const summary = people.data ? [t("personData.peopleCount", { count: people.data.totalCount }), ...used.flatMap(attribute => {
+  const entry = missing.data?.find(item => item.attributeId === attribute.id);
+  return entry ? [t("personData.missingCount", { count: entry.count, name: title(attribute) })] : [];
+ })].join(" · ") : null;
  // After a revision conflict the dialog continues from the saved attribute; closing it meanwhile keeps it closed. A failed read
  // keeps the cached list, so it changes nothing and returns its error for the dialog to say.
  const reloadEditing = async (): Promise<unknown> => {

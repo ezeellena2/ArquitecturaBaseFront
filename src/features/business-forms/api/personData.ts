@@ -32,7 +32,7 @@ export interface PersonAttributeBody { readonly key: string; readonly name: Read
 export interface UpdatePersonAttributeBody extends Omit<PersonAttributeBody, "key"> { readonly expectedRevision: number; readonly position: number; readonly isActive: boolean; readonly confirmValueRemoval?: true }
 export interface PersonDataBody { readonly expectedRevision: number | null; readonly values: Readonly<Record<string, string | null>> }
 /** OT1-C: the people order by their name or by a datum, `attribute` with its id in `sortAttributeId`. */
-export interface PersonDataPageQuery { readonly page: number; readonly pageSize: number; readonly sort?: "displayName" | "-displayName" | "attribute" | "-attribute"; readonly sortAttributeId?: string; readonly search?: string }
+export interface PersonDataPageQuery { readonly page: number; readonly pageSize: number; readonly sort?: "displayName" | "-displayName" | "attribute" | "-attribute"; readonly sortAttributeId?: string; readonly search?: string; readonly includeMissing?: false }
 export interface PersonAttributeOptionsQuery { readonly page: number; readonly pageSize: number; readonly sort?: "text" | "-text"; readonly search?: string }
 export class UnsupportedPersonDataResponse extends Error { constructor() { super("Unsupported person data response."); this.name = "UnsupportedPersonDataResponse"; } }
 function read<T>(schema: z.ZodType<T>, value: unknown): T {
@@ -64,6 +64,10 @@ export async function createPersonAttribute(body: PersonAttributeBody, signal?: 
 }
 export const updatePersonAttribute = async (attributeId: string, body: UpdatePersonAttributeBody, signal?: AbortSignal) => readPersonAttribute(await api.put<unknown>(`/api/forms/person-attributes/${id(attributeId)}`, body, { signal, cache: "no-store" }), attributeId, body.expectedRevision);
 export const fetchPersonDataPage = async (query: PersonDataPageQuery, signal?: AbortSignal) => readPersonDataPage(await api.get<unknown>(`/api/forms/person-data?${queryString(query)}`, { signal, cache: "no-store" }));
+export async function fetchPersonMissing(search: string, signal?: AbortSignal) {
+  const query = new URLSearchParams({ search });
+  return read(missing, await api.get<unknown>(`/api/forms/person-data/missing?${query}`, { signal, cache: "no-store" }));
+}
 export const fetchPersonData = async (userId: string, signal?: AbortSignal) => readPersonData(await api.get<unknown>(`/api/forms/person-data/${id(userId)}`, { signal, cache: "no-store" }), userId);
 export const savePersonData = async (userId: string, body: PersonDataBody, signal?: AbortSignal) => readPersonData(await api.put<unknown>(`/api/forms/person-data/${id(userId)}`, body, { signal, cache: "no-store" }), userId, body.expectedRevision);
 export const fetchPersonAttributeOptions = async (attributeId: string, query: PersonAttributeOptionsQuery, signal?: AbortSignal) => readPersonAttributeOptions(await api.get<unknown>(`/api/forms/person-attributes/${id(attributeId)}/options?${queryString(query)}`, { signal, cache: "no-store" }));

@@ -62,13 +62,15 @@ export function createPersonDataVisualFixtures(language: "es" | "en", scenario: 
       const options = path.includes("/" + ids.branch + "/") ? branches : zones;
       return Response.json(page(options.filter(option => option.text.toLocaleLowerCase(language).includes(search)), Number(url.searchParams.get("page") ?? 1), Number(url.searchParams.get("pageSize") ?? 20)));
     }
-    if (path === "/api/forms/person-data") {
+    if (path === "/api/forms/person-data" || path === "/api/forms/person-data/missing") {
       const search = (url.searchParams.get("search") ?? "").toLocaleLowerCase(language);
       const rows: PersonDataRow[] = users.filter(user => (user.displayName ?? "").toLocaleLowerCase(language).includes(search)).map(user => ({ userId: user.id, displayName: user.displayName, values: records.get(user.id)!.values }));
       if (url.searchParams.get("sort") === "-displayName") rows.reverse();
-      // Like the server: per active attribute, the people of the whole filtered set without a value.
-      const missing = attributes.filter(attribute => attribute.isActive).map(attribute => ({ attributeId: attribute.id, count: rows.filter(row => !row.values[attribute.id]?.value).length }));
-      return Response.json({ ...page(rows, Number(url.searchParams.get("page") ?? 1), Number(url.searchParams.get("pageSize") ?? 20)), missing });
+      const missing = (used: boolean) => attributes.filter(attribute => attribute.isActive && (!used || attribute.usedBy.length > 0))
+        .map(attribute => ({ attributeId: attribute.id, count: rows.filter(row => !row.values[attribute.id]?.value).length }));
+      if (path.endsWith("/missing")) return Response.json(missing(true));
+      return Response.json({ ...page(rows, Number(url.searchParams.get("page") ?? 1), Number(url.searchParams.get("pageSize") ?? 20)),
+        missing: url.searchParams.get("includeMissing") === "false" ? [] : missing(false) });
     }
     if (path.startsWith("/api/forms/person-data/")) return Response.json(records.get(path.split("/").at(-1)!)!);
     const user = users.find(user => path === "/api/users/" + user.id);

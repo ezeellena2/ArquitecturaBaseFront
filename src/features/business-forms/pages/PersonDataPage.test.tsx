@@ -57,11 +57,30 @@ it("shows the dedicated people table with field values when both read permission
 it("summarizes how many people match and how many lack each attribute used by a filter", async () => {
  const zoneId = "01990000-0000-7000-8000-000000000007";
  const zone = { ...attribute, id: zoneId, key: "zone", name: { es: "Zona", en: "Zone" }, position: 0, usedBy: [{ definitionId: "01990000-0000-7000-8000-000000000008", name: "Pedir repuesto" }] };
- server.use(http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["formpersondata.manage", "users.read"] })), http.get("/api/forms/person-attributes", () => HttpResponse.json({ items: [zone, attribute] })), http.get("/api/forms/person-data", () => HttpResponse.json({ ...people, totalCount: 6, missing: [{ attributeId: zoneId, count: 2 }, { attributeId: id, count: 1 }] })));
+ const pages: URL[] = [], summaries: URL[] = [];
+ server.use(
+  http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["formpersondata.manage", "users.read"] })),
+  http.get("/api/forms/person-attributes", () => HttpResponse.json({ items: [zone, attribute] })),
+  http.get("/api/forms/person-data", ({ request }) => {
+   const url = new URL(request.url);
+   pages.push(url);
+   const page = Number(url.searchParams.get("page") ?? 1);
+   return HttpResponse.json({ ...people, page, totalCount: 26, totalPages: 2, hasNext: page === 1, hasPrevious: page > 1, missing: [] });
+  }),
+  http.get("/api/forms/person-data/missing", ({ request }) => {
+   summaries.push(new URL(request.url));
+   return HttpResponse.json([{ attributeId: zoneId, count: 2 }]);
+  }),
+ );
  await act(async () => { renderWithProviders(<MemoryRouter><PersonDataPage /></MemoryRouter>); });
  const table = (await screen.findByRole("heading", { name: "Personas" })).closest("section")!;
- expect(await within(table).findByText("6 personas · 2 sin Zona")).toBeInTheDocument();
+ expect(await within(table).findByText("26 personas · 2 sin Zona")).toBeInTheDocument();
  expect(within(table).queryByText(/sin Sucursal/)).not.toBeInTheDocument();
+ await userEvent.click(within(table).getByRole("button", { name: "Página siguiente" }));
+ await waitFor(() => expect(pages.at(-1)?.searchParams.get("page")).toBe("2"));
+ expect(pages.every(url => url.searchParams.get("includeMissing") === "false")).toBe(true);
+ expect(summaries).toHaveLength(1);
+ expect(within(table).getByText("26 personas · 2 sin Zona")).toBeInTheDocument();
 });
 it("shows an attribute named only in the other language with that name in both tables", async () => {
  await mount(["formpersondata.manage", "users.read"], [{ ...attribute, name: { en: "Zone" }, originalCulture: "en" }]);

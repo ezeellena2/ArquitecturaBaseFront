@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/shared/api/ApiError";
-import { fetchPersonAttributes, fetchPersonData, fetchPersonDataPage, fetchPersonAttributeOptions, savePersonData, type PersonData, type PersonDataPageQuery } from "../api/personData";
+import { fetchPersonAttributes, fetchPersonData, fetchPersonDataPage, fetchPersonMissing, fetchPersonAttributeOptions, savePersonData, type PersonData, type PersonDataPageQuery } from "../api/personData";
 import type { FormCulture } from "../model";
 import { useUnobservedQueryCleanup } from "./useUnobservedQueryCleanup";
 
 export interface PersonDataScope { readonly actorId: string | null; readonly culture: FormCulture; readonly permissions: readonly string[] }
 export const personDataScopeKey = (scope: PersonDataScope) => ["forms-person-data", scope.actorId, [...new Set(scope.permissions)].sort().join(","), scope.culture] as const;
 const attributeAccess = (scope: PersonDataScope) => !!scope.actorId && ["users.manage", "formpersondata.manage", "formtemplates.manage"].some(permission => scope.permissions.includes(permission));
+const peopleAccess = (scope: PersonDataScope) => !!scope.actorId && scope.permissions.includes("formpersondata.manage") && scope.permissions.includes("users.read");
 export const personDataForbidden = (error: unknown) => error instanceof ApiError && (error.status === 401 || error.status === 403);
 export const personAttributesStaleTime = 30_000;
 export const personAttributesGcTime = 60_000;
@@ -19,8 +20,14 @@ export function usePersonDataPage(scope: PersonDataScope, query: PersonDataPageQ
  const root = personDataScopeKey(scope), owner = JSON.stringify(root), key = [...root, "page", query] as const;
  useUnobservedQueryCleanup(key);
  // While another page, search or order arrives, the rows in sight stay dimmed (LC2-A); never another owner's.
- return useQuery({ queryKey: key, queryFn: ({ signal }) => fetchPersonDataPage(query, signal), enabled: enabled && !!scope.actorId && scope.permissions.includes("formpersondata.manage") && scope.permissions.includes("users.read"), staleTime: 0, gcTime: 0, meta: { errorOwner: "local" },
+ return useQuery({ queryKey: key, queryFn: ({ signal }) => fetchPersonDataPage(query, signal), enabled: enabled && peopleAccess(scope), staleTime: 0, gcTime: 0, meta: { errorOwner: "local" },
   placeholderData: (previous, previousQuery) => JSON.stringify(previousQuery?.queryKey.slice(0, root.length)) === owner ? keepPreviousData(previous) : undefined });
+}
+export function usePersonMissing(scope: PersonDataScope, search: string, enabled: boolean) {
+ const key = [...personDataScopeKey(scope), "missing", search] as const;
+ useUnobservedQueryCleanup(key);
+ return useQuery({ queryKey: key, queryFn: ({ signal }) => fetchPersonMissing(search, signal),
+  enabled: enabled && peopleAccess(scope), staleTime: 0, gcTime: 0, meta: { errorOwner: "local" } });
 }
 /** The options of a catalog datum, fifty at a time and searched in the server; its field asks for them only while its list is open. */
 export function usePersonAttributeOptions(scope: PersonDataScope, id: string, search: string, enabled = true) {
