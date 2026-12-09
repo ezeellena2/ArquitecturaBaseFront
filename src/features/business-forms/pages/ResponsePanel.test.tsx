@@ -219,7 +219,10 @@ it("propagates the static state filter to the settled sheet and to the counts of
   await userEvent.click(within(await screen.findByRole("listbox", { name: "Estado" })).getByRole("option", { name: "Aprobada" }));
   await waitFor(() => expect(reads.searches.at(-1)).toMatchObject({ state: "Approved" }));
   await userEvent.click(screen.getByRole("button", { name: /^Filtros/ }));
-  await userEvent.click(within(await screen.findByRole("dialog", { name: "Filtros" })).getByRole("button", { name: "Cargó" }));
+  const filters = within(await screen.findByRole("dialog", { name: "Filtros" }));
+  await userEvent.click(filters.getByRole("button", { name: "Cargó" }));
+  await act(async () => { filters.getByRole("button", { name: "Cargó Todas" }).focus(); });
+  await userEvent.keyboard("{Enter}");
   await waitFor(() => expect(counts.some(body => body.filter?.state === "Approved")).toBe(true));
 });
 it("opens only a fixed PDF tab from the row marker and loads no bytes before explicit viewing", async () => {

@@ -32,13 +32,15 @@ export function ResponseFacetControl({ formId, filter, dimension, fieldId, label
 }) {
   const { t } = useTranslation("forms");
   const { ref: visibilityRef, visible } = useElementVisibility<HTMLDivElement>();
+  const [open, setOpen] = useState(false);
   const [search, setSearch] = useState(""), [settled, setSettled] = useState("");
   useEffect(() => { const timer = setTimeout(() => setSettled(search.trim()), 300); return () => clearTimeout(timer); }, [search]);
   // «Mostrar … más» reads the next page and keeps the ones already in sight; another search starts again from the first. The
   // server keeps every option of the responses, ordered by its name, whatever the other filters, so the pages already read stay.
   const [more, setMore] = useState<{ search: string; page: number; earlier: readonly FacetOption[] }>({ search: "", page: 1, earlier: [] });
   const pages = more.search === settled ? more : { search: settled, page: 1, earlier: [] };
-  const query = useResponseFacet(formId, filter, dimension, fieldId, pages.page, settled, visible, !onReadError);
+  const needsSelectedLabel = visible && selected !== null && selectedLabel === undefined;
+  const query = useResponseFacet(formId, filter, dimension, fieldId, pages.page, settled, open || needsSelectedLabel, !onReadError);
   useEffect(() => { onReadError?.(`${dimension}:${fieldId ?? ""}`, query.error); }, [onReadError, dimension, fieldId, query.error]);
   // Whether it has many options is known from the first page without a search, and kept while searching.
   const [many, setMany] = useState(false);
@@ -58,7 +60,7 @@ export function ResponseFacetControl({ formId, filter, dimension, fieldId, label
   const loadingMore = pages.page > 1 && query.isPlaceholderData && query.isFetching;
   const chosen = loaded.find(option => option.id === selected);
   return <div ref={visibilityRef}>
-    <Picker label={label} first={{ id: all, label: t("responses.all") }} value={selected ?? all}
+    <Picker label={label} first={{ id: all, label: t("responses.all") }} value={selected ?? all} onOpenChange={setOpen}
       options={!query.data || searching || failed ? [] : loaded.map(option => ({ id: option.id, label: text(option) }))}
       selectedOptions={selected === null ? undefined : [{ id: selected, label: selectedLabel ?? (chosen ? text(chosen) : "…") }]}
       {...many ? { search, onSearchChange: setSearch, total: query.data?.totalCount } : {}}

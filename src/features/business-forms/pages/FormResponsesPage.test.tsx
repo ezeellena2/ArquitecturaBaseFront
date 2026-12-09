@@ -150,10 +150,14 @@ async function openResponseTab(name: "Respuesta" | "Actividad" | "PDF") {
 // Board PL1-A: «Filtros» opens what can be filtered on the left and, on the right, what is chosen in the marked one.
 /** A filter of «Filtros» is the only piece to choose (DS1-A): its button says the filter and what is chosen, and its list opens with
  * the keyboard, like the other Radix lists in the tests. */
-async function openFacet(dialog: HTMLElement, name: string) {
+async function pressFacetTrigger(dialog: HTMLElement, name: string) {
   const trigger = within(dialog).getByRole("button", { name: (accessible, element) => accessible.startsWith(name + " ") && element?.getAttribute("aria-haspopup") === "listbox" });
   await act(async () => { trigger.focus(); });
   await userEvent.keyboard("{Enter}");
+}
+
+async function openFacet(dialog: HTMLElement, name: string) {
+  await pressFacetTrigger(dialog, name);
   return within(await screen.findByRole("listbox", { name }));
 }
 
@@ -924,11 +928,11 @@ describe("response sheet", () => {
     renderRouteWithProviders(`/formularios/${responseFormId}/respuestas`);
     await screen.findByRole("table");
     const dialog = await openFilters("Cargó");
+    await openFacet(dialog, "Cargó");
     await waitFor(() => expect(notify).toHaveBeenCalledTimes(1));
     expect(vi.mocked(notify).mock.calls[0][0].action).toBeUndefined();
     // The open list says it could not load (boards PL2-A and DS1-A).
-    await openFacet(dialog, "Cargó");
-    expect(screen.getByText("No se pudieron traer las opciones.")).toBeInTheDocument();
+    expect(await screen.findByText("No se pudieron traer las opciones.")).toBeInTheDocument();
     if (status === 429) {
       // The wait of the facet is the reason of its disabled Reintentar, not a text in the list.
       const wait = /^Esperá [0-9]+ segundos para volver a intentar\.$/;
@@ -981,7 +985,7 @@ describe("response sheet", () => {
     );
     renderRouteWithProviders(`/formularios/${responseFormId}/respuestas`);
     await screen.findByRole("table");
-    await openFilters("Cargó");
+    await pressFacetTrigger(await openFilters("Cargó"), "Cargó");
     await screen.findByRole("heading", { name: /permiso/i });
     expect(screen.queryByText("TEST-000002")).not.toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();

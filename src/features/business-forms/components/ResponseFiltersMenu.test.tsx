@@ -70,6 +70,21 @@ it("lists what can be filtered and starts with Recibida, without Apply, Cancelar
   expect(panel.queryByText("Contando…")).not.toBeInTheDocument();
 });
 
+it("loads only the facet whose picker is opened", async () => {
+  const requests = setup();
+  menu(selected);
+  const panel = await open();
+  for (const name of ["Fallas", "¿Llegó completo?", "Cargó", "Versión del formulario", "Artículo"]) {
+    await userEvent.click(panel.getByRole("button", { name }));
+    expect(filterButton(panel, name)).toHaveAttribute("aria-expanded", "false");
+  }
+  expect(requests).toEqual([]);
+
+  const list = await openCombo(panel, "Artículo");
+  expect(await list.findByRole("option", { name: "Lavandina 2 L" })).toBeInTheDocument();
+  expect(requests).toEqual([expect.objectContaining({ dimension: "choice", fieldId: article.fieldId, page: 1 })]);
+});
+
 // Whoever only completes forms filters what they loaded: «Cargó» would always be them (CW6-C).
 it("leaves Cargó out for whoever only completes forms and does not count by person", async () => {
   const counts = setup({ permissions: ["formrecords.create"] });
@@ -106,16 +121,27 @@ it("applies the option chosen in a question's combo at once, without counts nor 
 
 // A catalog question's column has no options: its closed combo says the name remembered when it was chosen.
 it("names the chosen catalog option in its closed combo and remembers the name of another one", async () => {
-  setup();
+  const requests = setup();
   const apply = vi.fn();
   menu({ ...selected, conditions: [{ fieldId: article.fieldId, operator: "in", values: [bleach] }] }, apply, { [bleach]: "Lavandina 2 L" });
   const panel = await open();
   await userEvent.click(panel.getByRole("button", { name: "Artículo con filtro" }));
   expect(filterButton(panel, "Artículo")).toHaveAccessibleName("Artículo Lavandina 2 L");
+  expect(requests).toEqual([]);
   const list = await openCombo(panel, "Artículo");
   expect(await list.findByRole("option", { name: "Lavandina 2 L" })).toHaveAttribute("aria-selected", "true");
   await userEvent.click(list.getByRole("option", { name: "Detergente 750 ml" }));
   expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ conditions: [{ fieldId: article.fieldId, operator: "in", values: [detergent] }] }), [], { [detergent]: "Detergente 750 ml" });
+});
+
+it("loads the label of a version filter from the address with its picker closed", async () => {
+  const requests = setup();
+  menu({ ...selected, versionIds: [version3] });
+  const panel = await open();
+  await userEvent.click(panel.getByRole("button", { name: "Versión del formulario con filtro" }));
+
+  expect(await panel.findByRole("button", { name: "Versión del formulario Versión 3" })).toHaveAttribute("aria-expanded", "false");
+  expect(requests).toEqual([expect.objectContaining({ dimension: "version", page: 1 })]);
 });
 
 it("takes the filter away with Todas", async () => {
@@ -201,6 +227,8 @@ it("answers a 403 of a filter in its place, without drawing the whole screen ins
   menu(selected);
   const panel = await open();
   await userEvent.click(panel.getByRole("button", { name: "Cargó" }));
+  await act(async () => { filterButton(panel, "Cargó").focus(); });
+  await userEvent.keyboard("{Enter}");
   expect(await panel.findByRole("heading", { level: 3, name: "No tenés permiso" })).toBeInTheDocument();
   expect(panel.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
   expect(panel.queryByText(/esta pantalla/)).not.toBeInTheDocument();
