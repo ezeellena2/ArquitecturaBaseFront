@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { FormCulture } from "../model";
-import { fetchFormDefinition, fetchFormDefinitions, fetchFormFacets, type FormListQuery } from "../api/forms";
+import { fetchFormDefinition, fetchFormDefinitions, type FormListQuery } from "../api/forms";
 
 export interface FormReadScope { readonly actorId: string | null; readonly culture: FormCulture; readonly permissions: readonly string[] }
 export const formActorKey = (actorId: string | null) => ["business-forms", actorId] as const;
@@ -30,11 +30,7 @@ export function useFormDefinitions(scope: FormReadScope, query: FormListQuery) {
     gcTime: 0, meta: { errorOwner: "local" } });
   // Retain only a new successful result; a conditional adjustment avoids an extra effect render.
   if (list.data && !list.isPlaceholderData && (lastLoaded?.owner !== owner || lastLoaded.data !== list.data)) setLastLoaded({ owner, data: list.data });
-  // The facets count inside the folder too (CP1-A), before the publication filter.
-  const facetQuery = { search: query.search, folderId: query.folderId, withoutFolder: query.withoutFolder };
-  const facets = useQuery({ queryKey: [...root, "facets", facetQuery], queryFn: ({ signal }) => fetchFormFacets(facetQuery, signal), enabled,
-    gcTime: 0, meta: { errorOwner: "local" } });
-  return { list: { ...list, data: list.data ?? (lastLoaded?.owner === owner ? lastLoaded.data : undefined) }, facets };
+  return { list: { ...list, data: list.data ?? (lastLoaded?.owner === owner ? lastLoaded.data : undefined) } };
 }
 export function useFormDefinition(scope: FormReadScope, id: string) {
   const key = formDetailKey(scope, id);

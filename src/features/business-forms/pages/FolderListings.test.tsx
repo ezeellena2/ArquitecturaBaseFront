@@ -148,12 +148,12 @@ describe("Catálogos with the «Carpeta» filter", () => {
 });
 
 describe("Diseñar formularios with the «Carpeta» filter", () => {
-  it("lists and counts the forms of the chosen folder, and «Carpetas…» offers «Nueva carpeta» to whoever administers forms", async () => {
+  it("lists forms in the chosen folder and offers «Nueva carpeta» to whoever administers forms", async () => {
     asUser(["formtemplates.read", "formtemplates.manage"]);
     const lists: URLSearchParams[] = [];
-    const facets: URLSearchParams[] = [];
+    const facetReads = vi.fn();
     server.use(
-      http.get("/api/forms/definitions/facets", ({ request }) => { facets.push(new URL(request.url).searchParams); return HttpResponse.json({ active: 1, published: 1, drafts: 0, deactivated: 0 }); }),
+      http.get("/api/forms/definitions/facets", () => { facetReads(); return HttpResponse.json({ active: 1, published: 1, drafts: 0, deactivated: 0 }); }),
       http.get("/api/forms/definitions", ({ request }) => { lists.push(new URL(request.url).searchParams); return HttpResponse.json({ ...emptyPage, items: [formRow], totalCount: 1, totalPages: 1 }); }),
       http.get(`/api/forms/definitions/${formRow.id}/folders`, () => HttpResponse.json({ folderIds: [] })),
     );
@@ -166,17 +166,16 @@ describe("Diseñar formularios with the «Carpeta» filter", () => {
     expect(search(router).get("page")).toBeNull();
     expect(search(router).get("publicationFilter")).toBe("Published");
     await waitFor(() => expect(lists.at(-1)?.get("folderId")).toBe(delivery));
-    await waitFor(() => expect(facets.at(-1)?.get("folderId")).toBe(delivery));
     await userEvent.click(await screen.findByRole("button", { name: "Carpetas de «Hoja de ruta»" }));
     const dialog = await screen.findByRole("dialog", { name: "Carpetas de «Hoja de ruta»" });
     expect(await within(dialog).findByRole("button", { name: /^Carpetas / })).not.toHaveAccessibleName(/Repartos/);
     expect(within(dialog).getByRole("button", { name: "Nueva carpeta" })).toBeInTheDocument();
+    expect(facetReads).not.toHaveBeenCalled();
   });
 
   it("says that a folder is empty with its name, and offers «Buscar en todas» with a search", async () => {
     asUser(["formtemplates.read"]);
     server.use(
-      http.get("/api/forms/definitions/facets", () => HttpResponse.json({ active: 0, published: 0, drafts: 0, deactivated: 0 })),
       http.get("/api/forms/definitions", () => HttpResponse.json(emptyPage)),
     );
     let router!: ReturnType<typeof renderRouteWithProviders>["router"];

@@ -25,17 +25,26 @@ const draft = { ...base, id: fuel, name: { es: "Carga de combustible", en: "Fuel
 function setup(permissions: string[], items: unknown[] = [published, draft], deactivatedPending = 0) {
   const store = createFormFixtureStore("es", "");
   const lists: URL[] = [];
+  const overviewReads = vi.fn();
+  const facetReads = vi.fn();
   // The specific handlers go in a later `use`: MSW tries the latest first.
   server.use(http.all("/api/forms/*", ({ request }) => store.handle(request)));
   server.use(http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions })),
     http.get("/api/forms/definitions", ({ request }) => {
-      lists.push(new URL(request.url));
-      return HttpResponse.json({ ...realPublishedList, items, totalCount: items.length, totalPages: items.length ? 1 : 0 });
+      const url = new URL(request.url);
+      lists.push(url);
+      const includeCount = url.searchParams.get("includeDeactivatedPendingCount") === "true" && permissions.includes("formapprovals.decide");
+      return HttpResponse.json({ ...realPublishedList, items, totalCount: items.length, totalPages: items.length ? 1 : 0,
+        ...(includeCount ? { deactivatedPendingCount: deactivatedPending } : {}) });
     }),
     http.get("/api/forms/approvals/count", () => HttpResponse.json({ count: 2 })),
-    http.get("/api/forms/overview", () => HttpResponse.json({ forms: { items: [], page: 1, pageSize: 1, totalCount: 0, totalPages: 0, hasPrevious: false, hasNext: false },
-      filterCounts: { active: 0, deactivated: 0, deactivatedPending } })));
-  return { lists };
+    http.get("/api/forms/definitions/facets", ({ request }) => { facetReads(); return store.handle(request); }),
+    http.get("/api/forms/overview", () => {
+      overviewReads();
+      return HttpResponse.json({ forms: { items: [], page: 1, pageSize: 1, totalCount: 0, totalPages: 0, hasPrevious: false, hasNext: false },
+        filterCounts: { active: 0, deactivated: 0, deactivatedPending } });
+    }));
+  return { lists, overviewReads, facetReads };
 }
 beforeEach(() => { queryClient.clear(); });
 async function openStates(current = "Activos") {
@@ -90,6 +99,7 @@ it("hides «Por aprobar» and its filter from whoever does not decide, even from
   const table = await screen.findByRole("table");
   expect(within(table).queryByRole("columnheader", { name: "Por aprobar" })).not.toBeInTheDocument();
   expect(lists.at(-1)?.searchParams.get("publicationFilter")).toBe("Active");
+  expect(lists.at(-1)?.searchParams.has("includeDeactivatedPendingCount")).toBe(false);
   const states = await openStates();
   expect(within(states).getAllByRole("option").map(option => option.textContent)).toEqual(["Activos", "Publicados", "Borradores", "Dados de baja"]);
 });
@@ -107,11 +117,19 @@ it("filters «Con algo por aprobar» on the server and says so when nothing wait
   expect(screen.queryByRole("button", { name: "Limpiar filtros" })).not.toBeInTheDocument();
 });
 
-it("still warns whoever decides about deactivated forms with something to approve", async () => {
-  setup(["formtemplates.read", "formapprovals.decide"], [published], 1);
-  const { router } = renderRouteWithProviders("/formularios");
+it("reads the deactivated-forms warning from the active definitions page alone", async () => {
+  const { lists, overviewReads, facetReads } = setup(["formtemplates.read", "formapprovals.decide"], [published], 1);
+  const { router } = renderRouteWithProviders("/formularios?search=visita&page=2&pageSize=20");
   expect(await screen.findByText("Hay 1 formulario dado de baja con algo por aprobar.")).toBeVisible();
+  expect(lists.at(-1)?.searchParams.get("includeDeactivatedPendingCount")).toBe("true");
+  expect(lists.at(-1)?.searchParams.get("search")).toBe("visita");
+  expect(overviewReads).not.toHaveBeenCalled();
+  expect(facetReads).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole("button", { name: "Ver dados de baja" }));
   await waitFor(() => expect(new URLSearchParams(router.state.location.search).get("publicationFilter")).toBe("Deactivated"));
+  expect(new URLSearchParams(router.state.location.search).has("page")).toBe(false);
+  await waitFor(() => expect(lists.at(-1)?.searchParams.get("publicationFilter")).toBe("Deactivated"));
+  expect(lists.at(-1)?.searchParams.has("includeDeactivatedPendingCount")).toBe(false);
+  expect(lists.at(-1)?.searchParams.get("search")).toBe("visita");
   await waitFor(() => expect(screen.queryByText("Hay 1 formulario dado de baja con algo por aprobar.")).not.toBeInTheDocument());
 });

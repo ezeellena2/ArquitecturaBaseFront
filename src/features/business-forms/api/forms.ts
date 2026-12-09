@@ -10,6 +10,7 @@ export interface FormListQuery {
   readonly search?: string;
   readonly sort?: FormSortField | `-${FormSortField}`;
   readonly publicationFilter: "Active" | "Published" | "Drafts" | "Pending" | "Deactivated";
+  readonly includeDeactivatedPendingCount?: true;
   /// CP1-A: a folder with its subfolders, or the forms without one; never both.
   readonly folderId?: string;
   readonly withoutFolder?: true;

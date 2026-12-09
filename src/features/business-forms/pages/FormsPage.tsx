@@ -26,7 +26,7 @@ import { SortMenu } from "@/shared/ui/SortMenu";
 import { Surface } from "@/shared/ui/Surface";
 import { dismissNotification, notify } from "@/shared/ui/notifications";
 import { formActorKey, formScopeKey, useFormDefinitions, type FormReadScope } from "../hooks/useFormQueries";
-import { useFormOverview, useFormOverviewScope } from "../hooks/useFormOverview";
+import { useFormOverviewScope } from "../hooks/useFormOverview";
 import { useResponseScope } from "../hooks/useResponseQueries";
 import { deprecationDateUtc, deprecationStateKey } from "../lifecyclePresentation";
 import { publicationLabelKey } from "../publicationPresentation";
@@ -51,7 +51,7 @@ export function FormsPage() {
   const { data: user } = useCurrentUser();
   const presentation = useSystemPresentation();
   const pagination = usePagination(presentation.data?.defaultPageSize, true, usualSort);
-  // CM3: the «Carpeta» filter of the address filters the listing and its counts, with its subfolders, before paging.
+  // CM3: the «Carpeta» filter of the address filters the listing with its subfolders, before paging.
   const folders = useListingFolders("designs");
   const [foldersOf, setFoldersOf] = useState<{ id: string; name: string } | null>(null);
   const [params] = useSearchParams();
@@ -67,6 +67,8 @@ export function FormsPage() {
   const filter = params.get("publicationFilter");
   const canDecide = !!user?.permissions.includes("formapprovals.decide");
   const publicationFilter = filter === "Published" || filter === "Drafts" || filter === "Deactivated" || filter === "Pending" && canDecide ? filter : "Active";
+  // FU4: the active list tells deciders about deactivated forms with something they can approve.
+  const warnsDeactivated = canDecide && publicationFilter === "Active";
   const scope: FormReadScope = { actorId: pagination.ready ? user?.id ?? null : null, culture: i18n.language.startsWith("en") ? "en" : "es", permissions: user?.permissions ?? [] };
   // SA3-A and SA5: where each form is completed, only with a form channel installed; without one, every form is of the app.
   const channels = presentation.data?.installedFeatures ? presentation.data.installedFeatures.includes("form-channels") : true;
@@ -81,16 +83,13 @@ export function FormsPage() {
   const sort = sortFields.flatMap(field => [field, `-${field}` as const]).find(value => value === pagination.sort);
   const query: FormListQuery = { page: Number.isSafeInteger(pagination.page) && pagination.page > 0 ? pagination.page : 1,
     pageSize: Number.isSafeInteger(pagination.pageSize) && pagination.pageSize >= 1 && pagination.pageSize <= 100 ? pagination.pageSize : presentation.data?.defaultPageSize ?? 20,
-    search: pagination.search, sort, publicationFilter, ...folderListQuery(folders.selection) };
+    search: pagination.search, sort, publicationFilter, includeDeactivatedPendingCount: warnsDeactivated ? true : undefined, ...folderListQuery(folders.selection) };
   const { list } = useFormDefinitions(scope, query);
   const actionOwner = JSON.stringify(formScopeKey(scope));
   if (action && action.owner !== actionOwner) setAction(null);
   const canManage = !!user?.permissions.includes("formtemplates.manage");
   const canLoad = !!user?.permissions.includes("formrecords.create");
-  // FU4: whoever decides is still told about the deactivated forms with something to approve, as in «Formularios».
-  const warnsDeactivated = canDecide && publicationFilter === "Active";
-  const { query: deactivatedPending } = useFormOverview({ page: 1, pageSize: 1, search: query.search, state: "Active" }, warnsDeactivated && pagination.ready);
-  const deactivatedPendingCount = warnsDeactivated ? deactivatedPending.data?.filterCounts.deactivatedPending ?? 0 : 0;
+  const deactivatedPendingCount = warnsDeactivated ? list.data?.deactivatedPendingCount ?? 0 : 0;
   const hasFilters = !!query.search || publicationFilter !== "Active";
   const folderEmpty = useFolderEmpty(folders, "forms", hasFilters);
   // «Con algo por aprobar» with nothing says so, as in «Formularios», without inviting to clear anything.
