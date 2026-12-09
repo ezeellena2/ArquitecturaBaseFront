@@ -35,7 +35,7 @@ function setup({ permissions = ["helpdesk.request"], culture = "es", detail, ref
   culture?: "es" | "en"; detail?: (id: string) => Response | Promise<Response>; refresh?: () => Response | Promise<Response> } = {}) {
   const reads: string[] = [];
   server.use(
-    http.post("/api/helpdesk/refresh", () => { refreshes++; return refresh ? refresh() : new HttpResponse(null, { status: 204 }); }),
+    http.post("/api/helpdesk/refresh", () => { refreshes++; return refresh ? refresh() : HttpResponse.json({ syncRevision: 0, syncing: false, lastSyncFailed: false }); }),
     http.get("/api/me", () => HttpResponse.json({ ...currentUser, culture, permissions })),
     http.get("/api/settings/presentation", () => HttpResponse.json({ appearance: initialAppearance, defaultCulture: culture,
       defaultTimeZoneId: "America/Argentina/Buenos_Aires", defaultPageSize: 20, installedFeatures: ["helpdesk"] })),
@@ -370,23 +370,30 @@ describe("Moving through the list and closing (SO6-A, SO7-A)", () => {
     expect(messages(region).map(message => message.textContent).join(" ")).not.toContain(newsRow.title);
   });
 
-  it("asks Jira again on opening a request, not on closing it, and «Actualizar» reads the open request again", async () => {
-    const reads = setup();
+  it("reads a selected request once and reloads it only when a refresh advances the revision", async () => {
+    let revision = 0;
+    const selected = mine.items.find(item => item.title === "No guarda el formulario")!.id;
+    const reads = setup({ detail: id => HttpResponse.json({ ...detailOf(id), state: "received" }),
+      refresh: () => HttpResponse.json({ syncRevision: revision, syncing: false, lastSyncFailed: false }) });
     const user = userEvent.setup();
     renderRouteWithProviders("/soporte");
     const table = await screen.findByRole("table");
     await refreshed();
     expect(refreshes).toBe(1);
+
     await user.click(within(table).getByRole("link", { name: "No guarda el formulario" }));
+    await within(await panel()).findByRole("heading", { level: 2, name: "No guarda el formulario" });
+    expect(refreshes).toBe(1);
+    expect(reads).toEqual([selected]);
+
+    await user.click(await refreshed());
     await waitFor(() => expect(refreshes).toBe(2));
     await refreshed();
-    const before = reads.length;
-    await user.click(screen.getByRole("button", { name: "Actualizar" }));
-    await waitFor(() => expect(refreshes).toBe(3));
-    await waitFor(() => expect(reads.length).toBeGreaterThan(before));
-    await refreshed();
-    await user.click(within(await panel()).getByRole("button", { name: "Cerrar" }));
-    await waitFor(() => expect(screen.queryByRole("region", { name: "Pedido" })).not.toBeInTheDocument());
+    expect(reads).toEqual([selected]);
+
+    revision = 1;
+    await user.click(await refreshed());
+    await waitFor(() => expect(reads).toEqual([selected, selected]));
     expect(refreshes).toBe(3);
   });
 

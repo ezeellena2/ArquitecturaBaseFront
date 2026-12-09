@@ -37,7 +37,7 @@ function setup({ detail, list, confirm }: { detail?: () => Response | Promise<Re
   const sent: unknown[] = [];
   const reads = { detail: 0, list: 0 };
   server.use(
-    http.post("/api/helpdesk/refresh", () => new HttpResponse(null, { status: 204 })),
+    http.post("/api/helpdesk/refresh", () => HttpResponse.json({ syncRevision: 0, syncing: false, lastSyncFailed: false })),
     http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["helpdesk.request"] })),
     http.get("/api/settings/presentation", () => HttpResponse.json({ appearance: initialAppearance, defaultCulture: "es",
       defaultTimeZoneId: "America/Argentina/Buenos_Aires", defaultPageSize: 20, installedFeatures: ["helpdesk"] })),
@@ -258,6 +258,7 @@ describe("«¿Se arregló?» (SO61-A)", () => {
   it("takes what is being written to «Tu respuesta» when a read brings the request without the question", async () => {
     let due = true;
     const { sent } = setup({ detail: () => HttpResponse.json(due ? request : { ...request, canConfirm: undefined }) });
+    server.use(http.post("/api/helpdesk/refresh", () => HttpResponse.json({ syncRevision: due ? 0 : 1, syncing: false, lastSyncFailed: false })));
     const user = userEvent.setup();
     renderRouteWithProviders("/soporte/" + request.id);
     const region = await panel();
@@ -287,7 +288,7 @@ describe("«¿Se arregló?» (SO61-A)", () => {
   // AB-262: a page of the list that nobody looks at is not compared, so it does not read the lists again.
   it("compares the state only with the pages of the list in sight", async () => {
     setup();
-    server.use(http.post("/api/helpdesk/refresh", async () => { await delay("infinite"); return new HttpResponse(null, { status: 204 }); }));
+    server.use(http.post("/api/helpdesk/refresh", async () => { await delay("infinite"); return HttpResponse.json({ syncRevision: 0, syncing: false, lastSyncFailed: false }); }));
     const hidden = helpdeskRequestsQueryKey({ page: 2, pageSize: 20 });
     queryClient.setQueryData(hidden, row("received"));
     renderRouteWithProviders("/soporte/" + request.id);

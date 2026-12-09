@@ -21,8 +21,8 @@ vi.mock("react-oidc-context", async () => {
 
 const cohort = httpCohort("helpdesk");
 const readAll = ["helpdesk.request", "helpdesk.readall"] as const;
-const traceId = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
 /// A page with nothing: a double of the list, built like the exported pages.
+const traceId = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
 const emptyPage: HelpdeskRequestPage = { items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0, hasPrevious: false, hasNext: false };
 
 /// How many times the page asked the support's Jira what changed (`POST api/helpdesk/refresh`).
@@ -35,7 +35,7 @@ function setup({ permissions = ["helpdesk.request"], list, refresh }: { permissi
   refresh?: () => Response | Promise<Response> } = {}) {
   const reads: URL[] = [];
   server.use(
-    http.post("/api/helpdesk/refresh", () => { refreshes++; return refresh ? refresh() : new HttpResponse(null, { status: 204 }); }),
+    http.post("/api/helpdesk/refresh", () => { refreshes++; return refresh ? refresh() : HttpResponse.json({ syncRevision: 0, syncing: false, lastSyncFailed: false }); }),
     http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions })),
     http.get("/api/settings/presentation", () => HttpResponse.json({ appearance: initialAppearance, defaultCulture: "es",
       defaultTimeZoneId: "America/Argentina/Buenos_Aires", defaultPageSize: 20, installedFeatures: ["helpdesk"] })),
@@ -221,10 +221,12 @@ describe("Lo nuevo y «Actualizar» (SO7-A)", () => {
   /// The question to Jira waits until the test answers it.
   function held() {
     const answers: (() => void)[] = [];
-    return { answer: () => answers.shift()?.(), refresh: () => new Promise<Response>(resolve => answers.push(() => resolve(new HttpResponse(null, { status: 204 })))) };
+    let revision = 0;
+    return { answer: () => answers.shift()?.(), refresh: () => new Promise<Response>(resolve =>
+      answers.push(() => resolve(HttpResponse.json({ syncRevision: revision++, syncing: false, lastSyncFailed: false })))) };
   }
 
-  it("shows what is kept at once, asks Jira once on opening, also in StrictMode, and reads the list again when it answers", async () => {
+  it("shows what is kept at once, asks Jira once on opening, also in StrictMode, and keeps the list when the revision is unchanged", async () => {
     const jira = held();
     const reads = setup({ refresh: jira.refresh });
     const router = createMemoryRouter(routes, { initialEntries: ["/soporte"] });
@@ -238,7 +240,7 @@ describe("Lo nuevo y «Actualizar» (SO7-A)", () => {
     const before = reads.length;
     jira.answer();
     await refreshed();
-    expect(reads.length).toBeGreaterThan(before);
+    expect(reads).toHaveLength(before);
     expect(refreshes).toBe(1);
   });
 
@@ -259,11 +261,10 @@ describe("Lo nuevo y «Actualizar» (SO7-A)", () => {
     expect(reads.length).toBeGreaterThan(before);
   });
 
-  it("leaves the list as it was when Jira does not answer, with the server's notice and its code", async () => {
-    setup({ refresh: () => HttpResponse.json({ title: "Error", status: 500, code: "Helpdesk.Sync.JiraUnavailable", detail: jiraDown, traceId }, { status: 500 }) });
+  it("leaves the list as it was when the last sync failed and shows its notice", async () => {
+    setup({ refresh: () => HttpResponse.json({ syncRevision: 0, syncing: false, lastSyncFailed: true }) });
     renderRouteWithProviders("/soporte");
     expect(await screen.findByText(jiraDown)).toBeVisible();
-    expect(screen.getByText("Código para reportar: " + traceId)).toBeVisible();
     expect(screen.getAllByText(jiraDown)).toHaveLength(1);
     await refreshed();
     expect(rows(screen.getByRole("table")).map(row => row[1])).toEqual(["—", "SOP-132", "SOP-131"]);

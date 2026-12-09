@@ -104,3 +104,5 @@ las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-s
 - **Lo que viaja con el pedido** además de lo escrito: la pantalla anterior a Soporte y el último `traceId` (`supportContext`,
   sólo en memoria). Textos en `helpdesk` (`es` y `en`) y enlaces del menú en `common` (`navigation.support`,
   `navigation.helpdeskSettings`).
+
+El refresco de Jira se encola al abrir Soporte o tocar «Actualizar». El aviso `helpdesk.sync` y la lectura breve de estado usan `syncRevision` antes de invalidar lista o detalle. La selección de otra fila lee su detalle. El visor pide permiso de reproducción y reproduce el video por rango del mismo origen; la descarga se solicita al tocar «Descargar».

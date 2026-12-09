@@ -19,7 +19,7 @@ const cohort = httpCohort("helpdesk");
 /// Whoever opens Soporte: the module installed and the permissions given, with the bodies the backend exports.
 function setup(permissions: readonly string[] = ["helpdesk.request"]) {
   server.use(
-    http.post("/api/helpdesk/refresh", () => new HttpResponse(null, { status: 204 })),
+    http.post("/api/helpdesk/refresh", () => HttpResponse.json({ syncRevision: 0, syncing: false, lastSyncFailed: false })),
     http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions })),
     http.get("/api/settings/presentation", () => HttpResponse.json({ appearance: initialAppearance, defaultCulture: "es",
       defaultTimeZoneId: "America/Argentina/Buenos_Aires", defaultPageSize: 20, installedFeatures: ["helpdesk"] })),

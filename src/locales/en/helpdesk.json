@@ -3,6 +3,7 @@
   "newRequest": "New request",
   "refresh": "Refresh",
   "refreshing": "Refreshing…",
+  "refreshFailed": "We could not reach support: what you see may not be up to date.",
   "table": "Requests",
   "hasNews": "With news",
   "unnamed": "Unnamed",

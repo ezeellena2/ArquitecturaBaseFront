@@ -84,3 +84,20 @@ it("plays a video blob with native controls and revokes its URL on close", async
     revokeSpy.mockRestore();
   }
 });
+
+
+it("uses the same-origin video URL for native playback and leaves download on demand", async () => {
+  const user = userEvent.setup();
+  const download = vi.fn();
+  const source = "/api/helpdesk/requests/request/captures/video";
+  renderWithProviders(<Viewer name="video.mp4" videoSrc={source} onDownload={download} />);
+
+  const dialog = await screen.findByRole("dialog");
+  const video = dialog.querySelector("video");
+  expect(video).toHaveAttribute("src", source);
+  expect(video).toHaveAttribute("preload", "metadata");
+  expect(video).toHaveAttribute("controls");
+  expect(download).not.toHaveBeenCalled();
+  await user.click(within(dialog).getByRole("button", { name: "Descargar" }));
+  expect(download).toHaveBeenCalledOnce();
+});

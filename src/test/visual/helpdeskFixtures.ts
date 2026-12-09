@@ -72,7 +72,7 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
       description: es ? "Necesitamos filtrar las respuestas por la fecha en que se cargaron, no sólo por la fecha en que se enviaron."
         : "We need to filter the responses by the date they were loaded, not only by the date they were sent.",
       captures: [{ id: "0199c0de-0000-7000-8000-000000000041", contentType: "image/png" }, { id: "0199c0de-0000-7000-8000-000000000042", contentType: "image/png" }],
-      video: scenario === "helpdesk-video" ? { id: "0199c0de-0000-7000-8000-000000000049", contentType: "video/mp4" } : null,
+      video: scenario === "helpdesk-video" ? { id: "0199c0de-0000-7000-8000-000000000049", contentType: "video/mp4", size: 16 } : null,
       messages: [
         support("0199c0de-0000-7000-8000-000000000043", "2026-11-13T13:12:00Z", es ? "Gracias, Ana. ¿Lo necesitás en la lista de respuestas o también en el Excel?"
           : "Thanks, Ana. Do you need it in the list of responses or in the spreadsheet too?"),
@@ -99,7 +99,7 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
       description: es ? "Elijo la foto, aparece cargando y después la pregunta queda vacía."
         : "I choose the photo, it shows loading and then the question stays empty.",
       captures: [],
-      video: { id: "0199c0de-0000-7000-8000-000000000021", contentType: "video/mp4" },
+      video: { id: "0199c0de-0000-7000-8000-000000000021", contentType: "video/mp4", size: 16 },
       messages: [
         support("0199c0de-0000-7000-8000-000000000022", "2026-10-30T16:40:00Z", es ? "Gracias. ¿Pasa con cualquier foto o sólo con las de la cámara?"
           : "Thanks. Does it happen with any photo or only with camera photos?"),
@@ -229,10 +229,8 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
       }
       if (url.pathname === "/api/helpdesk/refresh" && request.method === "POST") {
         if (scenario === "helpdesk-refreshing") return new Promise<Response>(() => {});
-        if (scenario === "helpdesk-jira-down") return json({ title: "Error", status: 500, code: "Helpdesk.Sync.JiraUnavailable", traceId: "00-7d3c1a5e9b2f4c6d8e0a1b2c3d4e5f60-1a2b3c4d5e6f7a8b-01",
-          detail: es ? "No pudimos consultar al soporte: lo que ves puede no estar al día." : "We could not reach support: what you see may not be up to date." }, 500);
         if (confirmation) delivered = true;
-        return new Response(null, { status: 204 });
+        return json({ syncRevision: 0, syncing: false, lastSyncFailed: scenario === "helpdesk-jira-down" });
       }
       if (url.pathname === "/api/helpdesk/requests/similar" && request.method === "GET") {
         const title = (url.searchParams.get("title") ?? "").trim().toLocaleLowerCase();
@@ -269,6 +267,9 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
         const message = reply("0199c0de-0000-7000-8000-000000000047", "2026-12-01T15:00:00Z", text, "sending");
         conversations[replied[1]]?.messages.push(message);
         return json(message satisfies HelpdeskMessage, 202);
+      }
+      if (request.method === "POST" && /^\/api\/helpdesk\/requests\/[^/]+\/captures\/[^/]+\/playback$/.test(url.pathname)) {
+        return new Response(null, { status: 204 });
       }
       const opened = /^\/api\/helpdesk\/requests\/([^/]+)(?:\/captures\/([^/]+))?$/.exec(url.pathname);
       if (opened && request.method === "DELETE") {

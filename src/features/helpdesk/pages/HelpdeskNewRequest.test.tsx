@@ -25,7 +25,7 @@ const emptyPage: HelpdeskRequestPage = { items: [], page: 1, pageSize: 20, total
 /// Whoever opens Soporte, with the bodies the backend exports; `list` answers each read of the list instead.
 function setup({ list, limits }: { list?: () => HelpdeskRequestPage; limits?: Partial<HelpdeskLimits> } = {}) {
   server.use(
-    http.post("/api/helpdesk/refresh", () => new HttpResponse(null, { status: 204 })),
+    http.post("/api/helpdesk/refresh", () => HttpResponse.json({ syncRevision: 0, syncing: false, lastSyncFailed: false })),
     http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["helpdesk.request"] })),
     http.get("/api/settings/presentation", () => HttpResponse.json({ appearance: initialAppearance, defaultCulture: "es",
       defaultTimeZoneId: "America/Argentina/Buenos_Aires", defaultPageSize: 20, installedFeatures: ["helpdesk"] })),

@@ -48,7 +48,7 @@ function setup({
 } = {}) {
   const calls = { detailReads: 0, listReads: 0, meReads: 0, joins: [] as HelpdeskRequestJoinSend[] };
   server.use(
-    http.post("/api/helpdesk/refresh", () => new HttpResponse(null, { status: 204 })),
+    http.post("/api/helpdesk/refresh", () => HttpResponse.json({ syncRevision: 0, syncing: false, lastSyncFailed: false })),
     http.get("/api/me", () => {
       calls.meReads++;
       return HttpResponse.json({ ...currentUser, permissions });

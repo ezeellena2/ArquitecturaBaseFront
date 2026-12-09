@@ -24,7 +24,7 @@ const [row] = all.items;
 /// Whoever reads the requests of the company opens Soporte in «De todos». `detail` answers each read of a request.
 function setup({ culture = "es", detail }: { culture?: "es" | "en"; detail?: () => Response } = {}) {
   server.use(
-    http.post("/api/helpdesk/refresh", () => new HttpResponse(null, { status: 204 })),
+    http.post("/api/helpdesk/refresh", () => HttpResponse.json({ syncRevision: 0, syncing: false, lastSyncFailed: false })),
     http.get("/api/me", () => HttpResponse.json({ ...currentUser, culture, permissions: ["helpdesk.request", "helpdesk.readall"] })),
     http.get("/api/settings/presentation", () => HttpResponse.json({ appearance: initialAppearance, defaultCulture: culture,
       defaultTimeZoneId: "America/Argentina/Buenos_Aires", defaultPageSize: 20, installedFeatures: ["helpdesk"] })),

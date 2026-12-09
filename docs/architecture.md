@@ -284,3 +284,5 @@ subrayado, con `appearance="public"`, en «Ingresar con» del acceso desde el 20
   el nombre en un alta nueva. Actor, cultura y permisos particionan consultas y limpiezas; un 403 retira el alcance que leyó.
   Los consumidores HTTP sirven bytes exportados sin modificarlos; `src/test/httpCohort` reúne las familias y sus variables
   de entrada. La calificación de esos cuerpos y del navegador se registra separada de los dobles y del piloto real.
+
+Soporte solicita una ronda de Jira en segundo plano. Los avisos SSE y la lectura puntual de estado invalidan lista y detalle al avanzar `syncRevision`. El visor reproduce el video privado por rangos en el mismo origen con el permiso que pidió el consumidor.

@@ -6,7 +6,7 @@ import { captureUploads } from "@/test/mocks/xhrUpload";
 import {
   confirmHelpdeskRequest, createHelpdeskRequest, deleteHelpdeskRequest, fetchHelpdeskCapture, fetchHelpdeskLimits, fetchHelpdeskRequest, fetchHelpdeskRequests, fetchHelpdeskSettings,
   fetchSimilarHelpdeskRequests, helpdeskSimilarQueryKey, helpdeskSimilarRequestsQueryKey, joinHelpdeskRequest,
-  readHelpdeskLimits, readHelpdeskMessage, readHelpdeskRequest, readHelpdeskRequestDetail, readHelpdeskRequestPage, readHelpdeskSettings, readHelpdeskVideoUpload,
+  readHelpdeskLimits, readHelpdeskMessage, readHelpdeskRefresh, readHelpdeskRequest, readHelpdeskRequestDetail, readHelpdeskRequestPage, readHelpdeskSettings, readHelpdeskVideoUpload,
   readSimilarHelpdeskRequests, refreshHelpdeskRequests, replyToHelpdeskRequest, requestHelpdeskVideoUpload, updateHelpdeskSettings,
   helpdeskSettingFields, helpdeskSettingsRanges, helpdeskStillHappeningMaxLength,
   type HelpdeskLimitsBody, type HelpdeskRequestDetail, type HelpdeskRequestPage,
@@ -18,13 +18,18 @@ it("qualifies the unchanged bodies of Soporte exported by the backend", () => {
   const provenance = cohort.verify();
   expect(provenance.sources.map(source => source.path.split("/").at(-1))).toEqual(["HelpdeskRequestEndpointsTests.cs", "HelpdeskSimilarRequestsTests.cs",
     "HelpdeskRequestListTests.cs", "HelpdeskRequestDetailTests.cs", "HelpdeskReplyTests.cs", "HelpdeskJoinTests.cs", "HelpdeskSettingsEndpointsTests.cs",
-    "HelpdeskConfirmationTests.cs", "HelpdeskSystemRequestTests.cs"]);
+    "HelpdeskConfirmationTests.cs", "HelpdeskSystemRequestTests.cs", "HelpdeskSyncTests.cs"]);
   expect(provenance.captures.map(capture => capture.name)).toEqual(["helpdesk-request-accepted.json", "helpdesk-video-upload.json", "helpdesk-limits.json",
     "helpdesk-limits-classifies.json", "helpdesk-similar.json", "helpdesk-requests-mine.json", "helpdesk-requests-all.json", "helpdesk-request-detail.json",
     "helpdesk-request-detail-colleague.json", "helpdesk-request-detail-followed.json", "helpdesk-request-detail-video.json",
     "helpdesk-request-detail-whatsapp.json", "helpdesk-request-detail-unnamed.json", "helpdesk-reply-accepted.json", "helpdesk-join-accepted.json",
     "helpdesk-settings.json", "helpdesk-request-detail-confirm.json", "helpdesk-request-detail-system.json", "helpdesk-confirmation-accepted.json",
-    "helpdesk-requests-all-system.json"]);
+    "helpdesk-requests-all-system.json", "helpdesk-refresh-requested.json", "helpdesk-refresh-failed.json"]);
+});
+
+it("reads the queued refresh and the failed round statuses as the API serves them", () => {
+  expect(readHelpdeskRefresh(cohort.json("helpdesk-refresh-requested.json"))).toEqual({ syncRevision: 0, syncing: true, lastSyncFailed: false });
+  expect(readHelpdeskRefresh(cohort.json("helpdesk-refresh-failed.json"))).toEqual({ syncRevision: 0, syncing: false, lastSyncFailed: true });
 });
 
 it("reads the accepted request, the video upload grant, the settings, the similar requests and the pages of «Míos» and «De todos» as they come", () => {
@@ -278,7 +283,7 @@ it("asks Jira, opens the request and its capture, replies, confirms and joins wi
   const deletedIds: string[] = [];
   const confirmations: unknown[] = [];
   server.use(
-    http.post("/api/helpdesk/refresh", async ({ request }) => { refreshes.push(await request.text()); return new HttpResponse(null, { status: 204 }); }),
+    http.post("/api/helpdesk/refresh", async ({ request }) => { refreshes.push(await request.text()); return HttpResponse.json({ syncRevision: 0, syncing: false, lastSyncFailed: false }); }),
     http.get("/api/helpdesk/requests/:id", ({ params }) => { expect(params.id).toBe(detail.id); return cohort.response("helpdesk-request-detail.json"); }),
     http.delete("/api/helpdesk/requests/:id", ({ params }) => { deletedIds.push(String(params.id)); return new HttpResponse(null, { status: 204 }); }),
     http.get("/api/helpdesk/requests/:id/captures/:fileId", ({ params }) => {
@@ -306,9 +311,11 @@ it("asks Jira, opens the request and its capture, replies, confirms and joins wi
       return cohort.response("helpdesk-join-accepted.json", 202);
     }),
   );
-  await expect(refreshHelpdeskRequests()).resolves.toBeUndefined();
-  await expect(refreshHelpdeskRequests(detail.id)).resolves.toBeUndefined();
-  expect(refreshes).toEqual(["", JSON.stringify({ requestId: detail.id })]);
+  const refreshStatus = { syncRevision: 0, syncing: false, lastSyncFailed: false };
+  await expect(refreshHelpdeskRequests()).resolves.toEqual(refreshStatus);
+  await expect(refreshHelpdeskRequests(detail.id)).resolves.toEqual(refreshStatus);
+  await expect(refreshHelpdeskRequests(undefined, undefined, true)).resolves.toEqual(refreshStatus);
+  expect(refreshes).toEqual(["", JSON.stringify({ requestId: detail.id }), JSON.stringify({ statusOnly: true })]);
   expect(await fetchHelpdeskRequest(detail.id)).toEqual({ ...detail, video: null });
   const blob = await fetchHelpdeskCapture(detail.id, capture.id);
   expect([blob.type, new Uint8Array(await blob.arrayBuffer())]).toEqual(["image/png", image]);

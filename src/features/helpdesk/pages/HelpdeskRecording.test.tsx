@@ -61,7 +61,7 @@ class FakeMediaRecorder {
 function setup(limitsOverride?: Partial<HelpdeskLimits>) {
   const baseLimits = cohort.json("helpdesk-limits.json") as HelpdeskLimits;
   server.use(
-    http.post("/api/helpdesk/refresh", () => new HttpResponse(null, { status: 204 })),
+    http.post("/api/helpdesk/refresh", () => HttpResponse.json({ syncRevision: 0, syncing: false, lastSyncFailed: false })),
     http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["helpdesk.request"] })),
     http.get("/api/settings/presentation", () => HttpResponse.json({
       appearance: initialAppearance,

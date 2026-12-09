@@ -25,7 +25,7 @@ function PrivateVideo({ blob, label, className }: { blob: Blob; label: string; c
 
 // Presentation only: the authorized consumer owns content, loading and downloads.
 export function PhotoViewer({
-  title, name, size, index, count, blob, loading, thumbnails, onIndex, onClose, onDownload, downloading, focusFallback, date, description,
+  title, name, size, index, count, blob, videoSrc, loading, thumbnails, onIndex, onClose, onDownload, downloading, focusFallback, date, description,
 }: {
   title: string;
   name: string;
@@ -33,6 +33,7 @@ export function PhotoViewer({
   index: number;
   count: number;
   blob?: Blob;
+  videoSrc?: string;
   loading: boolean;
   thumbnails: ReactNode;
   onIndex: (index: number) => void;
@@ -63,7 +64,9 @@ export function PhotoViewer({
           <DialogDescription>{description ?? t("files.photoPosition", { index: index + 1, count })}</DialogDescription>
         </DialogHeader>
         <div className="relative flex min-h-48 items-center justify-center bg-[var(--color-sidebar)] px-12 py-4 sm:min-h-80">
-          {blob
+          {videoSrc
+            ? <video src={videoSrc} controls playsInline preload="metadata" aria-label={name} className="max-h-[55svh] max-w-full" />
+            : blob
             ? (isVideo
               ? <PrivateVideo blob={blob} label={name} className="max-h-[55svh] max-w-full" />
               : <PrivateImage blob={blob} alt={name} className="max-h-[55svh] max-w-full object-contain" />)
@@ -87,7 +90,7 @@ export function PhotoViewer({
             <p className="break-words">{name}</p>
             <p className="text-xs text-[var(--color-content-muted)]">{[size, date].filter(Boolean).join(" · ")}</p>
           </div>
-          <Button type="button" variant="outline" disabled={downloading || !blob} onClick={onDownload}>{t("files.download")}</Button>
+          <Button type="button" variant="outline" disabled={downloading || !(blob || videoSrc)} onClick={onDownload}>{t("files.download")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -1,12 +1,14 @@
 {
   "schemaVersion": 1,
   "artifactSet": "helpdesk",
-  "runId": "20261205-213615-bdb08faf906549e1b087bf8bcd8aaf23",
-  "generatedAtUtc": "2026-12-05T21:36:15.8260581Z",
-  "repositoryHead": "6f71fc459cbbadd633b3e966392c07f597a2747c",
-  "sourceState": [],
-  "command": "dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj -- --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskRequestEndpointsTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskSimilarRequestsTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskRequestListTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskRequestDetailTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskReplyTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskJoinTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskSettingsEndpointsTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskConfirmationTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskSystemRequestTests",
-  "producer": "HelpdeskRequestEndpointsTests, HelpdeskSimilarRequestsTests, HelpdeskRequestListTests, HelpdeskRequestDetailTests, HelpdeskReplyTests, HelpdeskJoinTests, HelpdeskSettingsEndpointsTests, HelpdeskConfirmationTests and HelpdeskSystemRequestTests",
+  "runId": "20261209-212153-8f90e2808f0548a5b1874e1dfbe00b3d",
+  "generatedAtUtc": "2026-12-09T21:21:53.9237768Z",
+  "repositoryHead": "04a4a02581346a7780fec1ad79c3cbbc1cb2a427",
+  "sourceState": [
+    "Retained unchanged verified bodies except video detail and refresh status from 20261205-213615-bdb08faf906549e1b087bf8bcd8aaf23 at 6f71fc459cbbadd633b3e966392c07f597a2747c."
+  ],
+  "command": "dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj -- --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskRequestEndpointsTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskSimilarRequestsTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskRequestListTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskRequestDetailTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskReplyTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskJoinTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskSettingsEndpointsTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskConfirmationTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskSystemRequestTests --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.Helpdesk.HelpdeskSyncTests",
+  "producer": "HelpdeskRequestEndpointsTests, HelpdeskSimilarRequestsTests, HelpdeskRequestListTests, HelpdeskRequestDetailTests, HelpdeskReplyTests, HelpdeskJoinTests, HelpdeskSettingsEndpointsTests, HelpdeskConfirmationTests, HelpdeskSystemRequestTests and HelpdeskSyncTests",
   "sources": [
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/Helpdesk/HelpdeskRequestEndpointsTests.cs",
@@ -22,7 +24,7 @@
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/Helpdesk/HelpdeskRequestDetailTests.cs",
-      "sha256": "debf370025e29704fe3c2c841ef6c5f456dfaf3515cd67ecb31beeb8157ffdc0"
+      "sha256": "7c7c77c19c0e58d13ad83915f43feb1343b37468ce1deacfdeb2571eccecba9f"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/Helpdesk/HelpdeskReplyTests.cs",
@@ -43,9 +45,13 @@
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/Helpdesk/HelpdeskSystemRequestTests.cs",
       "sha256": "49a976aa51632a3d7cb96552367d55b9eafdbc3461c4618431b6643d11f539d8"
+    },
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/Helpdesk/HelpdeskSyncTests.cs",
+      "sha256": "ece02fa1dab5abba6fd842445dac61626ce7665925a4561f0b4783ee86681146"
     }
   ],
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; Jira not called; synthetic records and private files in memory",
+  "transport": "Actual HTTP with PostgreSQL, Redis and Azurite Testcontainers, fixture records and simulated Jira",
   "captures": [
     {
       "name": "helpdesk-request-accepted.json",
@@ -99,8 +105,8 @@
     },
     {
       "name": "helpdesk-request-detail-video.json",
-      "length": 400,
-      "sha256": "9ca4170e1ba63567fd722ee5c0324939a31a738edeccd59b5160e0a64bada95e"
+      "length": 410,
+      "sha256": "d21dcacb86e99a97b9ddb2beb829a82031acef5fbc97e6b58f31233fba08e855"
     },
     {
       "name": "helpdesk-request-detail-whatsapp.json",
@@ -146,6 +152,16 @@
       "name": "helpdesk-requests-all-system.json",
       "length": 316,
       "sha256": "49a444560a8e13765014f483e4666d5765a8876c7afeab7dc3c783f9845618de"
+    },
+    {
+      "name": "helpdesk-refresh-requested.json",
+      "length": 56,
+      "sha256": "10fb0544cf094768764ccab28f4c61e185ee486f4ba42df3b0374cd24f13e76b"
+    },
+    {
+      "name": "helpdesk-refresh-failed.json",
+      "length": 56,
+      "sha256": "718db9a0db09c4ef0922c9469b3263157876bbbac10628273e9fb387a206d105"
     }
   ]
 }

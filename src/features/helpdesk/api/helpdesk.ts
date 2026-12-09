@@ -85,6 +85,7 @@ const messageSchema = z.strictObject({
 const videoSchema = z.strictObject({
   id: z.uuid(),
   contentType: z.enum(["video/mp4", "video/quicktime", "video/webm"]),
+  size: z.int().positive(),
 });
 const videoUploadSchema = z.strictObject({
   key: z.string().min(1),
@@ -250,12 +251,17 @@ export async function requestHelpdeskVideoUpload(): Promise<HelpdeskVideoUpload>
   return readHelpdeskVideoUpload(await api.post<unknown>("/api/helpdesk/videos", undefined));
 }
 
-/**
- * Asks the support's Jira what changed, at most once a minute in each installation (within the minute it answers what the
- * previous one did). 204; if Jira does not answer, a 500 with `Helpdesk.Sync.JiraUnavailable` and what is kept stays as it was.
- */
-export async function refreshHelpdeskRequests(requestId?: string, signal?: AbortSignal): Promise<void> {
-  await api.post<void>("/api/helpdesk/refresh", requestId ? { requestId } : undefined, { signal });
+const refreshSchema = z.strictObject({
+  syncRevision: z.int().nonnegative(),
+  syncing: z.boolean(),
+  lastSyncFailed: z.boolean(),
+});
+export type HelpdeskRefreshStatus = z.infer<typeof refreshSchema>;
+export const readHelpdeskRefresh = (body: unknown): HelpdeskRefreshStatus => refreshSchema.parse(body);
+
+export async function refreshHelpdeskRequests(requestId?: string, signal?: AbortSignal, statusOnly = false): Promise<HelpdeskRefreshStatus> {
+  const body = statusOnly ? { statusOnly: true } : requestId ? { requestId } : undefined;
+  return readHelpdeskRefresh(await api.post<unknown>("/api/helpdesk/refresh", body, { signal }));
 }
 
 const requestPath = (id: string) => "/api/helpdesk/requests/" + encodeURIComponent(id);
@@ -270,9 +276,19 @@ export async function fetchHelpdeskRequest(id: string, signal?: AbortSignal): Pr
   return readHelpdeskRequestDetail(await api.get<unknown>(requestPath(id), { signal }));
 }
 
-/** A capture of the request, with the visibility of the request: private bytes for `PrivateImage`, like the photos of Formularios. */
+const capturePath = (requestId: string, fileId: string) =>
+  requestPath(requestId) + "/captures/" + encodeURIComponent(fileId);
+
+/** Private bytes for image previews and for an explicit download. */
 export const fetchHelpdeskCapture = (requestId: string, fileId: string, signal?: AbortSignal): Promise<Blob> =>
-  api.blob(requestPath(requestId) + "/captures/" + encodeURIComponent(fileId), { signal });
+  api.blob(capturePath(requestId, fileId), { signal });
+
+/** The Bearer request grants playback at the same-origin URL used by the video element. */
+export async function enableHelpdeskPlayback(requestId: string, fileId: string, signal?: AbortSignal): Promise<string> {
+  const path = capturePath(requestId, fileId);
+  await api.post<void>(path + "/playback", undefined, { signal });
+  return path;
+}
 
 /** The longest reply or adhesion text the server takes, trimmed (`HelpdeskReply.MaxTextLength`). */
 export const helpdeskReplyMaxLength = 4000;

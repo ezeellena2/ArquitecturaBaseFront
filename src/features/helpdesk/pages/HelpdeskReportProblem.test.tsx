@@ -31,7 +31,7 @@ function setup({ installed = true, permissions = ["users.read", "helpdesk.reques
       defaultTimeZoneId: "America/Argentina/Buenos_Aires", defaultPageSize: 20, installedFeatures: installed ? ["helpdesk"] : [] })),
     http.get("/api/users", () => HttpResponse.json({ title: "Error", status: 500, code: "General.Unexpected", traceId }, { status: 500 })),
     http.get("/api/users/filter-counts", () => HttpResponse.json({ roles: [], createdWithin: [] })),
-    http.post("/api/helpdesk/refresh", () => new HttpResponse(null, { status: 204 })),
+    http.post("/api/helpdesk/refresh", () => HttpResponse.json({ syncRevision: 0, syncing: false, lastSyncFailed: false })),
     http.get("/api/helpdesk/requests/similar", () => HttpResponse.json([])),
     http.get("/api/helpdesk/limits", () => cohort.response("helpdesk-limits.json")),
   );

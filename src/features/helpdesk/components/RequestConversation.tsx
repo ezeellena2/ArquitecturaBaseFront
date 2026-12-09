@@ -1,4 +1,4 @@
-import { queryOptions, useQueries, useQuery } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { savePrivateBlob } from "@/shared/hooks/usePrivateFormFile";
@@ -13,7 +13,7 @@ import { PhotoViewer } from "@/shared/ui/PhotoViewer";
 import { PrivateImage } from "@/shared/ui/PrivateImage";
 import { Spinner } from "@/shared/ui/Spinner";
 import {
-  fetchHelpdeskCapture, helpdeskCaptureQueryKey, type HelpdeskCapture, type HelpdeskMessage, type HelpdeskRequestDetail,
+  enableHelpdeskPlayback, fetchHelpdeskCapture, helpdeskCaptureQueryKey, type HelpdeskCapture, type HelpdeskMessage, type HelpdeskRequestDetail,
   type HelpdeskVideo,
 } from "../api/helpdesk";
 
@@ -102,17 +102,11 @@ export function RequestConversation({ request, timeZone }: { request: HelpdeskRe
   </MessageHistory>;
 }
 
-/**
- * The bytes of a capture or of the video, with the visibility of their request. They never change, so what is kept is not read again
- * (`staleTime: Infinity`). The video weighs up to 100 MiB: only the viewer asks for it, and it leaves memory as soon as nobody shows it
- * (`gcTime: 0`), so going through requests with ↑ ↓ or opening several videos does not pile them up.
- */
-function attachmentBlobOptions(requestId: string, { kind, file }: RequestAttachment) {
+function attachmentBlobOptions(requestId: string, file: { id: string }) {
   return queryOptions({
     queryKey: helpdeskCaptureQueryKey(requestId, file.id),
     queryFn: ({ signal }) => fetchHelpdeskCapture(requestId, file.id, signal),
     staleTime: Infinity,
-    ...(kind === "video" ? { gcTime: 0 } : {}),
   });
 }
 
@@ -144,7 +138,7 @@ function RequestAttachments({
       <AttachmentViewer
         requestId={requestId}
         items={items}
-        video={items.find(item => item.kind === "video")}
+        hasVideo={video !== null}
         index={open}
         thumbnails={thumbnails(open)}
         onIndex={setOpen}
@@ -158,7 +152,7 @@ function CaptureThumbnail({ requestId, capture, selected, onOpen }: {
   requestId: string; capture: Extract<RequestAttachment, { kind: "capture" }>; selected?: boolean; onOpen: () => void;
 }) {
   const { t } = useTranslation(["helpdesk", "common"]);
-  const query = useQuery(attachmentBlobOptions(requestId, capture));
+  const query = useQuery(attachmentBlobOptions(requestId, capture.file));
   // While it loads its place turns, as every wait does, and its name already says «Cargando…».
   const state = query.data ? "" : " · " + t(query.isPending ? "common:files.loading" : "common:files.unavailable");
   return <PhotoThumbnail label={t("panel.openCapture", { number: capture.number }) + state} selected={selected} onClick={onOpen}>
@@ -168,11 +162,11 @@ function CaptureThumbnail({ requestId, capture, selected, onOpen }: {
 }
 
 function AttachmentViewer({
-  requestId, items, video, index, thumbnails, onIndex, onClose,
+  requestId, items, hasVideo, index, thumbnails, onIndex, onClose,
 }: {
   requestId: string;
   items: readonly RequestAttachment[];
-  video: RequestAttachment | undefined;
+  hasVideo: boolean;
   index: number;
   thumbnails: ReactNode;
   onIndex: (index: number) => void;
@@ -180,31 +174,47 @@ function AttachmentViewer({
 }) {
   const { t, i18n } = useTranslation("helpdesk");
   const item = items[index]!;
-  const query = useQuery(attachmentBlobOptions(requestId, item));
-  // Once the viewer showed the video, its bytes stay while it is open, without asking for them: going to a capture and back does
-  // not download them again. Closing the viewer lets them go.
-  const keptVideo = video ? [{ ...attachmentBlobOptions(requestId, video), enabled: false }] : [];
-  useQueries({ queries: keptVideo });
+  const capture = useQuery({ ...attachmentBlobOptions(requestId, item.file), enabled: item.kind === "capture" });
+  const playback = useQuery({
+    queryKey: ["helpdesk-playback", requestId, item.file.id],
+    queryFn: ({ signal }) => enableHelpdeskPlayback(requestId, item.file.id, signal),
+    enabled: item.kind === "video",
+    retry: false,
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+  const download = useMutation({
+    mutationFn: ({ fileId, fileName }: { fileId: string; fileName: string }) =>
+      fetchHelpdeskCapture(requestId, fileId).then(content => savePrivateBlob(content, fileName)),
+  });
   const title = item.kind === "capture" ? t("panel.capture", { number: item.number }) : t("panel.video");
   const name = item.kind === "capture"
     ? t("panel.captureFile", { number: item.number, extension: item.file.contentType === "image/png" ? "png" : "jpg" })
     : t("panel.videoFile", { extension: videoExtension(item.file.contentType) });
-  const description = video ? t("panel.attachmentPosition", { index: index + 1, count: items.length }) : undefined;
+  const description = hasVideo ? t("panel.attachmentPosition", { index: index + 1, count: items.length }) : undefined;
+
+  const content = item.kind === "capture" ? capture.data : undefined;
+  const size = item.kind === "video" ? item.file.size : content?.size;
 
   return (
     <PhotoViewer
       title={title}
       name={name}
-      size={query.data ? formatFileSize(query.data.size, i18n.language) : ""}
+      size={size === undefined ? "" : formatFileSize(size, i18n.language)}
       index={index}
       count={items.length}
-      blob={query.data}
-      loading={query.isPending}
+      blob={content}
+      videoSrc={item.kind === "video" ? playback.data : undefined}
+      loading={item.kind === "video" ? playback.isPending : capture.isPending}
       thumbnails={thumbnails}
       description={description}
       onIndex={onIndex}
       onClose={onClose}
-      onDownload={() => { if (query.data) savePrivateBlob(query.data, name); }}
+      downloading={download.isPending}
+      onDownload={() => {
+        if (content) savePrivateBlob(content, name);
+        else download.mutate({ fileId: item.file.id, fileName: name });
+      }}
     />
   );
 }

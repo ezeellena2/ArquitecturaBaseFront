@@ -6,6 +6,7 @@ import { useCurrentUser } from "@/auth/useCurrentUser";
 import { usePermissions } from "@/auth/usePermissions";
 import { ApiError } from "@/shared/api/ApiError";
 import { errorFeedback, readErrorMessage } from "@/shared/api/errorFeedback";
+import { useLiveNotice } from "@/shared/api/liveNotices";
 import { useSystemPresentation } from "@/shared/api/presentation";
 import { useCountdown } from "@/shared/hooks/useCountdown";
 import { useFilters } from "@/shared/hooks/useFilters";
@@ -37,42 +38,56 @@ const scopeKeys = ["scope"] as const;
 const helpdeskPath = "/soporte";
 /// The notice of a question to Jira that failed has one owner, this page: it retires it on leaving and when a later one answers.
 const refreshNoticeId = "helpdesk:refresh";
-/// The code of the backend when Jira does not answer: the notice is its text, which the server translates, with the code to report.
-const jiraUnavailable = "Helpdesk.Sync.JiraUnavailable";
+const refreshStatusDelayMs = 2000;
 
-/// «Actualizar» (SO7-A): asks the support's Jira what changed and, once it answers, reads the list and the open request again, which
-/// update where they are. It asks once more when the page opens and each time a request opens (SO6-A), not when it closes; a ref keeps
-/// StrictMode from asking twice, and the server asks Jira at most once a minute. What is in sight never waits for it; until that first
-/// question goes out it already counts as asking, so «Actualizar» does not flash on. If Jira does not answer, what is kept stays as it
-/// was and the notice says so, with its code.
 function useRefresh(requestId: string | undefined) {
   const { t } = useTranslation(["helpdesk", "common"]);
   const client = useQueryClient();
+  const revision = useRef<number | null>(null);
+  const [checking, setChecking] = useState(false);
   const { mutate, isIdle, isPending } = useMutation({
-    mutationFn: (target: string | undefined) => refreshHelpdeskRequests(target),
-    onSettled: () => Promise.all([client.invalidateQueries({ queryKey: helpdeskRequestListsQueryKey }), client.invalidateQueries({ queryKey: helpdeskRequestDetailsQueryKey })]),
-  });
-  const refresh = useCallback((target: string | undefined) => mutate(target, {
-    onSuccess: () => dismissNotification(refreshNoticeId),
-    onError: error => {
-      const feedback = errorFeedback(error);
-      if (["session", "forbidden", "cancelled"].includes(feedback.kind)) return;
-      const detail = error instanceof ApiError && error.code === jiraUnavailable ? feedback.detail : undefined;
-      notify({ id: refreshNoticeId, kind: "error", message: detail ?? readErrorMessage(error, t),
-        description: detail && feedback.traceId ? t("common:errors.traceId", { traceId: feedback.traceId }) : undefined });
+    mutationFn: ({ target, statusOnly }: { target?: string; statusOnly: boolean }) =>
+      refreshHelpdeskRequests(target, undefined, statusOnly),
+    meta: { errorOwner: "local" },
+    onSuccess: (status, { statusOnly }) => {
+      const previous = revision.current;
+      if (previous !== null && status.syncRevision < previous) return;
+      revision.current = status.syncRevision;
+      setChecking(!statusOnly && status.syncing);
+      if (status.lastSyncFailed) {
+        notify({ id: refreshNoticeId, kind: "error", message: t("refreshFailed") });
+      } else {
+        dismissNotification(refreshNoticeId);
+      }
+      if (previous !== null && status.syncRevision > previous) {
+        void client.invalidateQueries({ queryKey: helpdeskRequestListsQueryKey });
+        void client.invalidateQueries({ queryKey: helpdeskRequestDetailsQueryKey });
+      }
     },
-  }), [mutate, t]);
-  // What was asked about last: null before the page asked, "" for the list alone and the id of the request open.
-  const asked = useRef<string | null>(null);
+    onError: (error, { statusOnly }) => {
+      setChecking(false);
+      const feedback = errorFeedback(error);
+      if (statusOnly || (error instanceof ApiError && error.status === 404) || ["session", "forbidden", "cancelled"].includes(feedback.kind)) return;
+      notify({ id: refreshNoticeId, kind: "error", message: readErrorMessage(error, t) });
+    },
+  });
+  const readStatus = useCallback(() => mutate({ statusOnly: true }), [mutate]);
+  useLiveNotice("helpdesk.sync", readStatus, { onResync: readStatus });
+
+  const asked = useRef(false);
   useEffect(() => {
-    const opened = requestId ?? "";
-    if (asked.current === opened) return;
-    const first = asked.current === null;
-    asked.current = opened;
-    if (first || requestId) refresh(requestId);
-  }, [requestId, refresh]);
+    if (asked.current) return;
+    asked.current = true;
+    mutate({ target: requestId, statusOnly: false });
+  }, [requestId, mutate]);
+
+  useEffect(() => {
+    if (!checking) return;
+    const timeout = setTimeout(readStatus, refreshStatusDelayMs);
+    return () => clearTimeout(timeout);
+  }, [checking, readStatus]);
   useEffect(() => () => dismissNotification(refreshNoticeId), []);
-  return { refresh: () => refresh(requestId), refreshing: isIdle || isPending };
+  return { refresh: () => mutate({ target: requestId, statusOnly: false }), refreshing: isIdle || isPending || checking };
 }
 
 /// The request open in its panel (`/soporte/<id>`, SO7-A): its row or its title opens it with the filters, the order and the page

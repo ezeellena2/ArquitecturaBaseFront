@@ -3,6 +3,7 @@
   "newRequest": "Nuevo pedido",
   "refresh": "Actualizar",
   "refreshing": "Actualizando…",
+  "refreshFailed": "No pudimos consultar al soporte: lo que ves puede no estar al día.",
   "table": "Pedidos",
   "hasNews": "Con novedades",
   "unnamed": "Sin nombre",

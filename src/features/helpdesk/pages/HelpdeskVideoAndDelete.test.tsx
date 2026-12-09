@@ -8,7 +8,7 @@ import { httpCohort } from "@/test/httpCohort";
 import { currentUser } from "@/test/mocks/handlers";
 import { server } from "@/test/mocks/server";
 import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
-import { helpdeskCaptureQueryKey, type HelpdeskRequestDetail, type HelpdeskRequestPage } from "../api/helpdesk";
+import type { HelpdeskRequestDetail, HelpdeskRequestPage } from "../api/helpdesk";
 
 vi.mock("react-oidc-context", async () => {
   const actual = await vi.importActual<typeof import("react-oidc-context")>("react-oidc-context");
@@ -22,6 +22,7 @@ describe("El video en el pedido y borrar un pedido (AB-241, SO32 y SO35)", () =>
   let refreshBodies: string[] = [];
   /** The id of each capture or video whose bytes were asked for, in order. */
   let fileReads: string[] = [];
+  let playbackGrants: string[] = [];
   let detailReads = 0;
 
   function setup({
@@ -38,6 +39,7 @@ describe("El video en el pedido y borrar un pedido (AB-241, SO32 y SO35)", () =>
   }) {
     refreshBodies = [];
     fileReads = [];
+    playbackGrants = [];
     detailReads = 0;
     let currentItems = items ?? [{
       id: detail.id,
@@ -52,7 +54,7 @@ describe("El video en el pedido y borrar un pedido (AB-241, SO32 y SO35)", () =>
     server.use(
       http.post("/api/helpdesk/refresh", async ({ request }) => {
         refreshBodies.push(await request.text());
-        return new HttpResponse(null, { status: 204 });
+        return HttpResponse.json({ syncRevision: 0, syncing: false, lastSyncFailed: false });
       }),
       http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions })),
       http.get("/api/settings/presentation", () => HttpResponse.json({
@@ -74,6 +76,10 @@ describe("El video en el pedido y borrar un pedido (AB-241, SO32 y SO35)", () =>
       http.get("/api/helpdesk/requests/:id", () => {
         detailReads++;
         return HttpResponse.json(detail);
+      }),
+      http.post("/api/helpdesk/requests/:id/captures/:fileId/playback", ({ params }) => {
+        playbackGrants.push(String(params.fileId));
+        return new HttpResponse(null, { status: 204 });
       }),
       http.get("/api/helpdesk/requests/:id/captures/:fileId", ({ params }) => {
         fileReads.push(String(params.fileId));
@@ -119,17 +125,15 @@ describe("El video en el pedido y borrar un pedido (AB-241, SO32 y SO35)", () =>
 
     await user.click(videoBtn);
     const viewer = await screen.findByRole("dialog", { name: "Video" });
-    const videoElement = viewer.querySelector("video");
-    expect(videoElement).not.toBeNull();
-    expect(videoElement).toHaveAttribute("controls");
+    await waitFor(() => expect(viewer.querySelector("video")).toHaveAttribute("controls"));
   });
 
-  it("draws the video thumbnail without its bytes, reads them when the viewer shows the video and lets them go when it closes", async () => {
+  it("opens the video with a playback grant and only reads all its bytes when downloading", async () => {
     const user = userEvent.setup();
     const capture = { id: "0199c0de-0000-7000-8000-000000000099", contentType: "image/png" } as const;
     const withCaptureAndVideo: HelpdeskRequestDetail = { ...detailWithVideo, captures: [capture] };
     const videoId = withCaptureAndVideo.video!.id;
-    const videoKey = helpdeskCaptureQueryKey(withCaptureAndVideo.id, videoId);
+    const download = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     setup({ detail: withCaptureAndVideo });
     renderRouteWithProviders("/soporte/" + withCaptureAndVideo.id);
 
@@ -141,21 +145,15 @@ describe("El video en el pedido y borrar un pedido (AB-241, SO32 y SO35)", () =>
 
     await user.click(videoButton);
     const viewer = await screen.findByRole("dialog", { name: "Video" });
-    await waitFor(() => expect(viewer.querySelector("video[controls]")).not.toBeNull());
-    expect(fileReads.filter(id => id === videoId)).toHaveLength(1);
+    await waitFor(() => expect(viewer.querySelector("video[controls]"))
+      .toHaveAttribute("src", `/api/helpdesk/requests/${withCaptureAndVideo.id}/captures/${videoId}`));
+    expect(playbackGrants).toEqual([videoId]);
+    expect(fileReads).toEqual([capture.id]);
+    expect(within(viewer).getByText("1 KB")).toBeVisible();
 
-    // Going to the capture and back keeps the bytes of the video while the viewer is open.
-    await user.click(within(viewer).getByRole("button", { name: "Foto anterior" }));
-    expect(await screen.findByRole("dialog", { name: "Captura 1" })).toBeVisible();
-    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Foto siguiente" }));
-    await waitFor(() => expect(screen.getByRole("dialog", { name: "Video" }).querySelector("video[controls]")).not.toBeNull());
-    expect(fileReads.filter(id => id === videoId)).toHaveLength(1);
-
-    // Closing the viewer lets them go: the request stays open, without the video in memory.
-    await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(screen.getByRole("region", { name: "Pedido" })).toBeVisible();
-    await waitFor(() => expect(queryClient.getQueryCache().find({ queryKey: videoKey, exact: true })).toBeUndefined());
+    await user.click(within(viewer).getByRole("button", { name: "Descargar" }));
+    await waitFor(() => expect(download).toHaveBeenCalledOnce());
+    expect(fileReads).toEqual([capture.id, videoId]);
   });
 
   it("keeps the trash icon off with its reason while the request is open in Jira, and hides it on someone else's without helpdesk.delete", async () => {

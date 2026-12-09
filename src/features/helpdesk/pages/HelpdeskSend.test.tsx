@@ -25,7 +25,7 @@ const traceId = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
 function setup() {
   const reads = { list: 0, me: 0 };
   server.use(
-    http.post("/api/helpdesk/refresh", () => new HttpResponse(null, { status: 204 })),
+    http.post("/api/helpdesk/refresh", () => HttpResponse.json({ syncRevision: 0, syncing: false, lastSyncFailed: false })),
     http.get("/api/me", () => { reads.me++; return HttpResponse.json({ ...currentUser, permissions: ["helpdesk.request"] }); }),
     http.get("/api/settings/presentation", () => HttpResponse.json({ appearance: initialAppearance, defaultCulture: "es",
       defaultTimeZoneId: "America/Argentina/Buenos_Aires", defaultPageSize: 20, installedFeatures: ["helpdesk"] })),
