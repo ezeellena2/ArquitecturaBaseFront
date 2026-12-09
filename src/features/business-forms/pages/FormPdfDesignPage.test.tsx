@@ -12,12 +12,36 @@ import {pdfDesignFixture,pdfOptionsFixture} from "@/test/pdfFixtures";
 import {responseFormId} from "@/test/responseFixtures";
 vi.mock("react-oidc-context",async()=>({...await vi.importActual<typeof import("react-oidc-context")>("react-oidc-context"),useAuth:()=>({isAuthenticated:true,isLoading:false,user:{access_token:"test"}})}));
 beforeEach(async()=>{vi.clearAllMocks();queryClient.clear();await i18n.changeLanguage("es");Object.defineProperty(URL,"createObjectURL",{configurable:true,value:vi.fn().mockReturnValue("blob:pdf-test")});Object.defineProperty(URL,"revokeObjectURL",{configurable:true,value:vi.fn()});});
-function setup(){const writes:unknown[]=[];server.use(http.get("/api/me",()=>HttpResponse.json({...currentUser,permissions:["formrules.manage"]})),http.get("/api/forms/definitions/:id/pdf-design",()=>HttpResponse.json(pdfDesignFixture())),http.get("/api/forms/definitions/:id/rules/options",()=>HttpResponse.json(pdfOptionsFixture())),http.post("/api/forms/definitions/:id/pdf-design",async({request})=>{const body=await request.json() as {design:unknown};writes.push(body);return HttpResponse.json({...pdfDesignFixture(),id:crypto.randomUUID(),revision:1,design:body.design,createdAtUtc:"2026-10-16T12:00:00Z",author:{userId:responseFormId,displayName:"Ana"}});}));return writes;}
+it("opens the PDF editor with projected questions in one read", async () => {
+  setup();
+  const includeEditor: (string | null)[] = [];
+  let rulesReads = 0;
+  server.use(
+    http.get("/api/forms/definitions/:id/pdf-design", ({ request }) => {
+      includeEditor.push(new URL(request.url).searchParams.get("includeEditor"));
+      return HttpResponse.json(pdfEditorFixture());
+    }),
+    http.get("/api/forms/definitions/:id/rules/options", () => {
+      rulesReads++;
+      return HttpResponse.json(pdfOptionsFixture());
+    }),
+  );
+  renderRouteWithProviders("/formularios/" + responseFormId + "/pdf");
+  await userEvent.click(await screen.findByRole("button", { name: /^Qué preguntas incluye / }));
+  expect(await screen.findByRole("option", { name: "Dirección" })).toBeInTheDocument();
+  expect(includeEditor).toEqual(["true"]);
+  expect(rulesReads).toBe(0);
+});
+function pdfEditorFixture() {
+  const { name, questions } = pdfOptionsFixture();
+  return { ...pdfDesignFixture(), editor: { name, questions: questions.map(({ fieldId, label }) => ({ fieldId, label })) } };
+}
+function setup(){const writes:unknown[]=[];server.use(http.get("/api/me",()=>HttpResponse.json({...currentUser,permissions:["formrules.manage"]})),http.get("/api/forms/definitions/:id/pdf-design",()=>HttpResponse.json(pdfEditorFixture())),http.post("/api/forms/definitions/:id/pdf-design",async({request})=>{const body=await request.json() as {design:unknown};writes.push(body);return HttpResponse.json({...pdfDesignFixture(),id:crypto.randomUUID(),revision:1,design:body.design,createdAtUtc:"2026-10-16T12:00:00Z",author:{userId:responseFormId,displayName:"Ana"}});}));return writes;}
 it("saves only the PDF design with original language and photo setting",async()=>{const writes=setup();let drafts=0;server.use(http.put("/api/forms/definitions/:id",()=>{drafts++;return HttpResponse.json({});}));renderRouteWithProviders("/formularios/"+responseFormId+"/pdf");const name=await screen.findByRole("textbox",{name:"Nombre del PDF"});await userEvent.clear(name);await userEvent.type(name,"  Visita aprobada  ");await userEvent.click(screen.getByRole("checkbox",{name:"Incluir las fotos"}));await userEvent.click(screen.getByRole("button",{name:"Guardar diseño"}));await waitFor(()=>expect(writes).toEqual([{expectedRevision:0,design:{...pdfDesignFixture().design,name:{es:"Visita aprobada"},includePhotos:false}}]));expect(drafts).toBe(0);await waitFor(()=>expect(screen.getByRole("button",{name:"Guardar diseño"})).toBeDisabled());expect(notify).toHaveBeenCalledWith(expect.objectContaining({kind:"success",message:"Diseño guardado."}));});
 // There is no language selector: each text is one field in the menu language, the original is only a reference, and the preview asks for the menu language.
 it("edits the PDF texts in the menu language and previews that language without a selector",async()=>{
  const writes=setup();let previewed:unknown;const design={...pdfDesignFixture().design,footer:{es:"Gracias por tu visita."}};
- server.use(http.get("/api/me",()=>HttpResponse.json({...currentUser,culture:"en",permissions:["formrules.manage"]})),http.get("/api/forms/definitions/:id/pdf-design",()=>HttpResponse.json({...pdfDesignFixture(),design})),http.post("/api/forms/definitions/:id/pdf-design/preview",async({request})=>{previewed=await request.json();return new HttpResponse(new Uint8Array([37,80,68,70]),{headers:{"content-type":"application/pdf","content-language":"es"}});}));
+ server.use(http.get("/api/me",()=>HttpResponse.json({...currentUser,culture:"en",permissions:["formrules.manage"]})),http.get("/api/forms/definitions/:id/pdf-design",()=>HttpResponse.json({...pdfEditorFixture(),design})),http.post("/api/forms/definitions/:id/pdf-design/preview",async({request})=>{previewed=await request.json();return new HttpResponse(new Uint8Array([37,80,68,70]),{headers:{"content-type":"application/pdf","content-language":"es"}});}));
  await act(async()=>{await i18n.changeLanguage("en");});
  renderRouteWithProviders("/formularios/"+responseFormId+"/pdf");
  const name=await screen.findByRole("textbox",{name:"PDF name"});
@@ -37,7 +61,7 @@ it("edits the PDF texts in the menu language and previews that language without 
  await waitFor(()=>expect(writes).toEqual([{expectedRevision:0,design:translated}]));
 });
 it("previews in the menu language without saving and revokes private bytes when the menu language changes",async()=>{const writes=setup();let body:unknown;server.use(http.post("/api/forms/definitions/:id/pdf-design/preview",async({request})=>{body=await request.json();return new HttpResponse(new Uint8Array([37,80,68,70]),{headers:{"content-type":"application/pdf","content-language":"es"}});}));renderRouteWithProviders("/formularios/"+responseFormId+"/pdf");await screen.findByRole("textbox",{name:"Nombre del PDF"});await userEvent.click(screen.getByRole("button",{name:"Vista previa"}));const preview=screen.getByRole("region",{name:"Vista previa"});await within(preview).findByTitle("Vista previa del PDF");expect(within(preview).queryByText(/^Contenido en/)).not.toBeInTheDocument();expect(body).toEqual({design:{...pdfDesignFixture().design,name:{es:"Comprobante de visita"}},culture:"es"});expect(writes).toHaveLength(0);const frame=within(preview).getByTitle("Vista previa del PDF");expect(frame).toHaveAttribute("src","blob:pdf-test");expect(frame).not.toHaveAttribute("sandbox");expect(frame).toHaveAttribute("referrerpolicy","no-referrer");const download=within(preview).getByRole("link",{name:"Descargar"});expect(download).toHaveAttribute("href","blob:pdf-test");expect(download).toHaveAttribute("download","El comprobante.pdf");await act(async()=>{await i18n.changeLanguage("en");});expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:pdf-test");await screen.findByRole("textbox",{name:"PDF name"});expect(screen.queryByTitle("PDF preview")).not.toBeInTheDocument();expect(screen.queryByRole("link",{name:"Download"})).not.toBeInTheDocument();});
-it("preserves edits on conflict until the current revision is explicitly adopted",async()=>{setup();let current=pdfDesignFixture();server.use(http.get("/api/forms/definitions/:id/pdf-design",()=>HttpResponse.json(current)),http.post("/api/forms/definitions/:id/pdf-design",()=>{current={...current,revision:2,design:{...current.design,name:{es:"Diseño de otra persona"}}};return HttpResponse.json({code:"Forms.Pdf.RevisionConflict"},{status:409});}));renderRouteWithProviders("/formularios/"+responseFormId+"/pdf");const name=await screen.findByRole("textbox",{name:"Nombre del PDF"});await userEvent.type(name," propio");await userEvent.click(screen.getByRole("button",{name:"Guardar diseño"}));
+it("preserves edits on conflict until the current revision is explicitly adopted",async()=>{setup();let current=pdfEditorFixture();server.use(http.get("/api/forms/definitions/:id/pdf-design",()=>HttpResponse.json(current)),http.post("/api/forms/definitions/:id/pdf-design",()=>{current={...current,revision:2,design:{...current.design,name:{es:"Diseño de otra persona"}}};return HttpResponse.json({code:"Forms.Pdf.RevisionConflict"},{status:409});}));renderRouteWithProviders("/formularios/"+responseFormId+"/pdf");const name=await screen.findByRole("textbox",{name:"Nombre del PDF"});await userEvent.type(name," propio");await userEvent.click(screen.getByRole("button",{name:"Guardar diseño"}));
  // Rereading and choosing go in the header of the conflict surface; the disabled Save tells the conflict as its reason.
  const band=(await screen.findByRole("heading",{name:"El diseño cambió"})).parentElement!;
  expect(within(band).getAllByRole("button").map(button=>button.textContent)).toEqual(["Releer"]);
@@ -106,7 +130,7 @@ it("marks the invalid design when the preview is tried instead of disabling it",
  await waitFor(()=>expect(previews).toBe(1));
 });
 
-it("keeps a removed selected question available until its new design is saved",async()=>{setup();server.use(http.get("/api/forms/definitions/:id/rules/options",()=>HttpResponse.json({...pdfOptionsFixture(),questions:[]})));renderRouteWithProviders("/formularios/"+responseFormId+"/pdf");// DS1-A: the questions are chosen with the shared piece; the retired one stays in its list until the design is saved.
+it("keeps a removed selected question available until its new design is saved",async()=>{setup();server.use(http.get("/api/forms/definitions/:id/pdf-design",()=>{const value=pdfEditorFixture();return HttpResponse.json({...value,editor:{...value.editor,questions:[]}});} ));renderRouteWithProviders("/formularios/"+responseFormId+"/pdf");// DS1-A: the questions are chosen with the shared piece; the retired one stays in its list until the design is saved.
 await userEvent.click(await screen.findByRole("button",{name:"Qué preguntas incluye Pregunta retirada"}));const list=await screen.findByRole("listbox",{name:"Qué preguntas incluye"});
 expect(within(list).getByRole("option",{name:"Pregunta retirada"})).toHaveAttribute("aria-selected","true");await userEvent.click(within(list).getByRole("option",{name:"Pregunta retirada"}));
 expect(within(list).getByRole("option",{name:"Pregunta retirada"})).toHaveAttribute("aria-selected","false");});
@@ -160,7 +184,7 @@ it("shows an error of the original under the translated field with its language"
 
 it("titles the PDF design in the menu language and falls back to the original when it has no translation", async () => {
   setup();
-  server.use(http.get("/api/me", () => HttpResponse.json({ ...currentUser, culture: "en", permissions: ["formrules.manage"] })), http.get("/api/forms/definitions/:id/pdf-design", () => HttpResponse.json({ ...pdfDesignFixture(), design: { ...pdfDesignFixture().design, name: { es: "Comprobante de visita", en: "Visit receipt" } } })));
+  server.use(http.get("/api/me", () => HttpResponse.json({ ...currentUser, culture: "en", permissions: ["formrules.manage"] })), http.get("/api/forms/definitions/:id/pdf-design", () => HttpResponse.json({ ...pdfEditorFixture(), design: { ...pdfDesignFixture().design, name: { es: "Comprobante de visita", en: "Visit receipt" } } })));
   await act(async () => { await i18n.changeLanguage("en"); });
   renderRouteWithProviders("/formularios/" + responseFormId + "/pdf");
   const name = await screen.findByRole("textbox", { name: "PDF name" });
@@ -191,7 +215,7 @@ it("shows on Save design that it saves, and on Reread that it reads again",async
  const saving=await screen.findByRole("button",{name:"Guardando diseño…"});
  expect(saving).toHaveAttribute("aria-busy","true");expect(saving).toBeDisabled();
  let releaseRead!:()=>void;const read=new Promise<void>(resolve=>{releaseRead=resolve;});
- server.use(http.get("/api/forms/definitions/:id/pdf-design",async()=>{rereads++;if(conflict)await read;return HttpResponse.json({...pdfDesignFixture(),revision:2});}));
+ server.use(http.get("/api/forms/definitions/:id/pdf-design",async()=>{rereads++;if(conflict)await read;return HttpResponse.json({...pdfEditorFixture(),revision:2});}));
  conflict=true;
  await act(async()=>release());
  const band=(await screen.findByRole("heading",{name:"El diseño cambió"})).parentElement!;
@@ -219,11 +243,12 @@ it("explains the receipt in its (i) instead of notes",async()=>{
 });
 // Board RG4-A: the design chooses a block of rows whole, by its name; its questions are not listed apart.
 it("lists a block of rows by its name and not its questions, and one an old design chose shows as retired",async()=>{setup();
-  const groupId=crypto.randomUUID(),quantityId=crypto.randomUUID();const key=(id:string)=>"field_"+id.replaceAll("-","");const options=pdfOptionsFixture();const design=pdfDesignFixture();
-  server.use(http.get("/api/forms/definitions/:id/rules/options",()=>HttpResponse.json({...options,questions:[...options.questions,
-    {fieldId:groupId,key:key(groupId),type:"group",label:{es:"Artículos",en:"Items"},help:null,required:true,maxLength:null,options:null,rows:{minRows:1,maxRows:3}},
-    {fieldId:quantityId,key:key(quantityId),type:"decimal",label:{es:"Cantidad",en:"Quantity"},help:null,required:true,maxLength:null,options:null,repeated:true}]})),
-    http.get("/api/forms/definitions/:id/pdf-design",()=>HttpResponse.json({...design,design:{...design.design,questionIds:[...design.design.questionIds,quantityId]}})));
+  const groupId = crypto.randomUUID(), quantityId = crypto.randomUUID();
+  const { design, editor, ...current } = pdfEditorFixture();
+  server.use(http.get("/api/forms/definitions/:id/pdf-design", () => HttpResponse.json({ ...current,
+    editor: { ...editor, questions: [...editor.questions, { fieldId: groupId, label: { es: "Artículos", en: "Items" } }] },
+    design: { ...design, questionIds: [...design.questionIds, quantityId] },
+  })));
   renderRouteWithProviders("/formularios/"+responseFormId+"/pdf");
   await userEvent.click(await screen.findByRole("button",{name:/^Qué preguntas incluye /}));const list=await screen.findByRole("listbox",{name:"Qué preguntas incluye"});
   expect(within(list).getByRole("option",{name:"Artículos"})).toHaveAttribute("aria-selected","false");

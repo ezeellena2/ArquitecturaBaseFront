@@ -23,8 +23,7 @@ import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 import { dismissNotification, notify } from "@/shared/ui/notifications";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { formScopeKey, usePrivateQueryCleanup, type FormReadScope } from "../hooks/useFormQueries";
-import { fetchPdfDesign, savePdfDesign, previewPdfDesign, type FormPdfDesign } from "../api/pdf";
-import { fetchRuleOptions } from "../api/rules";
+import { fetchPdfDesign, fetchPdfEditor, savePdfDesign, previewPdfDesign, type FormPdfDesign } from "../api/pdf";
 import { contentReference, contentRequired, localizedValue } from "../editorModel";
 import { preparePdfDesign, type PdfDesign } from "../pdfDesign";
 import type { LocalizedText } from "../model";
@@ -54,7 +53,7 @@ function PdfDesignEditor({ definitionId, scope, onDenied }: PdfEditorProps) {
     const pendingNotices = useRef(new Set<string>());
     useEffect(() => () => { for (const operation of pendingNotices.current) dismissNotification(notificationRoot + ":" + operation); }, [notificationRoot]);
     usePrivateQueryCleanup(root);
-    const query = useQuery({ queryKey: root, queryFn: async ({ signal }) => { const [current, options] = await Promise.all([fetchPdfDesign(definitionId, signal), fetchRuleOptions(definitionId, signal)]); return { current, options }; }, gcTime: 0 });
+    const query = useQuery({ queryKey: root, queryFn: ({ signal }) => fetchPdfEditor(definitionId, signal), gcTime: 0 });
     const [baseline, setBaseline] = useState<FormPdfDesign | null>(null);
     const [draft, setDraft] = useState<PdfDesign | null>(null);
     const [error, setError] = useState<unknown>(null);
@@ -82,7 +81,7 @@ function PdfDesignEditor({ definitionId, scope, onDenied }: PdfEditorProps) {
     const dirty = !!draft && !!baseline && JSON.stringify(draft) !== JSON.stringify(baseline.design);
     const guard = useUnsavedChangesGuard(dirty || busy, { remountsOnLanguageChange: true });
     const back = scope.permissions.includes("formtemplates.read") ? "/formularios/" + definitionId : "/";
-    useBreadcrumbLeaf(t("pdf.title"), query.data ? localizedValue(query.data.options.name, scope.culture, query.data.options.originalCulture) : undefined);
+    useBreadcrumbLeaf(t("pdf.title"), query.data ? localizedValue(query.data.options.name, scope.culture, query.data.current.originalCulture) : undefined);
     const loadPreview = useCallback((signal: AbortSignal) => previewPdfDesign(definitionId, preview!, culture, signal), [definitionId, preview, culture]);
     const change = (next: PdfDesign) => { setDraft(next); setPreview(null); setError(null); };
     // Trying to save or preview an invalid design marks its errors and focuses the first one; nothing is sent.
@@ -150,7 +149,7 @@ function PdfDesignEditor({ definitionId, scope, onDenied }: PdfEditorProps) {
     const reference = (text: LocalizedText | null) => { const value = contentReference(text, culture, original); return value ? t("originalText", { language: t("cultures." + original), text: value }) : undefined; };
     // A block of rows goes whole, with its name: its questions are not chosen apart (RG4-A). One that an old design chose shows
     // as retired, so it can be unchecked.
-    const questions = options.questions.filter(question => !question.repeated);
+    const questions = options.questions;
     const selectedUnknown = [...new Set([...baseline.design.questionIds, ...draft.questionIds])].filter(id => !questions.some(question => question.fieldId === id));
     const blocked = busy || review;
     // Without changes or while saving, a disabled Save is obvious; a wait or a conflict is told as its reason, with no text beside it.
