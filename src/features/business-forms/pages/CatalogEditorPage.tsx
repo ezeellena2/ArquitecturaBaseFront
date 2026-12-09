@@ -56,7 +56,8 @@ import { CatalogActionsMenu } from "../components/CatalogActionsMenu";
 import { catalogDeletionDisabledReason } from "../catalogDeletion";
 import { CatalogMetadataFields } from "../components/CatalogMetadataFields";
 import { useCatalogDraftEditor, type CatalogReadScope } from "../hooks/useCatalogDraftEditor";
-import { catalogActorKey, useCatalogDetail, useCatalogItems, useCatalogLookup } from "../hooks/useCatalogQueries";
+import { catalogActorKey, useCatalogDetail, useCatalogItems, useCatalogLookup, useCatalogOpeningItems } from "../hooks/useCatalogQueries";
+import type { CatalogItemsQuery } from "../api/catalogs";
 import { folderActorKey } from "../hooks/useFormFolders";
 import { catalogFeedFailure, catalogFeedUpdate } from "../catalogOrigin";
 
@@ -103,6 +104,14 @@ export function CatalogEditorPage() {
   else if (canRead && detail.data && mountedDetail?.owner !== detailOwner) setMountedDetail({ owner: detailOwner, detail: detail.data });
   else if (mountedDetail && mountedDetail.owner !== detailOwner) setMountedDetail(null);
   const initial = canRead && mountedDetail?.owner === detailOwner ? mountedDetail.detail : detail.data;
+  const defaultPageSize = useSystemPresentation().data?.defaultPageSize;
+  const requestedPage = optionPage(Number(searchParams.get("page") ?? 1),
+    Number(searchParams.get("pageSize") ?? defaultPageSize ?? 20), searchParams.get("search") ?? undefined);
+  const [openingPage, setOpeningPage] = useState({ owner: detailOwner, query: requestedPage });
+  if (openingPage.owner !== detailOwner) setOpeningPage({ owner: detailOwner, query: requestedPage });
+  const itemQuery = openingPage.owner === detailOwner ? openingPage.query : requestedPage;
+  const openingItems = useCatalogOpeningItems(scope,
+    (initial?.kind ?? searchParams.get("kind")) === "Filters" ? "" : catalogId, itemQuery);
   const feedbackId = "catalogs:detail:" + useId();
   useEffect(() => () => { dismissNotification(feedbackId); }, [feedbackId]);
   useEffect(() => {
@@ -118,10 +127,22 @@ export function CatalogEditorPage() {
   if ((initial?.kind ?? searchParams.get("kind")) === "Filters") return <CatalogFiltersEditorPage key={detailOwner} scope={scope} initial={initial} latestDetail={detail.data} onRefreshDetail={() => { void detail.refetch(); }} timeZoneId={user.timeZoneId} />;
   const requestedType = searchParams.get("valueType");
   const valueType = isCatalogValueType(requestedType) ? requestedType : "Text";
-  return <ManualCatalogEditor key={JSON.stringify([scope.actorId, catalogId, initial?.valueType ?? valueType])} scope={scope} initial={initial} latestDetail={detail.data} onRefreshDetail={() => { void detail.refetch(); }} valueType={valueType} timeZoneId={user.timeZoneId} />;
+  return <ManualCatalogEditor key={JSON.stringify([scope.actorId, catalogId, initial?.valueType ?? valueType])} scope={scope} initial={initial} latestDetail={detail.data} onRefreshDetail={() => { void detail.refetch(); }} valueType={valueType} timeZoneId={user.timeZoneId} defaultPageSize={defaultPageSize} opening={{ query: itemQuery, items: openingItems }} />;
 }
 
-function ManualCatalogEditor({ scope, initial, latestDetail, onRefreshDetail, valueType, timeZoneId }: { scope: CatalogReadScope; initial?: CatalogDetail; latestDetail?: CatalogDetail; onRefreshDetail?: () => void; valueType: CatalogValueType; timeZoneId: string }) {
+function optionPage(page: number, pageSize: number, search?: string): CatalogItemsQuery {
+  return {
+    page: Number.isSafeInteger(page) && page > 0 ? page : 1,
+    pageSize: Number.isSafeInteger(pageSize) && pageSize >= 1 && pageSize <= 100 ? pageSize : 20,
+    sort: "position", search,
+  };
+}
+
+function ManualCatalogEditor({ scope, initial, latestDetail, onRefreshDetail, valueType, timeZoneId, defaultPageSize, opening }: {
+  scope: CatalogReadScope; initial?: CatalogDetail; latestDetail?: CatalogDetail; onRefreshDetail?: () => void;
+  valueType: CatalogValueType; timeZoneId: string; defaultPageSize?: number;
+  opening: { query: CatalogItemsQuery; items: ReturnType<typeof useCatalogOpeningItems> };
+}) {
   const { t } = useTranslation("forms");
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -157,14 +178,18 @@ function ManualCatalogEditor({ scope, initial, latestDetail, onRefreshDetail, va
   const feedbackId = "catalogs:editor:" + useId();
   // «Listo» of the fields warns that new fields take values once saved; saving or leaving the page takes it away.
   const fieldsNoticeId = "catalogs:fields:" + useId();
-  const presentation = useSystemPresentation();
-  const pagination = usePagination(presentation.data?.defaultPageSize, true);
+  const pagination = usePagination(defaultPageSize, true);
   const draft = editor.draft;
   const exported = useCatalogExport(scope, draft?.id ?? null);
-  const pageSize = Number.isSafeInteger(pagination.pageSize) && pagination.pageSize >= 1 && pagination.pageSize <= 100 ? pagination.pageSize : 20;
-  const page = Number.isSafeInteger(pagination.page) && pagination.page > 0 ? pagination.page : 1;
+  const pageQuery = optionPage(pagination.page, pagination.pageSize, pagination.search);
+  const { page, pageSize } = pageQuery;
   const rowFilter = errorRows?.showRows ? errorRows.rows.map(row => row.itemId) : null;
-  const items = useCatalogItems(scope, draft?.id ?? "", draft?.revision ?? null, rowFilter ? { page: 1, pageSize: 50, sort: "position", ids: rowFilter } : { page, pageSize, sort: "position", search: pagination.search });
+  const matchesOpening = !rowFilter && !!draft?.id && draft.revision === initial?.revision
+    && page === opening.query.page && pageSize === opening.query.pageSize && pageQuery.search === opening.query.search;
+  const reuseOpening = matchesOpening && (opening.items.isFetching || opening.items.data?.catalogRevision === draft?.revision);
+  const revisionItems = useCatalogItems(scope, reuseOpening ? "" : draft?.id ?? "", draft?.revision ?? null,
+    rowFilter ? { page: 1, pageSize: 50, sort: "position", ids: rowFilter } : pageQuery);
+  const items = reuseOpening ? opening.items : revisionItems;
   const loadItems = editor.loadItems;
   useEffect(() => { if (items.data) loadItems(items.data.items, draft?.revision ?? null); }, [items.data, loadItems, draft?.revision]);
   useEffect(() => { active.current = true; return () => { active.current = false; dismissNotification(feedbackId); dismissNotification(fieldsNoticeId); }; }, [feedbackId, fieldsNoticeId]);

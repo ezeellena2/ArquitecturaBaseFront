@@ -31,6 +31,14 @@ export function useCatalogItems(scope: CatalogReadScope, id: string, revision: n
     placeholderData: (previous, previousQuery) => JSON.stringify(previousQuery?.queryKey.slice(0, root.length)) === owner ? keepPreviousData(previous) : undefined,
     staleTime: 0, gcTime: 0, meta: { errorOwner } });
 }
+export function useCatalogOpeningItems(scope: CatalogReadScope, id: string, query: CatalogItemsQuery) {
+  const key = [...catalogScopeKey(scope), "opening-items", id, query] as const;
+  useUnobservedQueryCleanup(key);
+  return useQuery({
+    queryKey: key, queryFn: ({ signal }) => fetchCatalogItems(id, { ...query, includeRevision: true }, signal),
+    enabled: canRead(scope) && id !== "", staleTime: Infinity, gcTime: 0, retry: false, meta: { errorOwner: "local" },
+  });
+}
 export function useCatalogItemsById(scope: CatalogReadScope, id: string, itemIds: readonly string[], errorOwner: "local" | "global" = "global") {
   const root = [...catalogScopeKey(scope), "items-by-id", id, itemIds] as const;
   useUnobservedQueryCleanup(root);

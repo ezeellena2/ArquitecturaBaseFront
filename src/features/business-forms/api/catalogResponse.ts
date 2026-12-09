@@ -89,7 +89,7 @@ const catalog = z.strictObject({ id: guid, key: z.string(), name: textMap(120), 
   .refine(value => value.kind !== "Manual" || value.fields !== null && value.presentationCheck !== null)
   .refine(value => !value.fields || new Set(value.fields.map(field => field.id.toLowerCase())).size === value.fields.length && new Set(value.fields.map(field => field.key)).size === value.fields.length);
 const item = z.strictObject({ id: guid, code: z.string().min(1).max(80), text: z.record(cultureKey, z.string().min(1).max(200).nullable()).refine(anyText), detail: nullableText(500), value: z.string().max(64).nullable(), position: z.number().int().min(1).max(10000), isActive: z.boolean(), fields: z.record(guid, z.string().max(300)), fieldTexts: z.record(guid, textMap(200).refine(anyText)) });
-const itemPage = z.strictObject({ items: z.array(item), page: z.number().int().min(1), pageSize: z.number().int().min(1).max(100), totalCount: count, totalPages: count, hasPrevious: z.boolean(), hasNext: z.boolean() })
+const itemPage = z.strictObject({ items: z.array(item), page: z.number().int().min(1), pageSize: z.number().int().min(1).max(100), totalCount: count, totalPages: count, hasPrevious: z.boolean(), hasNext: z.boolean(), catalogRevision: revision.optional() })
   .refine(value => new Set(value.items.map(row => row.id.toLowerCase())).size === value.items.length);
 const listItem = z.strictObject({ id: guid, name: z.string().min(1), description: z.string().nullable(), origin: z.enum(["Manual", "Filters", "External"]), valueType: z.enum(catalogValueTypes), optionsCount: count.nullable(), usageCount: count.nullable(), state: z.enum(["Active", "Inactive", "Unavailable"]), stateReason: z.string().nullable(), canEdit: z.boolean(), deletion: catalogDeletionSchema.optional() })
   .refine(value => value.origin !== "Filters" || value.valueType === "Text")
@@ -122,7 +122,7 @@ export function readCatalog(value: unknown, id?: string) {
   if (id && result.id.toLowerCase() !== id.toLowerCase()) throw new UnsupportedCatalogResponse();
   return result;
 }
-export const readCatalogItems = (value: unknown): PagedResult<z.infer<typeof item>> => read(itemPage, value);
+export const readCatalogItems = (value: unknown): PagedResult<z.infer<typeof item>> & { catalogRevision?: number } => read(itemPage, value);
 export const readCatalogPresentationCheck = (value: unknown) => read(catalogPresentationCheckSchema, value);
 export function readCatalogSave(value: unknown, newLocalIds: readonly string[], id?: string, expectedRevision?: number, newFieldLocalIds: readonly string[] = []) {
   const result = read(saved, value);

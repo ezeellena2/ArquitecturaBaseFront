@@ -62,6 +62,34 @@ const id = "01990000-0000-7000-8000-000000000020";
 const itemId = "01990000-0000-7000-8000-000000000021";
 const initial = { valueType: "Text" as const, proposal: null, id, key: id.replaceAll("-", ""), name: { es: "Clientes", en: "Customers" }, description: { es: "Visitas", en: "Visits" }, kind: "Manual", revision: 1, isActive: true, itemsCount: 1, usageCount: null, originalCulture: "es" as const, unavailableReasonCode: null, filters: null, fields: [], presentation: null, presentationCheck: { cultures: [{ culture: "es" as const, titleTooLongCount: 0, titleExamples: [], descriptionTooLongCount: 0, descriptionExamples: [] }, { culture: "en" as const, titleTooLongCount: 0, titleExamples: [], descriptionTooLongCount: 0, descriptionExamples: [] }] } };
 const option = { value: null, id: itemId, code: "C1", text: { es: "Pérez", en: null }, detail: { es: null, en: null }, position: 1, isActive: true, fields: {}, fieldTexts: {} };
+it.each([1, 2])("starts loading options before detail and checks the returned revision %i", async catalogRevision => {
+  setup();
+  let releaseDetail!: () => void;
+  const detail = new Promise<void>(resolve => { releaseDetail = resolve; });
+  const requests: (string | null)[] = [];
+  server.use(
+    http.get("/api/forms/catalogs/" + id, async () => {
+      await detail;
+      return HttpResponse.json(initial);
+    }),
+    http.get("/api/forms/catalogs/" + id + "/items", ({ request }) => {
+      const includeRevision = new URL(request.url).searchParams.get("includeRevision");
+      requests.push(includeRevision);
+      const row = includeRevision && catalogRevision !== initial.revision ? { ...option, text: { es: "Otra revisión", en: null } } : option;
+      return HttpResponse.json({ items: [row], page: 1, pageSize: 20, totalCount: 1, totalPages: 1,
+        hasPrevious: false, hasNext: false, ...(includeRevision ? { catalogRevision } : {}) });
+    }),
+  );
+  await mount("/catalogos/" + id + "?pageSize=20");
+  try {
+    await waitFor(() => expect(requests).toEqual(["true"]));
+  } finally {
+    await act(async () => releaseDetail());
+  }
+  await screen.findByRole("button", { name: "Editar Pérez" });
+  expect(screen.queryByText("Otra revisión")).not.toBeInTheDocument();
+  expect(requests).toEqual(catalogRevision === initial.revision ? ["true"] : ["true", null]);
+});
 function setup(permissions = ["formcatalogs.read", "formcatalogs.manage"], culture: "es" | "en" = "es") {
   server.use(http.get("/api/me", () => HttpResponse.json({ id: "actor", displayName: "Ana", email: "ana@example.com", emailConfirmed: true, phoneNumber: null, formattedPhoneNumber: null, maskedPhoneNumber: null, phoneNumberConfirmed: false, hasGoogleLogin: false, culture, timeZoneId: "America/Argentina/Buenos_Aires", lastLoginAtUtc: null, roles: [], permissions })), http.get("/api/forms/catalogs/" + id, () => HttpResponse.json(initial)), http.get("/api/forms/catalogs/" + id + "/items", () => HttpResponse.json({ items: [option], page: 1, pageSize: 20, totalCount: 1, totalPages: 1, hasPrevious: false, hasNext: false })));
 }

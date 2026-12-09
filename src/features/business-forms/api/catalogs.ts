@@ -37,6 +37,7 @@ export interface CatalogItemsQuery {
   readonly sort?: "position" | "-position" | "code" | "-code" | "text" | "-text" | "isActive" | "-isActive";
   readonly isActive?: boolean;
   readonly ids?: readonly string[];
+  readonly includeRevision?: true;
 }
 export const fetchCatalog = async (id: string, signal?: AbortSignal) => readCatalog(await api.get<unknown>(`/api/forms/catalogs/${catalogId(id)}`, { signal }), id);
 export const fetchCatalogItems = async (id: string, query: CatalogItemsQuery, signal?: AbortSignal) => {
