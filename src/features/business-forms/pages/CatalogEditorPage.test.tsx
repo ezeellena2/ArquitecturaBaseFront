@@ -487,6 +487,45 @@ describe("Manual catalog page with synthetic current DTO responses", () => {
       http.get("/api/forms/catalogs/" + sourceId, () => HttpResponse.json({ ...initial, id: sourceId, key: sourceId.replaceAll("-", ""), name: { es: "Zonas", en: "Zones" } })),
       http.get("/api/forms/catalogs/" + sourceId + "/items", () => HttpResponse.json({ items: [{ ...option, id: southId, code: "S", text: { es: "Sur", en: "South" } }], page: 1, pageSize: 20, totalCount: 1, totalPages: 1, hasPrevious: false, hasNext: false })));
   }
+
+  it("does not read the source catalogs of two columns before opening a cell", async () => {
+    viewport(true);
+    setup();
+    const otherSource = "01990000-0000-7000-8000-000000000042";
+    const otherField = "01990000-0000-7000-8000-000000000043";
+    const reads: string[] = [];
+    const fields = [
+      savedField({ key: "zone", name: "Zona", type: "catalog", sourceCatalogId: sourceId }),
+      { ...savedField({ key: "area", name: "Área", type: "catalog", sourceCatalogId: otherSource }), id: otherField },
+    ];
+    server.use(
+      http.get("/api/forms/catalogs/" + id, () => HttpResponse.json({ ...initial, fields })),
+      http.get("/api/forms/catalogs/" + id + "/items", () => HttpResponse.json({
+        items: [{ ...option, fields: { [fieldId]: southId, [otherField]: southId },
+          fieldTexts: { [fieldId]: { es: "Sur" }, [otherField]: { es: "Centro" } } }],
+        page: 1, pageSize: 20, totalCount: 1, totalPages: 1, hasPrevious: false, hasNext: false,
+      })),
+      http.get("/api/forms/catalogs/:source", ({ params }) => {
+        const source = String(params.source);
+        reads.push(source);
+        return HttpResponse.json({ ...initial, id: source, key: source.replaceAll("-", ""), name: { es: "Origen" } });
+      }),
+      http.get("/api/forms/catalogs/:source/items", ({ params }) => {
+        reads.push(`${params.source}/items`);
+        return HttpResponse.json({ items: [{ ...option, text: { es: "Norte" } }],
+          page: 1, pageSize: 20, totalCount: 1, totalPages: 1, hasPrevious: false, hasNext: false });
+      }),
+    );
+    await mount("/catalogos/" + id);
+    const cell = await screen.findByRole("button", { name: /Fila 1 · Zona/ });
+    expect(screen.getByRole("button", { name: /Fila 1 · Área/ })).toHaveTextContent("Centro");
+    expect(reads).toEqual([]);
+
+    await userEvent.click(cell);
+    expect(await screen.findByRole("option", { name: "Norte" })).toBeInTheDocument();
+    expect(reads).toEqual([sourceId, sourceId + "/items"]);
+  });
+
   it("shows the text of a saved option while a change to another type is pending, read-only with Clear", async () => {
     viewport(true); savedTypeSetup(savedField({ key: "zone", name: "Zona", type: "catalog", sourceCatalogId: sourceId }), southId, { [fieldId]: { es: "Sur", en: "South" } });
     await mount("/catalogos/" + id); const user = userEvent.setup();

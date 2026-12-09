@@ -1,4 +1,4 @@
-import { useId, useRef, type JSX } from "react";
+import { useId, useRef, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
@@ -33,10 +33,12 @@ function SourceOptionInput({ field, value, texts, culture, label, readOnly, erro
   const { t } = useTranslation("forms");
   const pages = usePickerPages<CatalogItem>();
   const owner = scope ?? { actorId: null, culture, permissions: [] };
-  const detail = useCatalogDetail(owner, readOnly ? "" : field.sourceCatalogId ?? "", "global");
-  const items = useCatalogItems(owner, readOnly ? "" : field.sourceCatalogId ?? "", detail.data?.revision ?? null, { page: pages.page, pageSize: 20, search: pages.settled, isActive: true, sort: "text" }, "global");
+  const [opened, setOpened] = useState(false);
+  const sourceId = field.sourceCatalogId ?? "";
+  const detail = useCatalogDetail(owner, opened && !readOnly ? sourceId : "", "global");
   // A source offers its own options when it is Manual or External (kept by a module, such as the condition frente al IVA).
   const sourceActive = (detail.data?.kind === "Manual" || detail.data?.kind === "External") && detail.data.isActive && !detail.data.unavailableReasonCode;
+  const items = useCatalogItems(owner, sourceActive ? sourceId : "", detail.data?.revision ?? null, { page: pages.page, pageSize: 20, search: pages.settled, isActive: true, sort: "text" }, "global");
   const list = pages.list(items);
   const failed = (detail.isError && !detail.isFetching) || (sourceActive && list.failed);
   const loading = !failed && ((detail.isFetching && !detail.data) || (sourceActive && list.loading));
@@ -44,13 +46,13 @@ function SourceOptionInput({ field, value, texts, culture, label, readOnly, erro
   const currentText = !value ? "" : pendingText ?? (texts ? administrativeName(texts, culture) : administrativeName(items.data?.items.find(item => item.id === value)?.text, culture) || (unconvertedFieldValue("catalog", value) ?? ""));
   const open = useRef(false);
   return <div className="min-w-32" onBlur={event => { if (!open.current && !event.currentTarget.contains(event.relatedTarget)) onBlur?.(); }}>
-    <Picker {...aria} label={label} value={value || (field.required ? null : "")} disabled={readOnly || (!loading && !failed && !sourceActive)}
+    <Picker {...aria} label={label} value={value || (field.required ? null : "")} disabled={readOnly || sourceId === ""}
       first={field.required ? undefined : { id: "", label: t("catalogs.fields.noValue") }} placeholder={field.required ? t("select") : undefined}
       options={sourceActive ? list.options.filter(item => item.isActive).map(item => ({ id: item.id, label: administrativeName(item.text, culture) })) : []}
       selectedOptions={value ? [{ id: value, label: currentText || "…" }] : undefined}
       search={pages.search} onSearchChange={pages.onSearchChange} total={list.total} loading={loading} failed={failed}
       onRetry={() => { void detail.refetch(); if (sourceActive) void items.refetch(); }} onLoadMore={list.onLoadMore} loadingMore={list.loadingMore} pageSize={list.pageSize}
-      onOpenChange={next => { open.current = next; }}
+      onOpenChange={next => { open.current = next; setOpened(next); }}
       onChange={id => {
         if (!id) { onChange(null); return; }
         const option = list.options.find(item => item.id === id);
