@@ -143,6 +143,7 @@ it("edits catalog choice conditions from rule metadata without catalog or respon
 });
 it("opens an immutable historical revision without adopting it", async () => {
   setup();
+  serveRules([]);
   const historyId = crypto.randomUUID();
   server.use(http.get("/api/forms/definitions/:id/rules/revisions", () => HttpResponse.json({ items: [{ id: historyId, revision: 1, createdAtUtc: "2026-10-16T12:00:00Z", author: { userId: actor, displayName: "Ana" }, hasApproval: false, changes: { addedRules: 1, updatedRules: 0, removedRules: 0, orderChanged: false } }], page: 1, pageSize: 10, totalCount: 1, totalPages: 1, hasPrevious: false, hasNext: false })),
     http.get("/api/forms/definitions/:id/rules/revisions/:revision", () => HttpResponse.json({ ...initial(), id: historyId, revision: 1, createdAtUtc: "2026-10-16T12:00:00Z", rules: [{ id: crypto.randomUUID(), event: "Received", conditions: [], actions: [{ ...newRuleAction("NotifyAuthor"), text: { es: "Mensaje histórico" } }] }] })));
@@ -152,7 +153,7 @@ it("opens an immutable historical revision without adopting it", async () => {
   await waitFor(() => expect(history).toBeEnabled());
   await userEvent.click(history);
   const panel = await screen.findByRole("dialog", { name: "Historial de las reglas" });
-  await userEvent.click(within(panel).getByRole("button", { name: "Revisión 1" }));
+  await userEvent.click(await within(panel).findByRole("button", { name: "Revisión 1" }));
   expect(await within(panel).findByRole("heading", { name: "Revisión 1" })).toBeInTheDocument();
   expect(within(panel).getByText(/Mensaje histórico/)).toBeInTheDocument();
   expect(within(panel).queryByRole("textbox")).not.toBeInTheDocument();
@@ -254,12 +255,13 @@ it("notifies one rules save failure while retaining the editable draft", async (
 });
 it.each(["rules", "rules/revisions"])("uses the common notification owner for failed %s reads", async path => {
   setup();
+  if (path === "rules/revisions") serveRules([]);
   server.use(http.get("/api/forms/definitions/:id/" + path, () => HttpResponse.json({ code: "Test.Read", detail: "La lectura de reglas falló." }, { status: 400 })));
   renderWithProviders(<FormRulesSection prefix="VIS" definitionId={id} definitionRevision={1} scope={scope} onDirtyChange={vi.fn()} />);
+  if (path === "rules/revisions") await userEvent.click(await screen.findByRole("button", { name: "Historial" }));
   await waitFor(() => expect(notify).toHaveBeenCalledOnce());
   expect(vi.mocked(notify).mock.calls[0][0]).toMatchObject({ kind: "error", message: "La lectura de reglas falló." });
   expect(screen.queryByText("La lectura de reglas falló.")).not.toBeInTheDocument();
-  if (path === "rules/revisions") await userEvent.click(screen.getByRole("button", { name: "Historial" }));
   expect(await screen.findByRole("button", { name: "Reintentar" })).toBeInTheDocument();
 });
 
@@ -439,6 +441,7 @@ it("summarizes saved rule conditions with their shared readable values and opera
 });
 it("shows rule history change counts and order without loading each revision", async () => {
   setup(); let details = 0;
+  serveRules([], 2);
   server.use(http.get("/api/forms/definitions/:id/rules/revisions", () => HttpResponse.json({ items: [{ id: actor, revision: 2, createdAtUtc: "2026-10-17T12:00:00Z", author: null, hasApproval: false, changes: { addedRules: 1, updatedRules: 2, removedRules: 1, orderChanged: true } }], page: 1, pageSize: 10, totalCount: 1, totalPages: 1, hasPrevious: false, hasNext: false })),
     http.get("/api/forms/definitions/:id/rules/revisions/:revision", () => { details++; return HttpResponse.json(initial()); }));
   renderWithProviders(<FormRulesSection prefix="VIS" definitionId={id} definitionRevision={1} scope={scope} onDirtyChange={vi.fn()}/>);
@@ -743,6 +746,7 @@ it("rereads with its own sign without making Save say it saves", async () => {
 
 it("opens a revision with its own sign without making Save say it saves", async () => {
   setup();
+  serveRules([]);
   let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; });
   server.use(http.get("/api/forms/definitions/:id/rules/revisions", () => HttpResponse.json({ items: [{ id: actor, revision: 1, createdAtUtc: "2026-10-16T12:00:00Z", author: null, hasApproval: false, changes: { addedRules: 1, updatedRules: 0, removedRules: 0, orderChanged: false } }], page: 1, pageSize: 10, totalCount: 1, totalPages: 1, hasPrevious: false, hasNext: false })),
     http.get("/api/forms/definitions/:id/rules/revisions/:revision", async () => { await gate; return HttpResponse.json({ ...initial(), id: actor, revision: 1, createdAtUtc: "2026-10-16T12:00:00Z", rules: [] }); }));
@@ -751,7 +755,7 @@ it("opens a revision with its own sign without making Save say it saves", async 
   await waitFor(() => expect(history).toBeEnabled());
   await userEvent.click(history);
   const panel = await screen.findByRole("dialog", { name: "Historial de las reglas" });
-  const trigger = within(panel).getByRole("button", { name: "Revisión 1" });
+  const trigger = await within(panel).findByRole("button", { name: "Revisión 1" });
   await userEvent.click(trigger);
   await waitFor(() => expect(trigger).toHaveAttribute("aria-busy", "true"));
   expect(screen.getByRole("button", { name: "Guardar reglas", hidden: true })).not.toHaveAttribute("aria-busy");
@@ -883,7 +887,7 @@ it("reads the conditions of the block together in one line, in the place of the 
   await waitFor(() => expect(history).toBeEnabled());
   await userEvent.click(history);
   const panel = await screen.findByRole("dialog", { name: "Historial de las reglas" });
-  await userEvent.click(within(panel).getByRole("button", { name: "Revisión 1" }));
+  await userEvent.click(await within(panel).findByRole("button", { name: "Revisión 1" }));
   expect((await within(panel).findByText("Artículos")).closest("li")).toHaveTextContent(/^Si algún ítem de Artículos con ¿Llegó en buen estado\? es No y Cantidad desde 100$/);
 });
 

@@ -16,6 +16,37 @@ const source={definitionId:id,versionId:version,name:{es:"Entrega"},originalCult
 const destination={definitionId:destinationId,versionId:version,name:{es:"Facturar entrega"},originalCulture:"es",questions:[question(targetId,"Entrega asociada")]};
 function setup(){server.use(http.get("/api/forms/definitions/:id/suggestions",()=>HttpResponse.json(current())),http.get("/api/forms/definitions/:id/suggestions/options",()=>HttpResponse.json({source,destinations:[destination],unavailableDestinations:[],conditionChoices:{}})),http.get("/api/forms/definitions/:id/suggestions/revisions",()=>HttpResponse.json({items:[],page:1,pageSize:10,totalCount:0,totalPages:0,hasPrevious:false,hasNext:false})));}
 const props=()=>({definitionId:id,definitionRevision:1,scope,onDirtyChange:vi.fn()});
+function serveSavedSuggestions() {
+  server.use(http.get("/api/forms/definitions/:id/suggestions", () => HttpResponse.json({
+    ...current(), id: version, sourceVersionId: version, revision: 1, createdAtUtc: "2026-10-17T12:00:00Z",
+  })));
+}
+
+it("reads suggestions once across a form draft revision and loads history on demand", async () => {
+  setup();
+  const read = vi.fn(() => HttpResponse.json({
+    ...current(), id: version, sourceVersionId: version, revision: 1, createdAtUtc: "2026-10-17T12:00:00Z",
+  }));
+  const history = vi.fn(() => HttpResponse.json({ items: [{
+    id: version, revision: 1, createdAtUtc: "2026-10-17T12:00:00Z", author: null,
+    changes: { addedSuggestions: 1, updatedSuggestions: 0, removedSuggestions: 0, orderChanged: false },
+  }], page: 1, pageSize: 10, totalCount: 1, totalPages: 1, hasPrevious: false, hasNext: false }));
+  server.use(http.get("/api/forms/definitions/:id/suggestions", read),
+    http.get("/api/forms/definitions/:id/suggestions/revisions", history));
+  const initial = props();
+  const screenView = renderWithProviders(<FormSuggestionsSection {...initial} publishedVersionId={version} />);
+  const trigger = await screen.findByRole("button", { name: "Historial" });
+  await waitFor(() => expect(trigger).toBeEnabled());
+  expect(history).not.toHaveBeenCalled();
+
+  screenView.rerender(<FormSuggestionsSection {...initial} publishedVersionId={version} definitionRevision={2} />);
+  expect(read).toHaveBeenCalledTimes(1);
+  expect(history).not.toHaveBeenCalled();
+
+  await userEvent.click(trigger);
+  expect(await screen.findByRole("button", { name: "Revisión 1" })).toBeInTheDocument();
+  expect(history).toHaveBeenCalledTimes(1);
+});
 async function add(){await userEvent.click(await screen.findByRole("button",{name:"Agregar sugerencia"}));await pick(/^Formulario a sugerir /,"Facturar entrega");await userEvent.type(screen.getByRole("textbox",{name:"Cuándo sugerirlo"}),"Cuando pide factura");}
 beforeEach(()=>vi.clearAllMocks());
 // The band of a surface: its title, the (i) of its help and its actions.
@@ -32,7 +63,7 @@ vi.mock("@/shared/ui/notifications",async()=>({...await vi.importActual<typeof i
 
 it("refreshes published metadata after publishing without overwriting an unsaved suggestion",async()=>{setup();let available=false;server.use(http.get("/api/forms/definitions/:id/suggestions/options",()=>available?HttpResponse.json({source,destinations:[destination],unavailableDestinations:[],conditionChoices:{}}):HttpResponse.json({code:"Forms.Suggestion.SourceNotPublished"},{status:409})));const p=props();const view=renderWithProviders(<FormSuggestionsSection {...p} publishedVersionId={null}/>);await screen.findByText("Publicá el formulario para configurar qué sugerir después.");available=true;view.rerender(<FormSuggestionsSection {...p} publishedVersionId={version}/>);await add();expect(screen.getByRole("textbox",{name:"Cuándo sugerirlo"})).toHaveValue("Cuando pide factura");const updated={...destination,questions:[question(targetId,"Nueva pregunta publicada")]};server.use(http.get("/api/forms/definitions/:id/suggestions/options",()=>HttpResponse.json({source,destinations:[updated],unavailableDestinations:[],conditionChoices:{}})));view.rerender(<FormSuggestionsSection {...p} publishedVersionId={destinationId}/>);await userEvent.click(screen.getByRole("button",{name:"Agregar dato"}));expect(await within(await openList(/^Pregunta de destino 1 /)).findByRole("option",{name:"Nueva pregunta publicada"})).toBeInTheDocument();await userEvent.keyboard("{Escape}");expect(screen.getByRole("textbox",{name:"Cuándo sugerirlo"})).toHaveValue("Cuando pide factura");});
 
-it("views a fixed historical suggestion without relabeling its old destination or adopting it",async()=>{setup();const oldVersion=crypto.randomUUID();const row={id:version,destinationDefinitionId:destinationId,destinationVersionId:oldVersion,mode:"Assistant",when:"Motivo histórico",isActive:true,conditions:[],mappings:[]};let details=0;server.use(http.get("/api/forms/definitions/:id/suggestions/revisions",()=>HttpResponse.json({items:[{id:version,revision:1,createdAtUtc:"2026-10-17T12:00:00Z",author:null,changes:{addedSuggestions:1,updatedSuggestions:0,removedSuggestions:0,orderChanged:false}}],page:1,pageSize:10,totalCount:1,totalPages:1,hasPrevious:false,hasNext:false})),http.get("/api/forms/definitions/:id/suggestions/revisions/:revision",()=>{details++;return HttpResponse.json({...current(),id:version,sourceVersionId:version,revision:1,suggestions:[row],createdAtUtc:"2026-10-17T12:00:00Z"});}));const p=props();renderWithProviders(<FormSuggestionsSection {...p}/>);const history=await screen.findByRole("button",{name:"Historial"});await waitFor(()=>expect(history).toBeEnabled());await userEvent.click(history);const panel=await screen.findByRole("dialog",{name:"Historial de sugerencias"});expect(details).toBe(0);await userEvent.click(within(panel).getByRole("button",{name:"Revisión 1"}));expect(await within(panel).findByRole("heading",{name:"Revisión 1"})).toBeVisible();expect(within(panel).getByText(/Motivo histórico/)).toBeVisible();expect(within(panel).getByText("Formulario de otra versión")).toBeVisible();expect(within(panel).queryByRole("textbox")).not.toBeInTheDocument();expect(p.onDirtyChange).toHaveBeenLastCalledWith(false);await userEvent.click(within(panel).getByRole("button",{name:"Cerrar"}));await waitFor(()=>expect(history).toHaveFocus());});
+it("views a fixed historical suggestion without relabeling its old destination or adopting it",async()=>{setup();serveSavedSuggestions();const oldVersion=crypto.randomUUID();const row={id:version,destinationDefinitionId:destinationId,destinationVersionId:oldVersion,mode:"Assistant",when:"Motivo histórico",isActive:true,conditions:[],mappings:[]};let details=0;server.use(http.get("/api/forms/definitions/:id/suggestions/revisions",()=>HttpResponse.json({items:[{id:version,revision:1,createdAtUtc:"2026-10-17T12:00:00Z",author:null,changes:{addedSuggestions:1,updatedSuggestions:0,removedSuggestions:0,orderChanged:false}}],page:1,pageSize:10,totalCount:1,totalPages:1,hasPrevious:false,hasNext:false})),http.get("/api/forms/definitions/:id/suggestions/revisions/:revision",()=>{details++;return HttpResponse.json({...current(),id:version,sourceVersionId:version,revision:1,suggestions:[row],createdAtUtc:"2026-10-17T12:00:00Z"});}));const p=props();renderWithProviders(<FormSuggestionsSection {...p}/>);const history=await screen.findByRole("button",{name:"Historial"});await waitFor(()=>expect(history).toBeEnabled());await userEvent.click(history);const panel=await screen.findByRole("dialog",{name:"Historial de sugerencias"});expect(details).toBe(0);await userEvent.click(await within(panel).findByRole("button",{name:"Revisión 1"}));expect(await within(panel).findByRole("heading",{name:"Revisión 1"})).toBeVisible();expect(within(panel).getByText(/Motivo histórico/)).toBeVisible();expect(within(panel).getByText("Formulario de otra versión")).toBeVisible();expect(within(panel).queryByRole("textbox")).not.toBeInTheDocument();expect(p.onDirtyChange).toHaveBeenLastCalledWith(false);await userEvent.click(within(panel).getByRole("button",{name:"Cerrar"}));await waitFor(()=>expect(history).toHaveFocus());});
 
 it("opens the stable suggestion of a nested HTTP field error and focuses the marked source without losing the other draft",async()=>{setup();server.use(http.post("/api/forms/definitions/:id/suggestions",()=>HttpResponse.json({code:"Forms.Suggestion.ContentInvalid",detail:"Revisá los datos marcados.",errors:{"suggestions[0].mappings[0].source":["La pregunta de origen cambió."]}},{status:400})));renderWithProviders(<FormSuggestionsSection {...props()}/>);await add();await userEvent.click(screen.getByRole("button",{name:"Agregar dato"}));await pick(/^Pregunta de destino 1 /,"Entrega asociada");await userEvent.click(screen.getByRole("button",{name:"Listo"}));await add();await userEvent.type(screen.getByRole("textbox",{name:"Cuándo sugerirlo"})," segundo borrador");await userEvent.click(screen.getByRole("button",{name:"Guardar sugerencias"}));const first=within(screen.getByRole("region",{name:"Sugerencia 1"}));await waitFor(()=>expect(first.getByRole("button",{name:"Editar sugerencia 1"})).toHaveAttribute("aria-expanded","true"),{timeout:1000});const control=first.getByRole("button",{name:/^Dato de origen 1 /});expect(control).toHaveAttribute("aria-invalid","true");expect(control).toHaveAccessibleDescription("La pregunta de origen cambió.");await waitFor(()=>expect(control).toHaveFocus());expect(within(screen.getByRole("region",{name:"Sugerencia 2"})).getByText(/Cuando pide factura segundo borrador/)).toBeVisible();expect(notify).not.toHaveBeenCalled();});
 it("keeps one general notification for an unknown HTTP validation path instead of dropping its message",async()=>{setup();server.use(http.post("/api/forms/definitions/:id/suggestions",()=>HttpResponse.json({code:"Forms.Suggestion.ContentInvalid",detail:"Cambió una parte de la configuración que hay que revisar.",errors:{"unknown.field":["No se reconoce este dato."]}},{status:400})));renderWithProviders(<FormSuggestionsSection {...props()}/>);await add();await userEvent.click(screen.getByRole("button",{name:"Guardar sugerencias"}));await waitFor(()=>expect(notify).toHaveBeenCalledOnce());expect(vi.mocked(notify).mock.calls[0][0]).toMatchObject({kind:"error",message:"Cambió una parte de la configuración que hay que revisar."});expect(screen.queryByText("Cambió una parte de la configuración que hay que revisar.")).not.toBeInTheDocument();expect(screen.getByRole("textbox",{name:"Cuándo sugerirlo"})).toHaveValue("Cuando pide factura");await waitFor(()=>expect(screen.getByRole("button",{name:"Guardar sugerencias"})).toBeEnabled());});
@@ -259,7 +290,7 @@ it("rereads with its own sign without making Save say it saves",async()=>{
 });
 
 it("opens a revision with its own sign and without a description",async()=>{
-  setup();let release!:()=>void;const gate=new Promise<void>(resolve=>{release=resolve;});
+  setup();serveSavedSuggestions();let release!:()=>void;const gate=new Promise<void>(resolve=>{release=resolve;});
   server.use(http.get("/api/forms/definitions/:id/suggestions/revisions",()=>HttpResponse.json({items:[{id:version,revision:1,createdAtUtc:"2026-10-17T12:00:00Z",author:null,changes:{addedSuggestions:1,updatedSuggestions:0,removedSuggestions:0,orderChanged:false}}],page:1,pageSize:10,totalCount:1,totalPages:1,hasPrevious:false,hasNext:false})),
     http.get("/api/forms/definitions/:id/suggestions/revisions/:revision",async()=>{await gate;return HttpResponse.json({...current(),id:version,sourceVersionId:version,revision:1,createdAtUtc:"2026-10-17T12:00:00Z"});}));
   renderWithProviders(<FormSuggestionsSection {...props()}/>);
@@ -269,7 +300,7 @@ it("opens a revision with its own sign and without a description",async()=>{
   const panel=await screen.findByRole("dialog",{name:"Historial de sugerencias"});
   expect(panel).not.toHaveAccessibleDescription();
   expect(screen.queryByText("Cada guardado conserva una copia. Ver una revisión no cambia el borrador.")).not.toBeInTheDocument();
-  const trigger=within(panel).getByRole("button",{name:"Revisión 1"});
+  const trigger=await within(panel).findByRole("button",{name:"Revisión 1"});
   await userEvent.click(trigger);
   await waitFor(()=>expect(trigger).toHaveAttribute("aria-busy","true"));
   expect(screen.getByRole("button",{name:"Guardar sugerencias",hidden:true})).not.toHaveAttribute("aria-busy");

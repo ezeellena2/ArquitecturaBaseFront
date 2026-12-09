@@ -43,17 +43,16 @@ export function FormSuggestionsSection(props:FormSuggestionsSectionProps) {
   if(denied===owner)return <Surface title={t("suggestions.title")} padded><p>{t("suggestions.noPermission")}</p></Surface>;
   return <SuggestionsEditor key={owner} {...props} onDenied={onDenied}/>;
 }
-function SuggestionsEditor({definitionId,definitionRevision,publishedVersionId,scope,timeZoneId,onDirtyChange,onDenied}:FormSuggestionsSectionProps&{onDenied:()=>void}) {
+function SuggestionsEditor({definitionId,publishedVersionId,scope,timeZoneId,onDirtyChange,onDenied}:FormSuggestionsSectionProps&{onDenied:()=>void}) {
   const culture=scope.culture;
   const {t}=useTranslation("forms");
   const root=[...formScopeKey(scope),"suggestions",definitionId];
   usePrivateQueryCleanup(root);
-  const query=useQuery({queryKey:[...root,"editor",definitionRevision,publishedVersionId??null],queryFn:async({signal})=>{
+  const query=useQuery({queryKey:[...root,"editor",publishedVersionId??null],queryFn:async({signal})=>{
     const [current,options]=await Promise.all([fetchFormSuggestions(definitionId,signal),fetchSuggestionOptions(definitionId,signal).catch(failure=>{if(failure instanceof ApiError&&failure.code==="Forms.Suggestion.SourceNotPublished")return null;throw failure;})]);
     return {current,options};
   },placeholderData:previous=>previous,gcTime:0});
   const [page,setPage]=useState(1);
-  const history=useQuery({queryKey:[...root,"history",page],queryFn:({signal})=>fetchSuggestionHistory(definitionId,page,signal),gcTime:0});
   const [baseline,setBaseline]=useState<FormSuggestionSet|null>(null);
   const [suggestions,setSuggestions]=useState<readonly FormSuggestion[]|null>(null);
   const [expanded,setExpanded]=useState<string|null>(null);
@@ -76,6 +75,8 @@ function SuggestionsEditor({definitionId,definitionRevision,publishedVersionId,s
   const [attempted,setAttempted]=useState(false);
   // As in rules, the history opens from «Historial» in a side panel (board HI1-A), and closing it goes back to that button.
   const [historyOpen,setHistoryOpen]=useState(false);
+  const history=useQuery({queryKey:[...root,"history",baseline?.revision,page],
+    queryFn:({signal})=>fetchSuggestionHistory(definitionId,page,signal),enabled:historyOpen,gcTime:0});
   const historyTrigger=useRef<HTMLButtonElement|null>(null);
   useEffect(()=>()=>{for(const kind of notices.current)dismissNotification(notificationRoot+":"+kind);},[notificationRoot]);
   useEffect(()=>{active.current=true;return()=>{active.current=false;operation.current?.abort();onDirtyChange(false);};},[onDirtyChange]);
@@ -126,7 +127,7 @@ function SuggestionsEditor({definitionId,definitionRevision,publishedVersionId,s
   const saveDisabledReason=busy?null:cooldown.isRunning?t("responses.wait",{count:cooldown.seconds}):conflict?t("rules.saveConflict"):unavailableRow?t(unavailableKeys[unavailableRow.state]+"Hint"):null;
   const save=()=>{
     const issue=ready.issues[0];
-    if(!issue){void run("save",async signal=>{const saved=await saveFormSuggestions(definitionId,{expectedRevision:baseline.revision,suggestions:ready.suggestions},signal);if(!active.current)return;setBaseline(saved);setSuggestions(saved.suggestions);setCurrent(null);setAttempted(false);void history.refetch();notify({id:notificationRoot+":save",kind:"success",message:t("suggestions.saved")});});return;}
+    if(!issue){void run("save",async signal=>{const saved=await saveFormSuggestions(definitionId,{expectedRevision:baseline.revision,suggestions:ready.suggestions},signal);if(!active.current)return;setBaseline(saved);setSuggestions(saved.suggestions);setCurrent(null);setAttempted(false);notify({id:notificationRoot+":save",kind:"success",message:t("suggestions.saved")});});return;}
     // Trying with problems marks them, opens the first suggestion with one and focuses its first marked control. Nothing is sent.
     const rowId=suggestions[Number(/^suggestions\.(\d+)/.exec(issue.path)?.[1])]?.id;
     setAttempted(true);
@@ -143,7 +144,7 @@ function SuggestionsEditor({definitionId,definitionRevision,publishedVersionId,s
       {current?<><Button variant="outline" disabled={blocked} onClick={()=>resolve(false)}>{t("rules.useCurrent")}</Button><Button variant="outline" disabled={blocked} onClick={()=>resolve(true)}>{t("keepMine")}</Button></>:null}
     </>}><p role="alert" className="text-sm">{t("suggestions.conflict")}</p></Surface></div>:null}
     <Surface title={t("suggestions.title")} help={t("suggestions.independent")} actions={<>
-      <RevisionHistoryButton count={history.data?.totalCount} blocked={blocked} waitReason={!busy&&cooldown.isRunning?t("responses.wait",{count:cooldown.seconds}):null} onOpen={trigger=>{historyTrigger.current=trigger;setHistoryOpen(true);}}/>
+      <RevisionHistoryButton count={baseline?.revision} blocked={blocked} waitReason={!busy&&cooldown.isRunning?t("responses.wait",{count:cooldown.seconds}):null} onOpen={trigger=>{historyTrigger.current=trigger;setPage(1);setHistoryOpen(true);}}/>
       <DisabledReason reason={!busy&&suggestions.length>=20?t("suggestions.errors.tooMany"):null}><Button data-add-suggestion variant="outline" disabled={blocked||suggestions.length>=20} onClick={()=>{const row=newSuggestion();change([...suggestions,row]);setExpanded(row.id);}}>{t("suggestions.add")}</Button></DisabledReason>
       <DisabledReason reason={saveDisabledReason}><Button disabled={blocked||conflict||!dirty||!!unavailableRow} pending={running?.kind==="save"} onClick={save}>{t(running?.kind==="save"?"suggestions.saving":"suggestions.save")}</Button></DisabledReason>
     </>}>

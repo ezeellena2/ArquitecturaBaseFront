@@ -68,7 +68,8 @@ function RulesEditor({ definitionId, definitionRevision, prefix, scope, timeZone
   const [historyOpen, setHistoryOpen] = useState(false);
   const historyTrigger = useRef<HTMLButtonElement | null>(null);
   const [historyPage, setHistoryPage] = useState(1);
-  const history = useQuery({ queryKey: [...root, "history", historyPage], queryFn: ({ signal }) => fetchRuleHistory(definitionId, historyPage, signal), gcTime: 0 });
+  const history = useQuery({ queryKey: [...root, "history", baseline?.revision, historyPage],
+    queryFn: ({ signal }) => fetchRuleHistory(definitionId, historyPage, signal), enabled: historyOpen, gcTime: 0 });
   useEffect(() => { if ([query.error, history.error].some(error => error instanceof ApiError && error.status === 403)) onDenied(); }, [query.error, history.error, onDenied]);
   const cooldown = useCountdown(0);
   const active = useRef(true);
@@ -145,7 +146,6 @@ function RulesEditor({ definitionId, definitionRevision, prefix, scope, timeZone
         const saved = await saveFormRules(definitionId, { expectedRevision: baseline.revision, rules: prepared.rules }, signal);
         if (!active.current) return;
         setBaseline(saved); setRules(saved.rules); setCurrent(null); setAttempted(false);
-        void history.refetch();
         notify({ id: notificationRoot + ":save", kind: "success", message: t("rules.saved") });
       });
       return;
@@ -183,7 +183,7 @@ function RulesEditor({ definitionId, definitionRevision, prefix, scope, timeZone
       {current ? <><Button variant="outline" disabled={blocked} onClick={() => resolveConflict(false)}>{t("rules.useCurrent")}</Button><Button variant="outline" disabled={blocked} onClick={() => resolveConflict(true)}>{t("keepMine")}</Button></> : null}
     </>}><p role="alert" className="text-sm">{t("rules.conflict")}</p></Surface></div> : null}
     <Surface title={t("rules.title")} help={t("rules.independent")} actions={<>
-      <RevisionHistoryButton count={history.data?.totalCount} blocked={blocked} waitReason={!busy && cooldown.isRunning ? t("responses.wait", { count: cooldown.seconds }) : null} onOpen={trigger => { historyTrigger.current = trigger; setHistoryOpen(true); }}/>
+      <RevisionHistoryButton count={baseline?.revision} blocked={blocked} waitReason={!busy && cooldown.isRunning ? t("responses.wait", { count: cooldown.seconds }) : null} onOpen={trigger => { historyTrigger.current = trigger; setHistoryPage(1); setHistoryOpen(true); }}/>
       <DisabledReason reason={!busy && rules.length >= 20 ? t("rules.errors.tooMany") : null}><Button data-add-rule variant="outline" disabled={blocked || rules.length >= 20} onClick={() => { const rule = newRule(); change([...rules, rule]); setExpanded(rule.id); }}>{t("rules.addRule")}</Button></DisabledReason>
       <DisabledReason reason={saveDisabledReason}><Button disabled={blocked || conflict || !dirty} pending={running?.kind === "save"} onClick={save}>{t(running?.kind === "save" ? "rules.saving" : "rules.save")}</Button></DisabledReason>
     </>}>
