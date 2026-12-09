@@ -310,6 +310,24 @@ describe("authenticated assistant", () => {
     expect(error).toHaveBeenCalledTimes(1);
     expect(writes).toHaveLength(0);
   });
+  it("keeps a terminal answer visible until the conversation history contains it", async () => {
+    let historyReads = 0;
+    let publishedInHistory = false;
+    server.use(http.get("/api/ai/assistant/conversations/:id/turns", () => {
+      historyReads++;
+      return HttpResponse.json(pageOf(publishedInHistory ? [turn] : []));
+    }));
+    renderRouteWithProviders("/");
+    await pasteText(await screen.findByRole("textbox", { name: "Tu pregunta" }), "Consulta terminada");
+    await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    await waitFor(() => expect(historyReads).toBeGreaterThan(1));
+    expect(await screen.findByText("Hay tres usuarios activos.")).toBeInTheDocument();
+    publishedInHistory = true;
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ["assistant", currentUser.id, "turns", conversationId] });
+    });
+    expect(screen.getByText("Hay tres usuarios activos.")).toBeInTheDocument();
+  });
   it("does not notify expected durable cancellation as an operational error", async () => {
     const error = vi.spyOn(toast, "error");
     turn = { ...turn, state: "running", stage: "consulting", answer: null, evidences: [] };

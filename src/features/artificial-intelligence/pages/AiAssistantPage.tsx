@@ -184,6 +184,7 @@ export function AiAssistantPage() {
   const clip = useRef<HTMLButtonElement>(null);
   const removeButton = useRef<HTMLButtonElement>(null);
   const [accepted, setAccepted] = useState<AssistantAccepted>();
+  const locallyAcceptedRequest = useRef<string | undefined>(undefined);
   const [panelExpanded, setPanelExpanded] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const list = useAssistantConversationList(userId, i18n.language, permissionsVersion);
@@ -231,9 +232,15 @@ export function AiAssistantPage() {
     i18n.language,
     permissionsVersion,
   );
+  // Keep the individual read until history itself can render the terminal result.
+  if (accepted && data.history.data?.pages.some(page => page.items.some(turn =>
+    turn.requestId === accepted.requestId && !isActiveTurn(turn)))) {
+    setAccepted(undefined);
+  }
   const actions = useAssistantTurnActions({
     userId,
     onAccepted: (value, submission) => {
+      locallyAcceptedRequest.current = value.requestId;
       setAccepted(value);
       setDraft("");
       // The turn took the composer's file and recording, also when «Consultar estado» or «Repetir el mismo pedido» confirmed it: they
@@ -257,6 +264,7 @@ export function AiAssistantPage() {
     // I3, review: the conversation no longer exists. The composer, with its text, file and recording, moves to a new conversation, where
     // the next send creates one; the history does not go back to the one that is gone.
     onConversationGone: () => {
+      locallyAcceptedRequest.current = undefined;
       setAccepted(undefined);
       navigation.allowNextNavigation();
       setDrawerOpen(false);
@@ -319,12 +327,14 @@ export function AiAssistantPage() {
     for (const turn of data.turns) {
       const previous = observedStates.current.get(turn.requestId);
       observedStates.current.set(turn.requestId, turn.state);
+      const acceptedHere = locallyAcceptedRequest.current === turn.requestId;
+      if (acceptedHere && !isActiveTurn(turn)) locallyAcceptedRequest.current = undefined;
       if (
         !turn.failure ||
         !announcedStates.includes(turn.state) ||
         isActiveTurn(turn) ||
         (!isActiveTurn(previous ? { state: previous } : undefined) &&
-          accepted?.requestId !== turn.requestId)
+          !acceptedHere)
       )
         continue;
       const id = `assistant:${userId}:${turn.requestId}:${turn.state}`;
@@ -345,14 +355,11 @@ export function AiAssistantPage() {
             : undefined,
       });
     }
-    if (accepted && data.history.data && data.turns.some(turn =>
-      turn.requestId === accepted.requestId && !isActiveTurn(turn))) {
-      setAccepted(current => current?.requestId === accepted.requestId ? undefined : current);
-    }
-  }, [data, userId, t, accepted, reread]);
+  }, [data, userId, t, reread]);
   function go(id: string | null) {
     retireSend();
     navigation.allowNextNavigation();
+    locallyAcceptedRequest.current = undefined;
     setAccepted(undefined);
     setDraft("");
     setLocalError(undefined);
