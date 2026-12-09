@@ -1,4 +1,5 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -88,6 +89,22 @@ describe("UsagePage", () => {
     expect(summary).toHaveTextContent("Total del mesUSD 17,66Sólo si las dos van en dólares");
     expect(router.state.location.search).toBe("");
     expect(reads).toEqual(["ai 2026-11", "whatsapp 2026-11"]);
+  });
+
+  it("does not request Meta usage on focus even after the cache becomes stale", async () => {
+    renderRouteWithProviders("/configuracion/consumo");
+    await whatsAppTable();
+    try {
+      vi.setSystemTime(new Date("2026-11-27T15:06:00Z"));
+      await act(async () => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+      });
+      await waitFor(() => expect(reads.filter(read => read.startsWith("ai "))).toHaveLength(2));
+      expect(reads.filter(read => read.startsWith("whatsapp "))).toHaveLength(1);
+    } finally {
+      focusManager.setFocused(undefined);
+    }
   });
 
   it("offers the last twelve months and keeps the chosen one in the address", async () => {

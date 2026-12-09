@@ -42,7 +42,7 @@ export function UsagePage() {
   const month = months.length ? chosenMonth(params.get("mes"), months) : "";
   const ai = useQuery({ queryKey: aiUsageKey(month), queryFn: ({ signal }) => fetchAiUsage(month, signal), enabled: canReadAi && month !== "" });
   const whatsapp = useQuery({ queryKey: whatsAppUsageKey(month), queryFn: ({ signal }) => fetchWhatsAppUsage(month, signal),
-    enabled: canReadWhatsApp && month !== "", staleTime: 0, meta: { errorOwner: "local" } });
+    enabled: canReadWhatsApp && month !== "", staleTime: 5 * 60_000, refetchOnWindowFocus: false, meta: { errorOwner: "local" } });
   const aiForbidden = isForbidden(ai.error);
   const whatsappForbidden = isForbidden(whatsapp.error);
   // SP1-B: a zone whose permission was taken away leaves, and the permissions are read again for the menu.
