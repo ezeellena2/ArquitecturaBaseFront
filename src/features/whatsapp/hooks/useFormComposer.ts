@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "@/shared/api/ApiError";
 import { errorFeedback, readErrorMessage } from "@/shared/api/errorFeedback";
+import { useCountdown } from "@/shared/hooks/useCountdown";
 import { useSettledValue } from "@/shared/hooks/useSettledValue";
 import { dismissNotification, notify } from "@/shared/ui/notifications";
 import { chatKey, type Chat, type Outgoing } from "../api/chat";
@@ -30,9 +31,13 @@ export function useFormComposer(contact: Chat, actor: string, canSend: boolean, 
   const [fieldError, setFieldError] = useState<string>();
   const [selectionError, setSelectionError] = useState<string>();
   const [forbidden, setForbidden] = useState(false);
-  const [waitUntil, setWaitUntil] = useState(0);
+  const { seconds: waitSeconds, isRunning: waiting, restart: restartWait } = useCountdown(0);
   const waitDeadline = useRef(0);
-  const beginWait = useCallback((seconds = 30) => { const deadline = Date.now() + Math.max(1, Math.min(86400, seconds)) * 1000; waitDeadline.current = deadline; setWaitUntil(deadline); }, []);
+  const beginWait = useCallback((seconds = 30) => {
+    const duration = Math.max(1, Math.min(86400, seconds));
+    waitDeadline.current = Date.now() + duration * 1_000;
+    restartWait(duration);
+  }, [restartWait]);
   const [now, setNow] = useState(() => Date.now());
   const pending = useRef(false);
   const active = useRef(true);
@@ -100,7 +105,13 @@ export function useFormComposer(contact: Chat, actor: string, canSend: boolean, 
   const blockedReason = denied || form?.blocked === "forbidden" ? "send.forbidden" : contextChanged ? "forms.recipientChanged" : commonReason ?? (draft.attempt ? "send.pending" : recipientReason);
   useEffect(() => { current.current = draft; permitted.current = canSend; }, [draft,canSend]);
   useEffect(() => { active.current = true; return () => { active.current = false; dismissNotification(noticeId); }; }, [noticeId]);
-  useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()),1000); return () => window.clearInterval(timer); },[]);
+  useEffect(() => {
+    const closesAt = Date.parse(contact.lastInboundAtUtc) + 24 * 60 * 60 * 1_000;
+    const untilClose = closesAt - Date.now();
+    if (!Number.isFinite(untilClose)) return;
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.max(0, untilClose));
+    return () => window.clearTimeout(timer);
+  }, [contact.lastInboundAtUtc]);
   useEffect(() => {
     if (!formsError) return;
     const feedback = errorFeedback(formsError);
@@ -126,10 +137,10 @@ export function useFormComposer(contact: Chat, actor: string, canSend: boolean, 
       return { ...value, form: { ...currentForm, message: text } };
     });
   }, [open,presentationCulture,presentationReady,preparation.isFetching,preparation.isError,form?.selection,form?.recipientContextRevision,form?.attempt,form?.message,form?.messageEdited,t,updateDraft]);
-  const canOpen = !disabledReason && !denied && !form?.attempt && !sending && !checking && now >= waitUntil
+  const canOpen = !disabledReason && !denied && !form?.attempt && !sending && !checking && !waiting
     && !!eligibility?.recipientCulture && !!eligibility.recipientContextRevision;
   function show() {
-    if (!canOpen || !eligibility?.recipientCulture || !eligibility.recipientContextRevision) return;
+    if (!canOpen || Date.now() < waitDeadline.current || !eligibility?.recipientCulture || !eligibility.recipientContextRevision) return;
     const culture = eligibility.recipientCulture;
     const revision = eligibility.recipientContextRevision;
     updateDraft(value => ({...value, form:value.form ? {...value.form,recipientCulture:culture,recipientContextRevision:revision,modeRevision:contact.modeRevision,blocked:recipientChanged(value.form,revision,culture)?"recipientChanged":value.form.blocked} : {message:formOpening(t,culture),recipientCulture:culture,recipientContextRevision:revision,modeRevision:contact.modeRevision}}));
@@ -188,5 +199,5 @@ export function useFormComposer(contact: Chat, actor: string, canSend: boolean, 
       else {const feedback=errorFeedback(error);if(active.current&&feedback.kind==="wait")beginWait(feedback.retryAfterSeconds);if(active.current&&feedback.kind!=="session")notify({id:noticeId,kind:"error",message:feedback.kind==="forbidden"?t("send.forbidden"):t("send.checkFailed"),action:["forbidden","wait"].includes(feedback.kind)?undefined:{label:t("send.check"),onClick:()=>void checkOutcome()}});if(feedback.kind==="forbidden"){setForbidden(true);client.removeQueries({predicate:query=>query.queryKey[0]===chatKey[0]&&query.queryKey[1]===actor&&query.queryKey[2]==="forms"&&query.queryKey[3]===contact.id});}}
     } finally {pending.current=false;if(active.current)setChecking(false);}
   }
-  return {presentationCulture,presentationReady,canOpen,open,setOpen,search,setSearch,forms,formList,preparation,preparationBlocked,form,show,choose,submit,checkOutcome,sending,checking,fieldError,setFieldError,selectionError,denied,mayReadOptions,contextChanged,versionChanged,disabledReason,blockedReason,waiting:now<waitUntil, waitSeconds:Math.max(0,Math.ceil((waitUntil-now)/1000)), retryForms:()=>{if(Date.now()>=waitDeadline.current&&!denied)void refetchForms();}, updateForm};
+  return {presentationCulture,presentationReady,canOpen,open,setOpen,search,setSearch,forms,formList,preparation,preparationBlocked,form,show,choose,submit,checkOutcome,sending,checking,fieldError,setFieldError,selectionError,denied,mayReadOptions,contextChanged,versionChanged,disabledReason,blockedReason,waiting,waitSeconds,retryForms:()=>{if(Date.now()>=waitDeadline.current&&!denied)void refetchForms();}, updateForm};
 }

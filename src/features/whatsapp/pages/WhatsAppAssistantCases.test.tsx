@@ -66,6 +66,36 @@ it("filters the conversations that need a person, next to the other two", async 
   await waitFor(() => expect(queries.at(-1)?.get("unreadOnly")).toBe("true"));
   expect(queries.at(-1)?.has("needsPerson")).toBe(false);
 });
+it("filters before paginating conversations that need a person", async () => {
+  const ordinary = Array.from({ length: 20 }, (_, index) => ({
+    ...luis, id: `ordinary-${index}`, profileName: `Contacto ${index + 1}`,
+  }));
+  const handedOff = Array.from({ length: 3 }, (_, index) => ({
+    ...ana, id: `handoff-${index}`, profileName: `Derivado ${index + 1}`,
+  }));
+  server.use(http.get("/api/whatsapp/chats", ({ request }) => {
+    const query = new URL(request.url).searchParams;
+    queries.push(query);
+    const all = [...ordinary, ...handedOff];
+    const filtered = query.get("needsPerson") === "true" ? all.filter(chat => chat.needsPerson) : all;
+    const page = Number(query.get("page") ?? 1);
+    return HttpResponse.json({
+      page: { items: filtered.slice((page - 1) * 20, page * 20), totalCount: filtered.length,
+        page, pageSize: 20, totalPages: Math.ceil(filtered.length / 20) },
+      allCount: all.length, unreadCount: 3, needsPersonCount: handedOff.length,
+    });
+  }));
+
+  renderRouteWithProviders("/whatsapp/chat");
+  expect(await screen.findAllByRole("button", { name: /^Contacto / })).toHaveLength(20);
+  expect(screen.queryByRole("button", { name: /^Derivado / })).not.toBeInTheDocument();
+  await chooseShow("Necesita una persona");
+
+  expect(await screen.findAllByRole("button", { name: /^Derivado / })).toHaveLength(3);
+  expect(queries.at(-1)?.get("needsPerson")).toBe("true");
+  expect(queries.at(-1)?.get("page")).toBe("1");
+});
+
 it("says that no conversation needs a person with the empty state of a filter", async () => {
   ana = { ...ana, needsPerson: undefined };
   renderRouteWithProviders("/whatsapp/chat");

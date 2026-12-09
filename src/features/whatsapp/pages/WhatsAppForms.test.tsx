@@ -33,6 +33,12 @@ beforeEach(()=>{
 });
 afterEach(()=>{queryClient.clear();vi.restoreAllMocks();});
 async function openChat(){renderRouteWithProviders("/whatsapp/chat");await userEvent.click(await screen.findByRole("button",{name:"Juan"}));return screen.findByLabelText("Respuesta al cliente");}
+
+it("does not start a one-second interval in an idle form composer", async () => {
+  const intervals = vi.spyOn(window, "setInterval");
+  await openChat();
+  expect(intervals.mock.calls.filter(([, delay]) => delay === 1_000)).toEqual([]);
+});
 async function openForm(){await openChat();await waitFor(()=>expect(screen.getByRole("button",{name:"Enviar formulario"})).toBeEnabled());await userEvent.click(screen.getByRole("button",{name:"Enviar formulario"}));const dialog=await screen.findByRole("dialog");await chooseForm(dialog,"Registrar visita");if(!options[0].hasCatalogQuestions)await waitFor(()=>expect(within(dialog).getByRole("button",{name:"Enviar formulario"})).toBeEnabled());return dialog;}
 describe("WhatsApp form sending with simulated server",()=>{
  it("keeps read access without either sending action when the operator lacks send permission",async()=>{server.use(http.get("/api/me",()=>HttpResponse.json({...currentUser,permissions:["whatsapp.read"]})));await openChat();expect(screen.queryByRole("button",{name:"Enviar"})).not.toBeInTheDocument();expect(screen.queryByRole("button",{name:"Enviar formulario"})).not.toBeInTheDocument();});
