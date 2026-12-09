@@ -39,8 +39,10 @@ export const receivedDocumentForbidden = (error: unknown) => error instanceof Ap
 /** The menu's counter: the documents that wait for someone of the team (for review here and unclassified). */
 export function useReceivedDocumentMenuCounts() {
   const scope = useReceivedDocumentScope();
-  return useQuery({ queryKey: receivedDocumentMenuCountsKey(scope.owner), queryFn: ({ signal }) => fetchReceivedDocumentMenuCounts(signal), enabled: scope.allowed,
-    gcTime: 0, retry: false, meta: { errorOwner: "local" } });
+  const key = receivedDocumentMenuCountsKey(scope.owner);
+  useUnobservedQueryCleanup(key);
+  return useQuery({ queryKey: key, queryFn: ({ signal }) => fetchReceivedDocumentMenuCounts(signal), enabled: scope.allowed,
+    staleTime: 30_000, gcTime: 60_000, retry: false, meta: { errorOwner: "local" } });
 }
 
 /**

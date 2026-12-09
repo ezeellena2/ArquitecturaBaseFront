@@ -187,7 +187,8 @@ export const canReadFormMenu = (permissions: readonly string[]) => [...openForms
 export function useFormMenu() {
   const scope = useFolderScope();
   const enabled = scope.actorId !== null && canReadFormMenu(scope.permissions);
-  const query = useQuery({ queryKey: [...folderScopeKey(scope), "menu"], queryFn: ({ signal }) => fetchFormMenu(signal), enabled, meta: { errorOwner: "local" } });
+  const query = useQuery({ queryKey: [...folderScopeKey(scope), "menu"], queryFn: ({ signal }) => fetchFormMenu(signal), enabled,
+    staleTime: 30_000, gcTime: 60_000, meta: { errorOwner: "local" } });
   const links = useMemo(() => query.data ? shapeFormMenu(query.data, scope.permissions) : undefined, [query.data, scope.permissions]);
   return { query, links, enabled };
 }

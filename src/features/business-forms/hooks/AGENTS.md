@@ -5,7 +5,7 @@ Cada hook es dueño de un estado privado: fija su clave de consulta, cuándo se 
 ## Al modificar
 
 - Esta guía es el índice: antes de tocar un tema, leé su sección en el [detalle de los hooks](../../../../docs/features/formularios-hooks.md) y, si cambia una regla, actualizala ahí en el mismo cambio.
-- Una lectura nueva declara su clave por dueño (actor, permisos y cultura) y su limpieza; lo privado usa `gcTime: 0`.
+- Una lectura nueva declara su clave por dueño (actor, permisos y cultura) y su limpieza; lo privado usa `gcTime: 0` (salvo el menú lateral y sus contadores globales por `owner`, que usan `staleTime: 30_000, gcTime: 60_000` y se retiran al cambiar `owner`).
 - Las escrituras no pasan por MutationCache ni se reintentan solas; las que se recuperan por UUID lo congelan con su cuerpo, y sólo una acción explícita las repite. Un resultado de otro dueño, editor o intento se descarta.
 - Un 403 retira lo que esa lectura mostró; un 429 espera su `retryAfter`, que la pantalla da como motivo.
 - `working` dice qué operación espera, para que sólo su control muestre el aro (LC1-A).

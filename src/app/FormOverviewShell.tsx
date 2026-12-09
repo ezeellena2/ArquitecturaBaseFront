@@ -13,13 +13,16 @@ export function FormOverviewShell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const allowed = !!user?.permissions.includes("formapprovals.decide");
   const [active, setActive] = useState(false);
+  const [openedOwner, setOpenedOwner] = useState<string | null>(null);
+  if (user && (isFormsPath(pathname) || active) && openedOwner !== owner) setOpenedOwner(owner);
+  const warmed = !!user && (isFormsPath(pathname) || active || openedOwner === owner);
   const [loaded, setLoaded] = useState<{ owner: string; value: FormsNavigationCount } | null>(null);
-  const enabled = allowed && (isFormsPath(pathname) || active);
+  const enabled = allowed && warmed;
   const onState = useCallback((value: FormsNavigationCount) => setLoaded({ owner, value }), [owner]);
   const value = loaded?.owner === owner && enabled ? loaded.value : { pending: enabled, failed: false, retry: () => setActive(true) };
   // «Documentos recibidos» (DOC5-A) is read the same way, only with «Ver documentos recibidos».
   const documentsAllowed = !!user?.permissions.includes("formdocuments.read");
-  const documentsEnabled = documentsAllowed && (isFormsPath(pathname) || active);
+  const documentsEnabled = documentsAllowed && warmed;
   const [documents, setDocuments] = useState<{ owner: string; value: FormsNavigationCount } | null>(null);
   const onDocuments = useCallback((value: FormsNavigationCount) => setDocuments({ owner, value }), [owner]);
   const documentsValue = !documentsAllowed ? undefined : documents?.owner === owner && documentsEnabled ? documents.value

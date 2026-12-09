@@ -12,8 +12,16 @@ export function useApprovalScope() {
     useUnobservedQueryCleanup(["form-approvals", owner]);
     return { user, owner, allowed: !!user?.permissions.includes("formapprovals.decide") };
 }
+export const menuCountsStaleTimeMs = 30_000;
+export const menuCountsGcTimeMs = 60_000;
 export function useApprovalCount(onlyMine = true, definitionId?: string) {
     const scope = useApprovalScope();
-    const query = useQuery({ queryKey: ["form-approvals", scope.owner, "count", onlyMine, definitionId], queryFn: ({ signal }) => fetchApprovalCount({ onlyMine, definitionId }, signal), enabled: scope.allowed, gcTime: 0 });
+    const query = useQuery({
+        queryKey: ["form-approvals", scope.owner, "count", onlyMine, definitionId],
+        queryFn: ({ signal }) => fetchApprovalCount({ onlyMine, definitionId }, signal),
+        enabled: scope.allowed,
+        staleTime: menuCountsStaleTimeMs,
+        gcTime: menuCountsGcTimeMs,
+    });
     return { scope, query };
 }
