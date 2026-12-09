@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import { useQueryUpdate } from "@/shared/hooks/useQueryUpdate";
+import { PrivateFormFilesScopeProvider } from "@/shared/hooks/PrivateFormFilesScope";
 import { memo, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCurrentUser } from "@/auth/useCurrentUser";
@@ -36,7 +37,8 @@ function Inbox({ actor, timeZone }: { actor: string; timeZone: string }) {
   useTranslation("whatsappAssistant");
   const { has, permissions } = usePermissions();
   const readScope = { actor, culture: i18n.resolvedLanguage ?? "es", permissions };
-  const listRoot = [...chatReadScopeKey(readScope), "list"] as const;
+  const readRoot = chatReadScopeKey(readScope);
+  const listRoot = [...readRoot, "list"] as const;
   useChatReadCleanup(listRoot);
   const [params] = useSearchParams();
   const updateQuery = useQueryUpdate();
@@ -102,9 +104,11 @@ function Inbox({ actor, timeZone }: { actor: string; timeZone: string }) {
             </div> : null}
           </div>
           <div className={cn("min-h-0 min-w-0", selected ? "" : "max-xl:hidden")}>
+            <PrivateFormFilesScopeProvider scope={has("whatsapp.read") && has("formrecords.read") ? JSON.stringify(readRoot) : null}>
             {selected ? <ChatThread key={selected} id={selected} actor={actor} readPermissions={permissions} timeZone={timeZone} canSend={has("whatsapp.send")} canConfigureAssistant={has("whatsapp.configureassistant")} draft={drafts[selected] ?? { body: "" }}
               updateDraft={updateDraft} onBack={back} /> :
               <div className="flex h-full items-center justify-center p-8 text-center text-sm text-[var(--color-content-muted)]">{t("select")}</div>}
+            </PrivateFormFilesScopeProvider>
           </div>
         </div>
       </Surface>

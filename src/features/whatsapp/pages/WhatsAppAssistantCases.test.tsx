@@ -7,6 +7,7 @@ import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
 import { currentUser } from "@/test/mocks/handlers";
 import { server } from "@/test/mocks/server";
 import { queryClient } from "@/shared/api/queryClient";
+import { chatKey } from "../api/chat";
 import type { Chat, NeedsPerson, Thread } from "../api/chat";
 
 // Casos del asistente (AS4) in the chat: «Necesita una persona» in the row, the filter with its count, the mark in the header with
@@ -94,6 +95,58 @@ it("filters before paginating conversations that need a person", async () => {
   expect(await screen.findAllByRole("button", { name: /^Derivado / })).toHaveLength(3);
   expect(queries.at(-1)?.get("needsPerson")).toBe("true");
   expect(queries.at(-1)?.get("page")).toBe("1");
+});
+
+it("reuses a reply thumbnail across conversations and purges it on revocation", async () => {
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:reply-thumbnail");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  const id = "01999abc-1234-7000-8000-000000000001";
+  const thumbnail = vi.fn(() => new HttpResponse(new Uint8Array([1]), {
+    headers: { "content-type": "image/png" },
+  }));
+  let canRead = true;
+  server.use(
+    http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["whatsapp.read", "formrecords.read"] })),
+    http.get("/api/whatsapp/chats/:chatId/messages", ({ params }) => HttpResponse.json({
+      ...thread, contact: params.chatId === ana.id ? ana : luis, canReadFormRecords: canRead,
+      messages: params.chatId === ana.id ? [{
+        ...thread.messages[0], body: null, kind: "FlowReply",
+        formReply: { state: "Completed", definitionId: id, versionId: id, versionNumber: 1, name: "Visita",
+          recordId: id, number: "VIS-000001", values: canRead ? [{
+            fieldId: id, key: "photo", label: "Foto", type: "photo",
+            value: [{ fileId: id, name: "foto.png", contentType: "image/png", size: 1, hasThumbnail: true }],
+          }] : null },
+      }] : [],
+    })),
+    http.get("/api/forms/records/:recordId/files/:fileId/thumbnail", thumbnail),
+  );
+  const ui = renderRouteWithProviders("/whatsapp/chat");
+  const select = async (name: string) => userEvent.click(await screen.findByRole("button", { name }));
+  const readThumbnail = async () => {
+    expect(await screen.findByRole("button", { name: "Ver foto.png" })).toBeInTheDocument();
+    await waitFor(() => expect(queryClient.getQueriesData({ queryKey: ["form-files"] })
+      .some(([, data]) => data !== undefined)).toBe(true));
+  };
+
+  await select("Ana");
+  await readThumbnail();
+  await select("Luis");
+  await screen.findByRole("heading", { name: "Luis" });
+  await select("Ana");
+  await readThumbnail();
+  expect(thumbnail).toHaveBeenCalledTimes(1);
+
+  canRead = false;
+  await act(async () => { await queryClient.invalidateQueries({ queryKey: chatKey }); });
+  expect(screen.queryByRole("button", { name: "Ver foto.png" })).not.toBeInTheDocument();
+  expect(queryClient.getQueriesData({ queryKey: ["form-files"] })).toHaveLength(0);
+
+  canRead = true;
+  await act(async () => { await queryClient.invalidateQueries({ queryKey: chatKey }); });
+  await readThumbnail();
+  expect(thumbnail).toHaveBeenCalledTimes(2);
+  ui.unmount();
+  expect(queryClient.getQueriesData({ queryKey: ["form-files"] })).toHaveLength(0);
 });
 
 it("says that no conversation needs a person with the empty state of a filter", async () => {

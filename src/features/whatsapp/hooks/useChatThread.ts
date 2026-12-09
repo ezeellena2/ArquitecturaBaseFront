@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteD
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ApiError } from "@/shared/api/ApiError";
 import { useLiveQueryInvalidation } from "@/shared/api/liveNotices";
+import { clearPrivateFormFiles } from "@/shared/hooks/privateFormFilesScopeContext";
 import { getThread, markRead, type AssistantEvent, type ChatMessage, type Thread } from "../api/chat";
 import { mergeAssistantEvents, mergeMessages } from "../lib/history";
 import { withoutFormReplyValues } from "../lib/threadPrivacy";
@@ -27,7 +28,9 @@ const noEvents: AssistantEvent[] = [];
 export function useChatThread(id: string, scope: ChatReadScope, atBottom: boolean) {
   const client = useQueryClient();
   const visible = useVisibleChat();
-  const root = [...chatReadScopeKey(scope), "conversation", id] as const;
+  const readRoot = chatReadScopeKey(scope);
+  const filesScope = JSON.stringify(readRoot);
+  const root = [...readRoot, "conversation", id] as const;
   useChatReadCleanup(root);
   const scopeStamp = JSON.stringify(root);
   const [deniedScope, setDeniedScope] = useState<string>();
@@ -41,6 +44,7 @@ export function useChatThread(id: string, scope: ChatReadScope, atBottom: boolea
     signal.throwIfAborted();
     const previouslyAllowed = gate.getSnapshot();
     if (!canReadRecords || result.canReadFormRecords !== true) {
+      if (canReadRecords) clearPrivateFormFiles(client, filesScope);
       if (gate.deny()) {
         // A late older response must not restore private data through cancellation rollback.
         if (source === "latest") void client.cancelQueries({ queryKey: [...root, "older"] }, { revert: false });
@@ -81,7 +85,8 @@ export function useChatThread(id: string, scope: ChatReadScope, atBottom: boolea
     const queryKey: readonly unknown[] = JSON.parse(scopeStamp) as readonly unknown[];
     void client.cancelQueries({ queryKey }, { revert: false });
     client.removeQueries({ queryKey });
-  }, [client, scopeStamp, readDenied]);
+    clearPrivateFormFiles(client, filesScope);
+  }, [client, scopeStamp, filesScope, readDenied]);
   const messages = useMemo(() => mergeMessages([...(history.data?.pages.map(page => allowed ? page.messages : withoutFormReplyValues(page).messages) ?? []),
     latest.data ? allowed ? latest.data.messages : withoutFormReplyValues(latest.data).messages : []]),
     [history.data?.pages, latest.data, allowed]);
