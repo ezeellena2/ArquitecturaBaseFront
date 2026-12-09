@@ -7,6 +7,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { AppProviders } from "@/app/providers";
@@ -184,6 +185,46 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 describe("authenticated assistant", () => {
+  it("keeps the composer available and coalesces history reads when focus returns", async () => {
+    let release: () => void = () => {};
+    const wait = new Promise<void>(resolve => { release = resolve; });
+    const read = vi.fn();
+    const history = vi.fn(() => HttpResponse.json(pageOf([turn])));
+    server.use(
+      http.get("/api/ai/assistant/conversations/:id", async () => {
+        read();
+        if (read.mock.calls.length > 1) await wait;
+        return HttpResponse.json({ conversationId, revision: 2, title: "Conversación", contentAccess: "allowed",
+          activeRequestId: null, lastActivityAtUtc: turn.submittedAtUtc });
+      }),
+      http.get("/api/ai/assistant/conversations/:id/turns", history),
+    );
+    renderRouteWithProviders("/?conversacion=" + conversationId);
+    await screen.findByText("Hay tres usuarios activos.");
+    const question = await screen.findByRole("textbox", { name: "Tu pregunta" });
+    await waitFor(() => expect(question).toBeEnabled());
+    try {
+      await act(async () => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+      });
+      expect(read).toHaveBeenCalledTimes(1);
+      expect(history).toHaveBeenCalledTimes(1);
+      queryClient.getQueryCache().findAll({ queryKey: ["assistant", currentUser.id, "conversation"] })
+        .forEach(query => query.setState({ dataUpdatedAt: Date.now() - 16_000 }));
+      await act(async () => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+      });
+      await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+      expect(question).toBeEnabled();
+      expect(history).toHaveBeenCalledTimes(1);
+    } finally {
+      release();
+      focusManager.setFocused(undefined);
+    }
+  });
+
   it("opens a fresh chat with an internal history panel and resumes only by explicit selection", async () => {
     const { router } = renderRouteWithProviders("/");
     const panel = await screen.findByRole("complementary", { name: "Conversaciones" });

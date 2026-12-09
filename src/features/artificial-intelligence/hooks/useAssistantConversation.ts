@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import {
   useInfiniteQuery,
   useQuery,
@@ -26,7 +26,7 @@ export function useAssistantConversation(
     ],
     queryFn: ({ signal }) => assistantApi.conversation(conversationId!, signal),
     enabled: !!conversationId,
-    staleTime: 0,
+    staleTime: 15_000,
     gcTime: 60000,
   });
   const requestId =
@@ -35,7 +35,7 @@ export function useAssistantConversation(
     queryKey: [...key, "turn", requestId, language, permissionsVersion],
     queryFn: ({ signal }) => assistantApi.turn(requestId!, signal),
     enabled: !!requestId,
-    staleTime: 0,
+    staleTime: 15_000,
     gcTime: 60000,
     refetchInterval: (query) =>
       query.state.error
@@ -59,7 +59,7 @@ export function useAssistantConversation(
     initialPageParam: 1,
     getNextPageParam: (page) => (page.hasNext ? page.page + 1 : undefined),
     enabled: !!conversationId && !blocked,
-    staleTime: 0,
+    staleTime: 15_000,
     gcTime: 60000,
   });
   useEffect(() => {
@@ -106,8 +106,10 @@ export function useAssistantConversation(
   useEffect(() => {
     if (gone) void client.invalidateQueries({ queryKey: [...assistantKey(userId), "conversations"] });
   }, [gone, client, userId]);
+  const observedTerminalRequest = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (turn.data && !isActiveTurn(turn.data)) {
+    if (turn.data && !isActiveTurn(turn.data) && observedTerminalRequest.current !== turn.data.requestId) {
+      observedTerminalRequest.current = turn.data.requestId;
       void client.invalidateQueries({ queryKey: [...assistantKey(userId), "conversations"] });
       void client.invalidateQueries({
         queryKey: [...assistantKey(userId), "conversation", conversationId],

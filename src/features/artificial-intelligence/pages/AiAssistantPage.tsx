@@ -220,7 +220,7 @@ export function AiAssistantPage() {
     queryFn: ({ signal }) => assistantApi.bootstrap(signal),
     enabled: !!userId,
     gcTime: 60000,
-    staleTime: 0,
+    staleTime: 15_000,
   });
   const data = useAssistantConversation(
     userId,
@@ -278,22 +278,15 @@ export function AiAssistantPage() {
     { queryKeys: ["conversacion"] },
   );
   useEffect(() => {
-    return () => {
-      void client.cancelQueries({ queryKey: assistantKey(userId) });
-      client.removeQueries({ queryKey: assistantKey(userId) });
+    if (!userId) return;
+    const revoked = {
+      predicate: (query: { queryKey: readonly unknown[] }) =>
+        query.queryKey[0] === "assistant" &&
+        (query.queryKey[1] !== userId || query.queryKey.at(-1) !== permissionsVersion),
     };
-  }, [client, userId]);
-  useEffect(
-    () => () => {
-      client.removeQueries({
-        predicate: (query) =>
-          query.queryKey[0] === "assistant" &&
-          query.queryKey[1] === userId &&
-          query.queryKey.at(-1) === permissionsVersion,
-      });
-    },
-    [client, userId, permissionsVersion],
-  );
+    void client.cancelQueries(revoked, { revert: false });
+    client.removeQueries(revoked);
+  }, [client, userId, permissionsVersion]);
   const permissionLost = [
     bootstrap.error,
     data.conversation.error,
@@ -352,6 +345,10 @@ export function AiAssistantPage() {
             : undefined,
       });
     }
+    if (accepted && data.history.data && data.turns.some(turn =>
+      turn.requestId === accepted.requestId && !isActiveTurn(turn))) {
+      setAccepted(current => current?.requestId === accepted.requestId ? undefined : current);
+    }
   }, [data, userId, t, accepted, reread]);
   function go(id: string | null) {
     retireSend();
@@ -389,8 +386,8 @@ export function AiAssistantPage() {
     actions.cooldownSeconds > 0 ||
     data.active ||
     data.blocked ||
-    bootstrap.isFetching ||
-    data.conversation.isFetching ||
+    bootstrap.isPending ||
+    (!!conversationId && data.conversation.isPending) ||
     bootstrap.data?.availability !== "available" ||
     (!!conversationId && !data.conversation.data);
   // With a proposal in the thread, the composer invites a change as much as another question.

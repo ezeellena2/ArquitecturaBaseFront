@@ -18,7 +18,7 @@ const cardProblems = new Set(["Forms.Definition.NameTaken", "Forms.Definition.Pr
  * page opens the import (IA2).
  */
 export function useAssistantProposalCreation(target: "draft" | "catalog", requestId: string, proposalId: string,
-  spreadsheet: { readonly fileName: string; readonly rowCount: number } | null = null) {
+  spreadsheet: { readonly fileName: string; readonly rowCount: number } | null = null, replaced = false) {
   const { t } = useTranslation("forms");
   const { data: user } = useCurrentUser();
   const navigate = useNavigate();
@@ -29,7 +29,7 @@ export function useAssistantProposalCreation(target: "draft" | "catalog", reques
     queryFn: async ({ signal }) => target === "draft"
       ? (await fetchProposalDraft(proposalId, signal)).definitionId
       : (await fetchProposalCatalog(proposalId, signal)).catalogId,
-    enabled: !!user,
+    enabled: !!user && !replaced,
   });
   const [creating, setCreating] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);

@@ -35,7 +35,7 @@ const valueTypeName = (t: TFunction<"forms">, valueType: string) => t("catalogs.
 function FormCard({ requestId, proposal, previous, replaced, content }: AssistantProposalCardProps & { content: FormProposal }) {
   const { t } = useTranslation("forms");
   const { data: user } = useCurrentUser();
-  const creation = useAssistantProposalCreation("draft", requestId, proposal.id);
+  const creation = useAssistantProposalCreation("draft", requestId, proposal.id, null, replaced);
   const [previewOpen, setPreviewOpen] = useState(false);
   const kind = t("assistantProposals.form.kind");
   if (creation.created)
@@ -113,7 +113,7 @@ function CatalogCard({ requestId, proposal, replaced, read }: AssistantProposalC
   const { data: user } = useCurrentUser();
   const sheet = read.kind === "catalog" ? read.content.spreadsheet : null;
   // A catalog that maps the spreadsheet opens with its import ready to review (IA2).
-  const creation = useAssistantProposalCreation("catalog", requestId, proposal.id, sheet && { fileName: sheet.fileName, rowCount: sheet.rowCount });
+  const creation = useAssistantProposalCreation("catalog", requestId, proposal.id, sheet && { fileName: sheet.fileName, rowCount: sheet.rowCount }, replaced);
   const kind = t("assistantProposals.catalog.kind");
   const title = read.content.name;
   if (creation.created)
