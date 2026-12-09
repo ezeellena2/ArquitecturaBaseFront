@@ -1,25 +1,26 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
+import { ApiError } from "@/shared/api/ApiError";
 import { useRestoreFocusOnClose } from "@/shared/hooks/useRestoreFocusOnClose";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import { EmptyState } from "@/shared/ui/EmptyState";
 import { FormField } from "@/shared/ui/FormField";
 import { notify } from "@/shared/ui/notifications";
 import { Picker } from "@/shared/ui/Picker";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { administrativeName } from "../editorModel";
-import { useFolderFormChoices, useFolderForms, type FolderScope } from "../hooks/useFormFolders";
+import type { FolderFormChoice } from "../api/folders";
+import { canReadFolderFormChoices, useFolderFormChoices, useFolderForms, type FolderScope } from "../hooks/useFormFolders";
+import { usePickerPages } from "../hooks/usePickerPages";
 import { folderWriteFailure } from "./folderFeedback";
 
-type Marks = { readonly added: ReadonlySet<string>; readonly removed: ReadonlySet<string> };
-const noMarks: Marks = { added: new Set(), removed: new Set() };
+type Marks = { readonly added: ReadonlyMap<string, FolderFormChoice>; readonly removed: ReadonlySet<string> };
+const noMarks: Marks = { added: new Map(), removed: new Set() };
 
 /// «Formularios de «Compras»» (CM2, DS1-A): the forms are chosen with the shared piece, several at a time, among those that are
-/// not deactivated; those already in the folder go first and a draft says «Borrador» in grey. It reads every page of them when it
-/// opens, so the piece searches among all and its button names the chosen ones. What is marked and unmarked is kept apart from
-/// the set that was read, and it saves that set plus the marked minus the unmarked: the deactivated forms, which it does not list,
-/// stay where they were. If someone changed the set in between, what was marked stays and the notice offers to read again. It
-/// saves the forms right in the folder, not those of its subfolders.
+/// not deactivated; those already in the folder go first and a draft says «Borrador» in grey. The first page and the membership
+/// arrive separately, and the server searches and loads more on demand. Marks and their names survive another search or a
+/// concurrent membership change, so saving applies them to the set last read, including the deactivated forms it contains.
 export function FolderFormsDialog({ scope, folder, onClose, focusFallback }: {
   scope: FolderScope;
   folder: { readonly id: string; readonly name: string };
@@ -29,31 +30,40 @@ export function FolderFormsDialog({ scope, folder, onClose, focusFallback }: {
   const { t } = useTranslation("formFolders");
   const restoreFocus = useRestoreFocusOnClose(true, focusFallback);
   const { query, save } = useFolderForms(scope, folder.id);
-  const choices = useFolderFormChoices(scope, "");
-  const { hasNextPage, isFetchingNextPage, isError: choicesFailed, fetchNextPage } = choices;
+  const pages = usePickerPages<FolderFormChoice>();
+  const choices = useFolderFormChoices(scope, pages.page, pages.settled);
+  const list = pages.list(choices);
+  // On the phone the picker returns all marked IDs at «Listo», possibly after a search hid some of them.
+  const seenChoices = useRef(new Map<string, FolderFormChoice>());
   useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage && !choicesFailed) void fetchNextPage();
-  }, [hasNextPage, isFetchingNextPage, choicesFailed, fetchNextPage]);
+    for (const choice of choices.data?.items ?? []) seenChoices.current.set(choice.id, choice);
+  }, [choices.data]);
   const [marks, setMarks] = useState<Marks>(noMarks);
-  // The order is the one of the opening: marking does not move a form while the dialog is open.
-  const [first, setFirst] = useState<ReadonlySet<string> | null>(null);
-  if (first === null && query.data) setFirst(new Set(query.data.formIds));
   const read = new Set(query.data?.formIds ?? []);
-  const formIds = [...new Set([...[...read].filter(id => !marks.removed.has(id)), ...marks.added])];
-  const changed = formIds.length !== read.size || formIds.some(id => !read.has(id));
-  const items = choices.data?.pages.flatMap(page => page.items) ?? [];
-  const listed = new Set(items.map(item => item.id));
-  const ordered = first ? [...items.filter(item => first.has(item.id)), ...items.filter(item => !first.has(item.id))] : items;
+  const members = query.data?.choices ?? [];
+  const formIds = [...new Set([...[...read].filter(id => !marks.removed.has(id)), ...marks.added.keys()])];
+  const selected = [...members.filter(member => !marks.removed.has(member.id)), ...[...marks.added.values()].filter(item => !read.has(item.id))];
+  const memberIds = new Set(members.map(member => member.id));
+  const ordered = pages.search.trim() ? list.options : [...members, ...list.options.filter(item => !memberIds.has(item.id))];
+  const option = (item: FolderFormChoice) => ({ id: item.id, label: item.name, description: item.isDraft ? t("formsDialog.draft") : null });
   const choose = (next: readonly string[]) => {
     const chosen = new Set(next);
-    setMarks({ added: new Set(next.filter(id => !read.has(id))), removed: new Set([...read].filter(id => listed.has(id) && !chosen.has(id))) });
+    const known = new Map([...selected, ...ordered].map(item => [item.id, item]));
+    const added = new Map<string, FolderFormChoice>();
+    for (const id of next) {
+      const item = known.get(id) ?? seenChoices.current.get(id);
+      if (item && !read.has(id)) added.set(id, item);
+    }
+    const removed = new Set([...marks.removed, ...memberIds].filter(id => !chosen.has(id)));
+    setMarks({ added, removed });
   };
-  const failed = !query.data && query.isError || !choices.data && choices.isError || choices.isFetchNextPageError;
-  const loading = !failed && (query.isPending || choices.isPending || hasNextPage === true);
+  const denied = !canReadFolderFormChoices(scope) || [query.error, choices.error].some(error => error instanceof ApiError && error.status === 403);
+  const changed = !denied && (formIds.length !== read.size || formIds.some(id => !read.has(id)));
+  const failed = !query.data && query.isError;
   const pending = save.pending;
   const feedbackId = `form-folders:forms:${folder.id}`;
   const submit = async () => {
-    if (!query.data) return;
+    if (!query.data || denied) return;
     try {
       await save.run(query.data.formIds, formIds);
       notify({ id: feedbackId, kind: "success", message: t("formsDialog.done", { name: folder.name }) });
@@ -62,24 +72,26 @@ export function FolderFormsDialog({ scope, folder, onClose, focusFallback }: {
       folderWriteFailure(error, { t, id: feedbackId, fields: [], reread: () => { void query.refetch(); } });
     }
   };
-  const retry = () => { void query.refetch(); void choices.refetch(); };
   return (
     <Dialog open onOpenChange={open => { if (!open && !pending) onClose(); }}>
       <DialogContent aria-describedby={undefined} onCloseAutoFocus={restoreFocus} closeDisabledReason={pending ? t("formsDialog.saving") : undefined}>
         <DialogHeader><DialogTitle>{t("formsDialog.title", { name: folder.name })}</DialogTitle></DialogHeader>
-        {loading ? (
+        {denied ? <EmptyState embedded title={t("common:errors.forbidden.title")} /> : query.isPending ? (
           <div role="status" aria-label={t("formsDialog.loading")} className="flex flex-col gap-2"><Skeleton className="h-4 w-24" /><Skeleton className="h-[var(--height-control)] w-full" /></div>
         ) : failed ? (
           <div className="flex flex-col items-start gap-2">
             <p className="text-sm text-[var(--color-content-muted)]">{t("formsDialog.loadFailed")}</p>
-            <Button type="button" variant="outline" size="sm" pending={query.isFetching || choices.isFetching} onClick={retry}>
-              {query.isFetching || choices.isFetching ? t("retrying") : t("common:actions.retry")}
+            <Button type="button" variant="outline" size="sm" pending={query.isFetching} onClick={() => void query.refetch()}>
+              {query.isFetching ? t("retrying") : t("common:actions.retry")}
             </Button>
           </div>
         ) : (
           <FormField label={t("formsDialog.forms")}>
-            <Picker multiple label={t("formsDialog.forms")} placeholder={t("formsDialog.none")} disabled={pending} value={formIds.filter(id => listed.has(id))} onChange={choose}
-              options={ordered.map(item => ({ id: item.id, label: administrativeName(item.name, scope.culture), description: item.activeVersionNumber === null ? t("formsDialog.draft") : null }))} />
+            <Picker multiple label={t("formsDialog.forms")} placeholder={t("formsDialog.none")} disabled={pending} value={selected.map(item => item.id)} onChange={choose}
+              options={ordered.map(option)} selectedOptions={selected.map(option)} search={pages.search} onSearchChange={pages.onSearchChange}
+              total={list.total} loading={list.loading && !choices.paused} failed={list.failed || choices.paused} onRetry={choices.retry}
+              retryReason={choices.cooldown.isRunning ? t("forms:wait", { count: choices.cooldown.seconds }) : null}
+              onLoadMore={list.onLoadMore} loadingMore={list.loadingMore} pageSize={list.pageSize} />
           </FormField>
         )}
         <DialogFooter>

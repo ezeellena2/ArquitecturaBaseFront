@@ -491,5 +491,8 @@ export function createFormFixtureStore(culture: FormCulture = "es", scenario = "
     if (scenario === "forms-uncertain" || scenario === "forms-expired") return json({ code: "General.Unexpected", traceId: "forms-fixture" }, 500);
     return json(wireCommit(result), previous ? 200 : 201);
   }
-  return { handle, definitions, lifecycles, lifecycleOf, calls, writes, ruleWrites: ruleFixture.writes };
+  const folderFormChoices = () => [...definitions.values()].filter(definition => !lifecycleOf(definition).deactivatedAtUtc)
+    .map(definition => ({ id: definition.id, name: administrativeName(definition.name, culture), isDraft: !overview(definition.id).activeVersion }))
+    .sort((left, right) => left.name.localeCompare(right.name, culture) || left.id.localeCompare(right.id));
+  return { handle, definitions, lifecycles, lifecycleOf, calls, writes, ruleWrites: ruleFixture.writes, folderFormChoices };
 }

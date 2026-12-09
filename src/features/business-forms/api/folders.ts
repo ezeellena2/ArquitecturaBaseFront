@@ -41,8 +41,14 @@ const itemFoldersSchema = z.strictObject({ folderIds: z.array(guid).max(maxFolde
 export type ItemFolders = z.infer<typeof itemFoldersSchema>;
 
 /// The forms right in one folder (not those of its subfolders): drafts and deactivated ones too.
-const folderFormsSchema = z.strictObject({ formIds: z.array(guid).max(maxFormsPerFolder) }).refine(({ formIds }) => uniqueIds(formIds));
+const formChoiceSchema = z.strictObject({ id: guid, name: z.string().min(1).max(120), isDraft: z.boolean() });
+export type FolderFormChoice = z.infer<typeof formChoiceSchema>;
+const folderFormsSchema = z.strictObject({ formIds: z.array(guid).max(maxFormsPerFolder), choices: z.array(formChoiceSchema).max(maxFormsPerFolder).optional() })
+  .refine(({ formIds, choices }) => uniqueIds(formIds) && (!choices || uniqueIds(choices.map(choice => choice.id)) && choices.every(choice => formIds.includes(choice.id))));
 export type FolderForms = z.infer<typeof folderFormsSchema>;
+
+const formChoicesPageSchema = z.strictObject({ items: z.array(formChoiceSchema).max(100), page: z.number().int().min(1), pageSize: z.number().int().min(1).max(100),
+  totalCount: count, totalPages: count, hasPrevious: z.boolean(), hasNext: z.boolean() });
 
 const menuForm = z.strictObject({ id: guid, name: z.string().min(1).max(120) });
 const menuGroup = z.strictObject({ folderId: guid, name: folderName, revision, forms: z.array(menuForm) });
@@ -101,7 +107,12 @@ export const fetchItemFolders = async (kind: FolderItemKind, id: string, signal?
 export const saveItemFolders = async (kind: FolderItemKind, id: string, body: { expectedFolderIds: readonly string[]; folderIds: readonly string[] }, signal?: AbortSignal) =>
   readItemFolders(await api.put<unknown>(itemPath(kind, id), body, { signal }));
 export const fetchFolderForms = async (id: string, signal?: AbortSignal) =>
-  readFolderForms(await api.get<unknown>(`/api/forms/folders/${folderId(id)}/forms`, { signal, cache: "no-store" }));
+  readFolderForms(await api.get<unknown>(`/api/forms/folders/${folderId(id)}/forms?includeChoices=true`, { signal, cache: "no-store" }));
+export const fetchFolderFormChoices = async (page: number, pageSize: number, search: string, signal?: AbortSignal) => {
+  const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (search) query.set("search", search);
+  return read(formChoicesPageSchema, await api.get<unknown>(`/api/forms/folders/form-choices?${query}`, { signal, cache: "no-store" }));
+};
 /// Replaces the forms right in the folder with the set it read: a set that changed in between is a 409 `Forms.Folder.SetChanged`.
 export const saveFolderForms = async (id: string, body: { expectedFormIds: readonly string[]; formIds: readonly string[] }, signal?: AbortSignal) =>
   readFolderForms(await api.put<unknown>(`/api/forms/folders/${folderId(id)}/forms`, body, { signal }));

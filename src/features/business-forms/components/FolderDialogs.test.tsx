@@ -1,8 +1,8 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { currentUser } from "@/test/mocks/handlers";
 import { server } from "@/test/mocks/server";
 import { renderWithProviders } from "@/test/utils/renderWithProviders";
@@ -288,9 +288,11 @@ describe("moving and deleting a folder (CM4)", () => {
 });
 
 describe("the forms of a folder (CM2)", () => {
-  const formId = (n: number) => `0199a0c0-0000-7000-8000-0000000000a${n}`;
+  afterEach(() => vi.restoreAllMocks());
+  const formId = (n: number) => `0199a0c0-0000-7000-8000-00000000${String(n).padStart(4, "0")}`;
   const row = (n: number, name: string, activeVersionNumber: number | null) => ({ id: formId(n), name: { es: name }, prefix: `F${n}`, questionCount: 2, activeVersionNumber,
     displayState: activeVersionNumber ? "Published" : "Draft", lastChangedAtUtc: "2026-11-10T12:00:00Z", lastChangedBy: null, canEdit: true, lifecycle: fixtureLifecycle() });
+  const asChoice = (form: ReturnType<typeof row>) => ({ id: form.id, name: form.name.es, isDraft: form.activeVersionNumber === null });
   // Alphabetical, as the server sends them; «Visita» is already in the folder and a deactivated form (5) is too, unlisted.
   const rows = [row(1, "Control de carga", 2), row(2, "Entrega", null), row(3, "Visita", 1)];
   const page = { items: rows, page: 1, pageSize: 50, totalCount: 3, totalPages: 1, hasPrevious: false, hasNext: false };
@@ -300,8 +302,8 @@ describe("the forms of a folder (CM2)", () => {
     const saved: unknown[] = [];
     const listings: URLSearchParams[] = [];
     server.use(
-      http.get("/api/forms/definitions", ({ request }) => { listings.push(new URL(request.url).searchParams); return HttpResponse.json(page); }),
-      http.get(`/api/forms/folders/${delivery}/forms`, () => HttpResponse.json({ formIds: current })),
+      http.get("/api/forms/folders/form-choices", ({ request }) => { listings.push(new URL(request.url).searchParams); return HttpResponse.json({ ...page, items: rows.map(asChoice) }); }),
+      http.get(`/api/forms/folders/${delivery}/forms`, () => HttpResponse.json({ formIds: current, choices: rows.filter(item => current.includes(item.id)).map(asChoice) })),
       http.put(`/api/forms/folders/${delivery}/forms`, async ({ request }) => {
         const body = await request.json() as { expectedFormIds: string[]; formIds: string[] };
         saved.push(body);
@@ -315,10 +317,11 @@ describe("the forms of a folder (CM2)", () => {
     const dialog = await screen.findByRole("dialog", { name: "Formularios de «Repartos»" });
     // DS1-A: the forms are chosen with the shared piece; its button says the ones in the folder.
     const forms = await within(dialog).findByRole("button", { name: "Formularios Visita" });
-    expect(listings[0].get("publicationFilter")).toBe("Active");
+    await waitFor(() => expect(listings[0]?.get("page")).toBe("1"));
     expect(within(dialog).getByRole("button", { name: "Guardar" })).toBeDisabled();
     await userEvent.click(forms);
     const list = await screen.findByRole("listbox", { name: "Formularios" });
+    await within(list).findByRole("option", { name: "Entrega" });
     expect(within(list).getAllByRole("option").map(option => option.querySelector("[id$='-label']")?.textContent)).toEqual(["Visita", "Control de carga", "Entrega"]);
     expect(within(list).getByRole("option", { name: "Visita" })).toHaveAttribute("aria-selected", "true");
     expect(within(list).getByRole("option", { name: "Entrega" })).toHaveAccessibleDescription("Borrador");
@@ -347,20 +350,84 @@ describe("the forms of a folder (CM2)", () => {
     expect(await screen.findByText("Guardamos los formularios de «Repartos».")).toBeInTheDocument();
   });
 
-  it("reads every page of forms, so the piece knows them all and searches among them", async () => {
+  it.each(["desktop", "mobile"])("opens with two requests and keeps named marks across pages and server searches on %s", async viewport => {
+    if (viewport === "mobile") {
+      const matchMedia = globalThis.matchMedia;
+      vi.spyOn(globalThis, "matchMedia").mockImplementation(query => ({ ...matchMedia(query), matches: query === "(width < 640px)" }));
+    }
+    const forms = Array.from({ length: 500 }, (_, index) => row(index + 1, `Formulario ${String(index + 1).padStart(3, "0")}`, 1));
+    const requests: string[] = [];
+    const saved: unknown[] = [];
+    const listing = new URLSearchParams({ page: "1", pageSize: "50" });
+    const membership = `/api/forms/folders/${delivery}/forms`;
+    const readPage = ({ request }: { request: Request }, lightweight: boolean) => {
+      const url = new URL(request.url);
+      requests.push(url.pathname + url.search);
+      const number = Number(url.searchParams.get("page") ?? 1);
+      const search = url.searchParams.get("search") ?? "";
+      const matches = forms.filter(form => form.name.es.toLowerCase().includes(search.toLowerCase()));
+      const items = matches.slice((number - 1) * 50, number * 50);
+      return HttpResponse.json({ items: lightweight ? items.map(asChoice) : items, page: number, pageSize: 50,
+        totalCount: matches.length, totalPages: Math.ceil(matches.length / 50), hasPrevious: number > 1, hasNext: number * 50 < matches.length });
+    };
     server.use(
-      http.get("/api/forms/definitions", ({ request }) => {
-        const second = new URL(request.url).searchParams.get("page") === "2";
-        return HttpResponse.json(second ? { ...page, items: [row(4, "Zona", 1)], page: 2, hasPrevious: true } : { ...page, totalCount: 4, totalPages: 2, hasNext: true });
+      http.get("/api/forms/definitions", info => readPage(info, false)),
+      http.get("/api/forms/folders/form-choices", info => readPage(info, true)),
+      http.get(membership, ({ request }) => {
+        const url = new URL(request.url);
+        requests.push(url.pathname + url.search);
+        return HttpResponse.json({ formIds: [formId(500), formId(501)],
+          ...(url.searchParams.get("includeChoices") === "true" ? { choices: [asChoice(forms[499])] } : {}) });
       }),
-      http.get(`/api/forms/folders/${delivery}/forms`, () => HttpResponse.json({ formIds: [formId(4)] })),
+      http.put(membership, async ({ request }) => {
+        saved.push(await request.json());
+        return HttpResponse.json({ formIds: [formId(501), formId(51), formId(499)] });
+      }),
+    );
+    const onClose = vi.fn();
+    renderDialog(scope => <FolderFormsDialog scope={scope} folder={{ id: delivery, name: "Repartos" }} onClose={onClose} />);
+    const dialog = await screen.findByRole("dialog", { name: "Formularios de «Repartos»" });
+    const picker = await within(dialog).findByRole("button", { name: "Formularios Formulario 500" });
+    await waitFor(() => expect([...requests].sort()).toEqual([`${membership}?includeChoices=true`, `/api/forms/folders/form-choices?${listing}`].sort()));
+    await userEvent.click(picker);
+    const list = within(await screen.findByRole("listbox", { name: "Formularios" }));
+    expect(list.getAllByRole("option")[0]).toHaveAccessibleName("Formulario 500");
+    expect(list.queryByRole("option", { name: "Formulario 051" })).not.toBeInTheDocument();
+    await userEvent.click(list.getByRole("option", { name: "Formulario 500" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Mostrar 50 más" }));
+    await userEvent.click(await list.findByRole("option", { name: "Formulario 051" }));
+    expect(list.getByRole("option", { name: "Formulario 001" })).toBeInTheDocument();
+    expect(requests).toContain("/api/forms/folders/form-choices?page=2&pageSize=50");
+
+    await userEvent.type(screen.getByRole("combobox", { name: "Buscar en Formularios" }), "499");
+    await userEvent.click(await list.findByRole("option", { name: "Formulario 499" }));
+    expect(requests).toContain("/api/forms/folders/form-choices?page=1&pageSize=50&search=499");
+    expect(list.queryByRole("option", { name: "Formulario 051" })).not.toBeInTheDocument();
+    if (viewport === "mobile") await userEvent.click(screen.getByRole("button", { name: "Listo (2)" }));
+    else await userEvent.keyboard("{Escape}");
+    expect(await within(dialog).findByRole("button", { name: "Formularios Formulario 051, Formulario 499" })).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(saved).toEqual([{ expectedFormIds: [formId(500), formId(501)], formIds: [formId(501), formId(51), formId(499)] }]);
+  });
+
+  it("keeps a rate-limited option search paused and shows the wait inside the picker", async () => {
+    const choices = vi.fn();
+    server.use(
+      http.get(`/api/forms/folders/${delivery}/forms`, () => HttpResponse.json({ formIds: [], choices: [] })),
+      http.get("/api/forms/folders/form-choices", () => {
+        choices();
+        return HttpResponse.json({ retryAfter: 60 }, { status: 429 });
+      }),
     );
     renderDialog(scope => <FolderFormsDialog scope={scope} folder={{ id: delivery, name: "Repartos" }} onClose={vi.fn()} />);
-    const dialog = await screen.findByRole("dialog", { name: "Formularios de «Repartos»" });
-    // The form of the second page is in the folder: the button names it without anyone asking for more.
-    await userEvent.click(await within(dialog).findByRole("button", { name: "Formularios Zona" }));
-    const list = await screen.findByRole("listbox", { name: "Formularios" });
-    expect(within(list).getAllByRole("option")).toHaveLength(4);
-    expect(screen.queryByRole("button", { name: /^Mostrar/ })).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "Formularios Sin formularios" }));
+    const retry = await screen.findByRole("button", { name: "Reintentar" });
+    expect(retry).toHaveAttribute("aria-disabled", "true");
+    expect(retry).toHaveAccessibleDescription(/^Esperá [0-9]+ segundos para volver a intentar\.$/);
+    await userEvent.type(await screen.findByRole("combobox", { name: "Buscar en Formularios" }), "entrega");
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 350)); });
+    expect(await screen.findByRole("button", { name: "Reintentar" })).toHaveAttribute("aria-disabled", "true");
+    expect(choices).toHaveBeenCalledTimes(1);
   });
 });

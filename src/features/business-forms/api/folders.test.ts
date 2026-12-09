@@ -120,7 +120,7 @@ describe("folder contracts (CM1 a CM6)", () => {
       { method: "POST", url: "/api/forms/folders", body: { parentId: delivery, name: "Norte", icon: null } },
       { method: "POST", url: "/api/forms/folders", body: { parentId: null, name: "Compras", icon: "package" } },
       { method: "PUT", url: `/api/forms/folders/${billing}`, body: { expectedRevision: 1, name: "Cobranzas", parentId: null, icon: "receipt" } },
-      { method: "GET", url: `/api/forms/folders/${delivery}/forms`, body: null },
+      { method: "GET", url: `/api/forms/folders/${delivery}/forms?includeChoices=true`, body: null },
       { method: "PUT", url: `/api/forms/folders/${delivery}/forms`, body: { expectedFormIds: [form], formIds: [] } },
       { method: "DELETE", url: `/api/forms/folders/${north}`, body: { expectedRevision: 4 } },
       { method: "PUT", url: `/api/forms/catalogs/${form}/folders`, body: { expectedFolderIds: [billing], folderIds: [north] } },

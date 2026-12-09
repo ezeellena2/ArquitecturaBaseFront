@@ -1,4 +1,4 @@
-import type { FormFolder, FormMenu } from "@/features/business-forms/api/folders";
+import type { FolderFormChoice, FormFolder, FormMenu } from "@/features/business-forms/api/folders";
 import { responseFormId } from "../responseFixtures";
 
 // Synthetic doubles of the folders (CM1 a CM6) for the catalog and its scenes; never a capture of the backend, whose bodies the
@@ -37,7 +37,8 @@ function sampleContents(english: boolean) {
   return { forms, catalogs: new Map<string, number>([[ids.maintenance, 2]]) };
 }
 
-export function createFolderVisualFixtures(language: "es" | "en", scenario: string | null, permissions: readonly string[]) {
+export function createFolderVisualFixtures(language: "es" | "en", scenario: string | null, permissions: readonly string[],
+  choices: () => readonly FolderFormChoice[] = () => []) {
   const english = language === "en";
   const sample = (scenario?.endsWith("-folders") ?? false) && scenario !== "forms-without-folders";
   let folders = sample ? sampleTree(english) : [];
@@ -59,9 +60,16 @@ export function createFolderVisualFixtures(language: "es" | "en", scenario: stri
     return { canManage, menus: canManage ? menus : menus.filter(section => section.forms.length > 0 || section.groups.length > 0) };
   }
   async function handle(request: Request): Promise<Response | undefined> {
-    const path = new URL(request.url).pathname;
+    const { pathname: path, searchParams } = new URL(request.url);
     if (path === "/api/forms/menu") return scenario === "forms-failed-folders" ? json({ code: "General.Unexpected", traceId: "folders-fixture" }, 500) : json(menu());
     if (path === "/api/forms/folders" && request.method === "GET") return json({ folders, canManage });
+    if (path === "/api/forms/folders/form-choices" && request.method === "GET") {
+      const page = Number(searchParams.get("page") ?? 1), pageSize = Number(searchParams.get("pageSize") ?? 50);
+      const search = searchParams.get("search")?.toLocaleLowerCase(language) ?? "";
+      const matches = choices().filter(choice => choice.name.toLocaleLowerCase(language).includes(search));
+      return json({ items: matches.slice((page - 1) * pageSize, page * pageSize), page, pageSize, totalCount: matches.length,
+        totalPages: Math.ceil(matches.length / pageSize), hasPrevious: page > 1, hasNext: page * pageSize < matches.length });
+    }
     if (path === "/api/forms/folders" && request.method === "POST") {
       const body = await request.json() as { parentId: string | null; name: string; icon: FormFolder["icon"] };
       const created: FormFolder = { id: `0199a0c0-0000-7000-8000-0000000001${(serial++).toString(16).padStart(2, "0")}`, parentId: body.parentId, name: body.name.trim(), revision: 1,
@@ -81,7 +89,9 @@ export function createFolderVisualFixtures(language: "es" | "en", scenario: stri
     if (one[2] === "/deletion") return json({ revision: current.revision, subfolderCount: subtree(current.id).length - 1, formCount: 3, catalogCount: 2 });
     if (one[2] === "/forms") {
       if (request.method === "PUT") folderForms.set(current.id, (await request.json() as { formIds: string[] }).formIds);
-      return json({ formIds: folderForms.get(current.id) ?? [] });
+      const formIds = folderForms.get(current.id) ?? [];
+      return json({ formIds, ...(request.method === "GET" && searchParams.get("includeChoices") === "true"
+        ? { choices: choices().filter(choice => formIds.includes(choice.id)) } : {}) });
     }
     if (request.method === "DELETE") { const gone = subtree(current.id); folders = folders.filter(folder => !gone.includes(folder.id)); return new Response(null, { status: 204 }); }
     const body = await request.json() as { name?: string; parentId?: string | null; icon?: FormFolder["icon"] };

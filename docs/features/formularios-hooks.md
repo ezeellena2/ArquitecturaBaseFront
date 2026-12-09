@@ -73,6 +73,8 @@ Es el detalle de la guía [`src/features/business-forms/hooks/AGENTS.md`](../../
 
 ## Carpetas
 
+`FolderFormsDialog` inicia dos pedidos en paralelo, la membresía y la primera página de 50 opciones. `useFolderFormChoices` usa el dueño de la lista de formularios y `usePickerPages` lleva búsqueda y página. El diálogo recuerda los nombres de lo marcado y lo aplica al último conjunto leído ante un 409.
+
 `useFormFolders` (CM1 a CM6): las claves de carpetas son `["form-folders", actor, permisos, cultura, …]`; `useListingFolders` junta el árbol de Diseñar formularios o de Catálogos con la carpeta de la dirección (`?carpeta=<id>` o `sin-carpeta`, `useFolderSelection`) para su filtro «Carpeta»: vuelve a «Todas» con un aviso si ya no existe y sigue con «Todas» si el árbol no se pudo leer, y `useFolderEmpty` da sus vacíos (CP4). Las escrituras de carpetas (`useFolderWrites`, `useItemFolders`, `useFolderForms`) van fuera de MutationCache y vuelven a leer los árboles, el menú y, si cambia lo que hay debajo de una carpeta, los listados con el filtro. `useFormMenu` lee el menú con un permiso que abre formularios o con `formtemplates.manage`, con su error local (el aviso lo pone el menú lateral). Su clave cuelga de `folderActorKey`, que el editor y Diseñar formularios invalidan al publicar (al recibir `Published`), dar de baja, reactivar o eliminar un formulario: con el panel de una carpeta abierto, el formulario aparece o desaparece solo (decisión 13; lo prueba `FormMenuRefresh.test.tsx`).
 
 ## Cálculos y biblioteca

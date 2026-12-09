@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { useCurrentUser } from "@/auth/useCurrentUser";
+import { ApiError } from "@/shared/api/ApiError";
+import { useCountdown } from "@/shared/hooks/useCountdown";
 import { useQueryUpdate } from "@/shared/hooks/useQueryUpdate";
 import { notify } from "@/shared/ui/notifications";
 import type { MenuIconName } from "@/shared/ui/menuIcons";
-import { createFolder, deleteFolder, fetchFolderDeletion, fetchFolderForms, fetchFolderTree, fetchFormMenu, fetchItemFolders, saveFolderForms, saveItemFolders, updateFolder,
+import { createFolder, deleteFolder, fetchFolderDeletion, fetchFolderFormChoices, fetchFolderForms, fetchFolderTree, fetchFormMenu, fetchItemFolders, saveFolderForms, saveItemFolders, updateFolder,
   type FolderItemKind, type FolderListing, type FormFolderTree } from "../api/folders";
-import { fetchFormDefinitions } from "../api/forms";
 import { folderParamOf, parseFolderParam, type FolderSelection } from "../folderTree";
 import { shapeFormMenu } from "../formMenu";
 import type { FormCulture } from "../model";
@@ -152,32 +153,45 @@ export function useItemFolders(scope: FolderScope, kind: FolderItemKind, id: str
 /// someone changed in between is a 409 and nothing is lost.
 export function useFolderForms(scope: FolderScope, id: string) {
   const { all } = useFolderRefresh(scope);
-  const client = useQueryClient();
   const stamp = JSON.stringify([...folderScopeKey(scope), "forms", id]);
   const key = useMemo(() => JSON.parse(stamp) as readonly unknown[], [stamp]);
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => fetchFolderForms(id, signal), enabled: scope.actorId !== null && mayManageFolders(scope) && id !== "", staleTime: 0, gcTime: 0 });
   const save = useWrite(useCallback(async (expectedFormIds: readonly string[], formIds: readonly string[]) => {
     const saved = await saveFolderForms(id, { expectedFormIds, formIds });
-    client.setQueryData(key, saved);
     await all();
     return saved;
-  }, [id, client, key, all]));
+  }, [id, all]));
   return { query, save };
 }
 
 /// The forms that «Formularios de «Compras»» offers (CM2): the listing of «Diseñar formularios» without the deactivated ones,
 /// alphabetical, a page at a time. It is a listing of forms, so a change of forms reads it again.
-export const folderFormChoicesPageSize = 50;
-export function useFolderFormChoices(scope: FolderScope, search: string) {
-  return useInfiniteQuery({
-    queryKey: [...formScopeKey(scope), "list", "folder-choices", search],
-    queryFn: ({ pageParam, signal }) => fetchFormDefinitions({ page: pageParam, pageSize: folderFormChoicesPageSize, search: search || undefined, sort: "name", publicationFilter: "Active" }, signal),
-    initialPageParam: 1,
-    getNextPageParam: last => last.hasNext ? last.page + 1 : undefined,
-    enabled: scope.actorId !== null && scope.permissions.includes("formtemplates.read") && mayManageFolders(scope),
+export const canReadFolderFormChoices = (scope: FolderScope) => scope.actorId !== null && mayManageFolders(scope);
+export function useFolderFormChoices(scope: FolderScope, page: number, search: string) {
+  const [paused, setPaused] = useState(false);
+  const cooldown = useCountdown(0);
+  const query = useQuery({
+    queryKey: [...formScopeKey(scope), "list", "folder-choices", search, page],
+    queryFn: async ({ signal }) => {
+      try { return await fetchFolderFormChoices(page, 50, search, signal); }
+      catch (error) {
+        if (error instanceof ApiError && error.status === 429) {
+          setPaused(true);
+          cooldown.restart(Math.min(86400, Math.max(1, error.retryAfterSeconds ?? 60)));
+        }
+        throw error;
+      }
+    },
+    enabled: canReadFolderFormChoices(scope) && !paused,
     gcTime: 0,
+    retry: false,
     meta: { errorOwner: "local" },
   });
+  return { ...query, paused, cooldown, retry: () => {
+    if (cooldown.isRunning) return;
+    if (paused) setPaused(false);
+    else void query.refetch();
+  } };
 }
 
 /// Whether the side menu has folders to read (CM1): for whoever can open forms or administers them.

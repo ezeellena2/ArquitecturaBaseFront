@@ -91,8 +91,8 @@ describe("the dialogs of the folders of the menu (CM2, CM4)", () => {
   const serve = (permissions: string[], menuBody: object) => server.use(presentation(["forms"]), http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions })),
     http.get("/api/forms/menu", () => HttpResponse.json(menuBody)),
     http.get(`/api/forms/folders/${delivery}/deletion`, () => HttpResponse.json({ revision: 1, subfolderCount: 1, formCount: 0, catalogCount: 0 })),
-    http.get(`/api/forms/folders/${delivery}/forms`, () => HttpResponse.json({ formIds: [] })),
-    http.get("/api/forms/definitions", () => HttpResponse.json({ items: [], page: 1, pageSize: 50, totalCount: 0, totalPages: 0, hasPrevious: false, hasNext: false })));
+    http.get(`/api/forms/folders/${delivery}/forms`, () => HttpResponse.json({ formIds: [], choices: [] })),
+    http.get("/api/forms/folders/form-choices", () => HttpResponse.json({ items: [], page: 1, pageSize: 50, totalCount: 0, totalPages: 0, hasPrevious: false, hasNext: false })));
   const administers = ["formrecords.read", "formtemplates.read", "formtemplates.manage"];
 
   it.each([
