@@ -55,12 +55,12 @@ it("reads the document a response came from, when it came from one", () => {
 });
 
 
-it.each(["Received", "PendingApproval", "Approved", "Rejected"] as const)("sends the exact %s state in search and facet count filter bodies", async state => {
+it.each(["Received", "PendingApproval", "Approved", "Rejected"] as const)("sends the exact %s state in search and filter option bodies", async state => {
   const sheet = responseSheetFixture();
   const requests: unknown[] = [];
   server.use(
     http.post("/api/forms/definitions/:id/records/search", async ({ request }) => { requests.push(await request.json()); return HttpResponse.json(sheet); }),
-    http.post("/api/forms/definitions/:id/records/filter-counts/search", async ({ request }) => { requests.push(await request.json()); return HttpResponse.json({ items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0, hasPrevious: false, hasNext: false }); }),
+    http.post("/api/forms/definitions/:id/records/filter-options/search", async ({ request }) => { requests.push(await request.json()); return HttpResponse.json({ items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0, hasPrevious: false, hasNext: false }); }),
   );
   const filter = { page: 1, pageSize: 20, state };
   const signal = new AbortController().signal;

@@ -132,7 +132,7 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
     await page.screenshot({ path: info.outputPath("detail.png"), fullPage: true });
     const calls = await page.evaluate(() => (window as typeof window & { formResponseFullFixture: { calls: { method: string; path: string }[] } }).formResponseFullFixture.calls);
     expect(calls.filter(call => call.method !== "GET" &&
-      !(call.method === "POST" && /\/records\/(?:search|filter-counts\/search|[^/]+\/navigation)$/.test(call.path)))).toEqual([]);
+      !(call.method === "POST" && /\/records\/(?:search|filter-options\/search|[^/]+\/navigation)$/.test(call.path)))).toEqual([]);
     expect((await fixture(page)).every(query => query.sortFieldId === undefined)).toBe(true);
   });
 

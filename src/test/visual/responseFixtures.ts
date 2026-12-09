@@ -160,11 +160,7 @@ export function createResponseVisualFixtures(
       status,
       headers: { "Content-Type": "application/json" },
     });
-  const filterRows = (
-    filter: ResponseQuery,
-    ignoreField?: string,
-    ignoreDimension?: string,
-  ) =>
+  const filterRows = (filter: ResponseQuery) =>
     sheet.records.items.filter(
       (row) =>
         (!filter.search ||
@@ -174,18 +170,13 @@ export function createResponseVisualFixtures(
               typeof cell.value === "string" &&
               cell.value.toLowerCase().includes(filter.search!.toLowerCase()),
           )) &&
-        (ignoreDimension === "version" ||
-          !filter.versionIds?.length ||
-          filter.versionIds.includes(row.versionId)) &&
-        (ignoreDimension === "actor" ||
-          !filter.actorIds?.length ||
-          filter.actorIds.includes(row.actor.userId)) &&
+        (!filter.versionIds?.length || filter.versionIds.includes(row.versionId)) &&
+        (!filter.actorIds?.length || filter.actorIds.includes(row.actor.userId)) &&
         (filter.enteredInApp == null || (row.channel === "app") === filter.enteredInApp) &&
         (!filter.receivedFromUtc ||
           row.submittedAtUtc >= filter.receivedFromUtc) &&
         (!filter.receivedToUtc || row.submittedAtUtc < filter.receivedToUtc) &&
         (filter.conditions ?? []).every((condition) => {
-          if (condition.fieldId === ignoreField) return true;
           const values = condition.values ?? [];
           const cell = row.cells.find(
             (value) => value.fieldId === condition.fieldId,
@@ -268,58 +259,38 @@ export function createResponseVisualFixtures(
       }
       if (scenario === "responses-revoked")
         return json({ code: "Authorization.Forbidden" }, 403);
-      if (path.includes("/filter-counts/")) {
+      if (path.endsWith("/filter-options/search")) {
         const body = (await request.json()) as {
           dimension: string;
           fieldId?: string;
-          filter: ResponseQuery;
           search?: string;
           page?: number;
           pageSize?: number;
         };
-        const rows = filterRows(
-          body.filter ?? {},
-          body.fieldId,
-          body.dimension,
-        );
         const options =
           body.dimension === "actor"
             ? [
                 {
                   id: sheet.records.items[0].actor.userId,
                   label: "Ana",
-                  count: rows.length,
                 },
               ]
             : body.dimension === "version"
               ? sheet.versions.map((version) => ({
                   id: version.id,
                   label: String(version.number),
-                  count: rows.filter((row) => row.versionId === version.id)
-                    .length,
                 }))
               : body.dimension === "presence"
                 ? ["answered", "unanswered", "notAsked"].map((state) => ({
                     id: state,
                     label: state,
-                    count: rows.filter(
-                      (row) =>
-                        row.cells
-                          .find((cell) => cell.fieldId === body.fieldId)
-                          ?.state.toLowerCase() === state.toLowerCase(),
-                    ).length,
                   }))
                 : body.fieldId === sheet.columns[2].fieldId
                   ? [true, false].map((value) => ({
                       id: String(value),
                       label: String(value),
-                      count: rows.filter((row) => row.cells[2].value === value)
-                        .length,
                     }))
-                  : sheet.columns[4].options.map((option) => ({
-                      ...option,
-                      count: rows.length,
-                    }));
+                  : sheet.columns[4].options;
         return json(
           page(
             options.filter(
@@ -327,6 +298,8 @@ export function createResponseVisualFixtures(
                 !body.search ||
                 option.label.toLowerCase().includes(body.search.toLowerCase()),
             ),
+            body.page,
+            body.pageSize,
           ),
         );
       }

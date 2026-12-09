@@ -52,7 +52,7 @@ function setup(
       HttpResponse.json(responseDetailFixture(String(params.id))),
     ),
     http.post(
-      "/api/forms/definitions/:id/records/filter-counts/search",
+      "/api/forms/definitions/:id/records/filter-options/search",
       async ({ request }) => {
         const body = (await request.json()) as {
           dimension: string;
@@ -67,38 +67,24 @@ function setup(
             ? sheet.versions.map((version) => ({
                 id: version.id,
                 label: String(version.number),
-                count: 1,
               }))
             : body.dimension === "actor"
               ? [
                   {
                     id: sheet.records.items[0].actor.userId,
                     label: "Ana",
-                    count: 2,
                   },
                 ]
               : body.dimension === "presence"
-                ? ["answered", "unanswered", "notAsked"].map((id, index) => ({
-                    id,
-                    label: id,
-                    count:
-                      field?.type === "shortText"
-                        ? index === 0
-                          ? 0
-                          : 1
-                        : index === 0
-                          ? 2
-                          : 0,
-                  }))
+                ? ["answered", "unanswered", "notAsked"].map(id => ({ id, label: id }))
                 : field?.type === "choice"
                   ? field.options.map((option) => ({
                       id: option.id,
                       label: option.label,
-                      count: 2,
                     }))
                   : [
-                      { id: "true", label: "true", count: 0 },
-                      { id: "false", label: "false", count: 2 },
+                      { id: "true", label: "true" },
+                      { id: "false", label: "false" },
                     ];
         return HttpResponse.json({
           items,
@@ -921,7 +907,7 @@ describe("response sheet", () => {
   it.each([400, 429])("does not offer an immediate retry after a facet HTTP %s", async status => {
     setup();
     const requested = vi.fn();
-    server.use(http.post("/api/forms/definitions/:id/records/filter-counts/search", () => {
+    server.use(http.post("/api/forms/definitions/:id/records/filter-options/search", () => {
       requested();
       return HttpResponse.json({ detail: "Review the filter", code: "Test.Filter", retryAfter: 60 }, { status });
     }));
@@ -946,10 +932,10 @@ describe("response sheet", () => {
     setup();
     const sheet = responseSheetFixture();
     server.use(
-      http.post("/api/forms/definitions/:id/records/filter-counts/search", () =>
+      http.post("/api/forms/definitions/:id/records/filter-options/search", () =>
         HttpResponse.json({
           items: [
-            { id: sheet.records.items[0].actor.userId, label: "", count: 2 },
+            { id: sheet.records.items[0].actor.userId, label: "" },
           ],
           page: 1,
           pageSize: 20,
@@ -976,10 +962,10 @@ describe("response sheet", () => {
     expect(screen.queryByRole("combobox", { name: "Buscar en Confirmado" })).not.toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Sí" })).toBeInTheDocument();
   });
-  it("withdraws all values and counts after a denied filter count", async () => {
+  it("withdraws all values and counts after a denied request for filter options", async () => {
     setup();
     server.use(
-      http.post("/api/forms/definitions/:id/records/filter-counts/search", () =>
+      http.post("/api/forms/definitions/:id/records/filter-options/search", () =>
         HttpResponse.json({ code: "Forms.Record.Forbidden" }, { status: 403 }),
       ),
     );
@@ -1373,8 +1359,8 @@ it("filters multi choices through anyOf while keeping their column unsortable", 
   }
   const requests: unknown[] = [];
   server.use(http.post("/api/forms/definitions/:id/records/search", async ({ request }) => { requests.push(await request.json()); return HttpResponse.json(sheet); }),
-    http.post("/api/forms/definitions/:id/records/filter-counts/search", () => HttpResponse.json({
-      items: options.map(option => ({ ...option, count: 2 })), page: 1, pageSize: 20, totalCount: 2, totalPages: 1, hasPrevious: false, hasNext: false,
+    http.post("/api/forms/definitions/:id/records/filter-options/search", () => HttpResponse.json({
+      items: options, page: 1, pageSize: 20, totalCount: 2, totalPages: 1, hasPrevious: false, hasNext: false,
     })));
   renderRouteWithProviders("/formularios/" + responseFormId + "/respuestas");
   const header = await screen.findByRole("columnheader", { name: "Fallas" });
@@ -1401,8 +1387,8 @@ it("names a catalog option in its chip and in its closed combo", async () => {
   article.label = "Artículo"; article.options = [];
   const bleach = "01990000-0000-7000-8000-000000000932";
   server.use(http.post("/api/forms/definitions/:id/records/search", () => HttpResponse.json(sheet)),
-    http.post("/api/forms/definitions/:id/records/filter-counts/search", () => HttpResponse.json({
-      items: [{ id: bleach, label: "Lavandina 2 L", count: 3 }], page: 1, pageSize: 20, totalCount: 1, totalPages: 1, hasPrevious: false, hasNext: false,
+    http.post("/api/forms/definitions/:id/records/filter-options/search", () => HttpResponse.json({
+      items: [{ id: bleach, label: "Lavandina 2 L" }], page: 1, pageSize: 20, totalCount: 1, totalPages: 1, hasPrevious: false, hasNext: false,
     })));
   renderRouteWithProviders("/formularios/" + responseFormId + "/respuestas");
   await screen.findByRole("table");

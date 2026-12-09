@@ -20,7 +20,7 @@ const block: ResponseColumn = { fieldId: "01990000-0000-7000-8000-000000000960",
 // Board RG4-A with PL1-A: the questions of the block go under its name, and each one filters by any item.
 it("lists the questions of the block under its name and filters by any item", async () => {
   server.use(http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["formrecords.read"] })),
-    http.post("/api/forms/definitions/:id/records/filter-counts/search", () =>
+    http.post("/api/forms/definitions/:id/records/filter-options/search", () =>
       HttpResponse.json({ items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0, hasPrevious: false, hasNext: false })));
   const apply = vi.fn();
   renderWithProviders(<ResponseFiltersMenu formId={responseFormId} query={{ page: 1, pageSize: 20 }} columns={[supplier, block]} zone="UTC" onApply={apply}/>);

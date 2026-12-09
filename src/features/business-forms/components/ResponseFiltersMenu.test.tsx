@@ -25,23 +25,23 @@ const quantity: ResponseColumn = { fieldId: "01990000-0000-7000-8000-00000000092
 const photo: ResponseColumn = { fieldId: "01990000-0000-7000-8000-000000000950", type: "photo", label: "Foto del remito", introducedInVersion: 1, options: [] };
 const ana = "01990000-0000-7000-8000-0000000009a1", version3 = "01990000-0000-7000-8000-0000000009b3";
 function setup({ gate, permissions = ["formrecords.read"] }: { gate?: Promise<void>; permissions?: string[] } = {}) {
-  const counts: unknown[] = [];
+  const requests: unknown[] = [];
   server.use(
     http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions })),
-    http.post("/api/forms/definitions/:id/records/filter-counts/search", async ({ request }) => {
+    http.post("/api/forms/definitions/:id/records/filter-options/search", async ({ request }) => {
       const body = await request.json() as { dimension: string; fieldId?: string; search?: string };
-      counts.push(body);
+      requests.push(body);
       if (body.search && gate) await gate;
-      const all = body.dimension === "actor" ? [{ id: ana, label: "Ana Pérez", count: 2 }]
-        : body.dimension === "version" ? [{ id: version3, label: "3", count: 2 }]
-          : body.fieldId === failures.fieldId ? failures.options.map(option => ({ ...option, count: option.label === "Ruido" ? 0 : 2 }))
-            : body.fieldId === article.fieldId ? [{ id: detergent, label: "Detergente 750 ml", count: 1 }, { id: bleach, label: "Lavandina 2 L", count: 3 }]
-              : body.fieldId === delivered.fieldId ? [{ id: "true", label: "true", count: 1 }, { id: "false", label: "false", count: 1 }] : [];
+      const all = body.dimension === "actor" ? [{ id: ana, label: "Ana Pérez" }]
+        : body.dimension === "version" ? [{ id: version3, label: "3" }]
+          : body.fieldId === failures.fieldId ? failures.options
+            : body.fieldId === article.fieldId ? [{ id: detergent, label: "Detergente 750 ml" }, { id: bleach, label: "Lavandina 2 L" }]
+              : body.fieldId === delivered.fieldId ? [{ id: "true", label: "true" }, { id: "false", label: "false" }] : [];
       const items = all.filter(item => !body.search || item.label.toLowerCase().includes(body.search.toLowerCase()));
       return HttpResponse.json({ items, page: 1, pageSize: 20, totalCount: items.length, totalPages: items.length ? 1 : 0, hasPrevious: false, hasNext: false });
     }),
   );
-  return counts;
+  return requests;
 }
 const selected: ResponseQuery = { page: 3, pageSize: 20, state: "Approved", search: "visit" };
 const menu = (query: ResponseQuery, apply = vi.fn(), names: Record<string, string> = {}) => renderWithProviders(<ResponseFiltersMenu formId={responseFormId} query={query}
@@ -72,6 +72,12 @@ it("lists what can be filtered and starts with Recibida, without Apply, Cancelar
 
 it("loads only the facet whose picker is opened", async () => {
   const requests = setup();
+  const requestedCounts = vi.fn();
+  server.use(http.post("/api/forms/definitions/:id/records/filter-counts/search", () => {
+    requestedCounts();
+    return HttpResponse.json({ items: [{ id: bleach, label: "Lavandina 2 L", count: 3 }],
+      page: 1, pageSize: 20, totalCount: 1, totalPages: 1, hasPrevious: false, hasNext: false });
+  }));
   menu(selected);
   const panel = await open();
   for (const name of ["Fallas", "¿Llegó completo?", "Cargó", "Versión del formulario", "Artículo"]) {
@@ -82,18 +88,19 @@ it("loads only the facet whose picker is opened", async () => {
 
   const list = await openCombo(panel, "Artículo");
   expect(await list.findByRole("option", { name: "Lavandina 2 L" })).toBeInTheDocument();
+  expect(requestedCounts).not.toHaveBeenCalled();
   expect(requests).toEqual([expect.objectContaining({ dimension: "choice", fieldId: article.fieldId, page: 1 })]);
 });
 
 // Whoever only completes forms filters what they loaded: «Cargó» would always be them (CW6-C).
-it("leaves Cargó out for whoever only completes forms and does not count by person", async () => {
-  const counts = setup({ permissions: ["formrecords.create"] });
+it("leaves Cargó out for whoever only completes forms and skips its options", async () => {
+  const requests = setup({ permissions: ["formrecords.create"] });
   menu(selected);
   const panel = await open();
   expect(panel.getAllByRole("button").filter(button => button.closest("ul")).map(button => button.textContent)).toEqual(["Recibida", "Fallas", "Artículo", "¿Llegó completo?", "Cantidad", "Versión del formulario"]);
   await userEvent.click(panel.getByRole("button", { name: "Versión del formulario" }));
   expect(await (await openCombo(panel, "Versión del formulario")).findByRole("option", { name: "Versión 3" })).toBeVisible();
-  expect(counts).not.toContainEqual(expect.objectContaining({ dimension: "actor" }));
+  expect(requests).not.toContainEqual(expect.objectContaining({ dimension: "actor" }));
 });
 
 // Board PL2-A: a question with options is a combo that says «Todas» or the chosen one; choosing one closes it and applies at once.
@@ -111,7 +118,6 @@ it("applies the option chosen in a question's combo at once, without counts nor 
   expect(screen.queryByRole("combobox", { name: "Buscar en Fallas" })).not.toBeInTheDocument();
   expect(screen.queryByText("2 opciones")).not.toBeInTheDocument();
   expect(list.getByRole("option", { name: "Todas" })).toHaveAttribute("aria-selected", "true");
-  // An option with zero is not off: the server's counts are not shown anymore.
   expect(list.getByRole("option", { name: "Ruido" })).not.toHaveAttribute("aria-disabled");
   await userEvent.click(list.getByRole("option", { name: "Frío" }));
   expect(apply).toHaveBeenCalledWith(expect.objectContaining({ state: "Approved", search: "visit",
@@ -161,12 +167,12 @@ it("takes the filter away with Todas", async () => {
 it("searches the options in the list's search when they are many and says Buscando… meanwhile", async () => {
   let release!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });
-  const counts = setup({ gate });
-  const articles = [...Array.from({ length: 11 }, (_, index) => ({ id: `01990000-0000-7000-8000-0000000011${String(index).padStart(2, "0")}`, label: `Detergente ${index + 1}`, count: 1 })),
-    { id: bleach, label: "Lavandina 2 L", count: 3 }];
-  server.use(http.post("/api/forms/definitions/:id/records/filter-counts/search", async ({ request }) => {
+  const requests = setup({ gate });
+  const articles = [...Array.from({ length: 11 }, (_, index) => ({ id: `01990000-0000-7000-8000-0000000011${String(index).padStart(2, "0")}`, label: `Detergente ${index + 1}` })),
+    { id: bleach, label: "Lavandina 2 L" }];
+  server.use(http.post("/api/forms/definitions/:id/records/filter-options/search", async ({ request }) => {
     const body = await request.json() as { fieldId?: string; search?: string };
-    counts.push(body);
+    requests.push(body);
     if (body.search) await gate;
     const items = articles.filter(item => !body.search || item.label.toLowerCase().includes(body.search.toLowerCase()));
     return HttpResponse.json({ items, page: 1, pageSize: 20, totalCount: items.length, totalPages: 1, hasPrevious: false, hasNext: false });
@@ -183,13 +189,13 @@ it("searches the options in the list's search when they are many and says Buscan
   await act(async () => release());
   expect(await screen.findByRole("option", { name: "Lavandina 2 L" })).toBeInTheDocument();
   expect(screen.queryByRole("option", { name: "Todas" })).not.toBeInTheDocument();
-  expect(counts).toContainEqual(expect.objectContaining({ fieldId: article.fieldId, search: "lav" }));
+  expect(requests).toContainEqual(expect.objectContaining({ fieldId: article.fieldId, search: "lav" }));
 });
 
 it("shows the first 20 options and brings the rest with «Mostrar … más», keeping the focus in the combo", async () => {
   setup();
-  const options = Array.from({ length: 25 }, (_, index) => ({ id: `01990000-0000-7000-8000-0000000010${String(index).padStart(2, "0")}`, label: `Opción ${String(index + 1).padStart(2, "0")}`, count: 1 }));
-  server.use(http.post("/api/forms/definitions/:id/records/filter-counts/search", async ({ request }) => {
+  const options = Array.from({ length: 25 }, (_, index) => ({ id: `01990000-0000-7000-8000-0000000010${String(index).padStart(2, "0")}`, label: `Opción ${String(index + 1).padStart(2, "0")}` }));
+  server.use(http.post("/api/forms/definitions/:id/records/filter-options/search", async ({ request }) => {
     const { page } = await request.json() as { page: number };
     return HttpResponse.json({ items: options.slice((page - 1) * 20, page * 20), page, pageSize: 20, totalCount: 25, totalPages: 2, hasPrevious: page > 1, hasNext: page < 2 });
   }));
@@ -223,7 +229,7 @@ it("offers Sí and No without a search for a yes/no question", async () => {
 // SP2 (2026-11-24): a filter that gets a 403 answers in its place with the embedded empty state, never the whole screen.
 it("answers a 403 of a filter in its place, without drawing the whole screen inside the panel", async () => {
   setup();
-  server.use(http.post("/api/forms/definitions/:id/records/filter-counts/search", () => HttpResponse.json({ status: 403, title: "Forbidden" }, { status: 403 })));
+  server.use(http.post("/api/forms/definitions/:id/records/filter-options/search", () => HttpResponse.json({ status: 403, title: "Forbidden" }, { status: 403 })));
   menu(selected);
   const panel = await open();
   await userEvent.click(panel.getByRole("button", { name: "Cargó" }));

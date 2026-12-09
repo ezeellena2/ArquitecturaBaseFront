@@ -73,7 +73,7 @@ export function createFormResponseFullFixtures(language: "es" | "en", scenario: 
       const url = new URL(request.url), path = url.pathname;
       if (!path.startsWith("/api/forms/")) return null;
       calls.push({ method: request.method, path });
-      const readingPost = request.method === "POST" && /^\/api\/forms\/definitions\/[^/]+\/records\/(?:search|filter-counts\/search|[^/]+\/navigation)$/.test(path);
+      const readingPost = request.method === "POST" && /^\/api\/forms\/definitions\/[^/]+\/records\/(?:search|filter-options\/search|[^/]+\/navigation)$/.test(path);
       if (request.method !== "GET" && !readingPost) return json({ code: "Test.ReadOnlyScenario" }, 405);
       if (path === "/api/forms/overview") {
         const result: FormOverview = { forms: { items: [{ id: responseFormId, name, prefix: "TEST", deactivatedAtUtc: null,
@@ -96,12 +96,11 @@ export function createFormResponseFullFixtures(language: "es" | "en", scenario: 
         return task ? json(task) : json({ code: "Forms.Task.NotFound" }, 404);
       }
       if (decideOnly && /^\/api\/forms\/(?:records\/|definitions\/[^/]+\/records)/.test(path)) return json({ code: "Authorization.Forbidden" }, 403);
-      if (multiple && path.endsWith("/records/filter-counts/search")) {
-        const body = await request.clone().json() as { dimension: string; fieldId?: string; filter: ResponseQuery; search?: string };
+      if (multiple && path.endsWith("/records/filter-options/search")) {
+        const body = await request.clone().json() as { dimension: string; fieldId?: string; search?: string };
         if (body.dimension === "choice" && body.fieldId === multipleFieldId) {
-          const sheet = await multipleSheet(request, { ...body.filter, conditions: body.filter.conditions?.filter(condition => condition.fieldId !== multipleFieldId) });
           const items = choices.filter(choice => !body.search || choice.label.toLowerCase().includes(body.search.toLowerCase()))
-            .map(choice => ({ id: choice.choiceId, label: choice.label, count: sheet.records.items.filter(row => capturedChoices(row.id).some(value => value.choiceId === choice.choiceId)).length }));
+            .map(choice => ({ id: choice.choiceId, label: choice.label }));
           return json({ items, page: 1, pageSize: 20, totalCount: items.length, totalPages: items.length ? 1 : 0, hasNext: false, hasPrevious: false });
         }
       }

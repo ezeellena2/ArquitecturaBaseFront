@@ -246,13 +246,9 @@ export const responseRecordNavigationSchema = z.strictObject({
   }
 });
 export type ResponseRecordNavigation = z.infer<typeof responseRecordNavigationSchema>;
-export const responseFacetSchema = page(
-  z.strictObject({
-    id: z.string(),
-    label: z.string(),
-    count: z.number().int().nonnegative(),
-  }),
-);
+const responseFacetOption = z.strictObject({ id: z.string(), label: z.string() });
+const responseFacetOptionsSchema = page(responseFacetOption);
+export const responseFacetSchema = page(responseFacetOption.extend({ count: z.number().int().nonnegative() }));
 const origin = z.strictObject({
   sourceReceiptId: guid,
   channelId: z.string(),
@@ -379,9 +375,9 @@ export async function fetchResponseFacet(
   signal: AbortSignal,
 ) {
   return read(
-    responseFacetSchema,
+    responseFacetOptionsSchema,
     await api.post<unknown>(
-      `/api/forms/definitions/${encodeURIComponent(id)}/records/filter-counts/search`,
+      `/api/forms/definitions/${encodeURIComponent(id)}/records/filter-options/search`,
       { filter, dimension, fieldId, page: pageNumber, pageSize: 20, search },
       { signal, cache: "no-store" },
     ),
