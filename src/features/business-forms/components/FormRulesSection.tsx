@@ -20,6 +20,7 @@ import { Surface } from "@/shared/ui/Surface";
 import { ArrowDownIcon, BanIcon, ChatIcon, CheckIcon, ChevronDownIcon, DocumentIcon, MailIcon, PencilIcon, ReceiptIcon, ShieldIcon, SlidersIcon, TrashIcon, UsersIcon } from "@/shared/ui/icons";
 import { dismissNotification, notify } from "@/shared/ui/notifications";
 import { fetchFormRules, fetchRuleHistory, fetchRuleOptions, fetchRuleRevision, saveFormRules, type FormRuleSet } from "../api/rules";
+import { mergeConditionChoices, type ConditionChoice, type ConditionChoicesByField } from "../api/conditionChoices";
 import { formScopeKey, usePrivateQueryCleanup, type FormReadScope } from "../hooks/useFormQueries";
 import { contentReference, localizedValue, moveItem } from "../editorModel";
 import { conditionColumns, newRule, newRuleAction, fixPdfAttachment, pdfAttachmentIssue, prepareRules, ruleFieldErrors, ruleActionKinds, ruleEvents, ruleResultsBefore, usesMessage, usesRole, withRuleActionKind, type FormRule, type RuleAction, type RuleActionKind } from "../rules";
@@ -50,12 +51,14 @@ function RulesEditor({ definitionId, definitionRevision, prefix, scope, timeZone
   const pendingNotices = useRef(new Set<string>());
   useEffect(() => () => { for (const operation of pendingNotices.current) dismissNotification(notificationRoot + ":" + operation); }, [notificationRoot]);
   usePrivateQueryCleanup(root);
-  const query = useQuery({ queryKey: [...root, "editor", definitionRevision], queryFn: async ({ signal }) => {
+  const editorKey = [...root, "editor", definitionRevision];
+  const query = useQuery({ queryKey: editorKey, queryFn: async ({ signal }) => {
     const [current, options] = await Promise.all([fetchFormRules(definitionId, signal), fetchRuleOptions(definitionId, signal)]);
     return { current, options };
   }, placeholderData: previous => previous, gcTime: 0 });
   const [baseline, setBaseline] = useState<FormRuleSet | null>(null);
   const [rules, setRules] = useState<readonly FormRule[] | null>(null);
+  const [pickedChoices, setPickedChoices] = useState<Record<string, ConditionChoicesByField>>({});
   const [expanded, setExpanded] = useState<string | null>(null);
   // What is running, so each control shows its own sign: rereading or opening a revision never makes Save say it saves.
   const [running, setRunning] = useState<{ kind: "save" | "reread" | "revision"; revision?: number } | null>(null);
@@ -96,7 +99,17 @@ function RulesEditor({ definitionId, definitionRevision, prefix, scope, timeZone
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
   const options = query.data?.options;
   // The block of rows has no answer of its own: only its questions can be conditions.
-  const columns = options ? conditionColumns(options.questions, options.conditionChoices, culture, options.originalCulture) : [];
+  const columns = options ? conditionColumns(options.questions,
+    mergeConditionChoices(pickedChoices[culture] ?? {}, options.conditionChoices), culture, options.originalCulture) : [];
+  const catalogChoices = options?.pagedConditionChoices ? {
+    definitionId, kind: "rules" as const, scope: editorKey, onDenied,
+    fields: new Set(options.questions.filter(field => !!field.source?.catalog).map(field => field.fieldId)),
+    remember: (fieldId: string, selected: readonly ConditionChoice[]) => {
+      setPickedChoices(previous => ({ ...previous,
+        [culture]: mergeConditionChoices(previous[culture] ?? {}, { [fieldId]: selected }),
+      }));
+    },
+  } : undefined;
   // The issuers come only on a form copied from their standard: «Emitir comprobante en ARCA» is offered there (IssueDocument),
   // and so is «Mandar copia por correo» (SendCopy), which goes after it.
   const issuers = options?.issuers ?? [];
@@ -198,7 +211,7 @@ function RulesEditor({ definitionId, definitionRevision, prefix, scope, timeZone
           <div className="sm:w-80"><FormField label={t("rules.when")}><Picker label={t("rules.when")} disabled={blocked} value={rule.event}
             onChange={event => { if (event !== rule.event) changeRule(index, { ...rule, event: event as FormRule["event"] }); }}
             options={ruleEvents.map(event => ({ id: event, label: t("rules.events." + event) }))} /></FormField></div>
-          <FormConditionsEditor heading={t("rules.ifOptional")} help={t("rules.always")} fieldPath={"rules." + index + ".conditions"} conditions={rule.conditions} columns={columns} blocked={blocked} error={fieldError("rules." + index + ".conditions")} onChange={conditions => changeRule(index, { ...rule, conditions })}/>
+          <FormConditionsEditor heading={t("rules.ifOptional")} help={t("rules.always")} fieldPath={"rules." + index + ".conditions"} conditions={rule.conditions} columns={columns} catalogChoices={catalogChoices} blocked={blocked} error={fieldError("rules." + index + ".conditions")} onChange={conditions => changeRule(index, { ...rule, conditions })}/>
           <div className="space-y-3"><h3 className="text-sm font-medium">{t("rules.doInOrder")}</h3>{rule.actions.map((action, actionIndex) => {
             const actionPath = "rules." + index + ".actions." + actionIndex;
             const reference = contentReference(action.text, culture, options.originalCulture);

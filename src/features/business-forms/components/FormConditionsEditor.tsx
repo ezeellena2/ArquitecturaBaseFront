@@ -1,5 +1,7 @@
-import { useId, useLayoutEffect, useRef } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { ApiError } from "@/shared/api/ApiError";
 import { Button } from "@/shared/ui/button";
 import { DisabledReason } from "@/shared/ui/DisabledReason";
 import { FormField } from "@/shared/ui/FormField";
@@ -8,22 +10,65 @@ import { InfoTip } from "@/shared/ui/InfoTip";
 import { TrashIcon } from "@/shared/ui/icons";
 import { Input } from "@/shared/ui/input";
 import { Picker } from "@/shared/ui/Picker";
+import { fetchConditionChoices, type ConditionChoice, type ConditionEditorKind } from "../api/conditionChoices";
+import { usePickerPages } from "../hooks/usePickerPages";
 import { responseQuestionColumns, type ResponseColumn, type ResponseCondition } from "../responses";
 
 const presenceOperators = ["answered", "unanswered", "notAsked"];
 /** The operators that take a value, by the type of the question. */
-function valueOperators(field: ResponseColumn | undefined) {
+function valueOperators(field: ResponseColumn | undefined, pagedChoices: boolean) {
   return field?.type === "decimal" || field?.type === "date" ? ["equals", "gte", "lte"] : field?.type === "shortText" || field?.type === "longText" ? ["contains", "equals"]
-    : field?.type === "multiChoice" && field.options.length ? ["anyOf"] : field?.type === "boolean" || field?.type === "choice" && field.options.length ? ["in"] : [];
+    : field?.type === "multiChoice" && (pagedChoices || field.options.length) ? ["anyOf"] : field?.type === "boolean" || field?.type === "choice" && (pagedChoices || field.options.length) ? ["in"] : [];
 }
 /** What an operator starts with: nothing for presence and choices, «Sí» for a yes or no and an empty text otherwise. */
 const firstValues = (operator: string, field: ResponseColumn | undefined) =>
   presenceOperators.includes(operator) || field?.type === "choice" || field?.type === "multiChoice" ? [] : [field?.type === "boolean" ? "true" : ""];
 const someItemClass = "whitespace-nowrap text-sm text-[var(--color-content-muted)] sm:mt-6 sm:flex sm:h-[var(--height-control)] sm:items-center";
 
+interface CatalogChoices {
+  definitionId: string;
+  kind: ConditionEditorKind;
+  scope: readonly unknown[];
+  fields: ReadonlySet<string>;
+  remember: (fieldId: string, choices: readonly ConditionChoice[]) => void;
+  onDenied: () => void;
+}
+
+function ConditionCatalogPicker({ config, field, values, blocked, onChange }: {
+  config: CatalogChoices;
+  field: ResponseColumn;
+  values: readonly string[];
+  blocked: boolean;
+  onChange: (values: readonly string[]) => void;
+}) {
+  const { t } = useTranslation("forms");
+  const [open, setOpen] = useState(false);
+  const pages = usePickerPages<ConditionChoice>();
+  const choices = useQuery({
+    queryKey: [...config.scope, "condition-options", field.fieldId, pages.page, pages.settled],
+    queryFn: ({ signal }) => fetchConditionChoices(config.definitionId, config.kind, field.fieldId, pages.page, pages.settled, signal),
+    enabled: open && !blocked, placeholderData: keepPreviousData, gcTime: 0, meta: { errorOwner: "local" },
+  });
+  const { onDenied } = config;
+  useEffect(() => {
+    if (choices.error instanceof ApiError && choices.error.status === 403) onDenied();
+  }, [choices.error, onDenied]);
+  const list = pages.list(choices);
+  return <Picker label={t("rules.value")} multiple disabled={blocked} value={values}
+    placeholder={t("rules.chooseValues")} options={list.options}
+    selectedOptions={field.options.filter(choice => values.includes(choice.id))}
+    search={pages.search} onSearchChange={pages.onSearchChange} onOpenChange={setOpen}
+    total={list.total} loading={list.loading} failed={list.failed} onRetry={() => void choices.refetch()}
+    onLoadMore={list.onLoadMore} loadingMore={list.loadingMore} pageSize={list.pageSize}
+    onChange={selected => {
+      config.remember(field.fieldId, list.options.filter(choice => selected.includes(choice.id)));
+      onChange(selected);
+    }} />;
+}
+
 // `help` says what the conditions do for their owner (a rule or a suggestion): in the (i) next to the heading, never as a
 // note above «Agregar condición».
-export function FormConditionsEditor({ conditions, columns, blocked, error, onChange, heading, help, fieldPath, missingQuestionLabel }: {
+export function FormConditionsEditor({ conditions, columns, blocked, error, onChange, heading, help, fieldPath, missingQuestionLabel, catalogChoices }: {
   conditions: readonly ResponseCondition[];
   columns: readonly ResponseColumn[];
   blocked: boolean;
@@ -33,6 +78,7 @@ export function FormConditionsEditor({ conditions, columns, blocked, error, onCh
   help?: string;
   fieldPath?: string;
   missingQuestionLabel?: string;
+  catalogChoices?: CatalogChoices;
 }) {
   const { t } = useTranslation("forms");
   const errorId = useId();
@@ -49,7 +95,7 @@ export function FormConditionsEditor({ conditions, columns, blocked, error, onCh
   const inBlock = new Set(columns.flatMap(column => column.questions?.map(question => question.fieldId) ?? []));
   const selectable = columns.flatMap(column => column.type === "group" ? column.questions ?? [] : [column]);
   const operatorsOf = (field: ResponseColumn | undefined) => {
-    const withValue = valueOperators(field);
+    const withValue = valueOperators(field, !!field && catalogChoices?.fields.has(field.fieldId) === true);
     return field && inBlock.has(field.fieldId) && withValue.length ? withValue : [...presenceOperators, ...withValue];
   };
   const start = (field: ResponseColumn): ResponseCondition => {
@@ -89,6 +135,8 @@ export function FormConditionsEditor({ conditions, columns, blocked, error, onCh
             {field?.type === "boolean" ? <Picker label={t("rules.value")} disabled={blocked} value={condition.values?.[0] ?? null}
               options={(["true", "false"] as const).map(choice => ({ id: choice, label: t(choice === "true" ? "responses.yes" : "responses.no") }))}
               onChange={choice => { if (choice !== condition.values?.[0]) update({ ...condition, values: [choice] }); }}/>
+              : field && catalogChoices?.fields.has(field.fieldId) ? <ConditionCatalogPicker key={field.fieldId} config={catalogChoices}
+                field={field} values={condition.values ?? []} blocked={blocked} onChange={values => update({ ...condition, values })}/>
               : field?.type === "choice" || field?.type === "multiChoice" ? <Picker label={t("rules.value")} multiple disabled={blocked} value={condition.values ?? []} options={field.options.map(choice => ({ id: choice.id, label: choice.label }))} placeholder={t("rules.chooseValues")} onChange={values => update({ ...condition, values })}/>
               : <Input disabled={blocked} type={field?.type === "date" ? "date" : "text"} inputMode={field?.type === "decimal" ? "decimal" : undefined} value={condition.values?.[0] ?? ""} onChange={event => update({ ...condition, values: [event.target.value] })}/>}
           </FormField>}

@@ -21,6 +21,7 @@ import { Textarea } from "@/shared/ui/textarea";
 import { ChatIcon,CopyIcon,FormIcon,PencilIcon,SlidersIcon,TrashIcon } from "@/shared/ui/icons";
 import { dismissNotification,notify } from "@/shared/ui/notifications";
 import { fetchFormSuggestions,fetchSuggestionHistory,fetchSuggestionOptions,fetchSuggestionRevision,saveFormSuggestions,type FormSuggestionSet } from "../api/suggestions";
+import { mergeConditionChoices, type ConditionChoice, type ConditionChoicesByField } from "../api/conditionChoices";
 import { administrativeName, localizedValue } from "../editorModel";
 import { formScopeKey,usePrivateQueryCleanup,type FormReadScope } from "../hooks/useFormQueries";
 import { conditionColumns } from "../rules";
@@ -48,13 +49,15 @@ function SuggestionsEditor({definitionId,publishedVersionId,scope,timeZoneId,onD
   const {t}=useTranslation("forms");
   const root=[...formScopeKey(scope),"suggestions",definitionId];
   usePrivateQueryCleanup(root);
-  const query=useQuery({queryKey:[...root,"editor",publishedVersionId??null],queryFn:async({signal})=>{
+  const editorKey = [...root, "editor", publishedVersionId ?? null];
+  const query=useQuery({queryKey:editorKey,queryFn:async({signal})=>{
     const [current,options]=await Promise.all([fetchFormSuggestions(definitionId,signal),fetchSuggestionOptions(definitionId,signal).catch(failure=>{if(failure instanceof ApiError&&failure.code==="Forms.Suggestion.SourceNotPublished")return null;throw failure;})]);
     return {current,options};
   },placeholderData:previous=>previous,gcTime:0});
   const [page,setPage]=useState(1);
   const [baseline,setBaseline]=useState<FormSuggestionSet|null>(null);
   const [suggestions,setSuggestions]=useState<readonly FormSuggestion[]|null>(null);
+  const [pickedChoices, setPickedChoices] = useState<Record<string, ConditionChoicesByField>>({});
   const [expanded,setExpanded]=useState<string|null>(null);
   // What is running, so each control shows its own sign: rereading or opening a revision never makes Save say it saves.
   const [running,setRunning]=useState<{kind:"save"|"reread"|"revision";revision?:number}|null>(null);
@@ -86,7 +89,17 @@ function SuggestionsEditor({definitionId,publishedVersionId,scope,timeZoneId,onD
   const dirty=!!baseline&&suggestions!==null&&JSON.stringify(baseline.suggestions)!==JSON.stringify(suggestions);
   useEffect(()=>onDirtyChange(dirty),[dirty,onDirtyChange]);
   const options=query.data?.options;
-  const columns=options?conditionColumns(options.source.questions,options.conditionChoices,culture,options.source.originalCulture):[];
+  const columns = options ? conditionColumns(options.source.questions,
+    mergeConditionChoices(pickedChoices[culture] ?? {}, options.conditionChoices), culture, options.source.originalCulture) : [];
+  const catalogChoices = options?.pagedConditionChoices ? {
+    definitionId, kind: "suggestions" as const, scope: editorKey, onDenied,
+    fields: new Set(options.source.questions.filter(field => !!field.source?.catalog).map(field => field.fieldId)),
+    remember: (fieldId: string, selected: readonly ConditionChoice[]) => {
+      setPickedChoices(previous => ({ ...previous,
+        [culture]: mergeConditionChoices(previous[culture] ?? {}, { [fieldId]: selected }),
+      }));
+    },
+  } : undefined;
   const ready=options?prepareSuggestions(suggestions??[],options.source,options.destinations,columns):null;
   const blocked=busy||cooldown.isRunning;
   const change=(next:readonly FormSuggestion[])=>{if(!blocked){setSuggestions(next);setApiErrors({});}};
@@ -156,7 +169,7 @@ function SuggestionsEditor({definitionId,publishedVersionId,scope,timeZoneId,onD
           <div className="grid items-start gap-4 sm:grid-cols-2"><div data-suggestion-field={path+".destinationDefinitionId"}><FormField label={t("suggestions.destination")} error={fieldError(path+".destinationDefinitionId")}><Picker label={t("suggestions.destination")} disabled={blocked} value={row.destinationDefinitionId||null} placeholder={t("suggestions.chooseDestination")} onChange={definitionId=>{const target=options.destinations.find(form=>form.definitionId===definitionId);changeOne(index,{...row,destinationDefinitionId:definitionId,destinationVersionId:target?.versionId??null,mappings:[]});}} options={[...row.destinationDefinitionId&&!destination?[{id:row.destinationDefinitionId,label:t("suggestions.destinationUnavailable")}]:[],...options.destinations.map(form=>({id:form.definitionId,label:localizedValue(form.name,culture,form.originalCulture)}))]}/></FormField></div><div data-suggestion-field={path+".mode"}><FormField label={t("suggestions.mode")} help={t("suggestions.modeHelp")} error={fieldError(path+".mode")}><Picker label={t("suggestions.mode")} disabled={blocked} value={row.mode} options={(["Assistant","Always"] as const).map(mode=>({id:mode,label:t("suggestions.modes."+mode)}))} onChange={mode=>{if(mode!==row.mode)changeOne(index,{...row,mode:mode as FormSuggestion["mode"]});}}/></FormField></div></div>
           {row.mode==="Assistant"?<FormField label={t("suggestions.when")} help={t("suggestions.whenHint")} error={fieldError(path+".when")}><Textarea data-suggestion-field={path+".when"} disabled={blocked} maxLength={1000} value={row.when??""} onChange={event=>changeOne(index,{...row,when:event.target.value||null})}/></FormField>:null}
           <CheckboxField label={t("suggestions.active")} checked={row.isActive} disabled={blocked} onCheckedChange={isActive=>changeOne(index,{...row,isActive})}/>
-          <FormConditionsEditor heading={t("rules.ifOptional")} help={t("suggestions.always")} missingQuestionLabel={t("suggestions.missingQuestion")} fieldPath={path+".conditions"} conditions={row.conditions} columns={columns} blocked={blocked} error={fieldError(path+".conditions")} onChange={conditions=>changeOne(index,{...row,conditions})}/>
+          <FormConditionsEditor heading={t("rules.ifOptional")} help={t("suggestions.always")} missingQuestionLabel={t("suggestions.missingQuestion")} fieldPath={path+".conditions"} conditions={row.conditions} columns={columns} catalogChoices={catalogChoices} blocked={blocked} error={fieldError(path+".conditions")} onChange={conditions=>changeOne(index,{...row,conditions})}/>
           <div className="space-y-2"><div className="flex items-center gap-1"><h3 className="text-sm font-medium">{t("suggestions.mappings")}</h3><span className="-my-1 inline-flex"><InfoTip label={t("common:actions.moreInfo",{label:t("suggestions.mappings")})} text={t("suggestions.mappingHint")}/></span></div>{row.mappings.map((mapping,position)=>{const targets=mappingTargets(mapping.source,options.source.questions,destination?.questions??[]);const sourceValue=mapping.source.kind==="RecordNumber"?"RecordNumber":mapping.source.fieldId??"";const update=(next:SuggestionMapping)=>changeOne(index,{...row,mappings:row.mappings.map((value,p)=>p===position?next:value)});return <div key={position} className="grid items-start gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"><div data-suggestion-field={path+".mappings."+position+".source"} data-mapping-position={position}><FormField label={t("suggestions.sourceData",{number:position+1})} error={fieldError(path+".mappings."+position+".source")}><Picker label={t("suggestions.sourceData",{number:position+1})} disabled={blocked} value={sourceValue} onChange={source=>update({source:source==="RecordNumber"?{kind:"RecordNumber",fieldId:null}:{kind:"Field",fieldId:source},destinationFieldId:""})} options={[...mapping.source.kind==="Field"&&!options.source.questions.some(field=>field.fieldId===mapping.source.fieldId)?[{id:sourceValue,label:t("suggestions.missingQuestion")}]:[],{id:"RecordNumber",label:localizedValue(options.source.name,culture,options.source.originalCulture)+" · "+t("suggestions.recordNumber")},...options.source.questions.filter(mappableSource).map(field=>({id:field.fieldId,label:label(field.fieldId)}))]}/></FormField></div><div data-suggestion-field={path+".mappings."+position+".destinationFieldId"}><FormField label={t("suggestions.destinationQuestion",{number:position+1})} error={fieldError(path+".mappings."+position+".destinationFieldId")}><Picker label={t("suggestions.destinationQuestion",{number:position+1})} disabled={blocked} value={mapping.destinationFieldId||null} placeholder={t("suggestions.chooseQuestion")} onChange={destinationFieldId=>update({...mapping,destinationFieldId})} options={[...mapping.destinationFieldId&&!targets.some(field=>field.fieldId===mapping.destinationFieldId)?[{id:mapping.destinationFieldId,label:t("suggestions.missingQuestion")}]:[],...targets.map(field=>({id:field.fieldId,label:localizedValue(field.label,culture,destination?.originalCulture??options.source.originalCulture)}))]}/></FormField></div><IconButton className="sm:mt-6" label={t("suggestions.removeMapping",{number:position+1})} disabled={blocked} onClick={()=>{pendingFocus.current=row.mappings.length>1?'[data-suggestion-id="'+row.id+'"] [data-mapping-position="'+Math.min(position,row.mappings.length-2)+'"] button[aria-haspopup]':'[data-add-mapping="'+row.id+'"]';changeOne(index,{...row,mappings:row.mappings.filter((_,p)=>p!==position)});}}><TrashIcon className="size-4"/></IconButton></div>;})}{fieldError(path+".mappings")?<p id={hintId+"-mapping-"+row.id} role="alert" className="text-sm text-[var(--color-danger)]">{fieldError(path+".mappings")}</p>:null}<DisabledReason reason={busy?null:!destination?t("suggestions.errors.destinationUnavailable"):row.mappings.length>=40?t("suggestions.errors.tooMany"):null}><Button data-suggestion-field={path+".mappings"} aria-invalid={!!fieldError(path+".mappings")} aria-describedby={fieldError(path+".mappings")?hintId+"-mapping-"+row.id:undefined} data-add-mapping={row.id} variant="outline" disabled={blocked||!destination||row.mappings.length>=40} onClick={()=>changeOne(index,{...row,mappings:[...row.mappings,{source:{kind:"RecordNumber",fieldId:null},destinationFieldId:""}]})}>{t("suggestions.addMapping")}</Button></DisabledReason></div>
           <div className="flex justify-end"><Button variant="outline" disabled={blocked} onClick={()=>{pendingFocus.current='[data-edit-suggestion="'+row.id+'"]';setExpanded(null);}}>{t("done")}</Button></div>
         </div>:null}

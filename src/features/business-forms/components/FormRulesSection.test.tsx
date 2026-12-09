@@ -166,6 +166,36 @@ it("opens an immutable historical revision without adopting it", async () => {
   await waitFor(() => expect(history).toHaveFocus());
 });
 
+it("opens paged catalog values under the rule's permission and keeps the chosen label", async () => {
+  setup();
+  const fieldId = "0199a0c0-0000-7000-8000-000000000030";
+  const choiceId = "0199a0c0-0000-7000-8000-000000000040";
+  const readChoices = vi.fn(({ request }: { request: Request }) => {
+    expect(new URL(request.url).searchParams.get("pageSize")).toBe("20");
+    return HttpResponse.json({ items: [{ id: choiceId, label: "Cliente paginado" }], page: 1, pageSize: 20,
+      totalCount: 1, totalPages: 1, hasPrevious: false, hasNext: false });
+  });
+  server.use(
+    http.get("/api/forms/definitions/:id/rules/options", () => HttpResponse.json({
+      definitionId: id, name: { es: "Visita" }, originalCulture: "es", pagedConditionChoices: true,
+      questions: [{ fieldId, key: "field_" + fieldId.replaceAll("-", ""), type: "choice", label: { es: "Cliente" },
+        help: null, required: true, maxLength: null, options: null, source: { catalog: actor } }],
+      conditionChoices: {}, roles: [],
+    })),
+    http.get("/api/forms/definitions/:id/rules/options/" + fieldId, readChoices),
+  );
+  renderWithProviders(<FormRulesSection prefix="VIS" definitionId={id} definitionRevision={1} scope={scope} onDirtyChange={vi.fn()} />);
+  await userEvent.click(await screen.findByRole("button", { name: "Agregar regla" }));
+  await userEvent.click(screen.getByRole("button", { name: "Agregar condición" }));
+  await pick(/^Condición /, "Es una de");
+  expect(readChoices).not.toHaveBeenCalled();
+  const list = await openList("Valor Elegí los valores");
+  await userEvent.click(await within(list).findByRole("option", { name: "Cliente paginado" }));
+  await userEvent.keyboard("{Escape}");
+  expect(screen.getByRole("button", { name: "Valor Cliente paginado" })).toBeInTheDocument();
+  expect(readChoices).toHaveBeenCalledTimes(1);
+});
+
 it("removes rule text, history, and editor state after the server revokes rule access", async () => {
   setup();
   const privateText = "private rule content";
@@ -586,7 +616,7 @@ it("tells the server cooldown, not an in-flight save, as the disabled reason onc
   const saving=screen.getByRole("button",{name:"Guardando reglas…"});expect(saving).toBeDisabled();expect(saving).toHaveAttribute("aria-busy","true");expect(saving).not.toHaveAccessibleDescription();
   await act(async()=>{release();});const save=await screen.findByRole("button",{name:"Guardar reglas"});
   expect(save).toHaveAttribute("aria-disabled", "true");expect(save).toHaveAccessibleDescription(/Esperá [0-9]+ segundos para volver a intentar./);
-  expect(screen.getAllByText(/Esperá [0-9]+ segundos para volver a intentar./)).toHaveLength(1);
+  expect(screen.getByRole("button", { name: "Historial" })).toHaveAccessibleDescription(/Esperá [0-9]+ segundos para volver a intentar./);
   expect(messageText(screen.getByRole("textbox",{name:"Mensaje"}))).toBe("Mensaje guardado propio");
 });
 
@@ -781,7 +811,7 @@ it("explains the rules in their (i) instead of notes", async () => {
   expect(screen.getByRole("textbox", { name: "Mensaje" })).toHaveAccessibleDescription("Con «Agregar dato», el mensaje lleva el número o lo que respondieron. Debajo se ve cómo llega, con datos de ejemplo.");
   expect(screen.queryByText("Con «Agregar dato», el mensaje lleva el número o lo que respondieron. Debajo se ve cómo llega, con datos de ejemplo.", hidden)).not.toBeInTheDocument();
   expect(screen.queryByText("Cada respuesta recuerda con qué revisión se procesó. Los cambios se aplican a las respuestas nuevas.")).not.toBeInTheDocument();
-  expect(await screen.findByText("Todavía no hay revisiones.")).toBeInTheDocument();
+  expect(screen.queryByText("Todavía no hay revisiones.", hidden)).not.toBeInTheDocument();
 });
 
 // Board HI1-A: no column with an empty history; «Historial» is off with its reason until there is a revision.
