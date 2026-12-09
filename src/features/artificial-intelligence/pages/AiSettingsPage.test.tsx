@@ -566,6 +566,28 @@ describe("AI settings", () => {
   });
 
   // RC1-A: the days to keep Home conversations go with the connection; beyond the installation's ceiling they are marked without sending.
+  it("uses the retention save receipt without reloading the connection or its saved-key models", async () => {
+    const connection = vi.fn(() => HttpResponse.json(current));
+    const models = vi.fn(() => HttpResponse.json({
+      provider: current.provider, revision: current.revision,
+      models: [{ id: "fictional-model", displayName: "Fictional model" }],
+    }));
+    server.use(http.get("/api/ai/connection", connection), http.post("/api/ai/connection/models", models));
+    renderRouteWithProviders("/configuracion/ia");
+    const days = await screen.findByRole("spinbutton", { name: /Guardar las conversaciones del asistente de Inicio/ });
+    await screen.findByRole("button", { name: /^Modelo / });
+    await userEvent.clear(days);
+    await userEvent.type(days, "7");
+    await userEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeDisabled());
+    expect(writes).toHaveLength(1);
+    expect(days).toHaveValue(7);
+    expect(screen.getByRole("button", { name: /^Modelo / })).toBeInTheDocument();
+    expect(connection).toHaveBeenCalledTimes(1);
+    expect(models).toHaveBeenCalledTimes(1);
+  });
+
   it("saves the days to keep Home conversations with the connection and marks days beyond the ceiling", async () => {
     renderRouteWithProviders("/configuracion/ia");
     const days = await screen.findByRole("spinbutton", { name: /Guardar las conversaciones del asistente de Inicio/ });

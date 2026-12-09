@@ -51,7 +51,7 @@ function AiEditor({ initial, canManage, observedRevision }: { initial: AiConnect
   const locked = !canManage || busy || editor.recovery !== "none";
   const credential = hasCredential(draft, baseline);
   const savedCredential = baseline.hasCredential && draft.provider === baseline.provider && draft.credentialChange !== "Remove";
-  const catalog = useAiModels(draft, baseline, observedRevision, canManage && editor.recovery === "none",
+  const catalog = useAiModels(draft, baseline, editor.credentialRevision, observedRevision, canManage && editor.recovery === "none",
     reread, editor.requireReview);
   const selectingModel = !manualModel && !!catalog.models?.length;
   const error = (field: string) => editor.errors[field] ?? probe.errors[field] ?? catalog.errors[field];

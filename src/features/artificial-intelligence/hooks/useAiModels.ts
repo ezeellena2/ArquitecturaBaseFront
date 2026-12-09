@@ -9,12 +9,14 @@ import { aiErrorMessage, isCredentialUnavailable } from "../errors";
 
 // Credentials stay in the active editor. Neither query keys nor mutation variables
 // contain this request; a catalog belongs to one provider, credential and revision.
-export function useAiModels(draft: AiDraft, current: AiConnection, observedRevision: number, allowed: boolean,
+export function useAiModels(draft: AiDraft, current: AiConnection, credentialRevision: number, observedRevision: number, allowed: boolean,
   onForbidden: () => void, onConflict: () => void) {
   const { t } = useTranslation("artificialIntelligence");
   const { provider, credentialChange, apiKey } = draft;
   const revision = current.revision;
-  const basis = useMemo(() => ({ provider, credentialChange, revision, observedRevision, hasCandidate: apiKey.length > 0 }), [provider, credentialChange, apiKey, revision, observedRevision]);
+  const basis = useMemo(() => ({ provider, credentialChange, credentialRevision, hasCandidate: apiKey.length > 0 }),
+    [provider, credentialChange, apiKey, credentialRevision]);
+  const loadedBasis = useRef<typeof basis | null>(null);
   const latestBasis = useRef(basis);
   useLayoutEffect(() => { latestBasis.current = basis; }, [basis]);
   const callbacks = useRef({ onForbidden, onConflict });
@@ -33,6 +35,7 @@ export function useAiModels(draft: AiDraft, current: AiConnection, observedRevis
       const catalog = await listAiModels({ provider, credentialChange, apiKey: credentialChange === "Replace" ? apiKey : null, expectedRevision: revision }, abort.signal);
       if (!active.current || abort.signal.aborted || latestBasis.current !== basis) return;
       if (catalog.provider !== provider || catalog.revision !== revision) return;
+      loadedBasis.current = basis;
       setState({ basis, busy: false, catalog });
     } catch (error) {
       if (!active.current || abort.signal.aborted || latestBasis.current !== basis) return;
@@ -60,12 +63,12 @@ export function useAiModels(draft: AiDraft, current: AiConnection, observedRevis
   useEffect(() => {
     controller.current?.abort(); controller.current = null;
     dismissNotification("ai:models");
-    if (auto) void autoLoad.current();
+    if (auto && loadedBasis.current !== basis) void autoLoad.current();
     return () => { controller.current?.abort(); controller.current = null; };
   }, [basis, auto]);
   useEffect(() => { active.current = true; return () => { active.current = false; controller.current?.abort(); dismissNotification("ai:models"); }; }, []);
   useEffect(() => { if (!cooldown) return; const timer = setTimeout(() => setCooldown(previous => Math.max(0, previous - 1)), 1000); return () => clearTimeout(timer); }, [cooldown]);
-  const visible = state?.basis === basis ? state : undefined;
+  const visible = canLoad && state?.basis === basis ? state : undefined;
   return { models: visible?.catalog?.models, busy: visible?.busy ?? false, errors: visible?.fields ?? {}, credentialUnavailable: visible?.unreadable ?? false,
     canLoad: canLoad && !cooldown, cooldown, load };
 }

@@ -25,6 +25,7 @@ export function useAiConnectionEditor(initial: AiConnection) {
   const [baseline, setBaseline] = useState(initial);
   const [draft, setDraft] = useState(() => draftFrom(initial));
   const [draftVersion, setDraftVersion] = useState(0);
+  const [credentialRevision, setCredentialRevision] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [working, setWorking] = useState<Work>();
   const busy = working !== undefined;
@@ -45,8 +46,9 @@ export function useAiConnectionEditor(initial: AiConnection) {
     setDraftVersion(previous => previous + 1);
     setErrors(previous => Object.fromEntries(Object.entries(previous).filter(([field]) => !(field in next))));
   }
-  function reset(current: AiConnection) {
+  function reset(current: AiConnection, keepCredential = false) {
     pending.current = null;
+    if (!keepCredential && current.revision !== baseline.revision) setCredentialRevision(version => version + 1);
     setBaseline(current); setDraft(draftFrom(current)); setErrors({}); setRecovery("none"); setReview(undefined);
     setDraftVersion(previous => previous + 1);
     client.setQueryData(aiConnectionQueryKey, current);
@@ -67,21 +69,20 @@ export function useAiConnectionEditor(initial: AiConnection) {
     if (inFlight.current === controller) inFlight.current = null;
     if (active.current) setWorking(undefined);
   }
-  async function confirmSaved(connection: AiConnection, signal: AbortSignal) {
-    // El comprobante prueba nuestra escritura. Una lectura posterior puede
-    // mostrar una revisión más nueva; no intentamos comparar claves ocultas.
-    reset(connection);
-    let newer = false;
-    try {
-      const current = await fetchAiConnection(signal);
-      if (!active.current) return;
-      if (current.revision > connection.revision) { reset(current); newer = true; }
-    } catch (error) {
-      if (!active.current || denied(error)) return;
-      // El comprobante sigue siendo válido aunque falle esta lectura.
-      void client.invalidateQueries({ queryKey: aiConnectionQueryKey });
+  async function confirmSaved(connection: AiConnection, request: AiSaveRequest) {
+    // An older in-flight GET cannot replace a committed receipt in the query cache.
+    await client.cancelQueries({ queryKey: aiConnectionQueryKey }, { revert: false });
+    if (!active.current) return;
+    const observed = client.getQueryData<AiConnection>(aiConnectionQueryKey);
+    if (observed && observed.revision > connection.revision) {
+      reset(observed);
+      notify({ id: noticeId, kind: "success", message: t("savedThenChanged") });
+      return;
     }
-    if (active.current) notify({ id: noticeId, kind: "success", message: t(newer ? "savedThenChanged" : "saved") });
+    const keepCredential = request.credentialChange === "Keep" && connection.provider === baseline.provider
+      && connection.hasCredential === baseline.hasCredential && !connection.unsupportedProvider;
+    reset(connection, keepCredential);
+    notify({ id: noticeId, kind: "success", message: t("saved") });
   }
   async function save(retry = false) {
     // RC1-A: days out of range are marked in their box without sending anything; the server checks the same.
@@ -96,7 +97,7 @@ export function useAiConnectionEditor(initial: AiConnection) {
     if (!request) { finish(controller); return; }
     try {
       const receipt = await saveAiConnection(request, controller.signal);
-      if (active.current) await confirmSaved(receipt.connection, controller.signal);
+      if (active.current) await confirmSaved(receipt.connection, request);
     } catch (error) {
       if (!active.current || denied(error)) return;
       const feedback = errorFeedback(error, { writing: true, fields, conflictCodes: ["Ai.Connection.RevisionConflict", "Ai.Connection.RequestConflict"] });
@@ -119,8 +120,9 @@ export function useAiConnectionEditor(initial: AiConnection) {
     const controller = begin("recover"); if (!controller) return;
     try {
       if (pending.current) {
-        const receipt = await fetchAiChange(pending.current.requestId, controller.signal);
-        if (active.current) await confirmSaved(receipt.connection, controller.signal);
+        const request = pending.current;
+        const receipt = await fetchAiChange(request.requestId, controller.signal);
+        if (active.current) await confirmSaved(receipt.connection, request);
       } else {
         const current = await fetchAiConnection(controller.signal);
         if (active.current) { setReview(current); dismissNotification(noticeId); }
@@ -141,5 +143,5 @@ export function useAiConnectionEditor(initial: AiConnection) {
     reset(review); setDraft(next);
   }
   function requireReview() { setRecovery("conflict"); }
-  return { baseline, draft, draftVersion, errors, changed, busy, working, recovery, review, guard, change, discard, save, recover, acceptReview, requireReview };
+  return { baseline, draft, draftVersion, credentialRevision, errors, changed, busy, working, recovery, review, guard, change, discard, save, recover, acceptReview, requireReview };
 }
