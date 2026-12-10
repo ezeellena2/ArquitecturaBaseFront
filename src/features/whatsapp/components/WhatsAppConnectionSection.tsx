@@ -31,6 +31,8 @@ const issueField: Record<IssueCode, Field> = {
   "WhatsApp.Connection.PermissionDenied": "accessToken",
   "WhatsApp.Connection.AppUnverified": "metaApp",
   "WhatsApp.Connection.PhoneUnavailable": "number",
+  "WhatsApp.Connection.PhoneMessagingLimited": "number",
+  "WhatsApp.Connection.PhoneDisplayNamePending": "number",
   "WhatsApp.Connection.WebhookMissing": "webhook",
   "WhatsApp.Connection.AccountMismatch": "businessAccount",
 };

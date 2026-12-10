@@ -378,6 +378,8 @@
         "PermissionDenied": "Al token le falta un permiso de Meta",
         "AppUnverified": "Meta no pudo verificar la aplicación",
         "PhoneUnavailable": "Meta no encontró el número",
+        "PhoneMessagingLimited": "Meta limitó el envío de mensajes de este número.",
+        "PhoneDisplayNamePending": "Meta limita los envíos hasta que apruebe el nombre visible.",
         "AccountMismatch": "El número no pertenece a esta cuenta.",
         "WebhookMissing": "La cuenta no tiene un webhook en Meta"
       },

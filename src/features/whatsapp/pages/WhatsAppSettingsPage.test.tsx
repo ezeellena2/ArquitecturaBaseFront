@@ -128,6 +128,21 @@ describe("WhatsApp connection", () => {
     expect(zone.getByText("Con problemas")).toBeVisible();
   });
 
+  it.each([
+    ["WhatsApp.Connection.PhoneDisplayNamePending", "Meta limita los envíos hasta que apruebe el nombre visible."],
+    ["WhatsApp.Connection.PhoneMessagingLimited", "Meta limitó el envío de mensajes de este número."],
+  ])("shows %s next to the connected number", async (issueCode, message) => {
+    server.use(http.get(connectionPath, () => HttpResponse.json({
+      ...connectedWhatsApp, state: "degraded", issueCode,
+    })));
+    renderRouteWithProviders("/configuracion/whatsapp");
+    const zone = await connection();
+    const numberRow = (await zone.findByText(message)).closest("dd");
+    expect(numberRow?.previousElementSibling).toHaveTextContent("Número conectado");
+    expect(numberRow).toHaveTextContent(connectedWhatsApp.displayPhoneNumber!);
+    expect(zone.getByText("Con problemas")).toBeVisible();
+  });
+
   it("retains its rows and the settings draft on a failed explicit refresh", async () => {
     const error = vi.spyOn(toast, "error");
     let reads = 0;

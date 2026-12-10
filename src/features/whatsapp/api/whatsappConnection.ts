@@ -23,7 +23,8 @@ const connection = z.strictObject({
   checkedAtUtc: z.iso.datetime({ offset: true }),
   issueCode: z.enum([
     "WhatsApp.Connection.TokenExpired", "WhatsApp.Connection.TokenRejected", "WhatsApp.Connection.PermissionDenied",
-    "WhatsApp.Connection.AppUnverified", "WhatsApp.Connection.PhoneUnavailable", "WhatsApp.Connection.WebhookMissing",
+    "WhatsApp.Connection.AppUnverified", "WhatsApp.Connection.PhoneUnavailable", "WhatsApp.Connection.PhoneMessagingLimited",
+    "WhatsApp.Connection.PhoneDisplayNamePending", "WhatsApp.Connection.WebhookMissing",
     "WhatsApp.Connection.AccountMismatch",
   ]).nullable(),
   tokenExpiresAtUtc: z.iso.datetime({ offset: true }).nullable(),
