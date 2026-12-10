@@ -1,8 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useCurrentUser } from "@/auth/useCurrentUser";
-import { fetchUser, userQueryKey } from "@/features/users/api/users";
+import { fetchUser, userQueryKey, type UserDetail } from "@/features/users/api/users";
 import { errorFeedback } from "@/shared/api/errorFeedback";
 import { useSystemPresentation } from "@/shared/api/presentation";
 import { fetchRoleOptions, roleCatalogStaleTime, roleOptionsQueryKey } from "@/shared/api/roles";
@@ -34,8 +34,12 @@ function Target({ userId, canReadRoles, onClose }: { userId: string; canReadRole
  useLayoutEffect(() => { opener.current ??= document.activeElement instanceof HTMLElement ? document.activeElement : null; }, []);
  useEffect(() => () => { if (document.activeElement === document.body) opener.current?.focus(); }, []);
  const hasFreshDetail = query.isSuccess && query.isFetchedAfterMount && !query.isFetching;
- if (!hasFreshDetail || !query.data) return <PendingUserDialog error={query.isError ? query.error : null} onRetry={() => void query.refetch()} onClose={onClose} />;
- return <Suspense fallback={<PendingUserDialog error={null} onClose={onClose} />}><UserDialog user={query.data} prefetchedDetail={query.data} onClose={onClose} /></Suspense>;
+ const [openedDetail, setOpenedDetail] = useState<UserDetail>();
+ const detail = openedDetail ?? (hasFreshDetail ? query.data : undefined);
+ // Preserve the mounted editor when saving the account invalidates this detail query.
+ if (detail && !openedDetail) setOpenedDetail(detail);
+ if (!detail) return <PendingUserDialog error={query.isError ? query.error : null} onRetry={() => void query.refetch()} onClose={onClose} />;
+ return <Suspense fallback={<PendingUserDialog error={null} onClose={onClose} />}><UserDialog user={detail} prefetchedDetail={detail} onClose={onClose} /></Suspense>;
 }
 export function UserDataSectionShell({ children }: { children: ReactNode }) {
  const { data: presentation } = useSystemPresentation();
