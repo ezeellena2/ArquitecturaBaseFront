@@ -138,7 +138,8 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
   const visualPermissions = externalDatabasesFixture?.permissions ?? mcpFixture?.permissions;
   const visualProfile = visualPermissions ? { ...profile, permissions: visualPermissions } : profile;
   const users: UserListItem[] = ["Ana Pérez", "Juan Gómez", "Laura Ríos", "Carla Paz"].map((name, index) => ({
-    id: `user-${index}`, displayName: name, email: ["ana", "juan", "laura", "carla"][index] + "@example.com",
+    id: scenario === "dark-palette" ? `01990000-0000-7000-8000-${String(index + 1).padStart(12, "0")}` : `user-${index}`,
+    displayName: name, email: ["ana", "juan", "laura", "carla"][index] + "@example.com",
     phoneNumber: null, formattedPhoneNumber: null, phoneNumberConfirmed: false, isActive: index !== 2,
     createdAtUtc: "2026-09-18T12:00:00Z", roles: index === 0 ? ["Admin"] : ["User"],
   }));
