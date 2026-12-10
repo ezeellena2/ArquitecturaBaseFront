@@ -423,6 +423,9 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
       ...whatsappInstalled ? ["form-channels", "whatsapp"] : [], ...externalDatabasesFixture?.installed || mcpFixture ? ["external-databases"] : [],
       ...mcpFixture?.installed ? ["mcp"] : []] });
     if (path === "/api/settings") return json(settings);
+    if (scenario === "dark-palette" && path === "/api/forms/person-attributes") return json({ items: [] });
+    if (scenario === "dark-palette" && path.startsWith("/api/forms/person-data/"))
+      return json({ userId: path.split("/").at(-1), revision: null, values: {} });
     // RC4-A: Configuración › Formularios with today's values, as nobody saved them yet.
     if (path === "/api/forms/settings") return json({ maxFileSizeMiB: 25, dailyRereadsPerAsker: 5, similarDocumentsToSuggest: 3, proposedExpiryDays: 90, discardedRetentionDays: 90, revision: 0 });
     if (path === "/api/roles/paged") return json(pageOf(roles));

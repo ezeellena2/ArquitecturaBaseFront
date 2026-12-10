@@ -230,7 +230,7 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
       if (url.pathname === "/api/helpdesk/refresh" && request.method === "POST") {
         if (scenario === "helpdesk-refreshing") return new Promise<Response>(() => {});
         if (confirmation) delivered = true;
-        return json({ syncRevision: 0, syncing: false, lastSyncFailed: scenario === "helpdesk-jira-down" });
+        return json({ syncRevision: delivered ? 1 : 0, syncing: false, lastSyncFailed: scenario === "helpdesk-jira-down" });
       }
       if (url.pathname === "/api/helpdesk/requests/similar" && request.method === "GET") {
         const title = (url.searchParams.get("title") ?? "").trim().toLocaleLowerCase();

@@ -64,6 +64,8 @@ Las filas de una planilla (VC1-A): `receivedDocumentRows` recorre con golden, en
 
 ### IA e Inicio
 
+La escena de recuperación del asistente adelanta el reloj para que la conversación quede vencida antes de simular la vuelta a la pestaña y el GET fallido. Las escenas de sesión y WhatsApp doblan el stream de avisos y la prueba del comprobante oculta los valores cuando llega un aviso de cambio en el chat.
+
 `assistant-layout.spec.ts` también recorre `/perfil` y la ruta directa de Configuración de WhatsApp con el módulo apagado. `profile-without-whatsapp` conserva el correo de una cuenta con número previo y guarda la captura local en español a 1440 px y en inglés a 390 px.
 
 IA1-A e IA2: `assistant-proposal` arma una propuesta reemplazada, un catálogo ya creado y el ajuste abierto con su pregunta nueva, más «Ver cómo queda»; `catalogs-manual-proposal`, la banda de un Manual propuesto. Ambas en es/en a 1440, 390 y 320. Con planilla (Etapa 2), `assistantSpreadsheets` (escenas de `assistantSpreadsheetFixtures`) muestra en es/en a 1440, 390 y 320 el catálogo con sus columnas y su muestra (`assistant-proposal-sheet`) y la tarjeta «Importación» (`assistant-proposal-import`); `catalogAssistantImport`, en es/en a 1440, 390 y 320, el catálogo que abre solo su importación pendiente desde la planilla del chat, ya revisada (`catalogs-import-chat`), y la que ya no está (`catalogs-import-chat-gone`).

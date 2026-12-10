@@ -26,6 +26,7 @@ async function installApi(page: Page, origin: string, permissions: string[], los
   let chatReads = 0;
   let signedOut = false;
   let nonce: string | null = null;
+  let deliveredNotice = false;
   await page.clock.install({ time: new Date(now) });
   await page.route(/^https?:\/\/[^/]+\/(api|account|connect|\.well-known)(\/|\?|$)/, async route => {
     const request = route.request();
@@ -58,10 +59,18 @@ async function installApi(page: Page, origin: string, permissions: string[], los
       return json({ access_token: "browser-test-token", id_token: token, token_type: "Bearer", expires_in: 3600, scope: "openid profile email roles offline_access api" });
     }
     if (path === "/connect/userinfo") return json({ sub: profile.id });
+    if (path === "/api/live-notices") {
+      const ready = "event: ready\nretry: 3000\ndata: {\"v\":1}\n\n";
+      const notice = deliveredNotice
+        ? `event: notice\ndata: ${JSON.stringify({ type: "whatsapp.chat", id: contact.id })}\n\n`
+        : "";
+      deliveredNotice = false;
+      return route.fulfill({ status: 200, contentType: "text/event-stream", body: ready + notice });
+    }
     if (path === "/api/me") return json({ ...profile, displayName: signedOut ? "Operador reingresado" : profile.displayName });
     if (path === "/api/settings/presentation") return json({
       appearance: initialAppearance, defaultCulture: "es", defaultTimeZoneId: profile.timeZoneId,
-      defaultPageSize: 20, registrationMode: "Open", revision: 1,
+      defaultPageSize: 20, registrationMode: "Open", revision: 1, installedFeatures: ["whatsapp"],
     });
     if (path === "/api/whatsapp/chats") {
       chatReads++;
@@ -91,6 +100,7 @@ async function installApi(page: Page, origin: string, permissions: string[], los
     sends, codeRequests, contact, reads: () => chatReads,
     deliver() {
       const operation = operations.shift()!;
+      deliveredNotice = true;
       messages.push({ audio: null, quickReplies: null, assistant: null, origin: "Conversation" as const,
         id: operation.id, direction: "Outbound", kind: "Text", body: operation.body, occurredAtUtc: now,
         inboundSequence: 0, operatorUserId: profile.id, status: "Delivered", errorCode: null, purpose: "Business",

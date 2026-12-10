@@ -33,6 +33,9 @@ for (const screen of ["/", "/usuarios", "/configuracion"]) {
         return json({ access_token: "session-member", id_token: idToken, token_type: "Bearer", expires_in: 3600, scope: "openid profile email roles offline_access api" });
       }
       if (url.pathname === "/connect/userinfo") return json({ sub: "session-member" });
+      if (url.pathname === "/api/live-notices") return route.fulfill({
+        status: 200, contentType: "text/event-stream", body: "event: ready\nretry: 3000\ndata: {\"v\":1}\n\n",
+      });
       if (url.pathname === "/api/me") return json({
         id: signedOut ? "session-member" : "session-admin", displayName: signedOut ? "Member" : "Admin", email: signedOut ? "member@example.com" : "admin@example.com",
         emailConfirmed: true, phoneNumber: null, formattedPhoneNumber: null, maskedPhoneNumber: null, phoneNumberConfirmed: false,

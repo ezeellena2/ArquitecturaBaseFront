@@ -37,8 +37,10 @@ test("custom colors keep dark row identities and light action groups readable", 
   await expect(page.getByRole("tooltip")).toBeVisible();
   expect(await page.getByRole("tooltip").evaluate(element => getComputedStyle(element).color)).toBe("rgb(255, 255, 255)");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("dialog")).toBeVisible();
-  expect(await page.getByRole("dialog").evaluate(element => getComputedStyle(element).backgroundColor)).toBe("rgb(255, 255, 255)");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("button", { name: "Guardar", exact: true })).toBeEnabled();
+  await expect(dialog.getByRole("button", { name: "Agregar número", exact: true })).toBeVisible();
+  expect(await dialog.evaluate(element => getComputedStyle(element).backgroundColor)).toBe("rgb(255, 255, 255)");
   await expect(page).toHaveScreenshot("appearance-dark-table.png", { fullPage: true });
 });
 

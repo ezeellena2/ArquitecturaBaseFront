@@ -199,6 +199,7 @@ for (const lang of ["es", "en"] as const)
 test("assistant preserves reading position and draft on a failed GET, and deletes only after confirmation", async ({
   page,
 }) => {
+  await page.clock.install();
   await page.setViewportSize({ width: 320, height: 900 });
   await page.goto(
     `/src/test/visual/index.html?${new URLSearchParams({ screen: `/?conversacion=${assistantFixtureConversationId}`, lang: "es", scenario: "assistant-scroll" })}`,
@@ -226,6 +227,8 @@ test("assistant preserves reading position and draft on a failed GET, and delete
   ).toBeLessThan(5);
   const field = page.getByRole("textbox", { name: "Tu pregunta", exact: true });
   await field.fill("Borrador que se conserva");
+  // EC-10 keeps a confirmed conversation fresh for 15 seconds.
+  await page.clock.fastForward(15_001);
   await page.evaluate((conversationId) => {
     const testWindow = window as unknown as AssistantTestWindow;
     testWindow.assistantTestState = { fail: true, reads: 0, deletions: 0 };

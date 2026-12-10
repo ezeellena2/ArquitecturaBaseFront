@@ -959,9 +959,11 @@ for (const language of ["es", "en"] as const) {
       await expect(question).toHaveCount(0);
       await expect(page).toHaveScreenshot(`helpdesk-confirm-sending-${language}-${width}.png`);
 
-      // The next question to Jira finds the ticket reopened: «Actualizar» next to the list, and opening it again on the phone.
+      // The explicit refresh finds the reopened ticket. On a phone the list action is outside the conversation.
       if (phone) {
         await panel.getByRole("button", { name: text.close, exact: true }).click();
+        await page.getByRole("button", { name: text.refresh, exact: true }).click();
+        await expect(row).toContainText(text.received);
         await row.getByRole("cell", { name: "SOP-99", exact: true }).click();
       } else {
         await page.getByRole("button", { name: text.refresh, exact: true }).click();
