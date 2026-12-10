@@ -1,0 +1,1 @@
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"Datos inválidos","status":400,"detail":"Esta instalación no admite ese destino.","traceId":"00-77efa3c92109d893bf38375ab6be3bf4-44aefa06169229dd-01","code":"ExternalDatabases.Connection.DestinationNotAllowed","errors":{"port":["Ingresá un puerto entre 14330 y 14399, el rango de túneles de esta instalación."]}}

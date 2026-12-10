@@ -67,6 +67,8 @@ export function Breadcrumbs() {
   // es hija de nadie.
   const currentLabel = activeLabelKey ? t(activeLabelKey) : leaf;
   const homeLabel = t("navigation.dashboard");
+  const compactTrail = parentLink?.compactChildTrail && !!currentLabel;
+  const ancestorClassName = compactTrail ? "max-sm:hidden" : "";
 
   if (!activeLabelKey && !parentLink) {
     return (
@@ -86,16 +88,20 @@ export function Breadcrumbs() {
       {/* Until a child screen sets its leaf, it is named by the screen it hangs from. */}
       <CurrentScreen name={currentLabel ?? t(parentLink?.labelKey ?? "navigation.dashboard")} />
       <ol className="flex min-w-0 items-center gap-1.5 truncate text-sm">
-        <li className="truncate">
+        {compactTrail ? <>
+          <li aria-hidden="true" className="sm:hidden">…</li>
+          <Separator className="sm:hidden" />
+        </> : null}
+        <li className={"truncate " + ancestorClassName}>
           <Link to="/" className={linkClassName}>
             {homeLabel}
           </Link>
         </li>
-        <Separator />
+        <Separator className={ancestorClassName} />
         {branchLabelKey ? (
           <>
-            <li className="truncate text-[var(--color-content-muted)]">{t(branchLabelKey)}</li>
-            <Separator />
+            <li className={"truncate text-[var(--color-content-muted)] " + ancestorClassName}>{t(branchLabelKey)}</li>
+            <Separator className={ancestorClassName} />
           </>
         ) : null}
         {parentLink ? (

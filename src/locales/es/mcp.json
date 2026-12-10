@@ -1,0 +1,163 @@
+{
+  "title": "Conexiones MCP",
+  "back": "Volver a Conexiones MCP",
+  "quota": "{{count}} de {{limit}} herramientas activas",
+  "search": "Buscar por nombre o dirección",
+  "filters": {
+    "label": "Estado",
+    "all": "Todos los estados",
+    "allShort": "Todos",
+    "active": "Activas",
+    "paused": "Pausadas",
+    "remove": "Quitar filtro {{status}}",
+    "clear": "Limpiar filtros"
+  },
+  "columns": {
+    "name": "Nombre",
+    "url": "Dirección",
+    "authMode": "Autenticación",
+    "isEnabled": "Estado",
+    "enabledToolCount": "Herramientas activas",
+    "lastDiscoveredAtUtc": "Comprobada",
+    "actions": "Acciones",
+    "tool": "Herramienta",
+    "compatibility": "Compatibilidad",
+    "requiredPermission": "Permiso requerido",
+    "adminDescription": "Descripción para el asistente"
+  },
+  "auth": {
+    "None": "Sin clave",
+    "Bearer": "Token Bearer",
+    "CustomHeader": "Encabezado",
+    "noneFull": "Sin autenticación",
+    "headerFull": "Encabezado personalizado"
+  },
+  "status": {
+    "active": "Activa",
+    "paused": "Pausada",
+    "Enabled": "Habilitada",
+    "Disabled": "Apagada",
+    "RequiresReview": "Requiere revisión"
+  },
+  "compatibility": {
+    "Compatible": "Compatible",
+    "NonScalarSchema": "Esquema no escalar",
+    "WritesData": "Modifica datos",
+    "SchemaChanged": "Esquema cambió"
+  },
+  "blocked": {
+    "limit": "Ya hay {{limit}} herramientas activas, el máximo de la instalación. Deshabilitá una para habilitar esta.",
+    "NonScalarSchema": "La herramienta usa parámetros que no son texto, número, sí o no u opción.",
+    "WritesData": "El servidor declara que la herramienta modifica datos. Sólo se pueden habilitar herramientas de lectura.",
+    "SchemaChanged": "Revisá el esquema actual antes de habilitar la herramienta.",
+    "missingTool": "El servidor dejó de publicar esta herramienta.",
+    "permissions": "Cargá los permisos para habilitar la herramienta.",
+    "operation": "Esperá a que termine la operación en curso."
+  },
+  "actions": {
+    "add": "Agregar conexión",
+    "discover": "Descubrir herramientas",
+    "discoverOf": "Descubrir herramientas de {{name}}",
+    "discovering": "Descubriendo…",
+    "edit": "Editar",
+    "editConnection": "Editar conexión",
+    "editOf": "Editar {{name}}",
+    "pause": "Pausar",
+    "pauseOf": "Pausar {{name}}",
+    "activate": "Activar",
+    "activateOf": "Activar {{name}}",
+    "delete": "Eliminar",
+    "deleteOf": "Eliminar {{name}}",
+    "deleting": "Eliminando…",
+    "enable": "Configurar y habilitar",
+    "enableOf": "Configurar y habilitar {{name}}",
+    "disable": "Deshabilitar",
+    "disableOf": "Deshabilitar {{name}}",
+    "disabling": "Deshabilitando…",
+    "review": "Revisar el cambio",
+    "reviewOf": "Revisar el cambio de {{name}}",
+    "more": "Más acciones de la conexión",
+    "saving": "Guardando…"
+  },
+  "empty": {
+    "initial": "Todavía no hay conexiones MCP",
+    "filtered": "No hay conexiones para estos filtros",
+    "undiscovered": "Todavía no se descubrieron herramientas",
+    "noTools": "El servidor no publicó herramientas"
+  },
+  "zones": {
+    "connection": "Conexión",
+    "tools": "Herramientas"
+  },
+  "notice": {
+    "load": "No pudimos cargar las conexiones",
+    "refresh": "No pudimos actualizar las conexiones",
+    "loadDetail": "No pudimos cargar la conexión",
+    "missing": "No encontramos esta conexión",
+    "permissions": "No pudimos cargar los permisos",
+    "responded": "Herramientas descubiertas en {{name}}",
+    "discoveryFailed": "{{name}} no respondió",
+    "discoveryRejected": "No pudimos descubrir herramientas en {{name}}",
+    "activated": "Activamos {{name}}",
+    "paused": "Pausamos {{name}}",
+    "deleted": "Eliminamos {{name}}",
+    "added": "Agregamos {{name}}",
+    "updated": "Guardamos {{name}}",
+    "toolUpdated": "Guardamos {{name}}",
+    "toolDisabled": "Deshabilitamos {{name}}",
+    "toolEnabled": "Habilitamos {{name}}"
+  },
+  "discovery": {
+    "timeout": "Venció el tiempo de espera de {{seconds}} segundos.",
+    "failure": "No pudimos leer las herramientas del servidor. Revisá la dirección y la autenticación de la conexión.",
+    "wait": "Volvé a intentar en {{wait}}.",
+    "other": "Esperá a que termine el descubrimiento en curso."
+  },
+  "connection": {
+    "https": "Dirección HTTPS",
+    "headerName": "Nombre del encabezado",
+    "token": "Token",
+    "headerValue": "Valor del encabezado",
+    "keepSecret": "Sin cambiar",
+    "required": "Completá este dato.",
+    "invalidUrl": "Ingresá una dirección HTTPS válida.",
+    "conflict": "Otro administrador cambió esta conexión",
+    "conflictDetail": "Tus datos siguen acá. Guardá otra vez para reemplazar los suyos o cancelá para ver los de ahora.",
+    "add": "Agregar",
+    "invalidHeader": "Ingresá un nombre de encabezado válido."
+  },
+  "delete": {
+    "title": "¿Eliminar {{name}}?",
+    "description": "Se eliminará la conexión y el asistente dejará de usar sus herramientas."
+  },
+  "tool": {
+    "serverDescription": "Descripción del servidor",
+    "enableTitle": "Habilitar {{name}}",
+    "reviewTitle": "Revisar {{name}}",
+    "enable": "Habilitar",
+    "approve": "Aprobar y habilitar",
+    "parameter": "Parámetro",
+    "approved": "Aprobado",
+    "current": "Ahora",
+    "removed": "Quitado",
+    "schemaUpdated": "El esquema cambió sin diferencias visibles en los parámetros.",
+    "required": "obligatorio",
+    "optional": "opcional",
+    "String": "Texto",
+    "Number": "Número",
+    "Integer": "Entero",
+    "Boolean": "Sí o no",
+    "options": "Opción: {{options}}",
+    "paramValue": "{{type}} · {{requirement}}",
+    "permissionHelp": "El asistente sólo ofrece esta herramienta a quienes tienen el permiso elegido.",
+    "descriptionHelp": "Escribí para qué sirve la herramienta y cuándo conviene usarla. El asistente lee esta descripción.",
+    "permissionRequired": "Elegí un permiso.",
+    "descriptionLength": "Escribí entre {{min}} y {{max}} caracteres.",
+    "characters": "{{length}}/{{max}}",
+    "conflict": "Otro administrador cambió esta herramienta",
+    "conflictEnable": "Tus datos siguen acá. Habilitá otra vez para reemplazar los suyos o cancelá para ver los de ahora.",
+    "conflictSave": "Tus datos siguen acá. Guardá otra vez para reemplazar los suyos o cancelá para ver los de ahora.",
+    "conflictDisable": "Tus datos siguen acá. Deshabilitá otra vez o cancelá para ver los de ahora.",
+    "conflictRow": "Volvé a deshabilitarla si sigue habilitada."
+  }
+}

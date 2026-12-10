@@ -627,7 +627,7 @@ it("shows Forbidden without issuing form reads when Read is absent", async () =>
   const store = setup("", ["formtemplates.manage"]);
   renderRouteWithProviders("/formularios/" + fixtureFormId);
   await screen.findByRole("heading", { name: "No tenés permiso" });
-  expect(store.calls).toHaveLength(0);
+  expect(store.calls.filter(call => call.path !== "/api/forms/menu")).toHaveLength(0);
 });
 it("keeps the read-only list navigable without write actions", async () => {
   setup("forms-read", ["formtemplates.read"]);

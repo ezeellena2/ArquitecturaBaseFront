@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { useSystemPresentation } from "@/shared/api/presentation";
 import { Button } from "@/shared/ui/button";
 import { FilterBar } from "@/shared/ui/FilterBar";
 import { FilterChip } from "@/shared/ui/FilterChip";
@@ -29,6 +30,8 @@ export function ResponseFilterBar({ formId, route, columns, loaded, versions, ha
   quick?: boolean;
 }) {
   const { t, i18n } = useTranslation(["forms", "formEntries"]);
+  const { data: presentation } = useSystemPresentation();
+  const whatsappInstalled = presentation?.installedFeatures?.includes("whatsapp") === true;
   const appliedFilters = responseFilterLabels(route.query, columns, t, i18n.language, zone, versions, route.names);
   const search = !loaded || columns.some(column => column.type === "longText");
   const channel = route.query.enteredInApp == null ? "" : String(route.query.enteredInApp), state = route.query.state ?? "";
@@ -44,16 +47,16 @@ export function ResponseFilterBar({ formId, route, columns, loaded, versions, ha
           ) : null}
           {/* «Canal» is one more quick filter (CW6-A): App or WhatsApp. Like the role of Usuarios, «Todos…» goes first and apart and
               takes the filter out; choosing the one already chosen changes nothing, as with a select. */}
-          <Picker trigger="button" label={t("formEntries:sheet.channel")} first={{ id: "", label: t("formEntries:sheet.allChannels") }}
+          {whatsappInstalled ? <Picker trigger="button" label={t("formEntries:sheet.channel")} first={{ id: "", label: t("formEntries:sheet.allChannels") }}
             options={[{ id: "true", label: t("formEntries:sheet.channels.app") }, { id: "false", label: t("responses.whatsapp") }]}
-            value={channel} onChange={id => { if (id !== channel) route.setFilter({ ...route.query, enteredInApp: id === "" ? undefined : id === "true" }); }}/>
+            value={channel} onChange={id => { if (id !== channel) route.setFilter({ ...route.query, enteredInApp: id === "" ? undefined : id === "true" }); }}/> : null}
           {/* Voided responses only show with «Estado: Anulada» (CW11-A); the approval states, when the form asks for approval. */}
           <Picker trigger="button" label={t("approvals.state")} first={{ id: "", label: t("approvals.allStates") }}
             options={([...hasApproval ? ["Received", "PendingApproval", "Approved", "Rejected"] as const : [], "Voided"] as const).map(item => ({ id: item, label: t("approvals.states." + item) }))}
             value={state} onChange={id => { if (id !== state) route.setFilter({ ...route.query, state: (id || undefined) as typeof route.query.state }); }}/>
         </>}
         <ResponseFiltersMenu formId={formId} query={route.query} columns={columns} zone={zone} names={route.names} disabled={!loaded} onApply={route.setFilter}
-          quick={quick ? { search, hasApproval } : undefined}/>
+          quick={quick ? { search, hasApproval, whatsappInstalled } : undefined}/>
         {trailing}
       </div>
       {responseHasFilters(route.query) ? (

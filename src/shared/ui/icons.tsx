@@ -6,6 +6,7 @@ import { Calendar, ChartColumn, Clipboard, File, Folder, Leaf, Package, Receipt,
 export { ArrowLeft as PublicBackIcon, Mail as PublicMailIcon, MessageCircle as PublicWhatsAppIcon } from "lucide-react";
 export { FolderOpen as PublicInformationIcon, Users as PublicTeamIcon, ListChecks as PublicTrackingIcon } from "lucide-react";
 export { ClipboardList as FormIcon } from "lucide-react";
+export { Database as DatabaseIcon, Plug as PlugIcon } from "lucide-react";
 
 interface IconProps {
   className?: string;
@@ -295,6 +296,10 @@ export function CheckIcon(props: IconProps) {
       <path d="M5 12.5 10 17.5 19 7" />
     </Icon>
   );
+}
+
+export function CheckCircleIcon(props: IconProps) {
+  return <Icon {...props}><circle cx="12" cy="12" r="8.25" /><path d="m8.5 12 2.5 2.5 4.5-4.5" /></Icon>;
 }
 
 /// Dos tildes: un mensaje de WhatsApp que llegó ("Entregada") o que se leyó ("Leída"), en la franja de la última

@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "artifactSet": "whatsapp-connection",
+  "runId": "stage2-connection-20261210-014614Z",
+  "generatedAtUtc": "2026-12-10T01:46:14.8530650Z",
+  "repositoryHead": "5ee50617a27544ea2d56c470726759362bc88ac0",
+  "sourceState": [
+    " M .github/workflows/publish-azure.yml",
+    " M docs/architecture/backend.md",
+    " M docs/architecture/mapa-de-instrucciones.md",
+    " M docs/architecture/premisas-de-la-plantilla.md",
+    " M docs/deploy/produccion-por-cliente.md",
+    " M docs/deploy/provision-azure.sh",
+    " M docs/features/formularios-pruebas-de-integracion.md",
+    " M docs/features/whatsapp.md",
+    " M docs/guides/modulos-por-instalacion.md",
+    " M docs/guides/quitar-soporte.md",
+    " M docs/plans/2026-12-07-modulos-por-empresa-tuneles-y-mcp.md",
+    " M docs/plans/README.md",
+    " M docs/reviews/2026-12-07-antigravity-verificacion-plan-empresas-tuneles-mcp.md",
+    " M docs/reviews/2026-12-08-antigravity-reglas-de-rendimiento.md",
+    " M src/ArquitecturaBase.Api/ErrorHandling/ProblemDetailsMapper.cs",
+    " M src/ArquitecturaBase.Api/Hosting/AGENTS.md",
+    " M src/ArquitecturaBase.Api/Modules/WhatsApp/AGENTS.md",
+    " M src/ArquitecturaBase.Api/Modules/WhatsApp/Controllers/WhatsAppSettingsController.cs",
+    " M src/ArquitecturaBase.Api/Modules/WhatsApp/WhatsAppApiRegistration.cs",
+    " M src/ArquitecturaBase.Api/Program.cs",
+    " M src/ArquitecturaBase.Api/appsettings.json",
+    " M src/ArquitecturaBase.Application/Modules/Arca/ArcaApplicationRegistration.cs",
+    " M src/ArquitecturaBase.Application/Modules/WhatsApp/WhatsAppApplicationRegistration.cs",
+    " M src/ArquitecturaBase.Application/Resources/Errors.en.resx",
+    " M src/ArquitecturaBase.Application/Resources/Errors.resx",
+    " M src/ArquitecturaBase.Domain/Results/Error.cs",
+    " M src/ArquitecturaBase.Domain/Results/ErrorType.cs",
+    " M src/ArquitecturaBase.Infrastructure/DependencyInjection.cs",
+    " M src/ArquitecturaBase.Infrastructure/Messaging/AGENTS.md",
+    " M src/ArquitecturaBase.Infrastructure/Messaging/MessagingRegistration.cs",
+    " M src/ArquitecturaBase.Infrastructure/Modules/WhatsApp/AGENTS.md",
+    " M src/ArquitecturaBase.Infrastructure/Modules/WhatsApp/WhatsAppInfrastructureRegistration.cs",
+    " M src/ArquitecturaBase.Infrastructure/Modules/WhatsApp/WhatsAppOptions.cs",
+    " M tests/ArquitecturaBase.Api.IntegrationTests/Modules/ArtificialIntelligence/AGENTS.md",
+    " M tests/ArquitecturaBase.Api.IntegrationTests/Modules/ArtificialIntelligence/AiAssistantExecutionIntegrationTests.cs",
+    " M tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormAppOnlyPublicationTests.cs",
+    " M tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/ExplicitRouteInventoryTests.WhatsApp.cs",
+    " M tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppAccessPendingTests.cs",
+    " M tests/ArquitecturaBase.Api.IntegrationTests/Support/AGENTS.md",
+    " M tests/ArquitecturaBase.Api.IntegrationTests/Support/ApiFactory.cs",
+    " M tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/export-responses-http.ps1",
+    " M tests/ArquitecturaBase.ArchitectureTests/ErrorDeclarationTests.cs",
+    "?? docs/marketing-automation/",
+    "?? src/ArquitecturaBase.Api/Hosting/DisabledModuleRouteConvention.cs",
+    "?? src/ArquitecturaBase.Api/Hosting/ModuleSwitches.cs",
+    "?? src/ArquitecturaBase.Application/Modules/Arca/Channels/ArcaClientCapabilitySource.cs",
+    "?? src/ArquitecturaBase.Application/Modules/WhatsApp/Interfaces/Integrations/IWhatsAppConnectionClient.cs",
+    "?? src/ArquitecturaBase.Application/Modules/WhatsApp/Interfaces/Services/IWhatsAppConnectionService.cs",
+    "?? src/ArquitecturaBase.Application/Modules/WhatsApp/Models/WhatsAppConnectionStatusResponse.cs",
+    "?? src/ArquitecturaBase.Application/Modules/WhatsApp/Services/WhatsAppConnectionService.cs",
+    "?? src/ArquitecturaBase.Domain/Modules/WhatsApp/WhatsAppConnectionErrors.cs",
+    "?? src/ArquitecturaBase.Infrastructure/Messaging/DisabledModuleMessageDeferral.cs",
+    "?? src/ArquitecturaBase.Infrastructure/Modules/WhatsApp/WhatsAppConnectionClient.cs",
+    "?? tests/ArquitecturaBase.Api.IntegrationTests/Hosting/DisabledModuleIntegrationTests.cs",
+    "?? tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppConnectionEndpointsTests.cs"
+  ],
+  "command": "dotnet test --no-restore --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj -- --filter-class ArquitecturaBase.Api.IntegrationTests.Modules.WhatsApp.WhatsAppConnectionEndpointsTests",
+  "producer": "WhatsAppConnectionEndpointsTests and WhatsAppConnectionStatusResponse",
+  "sources": [
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppConnectionEndpointsTests.cs",
+      "sha256": "193829d10b579d54e2125133f86c9edba6d2cf5690cb0e2abb632a938837c7c8"
+    },
+    {
+      "path": "src/ArquitecturaBase.Application/Modules/WhatsApp/Models/WhatsAppConnectionStatusResponse.cs",
+      "sha256": "b5bd957f77cabb190a3bdcfa2fda15b00a843ddad429be233effc6155e361f6c"
+    }
+  ],
+  "transport": "Actual HTTP with PostgreSQL and Redis Testcontainers and a controlled Meta Graph handler",
+  "captures": [
+    {
+      "name": "account-mismatch.json",
+      "length": 609,
+      "sha256": "5d0ff635b70992d2e024f697293ec5d0d0eedbbba16de16c4900f06821995956"
+    },
+    {
+      "name": "connected.json",
+      "length": 637,
+      "sha256": "3b6adfd932a587af24676ccd56f2f97da96bf067d7efc9a4e89729d535131317"
+    },
+    {
+      "name": "forbidden.json",
+      "length": 249,
+      "sha256": "447bb9089d222bf8efc244e836c3f3651842357ca5c8e43c304820f34ec52159"
+    },
+    {
+      "name": "meta-unavailable.json",
+      "length": 260,
+      "sha256": "3617eb50211e9b82a0a1bf7148adccacc783f0c8448cd003e01ea18eeb462ecc"
+    },
+    {
+      "name": "not-configured.json",
+      "length": 520,
+      "sha256": "9b8e01473183ec3affdefeaef85c726c3ea084a7a19ac65c2a43c7d266cd8319"
+    },
+    {
+      "name": "not-found.json",
+      "length": 231,
+      "sha256": "97b9fb99b978d18d7925ba08ea6fa6bfa1d2bcbeed8c5a8a1bf031210cd0e8a0"
+    },
+    {
+      "name": "template-missing.json",
+      "length": 635,
+      "sha256": "6959b4d42373f9b687b25cfac721d3cf90d82cc52aa9fff6295e5d540f6e7c36"
+    },
+    {
+      "name": "token-expired.json",
+      "length": 616,
+      "sha256": "88b7fb30655070f068c957193258e37a1b8e6a0da9fa6e72b7fc8a964209ce30"
+    },
+    {
+      "name": "too-many-requests.json",
+      "length": 244,
+      "sha256": "f80ae31aec1259ad276b3745ebbcaba7de0b4dc3dc8ae44eb319a406112372ba"
+    },
+    {
+      "name": "unauthorized.json",
+      "length": 248,
+      "sha256": "dcacd0cc5551986bad0c74889d2c8879f630116f68a1105a36dd277bfff74935"
+    }
+  ]
+}

@@ -2,6 +2,10 @@
 
 Es el detalle de la guía [`src/features/whatsapp/api/AGENTS.md`](../../src/features/whatsapp/api/AGENTS.md). La guía es el índice: tiene las invariantes que cruzan todos los temas y, por tema, un resumen con el enlace a su sección de acá. Antes de tocar ese código, leé la sección de cada tema que toca el cambio; si cambia una regla, se actualiza acá en el mismo cambio.
 
+## Conexión de la instalación
+
+`whatsappConnection` consume `GET /api/whatsapp/settings/connection` con `settings.manage` y `cache: no-store`. El contrato cerrado incluye los datos de Meta, sólo indicadores de presencia de los secretos y una plantilla de ingreso y otra de invitación. Traduce los estados y problemas por código. Un 503 con `WhatsApp.Connection.MetaUnavailable` conserva la comprobación anterior en la vista, y un 429 aplica el `retryAfter` común.
+
 ## Hilo
 
 - **Hilo.** `getThread` rechaza el hilo si audio, disponibilidad del asistente (incluido `notInstalled`), puntero de sugerencia, `origin` (Conversation, FormAction, Assistant), explicación o respuestas rápidas no cumplen su contrato; después aplica `readThreadFormReplies`, de modo que lo privado se retira antes de llegar a QueryCache.

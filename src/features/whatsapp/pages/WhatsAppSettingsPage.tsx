@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
+import { useCurrentUser } from "@/auth/useCurrentUser";
 import { useRereadAfterForbidden } from "@/auth/useRereadAfterForbidden";
 import { ForbiddenPage } from "@/shared/ui/ForbiddenPage";
 import { ApiError } from "@/shared/api/ApiError";
@@ -23,6 +24,8 @@ import { Picker, type PickerOption } from "@/shared/ui/Picker";
 import { Surface } from "@/shared/ui/Surface";
 import { fetchWhatsAppSettings, saveWhatsAppSettings, whatsAppSettingFields, whatsAppSettingsKey, whatsAppSettingsLimits as limits, type WhatsAppSettingField,
   type WhatsAppSettings } from "../api/whatsappSettings";
+import { WhatsAppConnectionSection } from "../components/WhatsAppConnectionSection";
+import { useWhatsAppConnection } from "../hooks/useWhatsAppConnection";
 import { changedFields, draftFromSettings, mergeDrafts, newCountries, saveRequest, validateDraft, type WhatsAppSettingsDraft } from "../lib/whatsappSettingsDraft";
 
 const fieldId: Record<WhatsAppSettingField, string> = {
@@ -34,18 +37,38 @@ const fieldId: Record<WhatsAppSettingField, string> = {
  * messages keep their content, as the board confirmed by the user. Saved whole with the revision read, like Configuración › General.
  */
 export function WhatsAppSettingsPage() {
+  const { data: profile } = useCurrentUser();
+  return <WhatsAppSettingsScreen key={profile?.id} actor={profile?.id} timeZone={profile?.timeZoneId} />;
+}
+
+function WhatsAppSettingsScreen({ actor, timeZone }: { actor?: string; timeZone?: string }) {
   const { t } = useTranslation("whatsapp");
   const query = useQuery({ queryKey: whatsAppSettingsKey, queryFn: ({ signal }) => fetchWhatsAppSettings(signal), refetchOnMount: "always" });
   const [initial, setInitial] = useState<WhatsAppSettings>();
+  const settingsForbidden = query.error instanceof ApiError && query.error.status === 403;
+  const connection = useWhatsAppConnection(actor, !!initial && !settingsForbidden);
   // As General: the editor starts from a revision read now, and a refetch in the background does not replace its draft.
   if (initial === undefined && query.isFetchedAfterMount && query.isSuccess && !query.isFetching) setInitial(query.data);
-  if (query.error instanceof ApiError && query.error.status === 403) return <ForbiddenPage title={t("settings.title")} />;
-  if (initial) return <WhatsAppSettingsEditor initial={initial} />;
-  return <Page title={t("settings.title")}>{query.isFetching || query.isPending ? <FormSkeleton zones={[{ fields: 1 }, { fields: 1 }, { fields: 1 }]} />
-    : <EmptyState title={t("settings.unavailable")} action={<Button variant="outline" onClick={() => void query.refetch()}>{t("common:actions.retry")}</Button>} />}</Page>;
+  if (settingsForbidden || connection.isForbidden) return <ForbiddenPage title={t("settings.title")} />;
+  const connectionSection = <WhatsAppConnectionSection connection={connection} timeZone={timeZone} />;
+  if (initial) return <WhatsAppSettingsEditor initial={initial} connection={connectionSection} />;
+  if (query.isFetching || query.isPending) {
+    return <Page title={t("settings.title")} fullWidthActionsOnMobile actions={<>
+      <Button variant="outline" disabled>{t("settings.discard")}</Button>
+      <Button disabled>{t("settings.save")}</Button>
+    </>}>
+      <div className="flex flex-col gap-4">
+        {connectionSection}
+        <FormSkeleton zones={[{ fields: 1 }, { fields: 1 }, { fields: 1 }]} />
+      </div>
+    </Page>;
+  }
+  return <Page title={t("settings.title")}><EmptyState title={t("settings.unavailable")} action={
+    <Button variant="outline" onClick={() => void query.refetch()}>{t("common:actions.retry")}</Button>
+  } /></Page>;
 }
 
-function WhatsAppSettingsEditor({ initial }: { initial: WhatsAppSettings }) {
+function WhatsAppSettingsEditor({ initial, connection }: { initial: WhatsAppSettings; connection: ReactNode }) {
   const { t, i18n } = useTranslation("whatsapp");
   const client = useQueryClient();
   const navigate = useNavigate();
@@ -160,11 +183,12 @@ function WhatsAppSettingsEditor({ initial }: { initial: WhatsAppSettings }) {
   const display = (field: WhatsAppSettingField, version: WhatsAppSettingsDraft) => field === "allowedCountries" ? version.allowedCountries.map(name).join(", ")
     : t(field === "flowSessionLifetimeHours" ? "settings.units.hoursValue" : "settings.units.daysValue", { count: Number(version[field]) });
 
-  return <Page title={t("settings.title")}
+  return <Page title={t("settings.title")} fullWidthActionsOnMobile
     actions={<>{needsReview ? <Button variant="outline" pending={reading} disabled={disabled} onClick={() => void readCurrent()}>{t(reading ? "settings.review.reading" : "settings.review.action")}</Button> : null}
       <DisabledReason reason={reviewReason}><Button variant="outline" disabled={!dirty || disabled || needsReview} onClick={discard}>{t("settings.discard")}</Button></DisabledReason>
       <DisabledReason reason={reviewReason}><Button pending={mutation.isPending} disabled={!dirty || disabled || needsReview} onClick={save}>{t(mutation.isPending ? "settings.saving" : "settings.save")}</Button></DisabledReason></>}>
     <div className="flex flex-col gap-4">
+      {connection}
       <Surface title={t("settings.sections.forms")} padded>
         {number("flowSessionLifetimeHours", limits.minFlowSessionLifetimeHours, limits.maxFlowSessionLifetimeHours, t("settings.units.hours"))}
       </Surface>

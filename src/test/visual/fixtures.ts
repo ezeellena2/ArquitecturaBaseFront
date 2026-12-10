@@ -18,6 +18,8 @@ import { createArcaVisualFixtures } from "./arcaFixtures";
 import { createAssistantAgentVisualFixtures } from "./assistantAgentFixtures";
 import { createWhatsAppSettingsVisualFixtures } from "./whatsappSettingsFixtures";
 import { createUsageVisualFixtures } from "./usageFixtures";
+import { createExternalDatabasesVisualFixtures } from "./externalDatabasesFixtures";
+import { createMcpVisualFixtures } from "./mcpFixtures";
 import { createHelpdeskVisualFixtures } from "./helpdeskFixtures";
 import { createChatAssistantVisualFixtures } from "./chatAssistantFixtures";
 import { createChatDocumentVisualFixtures } from "./chatDocumentFixtures";
@@ -98,6 +100,8 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
   const whatsAppSettingsFixture = scenario?.startsWith("whatsapp-settings") ? createWhatsAppSettingsVisualFixtures(scenario) : undefined;
   // Configuración › Consumo (CO1-B): both zones, with the prices of the AI.
   const usageFixture = scenario === "usage" || scenario?.startsWith("usage-") ? createUsageVisualFixtures(language, scenario) : undefined;
+  const externalDatabasesFixture = scenario?.startsWith("external-databases") ? createExternalDatabasesVisualFixtures(language, scenario) : undefined;
+  const mcpFixture = scenario?.startsWith("mcp-") ? createMcpVisualFixtures(language, scenario) : undefined;
   // Soporte (SO1 to SO5): «Mis pedidos», «De todos» and the limits of the dialog, with the module installed.
   const helpdeskFixture = scenario === "helpdesk" || scenario?.startsWith("helpdesk-") ? createHelpdeskVisualFixtures(language, scenario) : undefined;
   // Casos del asistente in the chat (AS4): «Necesita una persona», the why of each answer, its lines and the text for the composer.
@@ -110,7 +114,8 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
   const businessScenario = (scenario?.startsWith("business-") ?? false) || roleGroupsScenario;
   // Mi perfil con el número verificado y Google (tablero PF1-A): el chat del número, sin vincular o vinculado. El
   // teléfono es inventado.
-  const profileChat = scenario?.startsWith("profile-chat") ?? false;
+  const whatsappInstalled = scenario !== "profile-without-whatsapp" && scenario !== "forms-publication-without-channels";
+  const profileChat = scenario === "profile-without-whatsapp" || scenario?.startsWith("profile-chat") === true;
   const profile: CurrentUser = {
     id: "visual-test", displayName: "Ana Pérez", email: "ana@example.com", emailConfirmed: true,
     phoneNumber: profileChat ? "+5491155550123" : null, formattedPhoneNumber: profileChat ? "+54 9 11 5555-0123" : null,
@@ -130,6 +135,8 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
       // The folders of the menu (CM1): whoever reads the responses also administers the forms.
       ...(scenario === "responses-folders" ? ["formtemplates.read", "formtemplates.manage"] : [])],
   };
+  const visualPermissions = externalDatabasesFixture?.permissions ?? mcpFixture?.permissions;
+  const visualProfile = visualPermissions ? { ...profile, permissions: visualPermissions } : profile;
   const users: UserListItem[] = ["Ana Pérez", "Juan Gómez", "Laura Ríos", "Carla Paz"].map((name, index) => ({
     id: `user-${index}`, displayName: name, email: ["ana", "juan", "laura", "carla"][index] + "@example.com",
     phoneNumber: null, formattedPhoneNumber: null, phoneNumberConfirmed: false, isActive: index !== 2,
@@ -266,6 +273,8 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
     if (assistantAgentFixture) { const result = await assistantAgentFixture.handle(request); if (result) return result; }
     if (whatsAppSettingsFixture) { const result = await whatsAppSettingsFixture.handle(request); if (result) return result; }
     if (usageFixture) { const result = await usageFixture.handle(request); if (result) return result; }
+    if (externalDatabasesFixture) { const result = await externalDatabasesFixture.handle(request); if (result) return result; }
+    if (mcpFixture) { const result = await mcpFixture.handle(request); if (result) return result; }
     if (helpdeskFixture) { const result = await helpdeskFixture.handle(request); if (result) return result; }
     if (receivedDocumentFixture) { const result = await receivedDocumentFixture.handle(request); if (result) return result; }
     if (documentFormProposalFixture) { const result = await documentFormProposalFixture.handle(request); if (result) return result; }
@@ -398,13 +407,21 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
     }
     // A scene holds the profile from its first request (`visualProfileHold`, set by an init script) to measure the
     // shell while the session and its permissions load.
-    if (path === "/api/me") { await (globalThis as { visualProfileHold?: Promise<void> }).visualProfileHold; return json(profile); }
+    if (path === "/api/me") {
+      await (globalThis as { visualProfileHold?: Promise<void> }).visualProfileHold;
+      return json(scenario === "whatsapp-settings-connection-forbidden"
+        ? { ...profile, permissions: profile.permissions.filter(permission => permission !== "settings.manage") }
+        : visualProfile);
+    }
     if (path === "/api/me/whatsapp") return json(scenario === "profile-chat-linked" ? { state: "Linked", noticesUntilUtc: "2026-11-04T00:40:00Z" } : { state: "NotLinked", noticesUntilUtc: null });
-    if (path === "/account/login-methods") return json({ registrationOpen: scenario !== "landing", google: true, whatsapp: true, whatsappCountries: ["AR", "UY"], whatsappNumber: "15551632662" });
-    // WhatsApp is installed in every scene, as in the template, so «Dónde se completa» shows (SA1-A) and Configuración has its WhatsApp
-    // (RC3-A); `forms-publication-without-channels` is the template without a form channel (SA5).
-    if (path === "/api/settings/presentation") return json({ ...settings, ...(brandScenario ? { brand: { appName: settings.branding.appName, logoVersion: settings.branding.logoVersion, iconVersion: settings.branding.iconVersion } } : {}), installedFeatures: [...personDataFixture || catalogQuestionFixture || catalogExtraFieldsFixture || scenario === "responses-catalog-fields" ? ["forms"] : scenario === "forms-files" ? ["forms","form-files"] : scenario?.startsWith("assistant-proposal") || scenario === "assistant-entries" || assistantEntryScenario ? ["assistant", "forms"] : assistantScenario ? ["assistant"] : [],
-      ...scenario?.endsWith("-folders") || scenario === "form-settings" ? ["forms"] : [], ...businessScenario ? ["place-search"] : [], ...scenario?.startsWith("forms-library-reading") ? ["assistant"] : [], ...usageFixture ? ["assistant"] : [], ...helpdeskFixture ? ["helpdesk"] : [], ...scenario === "forms-publication-without-channels" ? [] : ["form-channels", "whatsapp"]] });
+    if (path === "/account/login-methods") return json({ registrationOpen: scenario !== "landing", google: true, whatsapp: whatsappInstalled,
+      whatsappCountries: whatsappInstalled ? ["AR", "UY"] : [], whatsappNumber: whatsappInstalled ? "15551632662" : null });
+    if (path === "/api/settings/presentation") return json({ ...settings, ...(brandScenario ? { brand: { appName: settings.branding.appName, logoVersion: settings.branding.logoVersion, iconVersion: settings.branding.iconVersion } } : {}), installedFeatures: ["forms", "arca",
+      ...scenario === "forms-files" ? ["form-files"] : [],
+      ...assistantFixture || aiScenario || businessScenario || scenario?.startsWith("forms-library-reading") || usageFixture ? ["assistant"] : [],
+      ...businessScenario ? ["place-search"] : [], ...helpdeskFixture ? ["helpdesk"] : [],
+      ...whatsappInstalled ? ["form-channels", "whatsapp"] : [], ...externalDatabasesFixture?.installed || mcpFixture ? ["external-databases"] : [],
+      ...mcpFixture?.installed ? ["mcp"] : []] });
     if (path === "/api/settings") return json(settings);
     // RC4-A: Configuración › Formularios with today's values, as nobody saved them yet.
     if (path === "/api/forms/settings") return json({ maxFileSizeMiB: 25, dailyRereadsPerAsker: 5, similarDocumentsToSuggest: 3, proposedExpiryDays: 90, discardedRetentionDays: 90, revision: 0 });

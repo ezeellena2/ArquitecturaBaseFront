@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "artifactSet": "mcp-connections",
+  "runId": "stage4-mcp-connections-20261210-145137Z",
+  "generatedAtUtc": "2026-12-10T14:51:37.8355592Z",
+  "repositoryHead": "5ee50617a27544ea2d56c470726759362bc88ac0",
+  "sourceState": [
+    "?? src/ArquitecturaBase.Api/Modules/Mcp/Controllers/McpConnectionsController.cs",
+    "?? src/ArquitecturaBase.Application/Modules/Mcp/Models/McpConnectionResponse.cs",
+    "?? tests/ArquitecturaBase.Api.IntegrationTests/Modules/Mcp/McpEndpointsTests.cs"
+  ],
+  "command": "$env:MCP_CONNECTIONS_HTTP_OUTPUT = \"../ArquitecturaBaseFront/src/test/fixtures/mcp-http\"; dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj --no-build --no-restore -- --filter-namespace ArquitecturaBase.Api.IntegrationTests.Modules.Mcp",
+  "producer": "ArquitecturaBase backend McpEndpointsTests",
+  "sources": [
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/Mcp/McpEndpointsTests.cs",
+      "sha256": "b6ccf54ff1994abed2baa250221633af6ffacf178859252abe0654b64e2cc953"
+    },
+    {
+      "path": "src/ArquitecturaBase.Api/Modules/Mcp/Controllers/McpConnectionsController.cs",
+      "sha256": "f21a550d8f7b9fea44ee56df5e3d1b0ec8eaf8cd2a066800ae3953c6354be1e0"
+    },
+    {
+      "path": "src/ArquitecturaBase.Application/Modules/Mcp/Models/McpConnectionResponse.cs",
+      "sha256": "d53f0a45d0225382a806d9c46100751e1a2236f437924a288f83710b82cb5843"
+    }
+  ],
+  "transport": "ASP.NET Core TestServer with PostgreSQL and Redis Testcontainers and an in-memory Streamable HTTP handler",
+  "captures": [
+    {
+      "name": "approved.json",
+      "sha256": "8174850d6dcf2e702280b7df7d6b1ebe83d90969d9b58a273b6b5e61193a8055",
+      "length": 2303
+    },
+    {
+      "name": "created.json",
+      "sha256": "77ae80fcccff94ff9b2e51bf21c24fe759c91822b8d400d22958c6105f29ee26",
+      "length": 358
+    },
+    {
+      "name": "discovered.json",
+      "sha256": "2f9f63955fbac2d66390e8d5959fa214bd469acef41f9d09f43a6724256b87aa",
+      "length": 2178
+    },
+    {
+      "name": "list.json",
+      "sha256": "639e66b21edeccc2f0a1fefdb0c492d725d8d27d1276f591d9e66cbaab1c4d16",
+      "length": 458
+    },
+    {
+      "name": "requires-review.json",
+      "sha256": "66dd4117f415da21bce869b86c926211517fa3dbd1cf25b2f60185fc763286f7",
+      "length": 2300
+    }
+  ]
+}

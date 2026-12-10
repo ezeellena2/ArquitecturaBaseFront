@@ -7,6 +7,7 @@ import { Button } from "./button";
 import { EmptyState } from "./EmptyState";
 import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon } from "./icons";
 import { Spinner } from "./Spinner";
+import { Skeleton } from "./skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./table";
 
 export type { SortKind } from "@/shared/lib/sort";
@@ -35,6 +36,10 @@ interface DataTableProps<TRow> {
   /// Clic en una celda sin controles; los enlaces conservan la navegación por teclado.
   onRowClick?: (row: TRow) => void;
   isLoading?: boolean;
+  /** Shows this many placeholder rows during the initial load. */
+  loadingRows?: number;
+  /** Keeps the header above the recovery and empty states. */
+  keepHeaderWhenEmpty?: boolean;
   /// Vuelve a leer con las filas anteriores a la vista (buscar, filtrar, ordenar, paginar): la tabla las atenúa y
   /// corre una línea bajo el encabezado (tablero LC2-A). El dueño pasa, por ejemplo, `isPlaceholderData`.
   refreshing?: boolean;
@@ -88,6 +93,8 @@ export function DataTable<TRow>({
   selectedRowKey,
   onRowClick,
   isLoading,
+  loadingRows,
+  keepHeaderWhenEmpty = false,
   refreshing = false,
   hasData = rows.length > 0,
   error,
@@ -104,8 +111,7 @@ export function DataTable<TRow>({
 }: DataTableProps<TRow>) {
   const { t } = useTranslation();
 
-  if (error && !hasData) {
-    return (
+  const recovery = error && !hasData ? (
       <EmptyState
         embedded
         title={error}
@@ -120,8 +126,8 @@ export function DataTable<TRow>({
           ) : undefined
         }
       />
-    );
-  }
+  ) : null;
+  if (recovery && !keepHeaderWhenEmpty) return recovery;
 
   const header = (
     <TableHeader>
@@ -167,6 +173,22 @@ export function DataTable<TRow>({
   // La primera carga conserva su aro (LC2-A) pero la tabla ya está: el encabezado de siempre y el aro centrado en
   // el alto de ocho renglones, así al llegar las filas el listado no cambia de alto (tablero ES1-A).
   if (isLoading) {
+    if (loadingRows) {
+      return (
+        <div role="status" aria-label={t("states.loading")}>
+          <Table role="presentation">
+            {header}
+            <TableBody aria-hidden="true">
+              {Array.from({ length: loadingRows }, (_, index) => (
+                <TableRow key={index} className="hover:bg-transparent">
+                  {columns.map(column => <TableCell key={column.id}><Skeleton className="h-3 min-w-8 w-3/4" /></TableCell>)}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      );
+    }
     return (
       // Presentacional: un marcador de lugar con su aro no es una tabla de datos para el lector de pantalla, que
       // oye «Cargando…»; la tabla aparece, con su rol, cuando llegan las filas.
@@ -183,8 +205,18 @@ export function DataTable<TRow>({
     );
   }
 
-  if (rows.length === 0) {
-    return <EmptyState embedded title={emptyTitle ?? t("states.empty")} description={emptyDescription} action={emptyAction} />;
+  if (recovery || rows.length === 0) {
+    const state = recovery ?? <EmptyState embedded title={emptyTitle ?? t("states.empty")} description={emptyDescription} action={emptyAction} />;
+    return keepHeaderWhenEmpty ? (
+      <Table>
+        {header}
+        <TableBody striped={false}>
+          <TableRow className="hover:bg-transparent">
+            <TableCell colSpan={columns.length} className="p-0 whitespace-normal">{state}</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    ) : state;
   }
 
   return (

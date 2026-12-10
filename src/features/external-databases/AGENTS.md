@@ -1,0 +1,9 @@
+
+# Bases externas
+
+Configuración › Bases externas administra conexiones de SQL Server de sólo lectura. El [diseño elegido](../../../docs/design/bases-externas.md) fija los estados BE1 a BE5. El [ADR 0041](../../../../ArquitecturaBase/docs/decisions/0041-bases-externas-de-solo-lectura-por-tunel.md) fija la política de destino, TLS y permisos.
+
+- La ruta y el menú requieren el módulo instalado y `externaldatabases.read`. Las escrituras y las pruebas requieren `externaldatabases.manage`.
+- El listado delega búsqueda, estado, orden y paginado al servidor. La URL conserva esas elecciones. En el celular usa tarjetas de datos y un `Fab`.
+- El editor guarda la contraseña sólo en su borrador activo. Una edición con contraseña vacía conserva la guardada. Ante un conflicto de revisión, el editor relee y conserva el borrador para el próximo Guardar.
+- La prueba guarda su resultado en la API y muestra la demora en el aviso. El resultado en la lista conserva el estado, la causa y la fecha.

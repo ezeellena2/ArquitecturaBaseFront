@@ -70,7 +70,7 @@ async function addPreset(question: string) {
 }
 // I7: the place search is offered only where the installation publishes `place-search` (it has the Google key).
 const withPlaceSearch = (installed: boolean) => server.use(http.get("/api/settings/presentation", () => HttpResponse.json({ appearance: initialAppearance,
-  defaultCulture: "es", defaultTimeZoneId: "America/Argentina/Buenos_Aires", defaultPageSize: 20, installedFeatures: installed ? ["place-search"] : [] })));
+  defaultCulture: "es", defaultTimeZoneId: "America/Argentina/Buenos_Aires", defaultPageSize: 20, installedFeatures: ["assistant", ...installed ? ["place-search"] : []] })));
 const field = () => screen.getByRole("textbox", { name: "Nombre del negocio" });
 // The editor is long and several tests type into it: alone each takes 2 to 5 s, and with the whole suite they went past the 5 s.
 describe("business information editor", { timeout: 15_000 }, () => {

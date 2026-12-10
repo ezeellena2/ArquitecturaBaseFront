@@ -33,8 +33,8 @@ function hasLoginMethodBesidesPhone(user: CurrentUser): boolean {
 /// (`DisabledReason`).
 ///
 /// - El correo se agrega una vez; no hay "cambiar correo". Uno que cargó un administrador dice «Sin verificar».
-/// - WhatsApp se ofrece para agregar solo si está prendido (`login-methods`). Un número que ya está se muestra siempre,
-///   aunque WhatsApp se haya apagado, para que se pueda desvincular; sin verificar, ofrece «Verificar», que confirma el
+/// - Con el módulo instalado, se ofrece agregar WhatsApp según `login-methods`. Un número existente sigue visible si
+///   el transporte deja de estar disponible, para que se pueda desvincular; sin verificar, ofrece «Verificar», que confirma el
 ///   mismo número con un código.
 /// - Google aparece si la cuenta entra con Google: no se vincula ni se desvincula desde acá.
 /// - El número se muestra formateado (`formattedPhoneNumber`), nunca en E.164, y enmascarado al confirmar.
@@ -45,7 +45,7 @@ function hasLoginMethodBesidesPhone(user: CurrentUser): boolean {
 ///   código a ese número (si WhatsApp no manda códigos, «Agregar correo» queda apagado con el porqué), y vincular o
 ///   desvincular el número con un correo verificado, un código a ese correo. Los dos diálogos de verificación lo resuelven
 ///   solos con el perfil de la sesión; desvincular elige acá entre la confirmación y el diálogo con código.
-export function LoginMethodsCard({ user, loading = false }: { user?: CurrentUser; loading?: boolean }) {
+export function LoginMethodsCard({ user, loading = false, whatsappInstalled }: { user?: CurrentUser; loading?: boolean; whatsappInstalled: boolean }) {
   const { t, i18n } = useTranslation("profile");
   const queryClient = useQueryClient();
   const [openDialog, setOpenDialog] = useState<OpenDialog | undefined>();
@@ -73,7 +73,7 @@ export function LoginMethodsCard({ user, loading = false }: { user?: CurrentUser
     // Si no llegan, la pantalla sigue sin ofrecer agregar WhatsApp: no hay nada que avisar.
     meta: { silent: true },
   });
-  const whatsappCountries = methods?.whatsapp === true ? methods.whatsappCountries : [];
+  const whatsappCountries = whatsappInstalled && methods?.whatsapp === true ? methods.whatsappCountries : [];
   const canLinkWhatsApp = whatsappCountries.length > 0;
   const canUnlinkWhatsApp = user ? hasLoginMethodBesidesPhone(user) : false;
   const verifiedEmail = user && user.email !== null && user.emailConfirmed ? user.email : null;
@@ -154,7 +154,7 @@ export function LoginMethodsCard({ user, loading = false }: { user?: CurrentUser
 
         {/* Con número o sin él es la misma fila, y su botón es el mismo elemento: al agregar el número, «Agregar número»
             pasa a «Desvincular» y se queda con el foco. */}
-        {phone !== null || canLinkWhatsApp ? (
+        {whatsappInstalled && (phone !== null || canLinkWhatsApp) ? (
           <AccountRow
             icon={SmartphoneIcon}
             label={t("methods.whatsapp.label")}

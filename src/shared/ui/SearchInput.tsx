@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { cn } from "@/shared/lib/utils";
+import { SearchIcon } from "./icons";
 import { Input } from "./input";
 
 /// Búsqueda con espera: no dispara una consulta por cada tecla.
@@ -9,12 +11,16 @@ export function SearchInput({
   delay = 300,
   label,
   maxLength,
+  withIcon = false,
+  size = "default",
 }: {
   value: string;
   onChange: (value: string) => void;
   delay?: number;
   label?: string;
   maxLength?: number;
+  withIcon?: boolean;
+  size?: "default" | "touch";
 }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState(value);
@@ -37,14 +43,21 @@ export function SearchInput({
     return () => clearTimeout(timer);
   }, [draft, delay, onChange, value]);
 
-  return (
+  const input = (
     <Input
-        maxLength={maxLength}
+      maxLength={maxLength}
       type="search"
       value={draft}
       onChange={(event) => setDraft(event.target.value)}
       aria-label={label ?? t("actions.search")}
       placeholder={label ?? t("actions.search")}
+      className={cn(withIcon && "pl-8", size === "touch" && "min-h-11")}
     />
   );
+  return withIcon ? (
+    <div className="relative">
+      <SearchIcon className="pointer-events-none absolute inset-y-0 left-2.5 my-auto size-3.5 text-[var(--color-content-muted)]" />
+      {input}
+    </div>
+  ) : input;
 }

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSystemPresentation } from "@/shared/api/presentation";
 import { notify } from "@/shared/ui/notifications";
 import { z } from "zod";
 import { createUser, userQueryKey, usersQueryKeyRoot, type CreateUserBody, type InvitationChannel } from "../api/users";
@@ -87,7 +88,9 @@ export function UserFormDialog({ onClose }: { onClose: () => void }) {
     // Si no llegan, el alta sigue con el correo: no hay nada que avisar.
     meta: { silent: true },
   });
-  const countries = methods?.whatsapp === true ? methods.whatsappCountries : [];
+  const { data: presentation } = useSystemPresentation();
+  const whatsappInstalled = presentation?.installedFeatures?.includes("whatsapp") === true;
+  const countries = whatsappInstalled && methods?.whatsapp === true ? methods.whatsappCountries : [];
   const whatsappEnabled = countries.length > 0;
   const country = draft.country || (countries[0] ?? "");
 

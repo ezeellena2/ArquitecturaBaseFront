@@ -25,6 +25,6 @@ export const brandImageUrl = (kind: BrandImageKind, version: string) =>
   `/api/settings/brand/${kind}?v=${encodeURIComponent(version)}`;
 
 export const presentationQueryKey = ["system-presentation"] as const;
-export function useSystemPresentation() {
-  return useQuery({ queryKey: presentationQueryKey, queryFn: () => api.get<SystemPresentation>("/api/settings/presentation") });
+export function useSystemPresentation(enabled = true) {
+  return useQuery({ queryKey: presentationQueryKey, queryFn: () => api.get<SystemPresentation>("/api/settings/presentation"), enabled });
 }

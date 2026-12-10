@@ -1,0 +1,163 @@
+{
+  "title": "MCP connections",
+  "back": "Back to MCP connections",
+  "quota": "{{count}} of {{limit}} tools active",
+  "search": "Search by name or address",
+  "filters": {
+    "label": "Status",
+    "all": "All statuses",
+    "allShort": "All",
+    "active": "Active",
+    "paused": "Paused",
+    "remove": "Remove {{status}} filter",
+    "clear": "Clear filters"
+  },
+  "columns": {
+    "name": "Name",
+    "url": "Address",
+    "authMode": "Authentication",
+    "isEnabled": "Status",
+    "enabledToolCount": "Active tools",
+    "lastDiscoveredAtUtc": "Checked",
+    "actions": "Actions",
+    "tool": "Tool",
+    "compatibility": "Compatibility",
+    "requiredPermission": "Required permission",
+    "adminDescription": "Description for the assistant"
+  },
+  "auth": {
+    "None": "No key",
+    "Bearer": "Bearer token",
+    "CustomHeader": "Header",
+    "noneFull": "No authentication",
+    "headerFull": "Custom header"
+  },
+  "status": {
+    "active": "Active",
+    "paused": "Paused",
+    "Enabled": "Enabled",
+    "Disabled": "Off",
+    "RequiresReview": "Needs review"
+  },
+  "compatibility": {
+    "Compatible": "Compatible",
+    "NonScalarSchema": "Non-scalar schema",
+    "WritesData": "Writes data",
+    "SchemaChanged": "Schema changed"
+  },
+  "blocked": {
+    "limit": "There are already {{limit}} active tools, the installation limit. Disable one to enable this tool.",
+    "NonScalarSchema": "The tool uses parameters other than text, numbers, yes or no, or options.",
+    "WritesData": "The server declares that this tool writes data. Only read-only tools can be enabled.",
+    "SchemaChanged": "Review the current schema before enabling the tool.",
+    "missingTool": "The server stopped publishing this tool.",
+    "permissions": "Load the permissions to enable the tool.",
+    "operation": "Wait for the current operation to finish."
+  },
+  "actions": {
+    "add": "Add connection",
+    "discover": "Discover tools",
+    "discoverOf": "Discover tools for {{name}}",
+    "discovering": "Discovering…",
+    "edit": "Edit",
+    "editConnection": "Edit connection",
+    "editOf": "Edit {{name}}",
+    "pause": "Pause",
+    "pauseOf": "Pause {{name}}",
+    "activate": "Activate",
+    "activateOf": "Activate {{name}}",
+    "delete": "Delete",
+    "deleteOf": "Delete {{name}}",
+    "deleting": "Deleting…",
+    "enable": "Configure and enable",
+    "enableOf": "Configure and enable {{name}}",
+    "disable": "Disable",
+    "disableOf": "Disable {{name}}",
+    "disabling": "Disabling…",
+    "review": "Review change",
+    "reviewOf": "Review change to {{name}}",
+    "more": "More connection actions",
+    "saving": "Saving…"
+  },
+  "empty": {
+    "initial": "No MCP connections yet",
+    "filtered": "No connections match these filters",
+    "undiscovered": "No tools discovered yet",
+    "noTools": "The server did not publish any tools"
+  },
+  "zones": {
+    "connection": "Connection",
+    "tools": "Tools"
+  },
+  "notice": {
+    "load": "Could not load the connections",
+    "refresh": "Could not refresh the connections",
+    "loadDetail": "Could not load the connection",
+    "missing": "We couldn't find this connection",
+    "permissions": "Could not load the permissions",
+    "responded": "Discovered tools on {{name}}",
+    "discoveryFailed": "{{name}} did not respond",
+    "discoveryRejected": "Could not discover tools on {{name}}",
+    "activated": "Activated {{name}}",
+    "paused": "Paused {{name}}",
+    "deleted": "Deleted {{name}}",
+    "added": "Added {{name}}",
+    "updated": "Saved {{name}}",
+    "toolUpdated": "Saved {{name}}",
+    "toolDisabled": "Disabled {{name}}",
+    "toolEnabled": "Enabled {{name}}"
+  },
+  "discovery": {
+    "timeout": "The {{seconds}}-second timeout expired.",
+    "failure": "We couldn't read the tools from the server. Check the connection address and authentication.",
+    "wait": "Try again in {{wait}}.",
+    "other": "Wait for the current discovery to finish."
+  },
+  "connection": {
+    "https": "HTTPS address",
+    "headerName": "Header name",
+    "token": "Token",
+    "headerValue": "Header value",
+    "keepSecret": "Keep current value",
+    "required": "Fill in this field.",
+    "invalidUrl": "Enter a valid HTTPS address.",
+    "conflict": "Another administrator changed this connection",
+    "conflictDetail": "Your edits are still here. Save again to replace theirs or cancel to see the current values.",
+    "add": "Add",
+    "invalidHeader": "Enter a valid header name."
+  },
+  "delete": {
+    "title": "Delete {{name}}?",
+    "description": "The connection will be deleted and the assistant will stop using its tools."
+  },
+  "tool": {
+    "serverDescription": "Server description",
+    "enableTitle": "Enable {{name}}",
+    "reviewTitle": "Review {{name}}",
+    "enable": "Enable",
+    "approve": "Approve and enable",
+    "parameter": "Parameter",
+    "approved": "Approved",
+    "current": "Now",
+    "removed": "Removed",
+    "schemaUpdated": "The schema changed without visible differences in the parameters.",
+    "required": "required",
+    "optional": "optional",
+    "String": "Text",
+    "Number": "Number",
+    "Integer": "Integer",
+    "Boolean": "Yes or no",
+    "options": "Option: {{options}}",
+    "paramValue": "{{type}} · {{requirement}}",
+    "permissionHelp": "The assistant only offers this tool to people with the permission you select.",
+    "descriptionHelp": "Describe what the tool does and when to use it. The assistant reads this description.",
+    "permissionRequired": "Choose a permission.",
+    "descriptionLength": "Enter between {{min}} and {{max}} characters.",
+    "characters": "{{length}}/{{max}}",
+    "conflict": "Another administrator changed this tool",
+    "conflictEnable": "Your edits are still here. Enable it again to replace theirs or cancel to see the current values.",
+    "conflictSave": "Your edits are still here. Save again to replace theirs or cancel to see the current values.",
+    "conflictDisable": "Your edits are still here. Disable it again or cancel to see the current values.",
+    "conflictRow": "Disable it again if it is still enabled."
+  }
+}

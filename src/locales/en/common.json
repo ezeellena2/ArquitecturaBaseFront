@@ -92,6 +92,8 @@
   },
   "wait": {
     "seconds": "{{seconds}} s",
+    "secondsLong_one": "{{count}} second",
+    "secondsLong_other": "{{count}} seconds",
     "hours": "{{hours}} h",
     "hoursMinutes": "{{hours}} h {{minutes}} min"
   },
@@ -132,6 +134,8 @@
     "formSettings": "Forms",
     "helpdeskSettings": "Support",
     "usage": "Usage",
+    "externalDatabases": "External databases",
+    "mcp": "MCP connections",
     "appearance": "Appearance",
     "whatsapp": "WhatsApp",
     "whatsappChat": "Chat",
@@ -255,7 +259,7 @@
     "order": "Order",
     "button": "{{column}}, {{order}}",
     "current": "Sort by: {{order}}",
-    "text": { "asc": "A to Z", "desc": "Z to A", "ascPhrase": "A to Z", "descPhrase": "Z to A", "ascShort": "A to Z", "descShort": "Z to A" },
+    "text": { "asc": "A to Z", "desc": "Z to A", "ascPhrase": "A to Z", "descPhrase": "Z to A", "ascShort": "A to Z", "descShort": "Z to A", "ascCompact": "A to Z", "descCompact": "Z to A" },
     "number": { "asc": "Smallest to largest", "desc": "Largest to smallest", "ascPhrase": "smallest to largest", "descPhrase": "largest to smallest", "ascShort": "smallest first", "descShort": "largest first" },
     "date": { "asc": "Oldest to newest", "desc": "Newest to oldest", "ascPhrase": "oldest to newest", "descPhrase": "newest to oldest", "ascShort": "oldest first", "descShort": "newest first" },
     "yesNo": { "asc": "“No” first", "desc": "“Yes” first", "ascPhrase": "“No” first", "descPhrase": "“Yes” first", "ascShort": "“No” first", "descShort": "“Yes” first" },

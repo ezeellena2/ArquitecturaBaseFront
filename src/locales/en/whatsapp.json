@@ -341,6 +341,52 @@
     }
   },
   "settings": {
+    "connection": {
+      "title": "Connection",
+      "check": "Check again",
+      "checking": "Checking…",
+      "loading": "Loading the connection…",
+      "loadFailed": "We couldn't check the connection",
+      "wait": "You can check again in {{wait}}.",
+      "loaded": "Loaded",
+      "missing": "Missing",
+      "state": { "connected": "Connected", "not_configured": "Not configured", "degraded": "Has issues" },
+      "fields": {
+        "number": "Connected number",
+        "businessName": "Name verified by Meta",
+        "numberId": "Phone number ID",
+        "businessAccount": "WhatsApp Business account",
+        "metaApp": "Meta app",
+        "webhook": "Webhook in Meta",
+        "accessToken": "Access token",
+        "appSecret": "App secret",
+        "verifyToken": "Webhook token",
+        "loginCode": "Sign-in template",
+        "invitation": "Invitation template"
+      },
+      "template": {
+        "approved": "Approved",
+        "pending": "Pending",
+        "rejected": "Rejected",
+        "missing": "Missing in Meta",
+        "unknown": "Not checked"
+      },
+      "issues": {
+        "TokenExpiredOn": "Meta rejected it: it expired on {{expiry}}",
+        "TokenExpired": "Meta rejected it: the token expired",
+        "TokenRejected": "Meta rejected the token",
+        "PermissionDenied": "The token is missing a Meta permission",
+        "AppUnverified": "Meta couldn't verify the app",
+        "PhoneUnavailable": "Meta couldn't find the number",
+        "AccountMismatch": "The number doesn't belong to this account.",
+        "WebhookMissing": "The account has no webhook in Meta"
+      },
+      "notice": {
+        "initial": "We couldn't read the connection",
+        "metaUnavailable": "We couldn't reach Meta",
+        "previous": "You're seeing the previous check."
+      }
+    },
     "title": "WhatsApp",
     "unavailable": "Settings unavailable",
     "discard": "Discard",

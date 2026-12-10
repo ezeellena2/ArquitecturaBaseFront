@@ -12,6 +12,7 @@ Coordinan TanStack Query, permisos y estado en memoria del chat. Cada hook tiene
 | Transcripción de audios recibidos | `useChatAudioTranscription` |
 | El agente de «Asistente»: borrador, guardado y conflicto | `useAssistantAgentEditor` |
 | Probar el asistente | `useAssistantAgentTests` |
+| Consultar la [conexión con Meta](../../../../docs/features/whatsapp-hooks.md#conexión-en-configuración) y su recuperación, independiente de los ajustes | `useWhatsAppConnection` |
 
 ## Al modificar
 

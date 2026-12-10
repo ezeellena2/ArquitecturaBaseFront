@@ -1,0 +1,110 @@
+
+{
+  "title": "External databases",
+  "search": "Search by name, code or database",
+  "filters": {
+    "label": "Status",
+    "all": "All statuses",
+    "allShort": "All",
+    "active": "Active",
+    "paused": "Paused",
+    "failed": "Failed last test",
+    "failedShort": "Failed",
+    "remove": "Remove {{status}} filter",
+    "clearAll": "Clear all",
+    "clear": "Clear filters"
+  },
+  "columns": {
+    "name": "Name",
+    "code": "Code",
+    "destination": "Destination",
+    "databaseName": "Database",
+    "isEnabled": "Status",
+    "lastTestStatus": "Last test",
+    "lastTestedAtUtc": "Tested at",
+    "actions": "Actions"
+  },
+  "status": { "active": "Active", "paused": "Paused", "untested": "Untested", "succeeded": "Successful" },
+  "testFailure": {
+    "unavailable": { "label": "No response", "detail": "Could not connect to SQL Server. Check the server and tunnel." },
+    "authentication": { "label": "Credentials rejected", "detail": "SQL Server rejected the credentials. Check the username and password." },
+    "writePrivilege": { "label": "User has write permissions", "detail": "The SQL user has write permissions. Use a read-only user." },
+    "unverified": { "label": "Read-only access unverified", "detail": "We couldn't verify that the SQL user has read-only access. Check their permissions." },
+    "destination": { "label": "Destination not allowed", "detail": "This destination is not allowed by the installation's configuration." },
+    "unknown": { "label": "Failed", "detail": "We couldn't complete the connection test." }
+  },
+  "actions": {
+    "add": "Add external database",
+    "test": "Test connection",
+    "testOf": "Test {{name}} connection",
+    "testingOther": "Another connection test is running.",
+    "testWait": "You can test again in {{wait}}.",
+    "edit": "Edit",
+    "editOf": "Edit {{name}}",
+    "activate": "Activate",
+    "activateOf": "Activate {{name}}",
+    "pause": "Pause",
+    "pauseOf": "Pause {{name}}",
+    "delete": "Delete",
+    "deleteOf": "Delete {{name}}",
+    "deleting": "Deleting…"
+  },
+  "empty": {
+    "initial": "There are no external databases yet",
+    "filtered": "No database matches the search and filter",
+    "search": "No database matches the search",
+    "status": "No database matches the filter"
+  },
+  "editor": {
+    "add": "Add",
+    "saving": "Saving…",
+    "databaseName": "Database",
+    "sqlUserName": "SQL user",
+    "password": "Password",
+    "passwordUnchanged": "Unchanged",
+    "host": "Host",
+    "port": "Port",
+    "tlsMode": "TLS mode",
+    "commandTimeoutSeconds": "Timeout (s)",
+    "hostNameInCertificate": "Certificate name",
+    "codeHelp": "Identifies the connection. Use lowercase letters, numbers or hyphens.",
+    "hostHelp": "Use 127.0.0.1 for a local tunnel or a host authorized for this installation.",
+    "tlsHelp": "Tunnel mode is available only with 127.0.0.1. The other modes validate the server certificate.",
+    "certificateHelp": "Name used to validate the SQL Server certificate when it differs from the host.",
+    "tls": {
+      "Mandatory": "Validate certificate",
+      "Strict": "Validate certificate (TDS 8)",
+      "TrustTunnelServerCertificate": "Trust the tunnel certificate"
+    },
+    "required": "Fill in this field.",
+    "invalidPort": "Use a port from {{min}} to {{max}}.",
+    "invalidTimeout": "Use a timeout from {{min}} to {{max}} seconds.",
+    "invalidCode": "Use lowercase letters, numbers or hyphens.",
+    "inUse": "This code is already in use.",
+    "loadError": "We couldn't load the external database",
+    "refreshError": "We couldn't refresh the external database",
+    "rereadAction": "Read again",
+    "reread": "Reloaded external databases",
+    "rereadFound": "An external database already uses code {{code}}",
+    "rereadDetail": "Your changes are still here. Save them again or cancel to see the current values.",
+    "conflict": "Another administrator changed {{name}}",
+    "conflictDetail": "Your changes are still here. Save again to replace theirs or cancel to see the latest version."
+  },
+  "delete": {
+    "title": "Delete {{name}}?",
+    "description": "The connection and its saved password will be deleted."
+  },
+  "notice": {
+    "load": "We couldn't load external databases",
+    "refresh": "We couldn't refresh external databases",
+    "added": "Added {{name}}",
+    "saved": "Saved {{name}}",
+    "deleted": "Deleted {{name}}",
+    "paused": "Paused {{name}}",
+    "activated": "Activated {{name}}",
+    "responded": "{{name}} responded in {{latency}} ms",
+    "onlyReads": "The user has read-only access.",
+    "testFailed": "{{name}} isn't ready",
+    "testRateLimited": "You can't start another test yet"
+  }
+}

@@ -2,6 +2,10 @@
 
 Es el detalle de la guía [`src/features/whatsapp/hooks/AGENTS.md`](../../src/features/whatsapp/hooks/AGENTS.md). La guía es el índice: tiene las invariantes que cruzan todos los temas y, por tema, un resumen con el enlace a su sección de acá. Antes de tocar ese código, leé la sección de cada tema que toca el cambio; si cambia una regla, se actualiza acá en el mismo cambio.
 
+## Conexión en Configuración
+
+`useWhatsAppConnection` inicia la comprobación cuando el administrador entra a los ajustes ya autorizados. Su consulta lleva el actor en la clave y se retira al salir. La acción vuelve a consultar el mismo GET, y un 429 activa el contador común. Los cambios de foco y la reconexión de red no vuelven a consultar a Meta. El aviso pertenece a la zona y se retira al salir.
+
 ## Hilo
 
 - **Hilo.** Sin `whatsapp.read` no se pide nada. La última página se invalida al llegar un aviso en vivo `whatsapp.chat` para ese `contactId` (y se relee al volver a enfocar o reconectar el stream SSE; un 403 corta la suscripción). Las páginas anteriores usan el cursor de la última y sólo se piden explícitamente.

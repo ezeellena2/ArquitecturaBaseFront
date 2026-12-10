@@ -1,0 +1,1 @@
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflicto","status":409,"detail":"La conexión cambió desde que la abriste.","traceId":"00-0a02db1f4eb2554b596eab3418e075eb-77eaa7add33c9b8d-01","code":"ExternalDatabases.Connection.RevisionConflict"}

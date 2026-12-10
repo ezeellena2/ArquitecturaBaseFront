@@ -7,7 +7,7 @@ import { admin, adminHandlers, ana, carla, detailOf, juan, laura, pageOf } from 
 import { userQueryKey, type LastInvitation, type UserDetail, type UserListItem } from "../api/users";
 import { loginMethodsQueryKey, type LoginMethods } from "@/shared/api/loginMethods";
 import { queryClient } from "@/shared/api/queryClient";
-import { currentUser, loginMethods, whatsappLoginMethods } from "@/test/mocks/handlers";
+import { currentUser, loginMethods, systemPresentation, whatsappLoginMethods } from "@/test/mocks/handlers";
 import { server } from "@/test/mocks/server";
 import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
 
@@ -125,6 +125,14 @@ async function pickRole(name: string) {
 describe("UserEditDialog", () => {
   beforeEach(() => {
     queryClient.clear();
+    server.use(http.get("/api/settings/presentation", () => HttpResponse.json({ ...systemPresentation, installedFeatures: ["whatsapp"] })));
+  });
+
+  it("hides a previously linked number when WhatsApp is disabled for the installation", async () => {
+    withUser(juan);
+    server.use(http.get("/api/settings/presentation", () => HttpResponse.json({ ...systemPresentation, installedFeatures: [] })));
+    const dialog = await openEdit("+54 9 11 2345-6789");
+    expect(methodsOf(dialog).queryByText(juan.formattedPhoneNumber!, { exact: true })).not.toBeInTheDocument();
   });
 
   afterEach(() => {

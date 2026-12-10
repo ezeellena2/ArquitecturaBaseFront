@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "artifactSet": "external-databases",
+  "runId": "stage3-external-databases-20261210-103842Z",
+  "generatedAtUtc": "2026-12-10T10:38:42.5825336Z",
+  "repositoryHead": "5ee50617a27544ea2d56c470726759362bc88ac0",
+  "sourceState": [
+    "?? src/ArquitecturaBase.Api/Modules/ExternalDatabases/Controllers/ExternalDatabasesController.cs",
+    "?? src/ArquitecturaBase.Application/Modules/ExternalDatabases/Models/ExternalDatabaseConnectionResponse.cs",
+    "?? tests/ArquitecturaBase.Api.IntegrationTests/Modules/ExternalDatabases/ExternalDatabaseEndpointsTests.cs"
+  ],
+  "command": "$env:EXTERNAL_DATABASES_HTTP_OUTPUT = \"../ArquitecturaBaseFront/src/test/fixtures/external-databases-http\"; dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj --no-restore -- --filter-namespace ArquitecturaBase.Api.IntegrationTests.Modules.ExternalDatabases",
+  "producer": "ArquitecturaBase backend ExternalDatabaseEndpointsTests",
+  "sources": [
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/ExternalDatabases/ExternalDatabaseEndpointsTests.cs",
+      "sha256": "47a2f0f1590c8b191c2b395c71e0bc244bdc6f013be8bd8f1bbca9e7808313eb"
+    },
+    {
+      "path": "src/ArquitecturaBase.Api/Modules/ExternalDatabases/Controllers/ExternalDatabasesController.cs",
+      "sha256": "9d1039010fba6809b03901093687f4b783934a57f6874b4181625ca2ec8b9d46"
+    },
+    {
+      "path": "src/ArquitecturaBase.Application/Modules/ExternalDatabases/Models/ExternalDatabaseConnectionResponse.cs",
+      "sha256": "0233ca24bcc12692c21cd41857e1a094dc0e05d49a03570f3c8eb65a0bee2326"
+    }
+  ],
+  "transport": "Actual ASP.NET Core HTTP with PostgreSQL and Redis Testcontainers and a controlled SQL connection probe",
+  "captures": [
+    {
+      "name": "created.json",
+      "length": 425,
+      "sha256": "895629c9bace10db878c8933c3ed5e822d3baa710e915cb5e422150e1208eaf8"
+    },
+    {
+      "name": "list.json",
+      "length": 588,
+      "sha256": "eee6817daa895894f92c17126ae48e0de15b9284aa9ae808ac30b8cae7ab5d97"
+    },
+    {
+      "name": "port-not-allowed.json",
+      "length": 386,
+      "sha256": "c007b924355acb0f0a7330d3c5ea1dcc2d275690336589bf74be948e46e0aef7"
+    },
+    {
+      "name": "revision-conflict.json",
+      "length": 272,
+      "sha256": "c0d0f4f6005a73595775dd55068a221c050d55577cc95218252b958407af0fb0"
+    },
+    {
+      "name": "test-failed.json",
+      "length": 487,
+      "sha256": "7e223987ae5f374028a7167ca67bc89194eea40e87ea0cb916f12dcbb34213f5"
+    }
+  ]
+}

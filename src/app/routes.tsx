@@ -43,48 +43,50 @@ const branches: RouteObject[] = [
             Component: ProtectedRoute,
             ErrorBoundary: RouteErrorPage,
             children: [
-              {
-                element: <ProtectedRoute permission="formcatalogs.read" />,
-                children: [
-                  { path: "/catalogos", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/CatalogsPage")).CatalogsPage }) },
-                  { element: <ProtectedRoute permission="formcatalogs.manage" />, children: [
-                    { path: "/catalogos/nuevo", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/CatalogEditorPage")).CatalogEditorPage }) },
-                  ] },
-                  { path: "/catalogos/:catalogId", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/CatalogEditorPage")).CatalogEditorPage }) },
-                ],
-              },
-              { element: <ProtectedRoute permission="formpersondata.manage" />, children: [{ path: "/datos-de-personas", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/PersonDataPage")).PersonDataPage }) }] },
-              { element: <ProtectedRoute permission="formtemplates.manage" />, children: [{ path: "/formularios/faltantes", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/MissingFormsPage")).MissingFormsPage }) }] },
-              // «Documentos recibidos» (DOC5-A): the open document goes in the route, as a response in D2, and the page stays mounted.
-              { element: <ProtectedRoute permission="formdocuments.read" />, children: [{ path: "/formularios/documentos", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/ReceivedDocumentsPage")).ReceivedDocumentsPage }), children: [{ path: ":documentId", element: null }] },
-                // «Armar formulario con la IA» (DOC6): its request goes in the route, so leaving and coming back reads it. It also asks for
-                // «Revisar documentos» and «Diseñar formularios».
-                { element: <ProtectedRoute permission="formdocuments.review" />, children: [{ element: <ProtectedRoute permission="formtemplates.read" />, children: [{ element: <ProtectedRoute permission="formtemplates.manage" />, children: [
-                  { path: "/formularios/documentos/armar/:requestId", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/DocumentFormProposalPage")).DocumentFormProposalPage }) },
-                ] }] }] }] },
-              { element: <ProtectedRoute permission="formrules.manage" />, children: [{ path: "/formularios/:formId/pdf", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/FormPdfDesignPage")).FormPdfDesignPage }) }] },
-              {
-                // FU2-A: «Formularios» is one list for whoever designs, loads, reads or decides; the page picks which (FormsHomePage).
-                element: <ProtectedRoute permission={["formtemplates.read", "formrecords.read", "formapprovals.decide", "formrecords.create"]} />,
-                children: [{ lazy: async () => ({ Component: (await import("@/features/business-forms/components/ResponseWorkspaceLayout")).ResponseWorkspaceLayout }), children: [{ path: "/formularios", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/FormsHomePage")).FormsHomePage }) }] }],
-              },
-              // The old address of «Formularios» leads to the list, with its filter (FU4).
-              { path: "/formularios/respuestas", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/FormsHomePage")).FormOverviewAddress }) },
-              {
-                // The sheet also opens with «Completar formularios», which reads only one's own responses (CW6-C).
-                element: <ProtectedRoute permission={["formrecords.read", "formapprovals.decide", "formrecords.create"]} />,
-                children: [{ lazy: async () => ({ Component: (await import("@/features/business-forms/components/ResponseWorkspaceLayout")).ResponseWorkspaceLayout }), children: [{ element: <ProtectedRoute permission={["formrecords.read", "formrecords.create"]} />, children: [{ path: "/formularios/:formId/respuestas/:recordId/completa", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/FormResponseFullPage")).FormResponseFullPage }) }] }, { element: <ProtectedRoute permission={["formrecords.read", "formapprovals.decide", "formrecords.create"]} />, children: [{ path: "/formularios/:formId/respuestas", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/FormResponseWorkspacePage")).FormResponseWorkspacePage }), children: [{ path: "nueva", element: null }, { path: ":recordId", element: null }] }] }, { element: <ProtectedRoute permission="formrecords.create" />, children: [{ path: "/formularios/:formId/cargar", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/FormEntryPage")).FormEntryPage }) }] }, /* VF1-A, decision 5: correcting is no longer a page, it happens in place; the old address reads the response in full. */ { path: "/formularios/:formId/respuestas/:recordId/corregir", element: <Navigate to="../completa" relative="path" replace /> }] }],
-              },
-              {
-                element: <ProtectedRoute permission="formtemplates.read" />,
-                children: [
-                  { path: "/formularios/biblioteca", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/FormLibraryPage")).FormLibraryPage }) },
-                  { element: <ProtectedRoute permission="formtemplates.manage" />, children: [
-                    { path: "/formularios/nuevo", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/FormEditorPage")).FormEditorPage }) },
-                  ] },
-                  { path: "/formularios/:formId", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/FormEditorPage")).FormEditorPage }) },
-                ],
-              },
+              { element: <ProtectedRoute feature="forms" />, children: [
+                {
+                  element: <ProtectedRoute permission="formcatalogs.read" />,
+                  children: [
+                    { path: "/catalogos", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/CatalogsPage")).CatalogsPage }) },
+                    { element: <ProtectedRoute permission="formcatalogs.manage" />, children: [
+                      { path: "/catalogos/nuevo", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/CatalogEditorPage")).CatalogEditorPage }) },
+                    ] },
+                    { path: "/catalogos/:catalogId", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/CatalogEditorPage")).CatalogEditorPage }) },
+                  ],
+                },
+                { element: <ProtectedRoute permission="formpersondata.manage" />, children: [{ path: "/datos-de-personas", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/PersonDataPage")).PersonDataPage }) }] },
+                { element: <ProtectedRoute permission="formtemplates.manage" />, children: [{ path: "/formularios/faltantes", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/MissingFormsPage")).MissingFormsPage }) }] },
+                // «Documentos recibidos» (DOC5-A): the open document goes in the route, as a response in D2, and the page stays mounted.
+                { element: <ProtectedRoute permission="formdocuments.read" />, children: [{ path: "/formularios/documentos", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/ReceivedDocumentsPage")).ReceivedDocumentsPage }), children: [{ path: ":documentId", element: null }] },
+                  // «Armar formulario con la IA» (DOC6): its request goes in the route, so leaving and coming back reads it. It also asks for
+                  // «Revisar documentos» and «Diseñar formularios».
+                  { element: <ProtectedRoute permission="formdocuments.review" />, children: [{ element: <ProtectedRoute permission="formtemplates.read" />, children: [{ element: <ProtectedRoute permission="formtemplates.manage" />, children: [
+                    { path: "/formularios/documentos/armar/:requestId", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/DocumentFormProposalPage")).DocumentFormProposalPage }) },
+                  ] }] }] }] },
+                { element: <ProtectedRoute permission="formrules.manage" />, children: [{ path: "/formularios/:formId/pdf", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/FormPdfDesignPage")).FormPdfDesignPage }) }] },
+                {
+                  // FU2-A: «Formularios» is one list for whoever designs, loads, reads or decides; the page picks which (FormsHomePage).
+                  element: <ProtectedRoute permission={["formtemplates.read", "formrecords.read", "formapprovals.decide", "formrecords.create"]} />,
+                  children: [{ lazy: async () => ({ Component: (await import("@/features/business-forms/components/ResponseWorkspaceLayout")).ResponseWorkspaceLayout }), children: [{ path: "/formularios", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/FormsHomePage")).FormsHomePage }) }] }],
+                },
+                // The old address of «Formularios» leads to the list, with its filter (FU4).
+                { path: "/formularios/respuestas", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/FormsHomePage")).FormOverviewAddress }) },
+                {
+                  // The sheet also opens with «Completar formularios», which reads only one's own responses (CW6-C).
+                  element: <ProtectedRoute permission={["formrecords.read", "formapprovals.decide", "formrecords.create"]} />,
+                  children: [{ lazy: async () => ({ Component: (await import("@/features/business-forms/components/ResponseWorkspaceLayout")).ResponseWorkspaceLayout }), children: [{ element: <ProtectedRoute permission={["formrecords.read", "formrecords.create"]} />, children: [{ path: "/formularios/:formId/respuestas/:recordId/completa", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/FormResponseFullPage")).FormResponseFullPage }) }] }, { element: <ProtectedRoute permission={["formrecords.read", "formapprovals.decide", "formrecords.create"]} />, children: [{ path: "/formularios/:formId/respuestas", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/FormResponseWorkspacePage")).FormResponseWorkspacePage }), children: [{ path: "nueva", element: null }, { path: ":recordId", element: null }] }] }, { element: <ProtectedRoute permission="formrecords.create" />, children: [{ path: "/formularios/:formId/cargar", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/FormEntryPage")).FormEntryPage }) }] }, /* VF1-A, decision 5: correcting is no longer a page, it happens in place; the old address reads the response in full. */ { path: "/formularios/:formId/respuestas/:recordId/corregir", element: <Navigate to="../completa" relative="path" replace /> }] }],
+                },
+                {
+                  element: <ProtectedRoute permission="formtemplates.read" />,
+                  children: [
+                    { path: "/formularios/biblioteca", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/FormLibraryPage")).FormLibraryPage }) },
+                    { element: <ProtectedRoute permission="formtemplates.manage" />, children: [
+                      { path: "/formularios/nuevo", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/FormEditorPage")).FormEditorPage }) },
+                    ] },
+                    { path: "/formularios/:formId", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/FormEditorPage")).FormEditorPage }) },
+                  ],
+                },
+              ] },
               {
                 // Sin permiso: alcanza con tener sesión, que ya la exige el ProtectedRoute de arriba. Cada
                 // quien edita el suyo, y el backend no mira más que el token.
@@ -94,7 +96,7 @@ const branches: RouteObject[] = [
               {
                 // SO1 (ADR 0036): whoever can ask for help; the menu shows «Soporte» only with the module installed. «Nuevo pedido»
                 // is its own page (`/soporte/nuevo`, SO30-B), and a request opens next to the list (`/soporte/<id>`, SO7-A).
-                element: <ProtectedRoute permission="helpdesk.request" />,
+                element: <ProtectedRoute feature="helpdesk" permission="helpdesk.request" />,
                 children: [
                   { path: "/soporte/nuevo", lazy: async () => ({ Component: (await import("@/features/helpdesk/pages/NewRequestPage")).NewRequestPage }) },
                   { path: "/soporte", lazy: async () => ({ Component: (await import("@/features/helpdesk/pages/HelpdeskPage")).HelpdeskPage }),
@@ -102,11 +104,11 @@ const branches: RouteObject[] = [
                 ],
               },
               {
-                element: <ProtectedRoute permission="whatsapp.read" />,
+                element: <ProtectedRoute feature="whatsapp" permission="whatsapp.read" />,
                 children: [{ path: "/whatsapp/chat", lazy: async () => ({ Component: (await import("@/features/whatsapp/pages/WhatsAppChatPage")).WhatsAppChatPage }) }],
               },
               {
-                element: <ProtectedRoute permission="whatsapp.configureassistant" />,
+                element: <ProtectedRoute feature="whatsapp" permission="whatsapp.configureassistant" />,
                 children: [{ path: "/whatsapp/asistente", lazy: async () => ({ Component: (await import("@/features/whatsapp/pages/AssistantAgentPage")).AssistantAgentPage }) }],
               },
               {
@@ -161,28 +163,25 @@ const branches: RouteObject[] = [
                     path: "/configuracion/apariencia",
                     lazy: async () => ({ Component: (await import("@/features/settings/pages/AppearancePage")).AppearancePage }),
                   },
-                  {
-                    // RC3-A: Configuración › WhatsApp asks for «Configuración», like General; the menu shows it only with the module.
-                    path: "/configuracion/whatsapp",
-                    lazy: async () => ({ Component: (await import("@/features/whatsapp/pages/WhatsAppSettingsPage")).WhatsAppSettingsPage }),
-                  },
-                  // RC4-A: Configuración › Formularios, with the same permission as General; the menu shows it only with the module.
-                  {
-                    path: "/configuracion/formularios",
-                    lazy: async () => ({ Component: (await import("@/features/business-forms/pages/FormSettingsPage")).FormSettingsPage }),
-                  },
-                  // SO33 (ADR 0036): Configuración › Soporte asks for «Configuración», like General; the menu shows it only with the module.
-                  {
-                    path: "/configuracion/soporte",
-                    lazy: async () => ({ Component: (await import("@/features/helpdesk/pages/HelpdeskSettingsPage")).HelpdeskSettingsPage }),
-                  },
                   ...["idioma", "zona-horaria", "listados", "registro"].map(topic => ({
                     path: `/configuracion/${topic}`, element: <Navigate to="/configuracion" replace />,
                   })),
                 ],
               },
               {
-                element: <ProtectedRoute permission="ai.read" />,
+                element: <ProtectedRoute feature="whatsapp" permission="settings.manage" />,
+                children: [{ path: "/configuracion/whatsapp", lazy: async () => ({ Component: (await import("@/features/whatsapp/pages/WhatsAppSettingsPage")).WhatsAppSettingsPage }) }],
+              },
+              {
+                element: <ProtectedRoute feature="forms" permission="settings.manage" />,
+                children: [{ path: "/configuracion/formularios", lazy: async () => ({ Component: (await import("@/features/business-forms/pages/FormSettingsPage")).FormSettingsPage }) }],
+              },
+              {
+                element: <ProtectedRoute feature="helpdesk" permission="settings.manage" />,
+                children: [{ path: "/configuracion/soporte", lazy: async () => ({ Component: (await import("@/features/helpdesk/pages/HelpdeskSettingsPage")).HelpdeskSettingsPage }) }],
+              },
+              {
+                element: <ProtectedRoute feature="assistant" permission="ai.read" />,
                 children: [{ path: "/configuracion/ia", lazy: async () => ({ Component: (await import("@/features/artificial-intelligence/pages/AiSettingsPage")).AiSettingsPage }) }],
               },
               {
@@ -192,11 +191,22 @@ const branches: RouteObject[] = [
                 children: [{ path: "/configuracion/consumo", lazy: async () => ({ Component: (await import("@/features/usage/pages/UsagePage")).UsagePage }) }],
               },
               {
-                element: <ProtectedRoute permission="ai.business.read" />,
+                element: <ProtectedRoute feature="external-databases" permission="externaldatabases.read" />,
+                children: [{ path: "/configuracion/bases-externas", lazy: async () => ({ Component: (await import("@/features/external-databases/pages/ExternalDatabasesPage")).ExternalDatabasesPage }) }],
+              },
+              {
+                element: <ProtectedRoute feature="mcp" permission="mcp.read" />,
+                children: [
+                  { path: "/configuracion/mcp", lazy: async () => ({ Component: (await import("@/features/mcp/pages/McpConnectionsPage")).McpConnectionsPage }) },
+                  { path: "/configuracion/mcp/:connectionId", lazy: async () => ({ Component: (await import("@/features/mcp/pages/McpConnectionPage")).McpConnectionPage }) },
+                ],
+              },
+              {
+                element: <ProtectedRoute feature="assistant" permission="ai.business.read" />,
                 children: [{ path: "/configuracion/negocio", lazy: async () => ({ Component: (await import("@/features/artificial-intelligence/pages/BusinessInformationPage")).BusinessInformationPage }) }],
               },
               {
-                element: <ProtectedRoute permission="arca.read" />,
+                element: <ProtectedRoute feature="arca" permission="arca.read" />,
                 children: [{ path: "/configuracion/arca", lazy: async () => ({ Component: (await import("@/features/arca/pages/ArcaSettingsPage")).ArcaSettingsPage }) }],
               },
             ],

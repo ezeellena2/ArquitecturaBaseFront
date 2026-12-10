@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import type { PermissionRequirement } from "@/auth/usePermissions";
-import { HomeIcon, PublicWhatsAppIcon, PaletteIcon, PreferencesIcon, SettingsIcon, ShieldIcon, UsersIcon, FormIcon, PublicTrackingIcon, DocumentIcon, MonitorIcon, FileIcon, HelpIcon } from "@/shared/ui/icons";
+import { HomeIcon, PublicWhatsAppIcon, PaletteIcon, PreferencesIcon, SettingsIcon, ShieldIcon, UsersIcon, FormIcon, PublicTrackingIcon, DocumentIcon, MonitorIcon, FileIcon, HelpIcon, DatabaseIcon, PlugIcon } from "@/shared/ui/icons";
 
 interface NavigationEntry {
   /// Clave del texto en el namespace common (navigation.*).
@@ -12,6 +12,7 @@ interface NavigationEntry {
 export interface NavigationLink extends NavigationEntry {
   to: string;
   exact?: boolean;
+  compactChildTrail?: boolean;
   permission?: PermissionRequirement;
   /// Sólo con ese módulo instalado (`installedFeatures`), además del permiso: «Biblioteca» con `form-library`.
   feature?: string;
@@ -71,15 +72,15 @@ export const administration: NavigationPanel = {
       children: [
         { labelKey: "navigation.users", to: "/usuarios", icon: UsersIcon, permission: "users.read" },
         { labelKey: "navigation.roles", to: "/roles", icon: ShieldIcon, permission: "roles.read" },
-        { labelKey: "navigation.personData", to: "/datos-de-personas", icon: UsersIcon, permission: "formpersondata.manage" },
+        { labelKey: "navigation.personData", to: "/datos-de-personas", icon: UsersIcon, permission: "formpersondata.manage", feature: "forms" },
       ],
     },
     { labelKey: "navigation.settings", icon: SettingsIcon, children: [
       { labelKey: "navigation.settingsGeneral", to: "/configuracion", exact: true, icon: PreferencesIcon, permission: "settings.manage" },
       { labelKey: "navigation.appearance", to: "/configuracion/apariencia", icon: PaletteIcon, permission: "settings.manage" },
-      { labelKey: "navigation.ai", to: "/configuracion/ia", icon: PreferencesIcon, permission: "ai.read" },
-      { labelKey: "navigation.businessInformation", to: "/configuracion/negocio", icon: PreferencesIcon, permission: "ai.business.read" },
-      { labelKey: "navigation.arca", to: "/configuracion/arca", icon: PreferencesIcon, permission: "arca.read" },
+      { labelKey: "navigation.ai", to: "/configuracion/ia", icon: PreferencesIcon, permission: "ai.read", feature: "assistant" },
+      { labelKey: "navigation.businessInformation", to: "/configuracion/negocio", icon: PreferencesIcon, permission: "ai.business.read", feature: "assistant" },
+      { labelKey: "navigation.arca", to: "/configuracion/arca", icon: PreferencesIcon, permission: "arca.read", feature: "arca" },
       // RC3-A: the installation's settings of WhatsApp, for whoever manages the settings, only with the module installed.
       { labelKey: "navigation.whatsappSettings", to: "/configuracion/whatsapp", icon: PreferencesIcon, permission: "settings.manage", feature: "whatsapp" },
       // RC4-A: the numbers of the forms module, for whoever manages the settings, only with the module installed.
@@ -88,9 +89,11 @@ export const administration: NavigationPanel = {
       // installed, after the other module pages and before «Consumo».
       { labelKey: "navigation.helpdeskSettings", to: "/configuracion/soporte", icon: PreferencesIcon, permission: "settings.manage", feature: "helpdesk" },
       // CO1-B: what the AI and WhatsApp spent in a month, with either of the two zones; the page shows the ones each person can read.
-      // The last one of the list.
       { labelKey: "navigation.usage", to: "/configuracion/consumo", icon: PreferencesIcon,
         access: [{ permission: "ai.read", feature: "assistant" }, { permission: "settings.manage", feature: "whatsapp" }] },
+      { labelKey: "navigation.externalDatabases", to: "/configuracion/bases-externas", icon: DatabaseIcon,
+        permission: "externaldatabases.read", feature: "external-databases" },
+      { labelKey: "navigation.mcp", to: "/configuracion/mcp", icon: PlugIcon, permission: "mcp.read", feature: "mcp", compactChildTrail: true },
     ] },
   ],
 };
@@ -100,9 +103,9 @@ export const administration: NavigationPanel = {
 export const whatsapp: NavigationPanel = {
   labelKey: "navigation.whatsapp", icon: PublicWhatsAppIcon,
   items: [
-    { labelKey: "navigation.whatsappChat", to: "/whatsapp/chat", icon: PublicWhatsAppIcon, permission: "whatsapp.read" },
+    { labelKey: "navigation.whatsappChat", to: "/whatsapp/chat", icon: PublicWhatsAppIcon, permission: "whatsapp.read", feature: "whatsapp" },
     // Casos del asistente (AS1-A): the main agent, with «Configurar el asistente».
-    { labelKey: "navigation.whatsappAssistant", to: "/whatsapp/asistente", icon: MonitorIcon, permission: "whatsapp.configureassistant" },
+    { labelKey: "navigation.whatsappAssistant", to: "/whatsapp/asistente", icon: MonitorIcon, permission: "whatsapp.configureassistant", feature: "whatsapp" },
   ],
 };
 export function isWhatsAppPath(pathname: string): boolean {
@@ -115,12 +118,12 @@ export const forms: NavigationPanel = {
   items: [
     // FU2-A: one entry for the whole list of forms: whoever designs gets the ABM with «Cargar», whoever does not, what they load,
     // read or decide. Its number is what awaits the decision of whoever looks (FormsOverviewLink).
-    { labelKey: "navigation.formOverview", to: "/formularios", icon: FormIcon, permission: ["formtemplates.read", "formrecords.read", "formapprovals.decide", "formrecords.create"] },
+    { labelKey: "navigation.formOverview", to: "/formularios", icon: FormIcon, permission: ["formtemplates.read", "formrecords.read", "formapprovals.decide", "formrecords.create"], feature: "forms" },
     // DOC5-A and FU1-B: right below «Formularios», the other page of every day; a line apart, what is used to build forms.
-    { labelKey: "navigation.receivedDocuments", to: "/formularios/documentos", icon: FileIcon, permission: "formdocuments.read" },
-    { labelKey: "navigation.catalogs", to: "/catalogos", icon: PublicTrackingIcon, permission: "formcatalogs.read" },
+    { labelKey: "navigation.receivedDocuments", to: "/formularios/documentos", icon: FileIcon, permission: "formdocuments.read", feature: "forms" },
+    { labelKey: "navigation.catalogs", to: "/catalogos", icon: PublicTrackingIcon, permission: "formcatalogs.read", feature: "forms" },
     { labelKey: "navigation.library", to: "/formularios/biblioteca", icon: DocumentIcon, permission: "formtemplates.read", feature: "form-library" },
-    { labelKey: "navigation.missingForms", to: "/formularios/faltantes", icon: FormIcon, permission: "formtemplates.manage", exact: true },
+    { labelKey: "navigation.missingForms", to: "/formularios/faltantes", icon: FormIcon, permission: "formtemplates.manage", feature: "forms", exact: true },
   ],
 };
 export function isFormsPath(pathname: string): boolean {

@@ -7,7 +7,7 @@ import { adminHandlers, ana, carla, detailOf } from "../testData";
 import type { UserDetail, UserListItem } from "../api/users";
 import { loginMethodsQueryKey } from "@/shared/api/loginMethods";
 import { queryClient } from "@/shared/api/queryClient";
-import { whatsappLoginMethods } from "@/test/mocks/handlers";
+import { systemPresentation, whatsappLoginMethods } from "@/test/mocks/handlers";
 import { server } from "@/test/mocks/server";
 import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
 
@@ -100,6 +100,8 @@ async function rename(dialog: ReturnType<typeof within>, name: string) {
 
 beforeEach(() => {
   queryClient.clear();
+  server.use(http.get("/api/settings/presentation", () =>
+    HttpResponse.json({ ...systemPresentation, installedFeatures: ["whatsapp"] })));
 });
 
 afterEach(() => {

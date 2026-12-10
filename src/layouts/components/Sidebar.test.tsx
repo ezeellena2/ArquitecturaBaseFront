@@ -60,7 +60,7 @@ describe("Sidebar", () => {
     ]);
   });
 
-  it.each([[["form-library"], true], [[], false]] as const)("shows «Biblioteca» only with the library installed (%j)", async (features, shown) => {
+  it.each([[["forms", "form-library"], true], [["forms"], false]] as const)("shows «Biblioteca» only with the library installed (%j)", async (features, shown) => {
     server.use(
       http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["formtemplates.read"] })),
       http.get("/api/settings/presentation", () => HttpResponse.json({ appearance: initialAppearance, defaultCulture: "es", defaultTimeZoneId: "UTC", defaultPageSize: 20, installedFeatures: features })),
@@ -106,9 +106,9 @@ describe("Sidebar", () => {
     );
     renderWithProviders(<MemoryRouter initialEntries={["/configuracion/consumo"]}><Sidebar collapsed={false} onToggleCollapsed={vi.fn()} isMobile={false} mobileOpen={false} onCloseMobile={vi.fn()}/></MemoryRouter>);
     const panel = await screen.findByRole("navigation", { name: "Administración" });
-    // The other page of Configuración that the same permission opens.
-    await within(panel).findByRole("link", { name: granted[0] === "ai.read" ? "Inteligencia artificial" : "General" });
     await waitFor(() => expect(served).toBe(true));
+    if (granted[0] === "settings.manage") await within(panel).findByRole("link", { name: "General" });
+    if (granted[0] === "ai.read" && shown) await within(panel).findByRole("link", { name: "Inteligencia artificial" });
     if (shown) {
       const link = await within(panel).findByRole("link", { name: "Consumo" });
       expect(link).toHaveAttribute("href", "/configuracion/consumo");
@@ -116,6 +116,7 @@ describe("Sidebar", () => {
       expect(within(panel).getAllByRole("link").at(-1)).toBe(link);
     } else {
       await waitFor(() => expect(within(panel).queryByRole("link", { name: "Consumo" })).not.toBeInTheDocument());
+      expect(within(panel).queryByRole("link", { name: "Inteligencia artificial" })).not.toBeInTheDocument();
     }
   });
 

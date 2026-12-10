@@ -57,9 +57,17 @@ export const whatsappLoginMethods: LoginMethods = {
   whatsappNumber: "15551632662",
 };
 
+export const systemPresentation = {
+  appearance: initialAppearance,
+  defaultCulture: "es",
+  defaultTimeZoneId: "America/Argentina/Buenos_Aires",
+  defaultPageSize: 20,
+  installedFeatures: ["arca", "assistant", "form-channels", "forms", "helpdesk", "whatsapp"],
+};
+
 /// Handlers por defecto. Cada test agrega los suyos con server.use(...).
 export const handlers = [
-  http.get("/api/settings/presentation", () => HttpResponse.json({ appearance: initialAppearance, defaultCulture: "es", defaultTimeZoneId: "America/Argentina/Buenos_Aires", defaultPageSize: 20 })),
+  http.get("/api/settings/presentation", () => HttpResponse.json(systemPresentation)),
   http.get("/.well-known/openid-configuration", () => HttpResponse.json({
     issuer: location.origin,
     authorization_endpoint: `${location.origin}/connect/authorize`,

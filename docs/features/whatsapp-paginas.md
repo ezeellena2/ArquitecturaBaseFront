@@ -25,6 +25,7 @@ Es el detalle de la guía [`src/features/whatsapp/AGENTS.md`](../../src/features
 ## Configuración › WhatsApp
 
 - **Configuración › WhatsApp** (RC3-A). `WhatsAppSettingsPage` copia el recorrido de Configuración general: lee con `refetchOnMount` y el editor arranca de una revisión leída ahora; Guardar manda los tres valores con la revisión, un 400 marca cada campo (un país por su lugar, `allowedCountries[1]`, va al de los países) y el 409 o un guardado incierto piden «Revisar valores actuales» con la comparación. Los países se eligen en el desplegable múltiple (`whatsAppCountries` de `shared/lib/countries`, con el prefijo en gris) y uno que no estaba guardado avisa su costo una vez. Textos en `whatsapp` (`settings.*`). Límites del asistente suma «Volver a ofrecer un formulario rechazado» y «Planillas y documentos» (RC2-B), con el mismo guardado.
+- **Conexión** ([WC1–WC4](../design/whatsapp-conexion.md)). La primera zona muestra el estado en su banda y once filas de sólo lectura. Tiene su propia consulta y recuperación. Al volver a comprobar conserva los datos previos y el borrador de los tres ajustes, incluso si la lectura falla. Un 429 deja el motivo en el botón con `DisabledReason`. El primer fallo ofrece recuperación en la zona y la causa va al aviso común. Un 403 muestra la página sin permiso. En el celular, Guardar y Descartar se reparten la banda y la acción de la zona ocupa todo su segundo renglón.
 
 ## El agente en el chat
 

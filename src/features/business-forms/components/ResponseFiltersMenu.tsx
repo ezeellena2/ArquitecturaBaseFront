@@ -68,7 +68,7 @@ function ReceivedRange({ query, zone, onApply }: { query: ResponseQuery; zone: s
 export function ResponseFiltersMenu({ formId, query, columns, zone, names = {}, disabled, onApply, quick }: {
   formId: string; query: ResponseQuery; columns: readonly ResponseColumn[]; zone: string; names?: Names; disabled?: boolean;
   onApply: (filter: ResponseFilter, versionIds: readonly string[], names?: Names) => void;
-  quick?: { readonly search: boolean; readonly hasApproval: boolean };
+  quick?: { readonly search: boolean; readonly hasApproval: boolean; readonly whatsappInstalled: boolean };
 }) {
   const { t } = useTranslation(["forms", "formEntries"]);
   const scope = useResponseScope();
@@ -109,10 +109,10 @@ export function ResponseFiltersMenu({ formId, query, columns, zone, names = {}, 
     ...(quick.search ? [{ key: "search", label: t("responses.search"), applied: !!query.search, onClear: () => apply({ search: undefined }),
       content: <TypedFilter label={t("responses.contains")} maxLength={100} value={query.search ?? ""} onCommit={text => apply({ search: text.trim() ? text : undefined })}/> }] : []),
     // The same lists as in the bar, with the field of the only piece to choose (DS1-A): «Todos…» first and apart takes the filter out.
-    { key: "channel", label: t("formEntries:sheet.channel"), applied: query.enteredInApp != null, onClear: () => apply({ enteredInApp: undefined }),
+    ...(quick.whatsappInstalled ? [{ key: "channel", label: t("formEntries:sheet.channel"), applied: query.enteredInApp != null, onClear: () => apply({ enteredInApp: undefined }),
       content: <Picker label={t("formEntries:sheet.channel")} first={{ id: "", label: t("formEntries:sheet.allChannels") }}
         options={[{ id: "true", label: t("formEntries:sheet.channels.app") }, { id: "false", label: t("responses.whatsapp") }]}
-        value={channel} onChange={id => { if (id !== channel) apply({ enteredInApp: id === "" ? undefined : id === "true" }); }}/> },
+        value={channel} onChange={id => { if (id !== channel) apply({ enteredInApp: id === "" ? undefined : id === "true" }); }}/> }] : []),
     { key: "state", label: t("approvals.state"), applied: !!query.state, onClear: () => apply({ state: undefined }),
       content: <Picker label={t("approvals.state")} first={{ id: "", label: t("approvals.allStates") }}
         options={([...quick.hasApproval ? ["Received", "PendingApproval", "Approved", "Rejected"] as const : [], "Voided"] as const).map(item => ({ id: item, label: t("approvals.states." + item) }))}

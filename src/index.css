@@ -476,6 +476,11 @@ table {
 [data-sonner-toaster][data-sonner-theme] {
   font-family: var(--font-sans);
 }
+@media (width < 640px) {
+  body:has([data-slot="fab"]) [data-sonner-toaster][data-y-position="bottom"] {
+    bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 4.25rem);
+  }
+}
 [data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
   align-items: flex-start;
 }

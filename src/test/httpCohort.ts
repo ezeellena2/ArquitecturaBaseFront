@@ -34,6 +34,9 @@ const cohorts = {
   dashboard: ["forms-dashboard-http", "FORMS_DASHBOARD_HTTP_CONTRACT_INPUT", "dashboard"],
   documents: ["forms-documents-http", "FORMS_DOCUMENTS_HTTP_CONTRACT_INPUT", "documents"],
   whatsappAssistantAgent: ["whatsapp-assistant-agent-http", "WHATSAPP_ASSISTANT_AGENT_HTTP_CONTRACT_INPUT", "whatsapp-assistant-agent"],
+  whatsappConnection: ["whatsapp-connection-http", "WHATSAPP_CONNECTION_HTTP_CONTRACT_INPUT", "whatsapp-connection"],
+  externalDatabases: ["external-databases-http", "EXTERNAL_DATABASES_HTTP_CONTRACT_INPUT", "external-databases"],
+  mcp: ["mcp-http", "MCP_CONNECTIONS_HTTP_INPUT", "mcp-connections"],
   // Soporte (AB-124, AB-173, AB-187, AB-189, AB-226, AB-236): the request (202), video upload grant, limits (with and without
   // classifies), similar open requests, pages of «Míos» and «De todos», request details (own, colleague's, followed, video,
   // WhatsApp), reply (202), join (202) and settings.

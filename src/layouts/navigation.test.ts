@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { administration, branchOf, forms, isFormsPath, isAdministrationPath, isBranch, parentLinkOf } from "./navigation";
+import { administration, branchOf, forms, isFormsPath, isAdministrationPath, isBranch, parentLinkOf, screenLinkOf } from "./navigation";
 
 describe("parentLinkOf", () => {
   it("finds the menu link a child route hangs from", () => {
@@ -104,9 +104,11 @@ it("places Configuración › Soporte in Administration with settings.manage and
   expect(isAdministrationPath("/configuracion/soporte")).toBe(true);
 });
 
-// SO63 (AB-224): «Soporte» goes after the module pages of WhatsApp and Formularios, and «Consumo» stays the last one (CO1-B).
-it("lists Configuración › Soporte after Formularios and before Consumo, the last one", () => {
+it("lists external databases and MCP after usage in settings", () => {
   const settingsBranch = administration.items.find(item => isBranch(item) && item.labelKey === "navigation.settings");
   const paths = settingsBranch && isBranch(settingsBranch) ? settingsBranch.children.map(link => link.to) : [];
-  expect(paths.slice(-4)).toEqual(["/configuracion/whatsapp", "/configuracion/formularios", "/configuracion/soporte", "/configuracion/consumo"]);
+  expect(paths.slice(-6)).toEqual(["/configuracion/whatsapp", "/configuracion/formularios", "/configuracion/soporte", "/configuracion/consumo", "/configuracion/bases-externas", "/configuracion/mcp"]);
+  expect(screenLinkOf("/configuracion/bases-externas")).toMatchObject({ permission: "externaldatabases.read", feature: "external-databases" });
+  expect(screenLinkOf("/configuracion/mcp")).toMatchObject({ permission: "mcp.read", feature: "mcp" });
+  expect(parentLinkOf("/configuracion/mcp/example")).toMatchObject({ to: "/configuracion/mcp" });
 });

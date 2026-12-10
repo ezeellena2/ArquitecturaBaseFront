@@ -6,10 +6,29 @@ import { expect, it, vi } from "vitest";
 import { renderRouteWithProviders, renderWithProviders } from "@/test/utils/renderWithProviders";
 import { queryClient } from "@/shared/api/queryClient";
 import { server } from "@/test/mocks/server";
-import { currentUser } from "@/test/mocks/handlers";
+import { currentUser, systemPresentation } from "@/test/mocks/handlers";
 import type { FormsOverviewNavigation } from "@/layouts/formsOverviewNavigation";
 import { FormOverviewCount } from "./FormOverviewCount";
 vi.mock("react-oidc-context", async () => { const actual = await vi.importActual<typeof import("react-oidc-context")>("react-oidc-context"); return { ...actual, useAuth: () => ({ isAuthenticated: true, isLoading: false, user: { access_token: "t" } }) }; });
+
+it("does not read either count when forms is disabled even on a forms URL", async () => {
+  const read = vi.fn(() => HttpResponse.json({}));
+  server.use(
+    http.get("/api/me", () => HttpResponse.json({
+      ...currentUser,
+      permissions: ["formapprovals.decide", "formdocuments.read"],
+    })),
+    http.get("/api/settings/presentation", () =>
+      HttpResponse.json({ ...systemPresentation, installedFeatures: [] })),
+    http.get("/api/forms/approvals/count", read),
+    http.get("/api/forms/documents/counts", read),
+  );
+
+  renderRouteWithProviders("/formularios");
+
+  expect(await screen.findByRole("heading", { name: "No encontramos esta página" })).toBeVisible();
+  expect(read).not.toHaveBeenCalled();
+});
 
 // The menu draws its skeleton while the count is pending: Reintentar goes back to it until the count arrives, also when a
 // count was already shown before the failure.

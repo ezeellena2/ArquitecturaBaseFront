@@ -42,6 +42,7 @@ function setup({ permissions = designer, ask, read, create, library }: { permiss
   const requests = { asks: [] as unknown[], reads: 0, creates: [] as unknown[] };
   server.use(
     http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions })),
+    http.get("/api/forms/menu", () => HttpResponse.json({ canManage: false, menus: [] })),
     http.get("/api/forms/documents/counts", () => HttpResponse.json({ forReview: 0, unclassified: 3, total: 3 })),
     http.post("/api/forms/documents/form-proposals", async ({ request }) => { requests.asks.push(await request.json()); return ask ? ask() : HttpResponse.json(pending, { status: 202 }); }),
     http.get("/api/forms/documents/form-proposals/:requestId", () => { requests.reads++; return read ? read(requests.reads) : HttpResponse.json(completed()); }),

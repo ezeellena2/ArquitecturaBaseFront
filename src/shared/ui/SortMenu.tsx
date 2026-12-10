@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { useRestoreFocusOnClose } from "@/shared/hooks/useRestoreFocusOnClose";
 import { parseSort, sortValue, startsDescending, type SortKind } from "@/shared/lib/sort";
+import { cn } from "@/shared/lib/utils";
 import { Button } from "./button";
 import type { Column } from "./DataTable";
 import { Dialog, DialogContent, DialogTitle } from "./dialog";
@@ -55,13 +56,15 @@ function PhoneGroup({ id, title, options }: { id: string; title: string; options
 /// abre a pantalla completa, con la × para cerrar.
 ///
 /// Arma la lista con las piezas de menú de «Columnas»; cuando llegue la pieza única para elegir (DS1-A), pasa a ella.
-export function SortMenu<TRow>({ columns, sort, onSortChange }: {
+export function SortMenu<TRow>({ columns, sort, onSortChange, compactOnPhone = false }: {
   /// Las columnas visibles de la tabla: la lista ofrece las que ordenan.
   columns: readonly Column<TRow>[];
   /// El orden que se ve: el de la dirección o, sin uno elegido, el de siempre si es una columna.
   sort?: string;
   /// Recibe el orden elegido, "campo" o "-campo" (`usePagination.setSort`).
   onSortChange: (sort: string) => void;
+  /// Gives the order a narrower trigger when it shares the phone's filter row.
+  compactOnPhone?: boolean;
 }) {
   const { t } = useTranslation();
   const phone = useMediaQuery("(width < 640px)");
@@ -76,6 +79,10 @@ export function SortMenu<TRow>({ columns, sort, onSortChange }: {
   const descending = !!parsed?.descending;
   const direction = (desc: boolean) => desc ? "desc" : "asc";
   const label = current ? t("sort.button", { column: current.label, order: t(`sort.${current.kind}.${direction(descending)}Short`) }) : t("sort.label");
+  const compact = phone && compactOnPhone;
+  const visibleLabel = compact && current?.kind === "text"
+    ? t("sort.button", { column: current.label, order: t(`sort.text.${direction(descending)}Compact`) })
+    : label;
   // Los dos sentidos, primero el útil.
   const directions = current ? [startsDescending(current.kind), !startsDescending(current.kind)] : [];
   const pickColumn = (option: SortOption) => {
@@ -85,10 +92,10 @@ export function SortMenu<TRow>({ columns, sort, onSortChange }: {
     if (current && desc !== descending) onSortChange(sortValue(current.id, desc));
   };
   const trigger = (
-    <Button type="button" variant="outline" aria-label={current ? t("sort.current", { order: label }) : undefined}
-      onClick={phone ? () => setOpen(true) : undefined} className="max-sm:w-full sm:ml-auto">
-      <SortIcon className="size-4" />
-      <span className="min-w-0 truncate max-sm:flex-1 max-sm:text-left">{label}</span>
+    <Button type="button" variant="outline" size={compact ? "touch" : "default"} aria-label={current ? t("sort.current", { order: visibleLabel }) : undefined}
+      onClick={phone ? () => setOpen(true) : undefined} className={cn("max-sm:w-full sm:ml-auto", compact && "gap-1.5 whitespace-nowrap px-2.5")}>
+      {compact ? null : <SortIcon className="size-4" />}
+      <span className="min-w-0 truncate max-sm:flex-1 max-sm:text-left">{visibleLabel}</span>
       <ChevronDownIcon className="size-3.5" />
     </Button>
   );

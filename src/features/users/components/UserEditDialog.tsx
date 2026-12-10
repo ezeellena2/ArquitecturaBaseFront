@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
+import { useSystemPresentation } from "@/shared/api/presentation";
 import { dismissNotification, notify } from "@/shared/ui/notifications";
 import { z } from "zod";
 import {
@@ -230,7 +231,9 @@ export function UserEditDialog({ user, prefetchedDetail, onClose }: { user: User
     // Si no llegan, la edición sigue sin ofrecer agregar un número: no hay nada que avisar.
     meta: { silent: true },
   });
-  const countries = methods?.whatsapp === true ? methods.whatsappCountries : [];
+  const { data: presentation } = useSystemPresentation();
+  const whatsappInstalled = presentation?.installedFeatures?.includes("whatsapp") === true;
+  const countries = whatsappInstalled && methods?.whatsapp === true ? methods.whatsappCountries : [];
   const whatsappEnabled = countries.length > 0;
   const effectiveCountry = country || (countries[0] ?? "");
 
@@ -264,7 +267,7 @@ export function UserEditDialog({ user, prefetchedDetail, onClose }: { user: User
   // reemplazaría un número verificado por uno sin verificar, y un error sobre ese campo no tendría dónde verse. Por eso
   // dibujar, mandar y ubicar los errores leen esta misma condición, y no la marca de "Agregar" sola.
   const isAddingEmail = addingEmail && detail?.email === null;
-  const isAddingPhone = addingPhone && phone === null;
+  const isAddingPhone = whatsappEnabled && addingPhone && phone === null;
 
   const visibleFields: UserFormField[] = ["displayName"];
 
@@ -560,8 +563,8 @@ export function UserEditDialog({ user, prefetchedDetail, onClose }: { user: User
                         }}
                       />
                     </FieldRow>
-                  ) : phone !== null || whatsappEnabled ? (
-                    // Un número que ya está se muestra siempre, aunque WhatsApp se haya apagado, para poder desvincularlo.
+                  ) : whatsappInstalled && (phone !== null || whatsappEnabled) ? (
+                    // Con el módulo instalado, un número previo se puede desvincular aunque el transporte esté apagado.
                     // Quitar va en rojo antes de confirmar (`destructive-outline`, aprobado con PF3 el 2026-11-03): la
                     // confirmación dice qué se pierde.
                     <AccountRow

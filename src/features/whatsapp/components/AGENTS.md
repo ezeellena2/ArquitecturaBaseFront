@@ -7,6 +7,7 @@ Presentan una conversación con las piezas comunes de `shared/ui` y piden a `hoo
 | Cabecera, modo, avisos y confirmaciones de la conversación | `ChatThread` |
 | Historial y sus tarjetas | `ChatTimeline`, `ChatAudio`, `ChatSpreadsheet`, `ChatLocation`, `ChatContact`, `LocationRequestCard`, `FormReplyCard`, `FormReplyValues`, `FormReplyFiles` |
 | Respuesta de texto y sugerencia del asistente | `ChatComposer` |
+| [Zona de sólo lectura de Configuración › WhatsApp](../../../../docs/features/whatsapp-componentes.md#conexión-en-configuración) | `WhatsAppConnectionSection` |
 | Diálogo para enviar un formulario o revisar una sugerencia | `FormComposer`, `FormCatalogPreparation` |
 | «Asistente»: pestañas, editor de un caso, conflicto y Probar | `AssistantProfileTab`, `AssistantKnowledgeTab`, `AssistantCasesTab`, `AssistantLimitsTab`, `AssistantCaseEditor`, `AssistantConflictReview`, `AssistantTestPanel`, `AssistantTextField`, `AssistantActionTag`, `assistantAgentParts` |
 | El agente en el chat (AS4): «Necesita una persona», el porqué de cada respuesta y sus líneas | `ChatNeedsPerson`, `ChatAssistantReply` |

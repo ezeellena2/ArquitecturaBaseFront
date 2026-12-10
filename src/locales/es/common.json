@@ -92,6 +92,8 @@
   },
   "wait": {
     "seconds": "{{seconds}} s",
+    "secondsLong_one": "{{count}} segundo",
+    "secondsLong_other": "{{count}} segundos",
     "hours": "{{hours}} h",
     "hoursMinutes": "{{hours}} h {{minutes}} min"
   },
@@ -132,6 +134,8 @@
     "formSettings": "Formularios",
     "helpdeskSettings": "Soporte",
     "usage": "Consumo",
+    "externalDatabases": "Bases externas",
+    "mcp": "Conexiones MCP",
     "appearance": "Apariencia",
     "whatsapp": "WhatsApp",
     "whatsappChat": "Chat",
@@ -255,7 +259,7 @@
     "order": "Orden",
     "button": "{{column}}, {{order}}",
     "current": "Ordenar por: {{order}}",
-    "text": { "asc": "De la A a la Z", "desc": "De la Z a la A", "ascPhrase": "de la A a la Z", "descPhrase": "de la Z a la A", "ascShort": "de la A a la Z", "descShort": "de la Z a la A" },
+    "text": { "asc": "De la A a la Z", "desc": "De la Z a la A", "ascPhrase": "de la A a la Z", "descPhrase": "de la Z a la A", "ascShort": "de la A a la Z", "descShort": "de la Z a la A", "ascCompact": "A a Z", "descCompact": "Z a A" },
     "number": { "asc": "De menor a mayor", "desc": "De mayor a menor", "ascPhrase": "de menor a mayor", "descPhrase": "de mayor a menor", "ascShort": "de menor a mayor", "descShort": "de mayor a menor" },
     "date": { "asc": "De la más antigua a la más reciente", "desc": "De la más reciente a la más antigua", "ascPhrase": "de la más antigua a la más reciente", "descPhrase": "de la más reciente a la más antigua", "ascShort": "más antigua primero", "descShort": "más reciente primero" },
     "yesNo": { "asc": "Primero «No»", "desc": "Primero «Sí»", "ascPhrase": "primero «No»", "descPhrase": "primero «Sí»", "ascShort": "«No» primero", "descShort": "«Sí» primero" },

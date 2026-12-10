@@ -29,6 +29,11 @@ function renderAt(path: string) {
           { path: "/formularios-compartidos", element: <ProtectedRoute permission={["formrecords.read", "formapprovals.decide"]} />, children: [{ index: true, element: <p>formularios compartidos</p> }] },
           { path: "/sin-alternativas", element: <ProtectedRoute permission={[]} />, children: [{ index: true, element: <p>sin alternativas</p> }] },
           {
+            path: "/configuracion/whatsapp",
+            element: <ProtectedRoute feature="whatsapp" permission="settings.manage" />,
+            children: [{ index: true, element: <p>configuración del módulo</p> }],
+          },
+          {
             path: "/usuarios",
             element: <ProtectedRoute permission="users.manage" />,
             children: [{ index: true, element: <p>usuarios protegidos</p> }],
@@ -172,6 +177,41 @@ describe("ProtectedRoute", () => {
     server.use(http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["formrecords.read"] })));
     renderAt("/sin-alternativas");
     expect(await screen.findByRole("heading", { level: 3, name: "No tenés permiso" })).toBeInTheDocument();
+  });
+
+  it("shows the missing page when the requested module is off even with the core permission", async () => {
+    authState.isAuthenticated = true;
+    authState.user = { access_token: "t" };
+    server.use(
+      http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["settings.manage"] })),
+      http.get("/api/settings/presentation", () => HttpResponse.json({ installedFeatures: ["forms"] })),
+    );
+
+    const router = renderAt("/configuracion/whatsapp");
+
+    expect(await screen.findByRole("link", { name: "Volver al inicio" })).toBeInTheDocument();
+    expect(screen.queryByText("configuración del módulo")).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/configuracion/whatsapp");
+  });
+
+  it("lets the user retry a failed presentation check for an installed module", async () => {
+    authState.isAuthenticated = true;
+    authState.user = { access_token: "t" };
+    let recovered = false;
+    server.use(
+      http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["settings.manage"] })),
+      http.get("/api/settings/presentation", () => recovered
+        ? HttpResponse.json({ installedFeatures: ["whatsapp"] })
+        : HttpResponse.json({ detail: "La presentación no respondió." }, { status: 500 })),
+    );
+
+    renderAt("/configuracion/whatsapp");
+
+    const retry = await screen.findByRole("button", { name: /reintentar/i });
+    expect(screen.queryByText("configuración del módulo")).not.toBeInTheDocument();
+    recovered = true;
+    await userEvent.click(retry);
+    expect(await screen.findByText("configuración del módulo")).toBeInTheDocument();
   });
 
 });

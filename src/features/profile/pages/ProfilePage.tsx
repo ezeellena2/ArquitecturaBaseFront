@@ -10,6 +10,7 @@ import { currentUserQueryKey, currentUserQueryKeyRoot, currentUserSubOf, fetchCu
 import { ApiError } from "@/shared/api/ApiError";
 import { errorFeedback, operationalErrorMessage } from "@/shared/api/errorFeedback";
 import { displayNameMaxLength } from "@/shared/api/accountRules";
+import { useSystemPresentation } from "@/shared/api/presentation";
 import { updateProfile, type UpdateProfileBody } from "@/shared/api/profile";
 import { isSupportedLanguage, supportedLanguages, type SupportedLanguage } from "@/shared/i18n";
 import { Button } from "@/shared/ui/button";
@@ -123,6 +124,8 @@ export function ProfilePage() {
   // EC-1: se refresca al montar aunque haya caché de 5 min del caparazón, para no sembrar el borrador con una revisión vieja.
   const currentUserQuery = useCurrentUser({ refetchOnMount: "always" });
   const { data: user, isPending, isError } = currentUserQuery;
+  const { data: presentation } = useSystemPresentation();
+  const whatsappInstalled = presentation?.installedFeatures?.includes("whatsapp") === true;
   const hasFreshUser = currentUserQuery.isSuccess && currentUserQuery.isFetchedAfterMount && !currentUserQuery.isFetching;
   const queryClient = useQueryClient();
   const formId = useId();
@@ -349,9 +352,9 @@ export function ProfilePage() {
           </>
         )}
 
-        <LoginMethodsCard user={user} loading={isPending} />
+        <LoginMethodsCard user={user} loading={isPending} whatsappInstalled={whatsappInstalled} />
 
-        <WhatsAppChatCard user={user} />
+        {whatsappInstalled ? <WhatsAppChatCard user={user} /> : null}
       </div>
     </Page>
   );

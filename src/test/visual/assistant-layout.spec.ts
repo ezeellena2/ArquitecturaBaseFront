@@ -54,4 +54,18 @@ for (const lang of ["es", "en"] as const) {
     await page.getByRole("button", { name: lang === "es" ? "Recargar pantalla" : "Reload page", exact: true }).click();
     await expect(page.getByRole("heading", { name: lang === "es" ? "Chat de WhatsApp" : "WhatsApp chat", exact: true })).toBeVisible();
   });
+
+  test(`a profile keeps email access when WhatsApp is not installed ${lang}`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: lang === "es" ? 1440 : 390, height: 1000 });
+    await page.goto(`/src/test/visual/index.html?screen=/perfil&scenario=profile-without-whatsapp&lang=${lang}`);
+    await expect(page.getByRole("heading", { name: lang === "es" ? "Medios de ingreso" : "Sign-in methods", exact: true })).toBeVisible();
+    await expect(page.getByText("ana@example.com", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("+54 9 11 5555-0123", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: lang === "es" ? "Chat de WhatsApp" : "WhatsApp chat", exact: true })).toHaveCount(0);
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: testInfo.outputPath("profile-without-whatsapp.png") });
+
+    await page.goto(`/src/test/visual/index.html?screen=/configuracion/whatsapp&scenario=profile-without-whatsapp&lang=${lang}`);
+    await expect(page.getByRole("link", { name: lang === "es" ? "Volver al inicio" : "Back to home", exact: true })).toBeVisible();
+  });
 }

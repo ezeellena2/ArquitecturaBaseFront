@@ -10,6 +10,7 @@ Funciones que llaman a `/api/whatsapp/chats/...` con `shared/api/httpClient` y g
 | Sugerencias del asistente | `assistant` |
 | Audio recibido: transcripción y bytes | `audio` |
 | El agente principal de «Asistente», su prueba y las cuentas para probar | `assistantAgent` (`assistantAgentKey`) |
+| Estado de la [conexión](../../../../docs/features/whatsapp-api.md#conexión-de-la-instalación) y ajustes independientes de Configuración › WhatsApp | `whatsappConnection`, `whatsappSettings` |
 | Consumidores de cuerpos exportados por el backend | `*HttpContract.test.ts`, `httpContract.test.ts`, `formRepliesHttp.test.ts` |
 
 ## Al modificar

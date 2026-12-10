@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { setDocumentScreenTitle } from "@/shared/lib/documentTitle";
+import { cn } from "@/shared/lib/utils";
 import { Link } from "react-router";
 import { ChevronLeftIcon } from "./icons";
 import { ActionTooltip } from "./ActionTooltip";
@@ -31,7 +32,9 @@ export function Page({
   title,
   backTo,
   status,
+  statusInlineOnMobile = false,
   actions,
+  fullWidthActionsOnMobile = false,
   help,
   children,
   viewport = false,
@@ -43,7 +46,9 @@ export function Page({
   loading?: boolean;
   backTo?: { to: string; label: string };
   status?: ReactNode;
+  statusInlineOnMobile?: boolean;
   actions?: ReactNode;
+  fullWidthActionsOnMobile?: boolean;
   /// Sólo cuando la pantalla entera necesita una aclaración que no es obvia: va en la (i) junto al título (tablero LC3).
   help?: string;
   children: ReactNode;
@@ -79,9 +84,10 @@ export function Page({
             <h1 className="min-w-0 truncate text-2xl font-semibold tracking-normal text-[var(--color-content)] max-sm:whitespace-normal max-sm:break-words">{title}</h1>
           )}
           {help ? <span className="inline-flex shrink-0 self-center"><InfoTip text={help} label={t("actions.moreInfo", { label: title })} /></span> : null}
-          {status ?<span className="flex shrink-0 items-center gap-2 max-sm:basis-full">{status}</span> : null}
+          {status ? <span className={cn("flex shrink-0 items-center gap-2", statusInlineOnMobile ? "max-sm:contents" : "max-sm:basis-full")}>{status}</span> : null}
         </span>
-        {actions ? <span className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 max-sm:w-full">{actions}</span> : null}
+        {actions ? <span className={cn("ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 max-sm:w-full",
+          fullWidthActionsOnMobile && "max-sm:grid max-sm:grid-cols-2 max-sm:[&>:only-child]:col-span-2 max-sm:[&>:first-child:nth-last-child(3)]:col-span-2 max-sm:[&_[data-slot=button]]:min-h-11 max-sm:[&_[data-slot=button]]:w-full")}>{actions}</span> : null}
       </header>
 
       <div className={viewport ? "flex min-h-0 flex-1 flex-col px-5 py-4" : "px-5 py-4"}>{children}</div>

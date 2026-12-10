@@ -9,6 +9,8 @@ interface RowActionBase {
   /// Nombre accesible completo, con el dato de la fila: "Eliminar a ana@ejemplo.com". Sin el dato, veinte
   /// filas dan veinte botones llamados igual y no hay forma de apretar el de una persona en concreto.
   accessibleName: string;
+  /// Stable across pending, tooltip changes and changes in the accessible name.
+  controlId?: string;
   icon: ComponentType<{ className?: string }>;
   /// Lo que no se puede deshacer. Va última del grupo y se tiñe de rojo solo al interactuar: un ícono rojo
   /// permanente grita en un listado de veinte filas.
@@ -53,17 +55,18 @@ const peligro = "hover:bg-[var(--color-danger)]/10 hover:text-[var(--color-dange
 
 /// Mientras trabaja no se atenúa (LC1-A): el aro ya dice que está ocupado.
 const trabajando = "disabled:opacity-100";
+const tactil = "h-11 w-11";
 
 /// Grupo segmentado: un solo borde alrededor y separadores entre los botones. Uno solo para todas las
 /// acciones, incluida la destructiva: separarla en una caja aparte fue una idea propia que el tablero no
 /// tiene, y en una fila de 44 px se lee como dos controles distintos en vez de uno.
 const grupo = "inline-flex overflow-hidden rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface)] divide-x divide-[var(--color-border)] [--color-content:var(--foreground)] [--color-content-muted:var(--muted-foreground)]";
 
-function BotonFila({ accion }: { accion: RowButtonAction }) {
+function BotonFila({ accion, touch }: { accion: RowButtonAction; touch: boolean }) {
   const reasonId = useId();
   const Icono = accion.icon;
   const disabledReason = !accion.pending && accion.disabledReason ? accion.disabledReason : null;
-  const clases = cn(boton, accion.destructive && !disabledReason ? peligro : undefined, accion.pending ? trabajando : undefined);
+  const clases = cn(boton, touch && tactil, accion.destructive && !disabledReason ? peligro : undefined, accion.pending ? trabajando : undefined);
   const dibujo = (
     <span aria-hidden="true" className="inline-flex">
       <Icono className="size-4.5" />
@@ -73,6 +76,7 @@ function BotonFila({ accion }: { accion: RowButtonAction }) {
     <ActionTooltip informative={!!disabledReason} label={disabledReason ?? accion.label}>
       <button
         type="button"
+        id={accion.controlId}
         aria-label={accion.accessibleName}
         aria-busy={accion.pending || undefined}
         aria-disabled={disabledReason ? true : undefined}
@@ -90,7 +94,7 @@ function BotonFila({ accion }: { accion: RowButtonAction }) {
   );
 }
 
-function Grupo({ acciones }: { acciones: RowAction[] }) {
+function Grupo({ acciones, touch }: { acciones: RowAction[]; touch: boolean }) {
   return (
     <span className={grupo}>
       {acciones.map((accion, posicion) => {
@@ -103,7 +107,7 @@ function Grupo({ acciones }: { acciones: RowAction[] }) {
           const Icono = accion.icon;
           return (
             <ActionTooltip key={posicion} label={accion.label}>
-              <Link to={accion.to} state={accion.state} aria-label={accion.accessibleName} onClick={accion.onSelect} className={cn(boton, accion.destructive ? peligro : undefined)}>
+              <Link id={accion.controlId} to={accion.to} state={accion.state} aria-label={accion.accessibleName} onClick={accion.onSelect} className={cn(boton, touch && tactil, accion.destructive ? peligro : undefined)}>
                 <span aria-hidden="true" className="inline-flex">
                   <Icono className="size-4.5" />
                 </span>
@@ -112,7 +116,7 @@ function Grupo({ acciones }: { acciones: RowAction[] }) {
           );
         }
 
-        return <BotonFila key={posicion} accion={accion} />;
+        return <BotonFila key={posicion} accion={accion} touch={touch} />;
       })}
     </span>
   );
@@ -124,7 +128,7 @@ function Grupo({ acciones }: { acciones: RowAction[] }) {
 ///
 /// El orden lo decide este componente, no quien lo usa: las inocuas primero y la destructiva última. Que sea
 /// por construcción es lo que hace que la memoria muscular sirva en todas las pantallas.
-export function RowActions({ actions }: { actions: RowAction[] }): ReactNode {
+export function RowActions({ actions, size = "default" }: { actions: RowAction[]; size?: "default" | "touch" }): ReactNode {
   const visibles = actions.filter((accion) => !accion.hidden);
 
   if (visibles.length === 0) {
@@ -134,7 +138,7 @@ export function RowActions({ actions }: { actions: RowAction[] }): ReactNode {
 
   return (
     <span className="inline-flex justify-end">
-      <Grupo acciones={[...visibles.filter((accion) => !accion.destructive), ...visibles.filter((accion) => accion.destructive)]} />
+      <Grupo touch={size === "touch"} acciones={[...visibles.filter((accion) => !accion.destructive), ...visibles.filter((accion) => accion.destructive)]} />
     </span>
   );
 }

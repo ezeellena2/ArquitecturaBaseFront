@@ -2,6 +2,10 @@
 
 Es el detalle de la guía [`src/features/whatsapp/components/AGENTS.md`](../../src/features/whatsapp/components/AGENTS.md). La guía es el índice: tiene las invariantes que cruzan todos los temas y, por tema, un resumen con el enlace a su sección de acá. Antes de tocar ese código, leé la sección de cada tema que toca el cambio; si cambia una regla, se actualiza acá en el mismo cambio.
 
+## Conexión en Configuración
+
+`WhatsAppConnectionSection` presenta la [zona aprobada](../design/whatsapp-conexion.md) con `Surface` y `DataList`. Los problemas que informa Meta van en la fila del dato afectado. Si el número pertenece a otra cuenta, el motivo va junto al identificador de la cuenta de WhatsApp Business. El icono y el texto sólo muestran si cada secreto está presente.
+
 ## Cabecera, modo y disponibilidad de la IA
 
 - **Cabecera.** Nombre y número del contacto; sin número, el dato «Sin número» (por qué no se puede responder lo dice el aviso sobre el compositor). La cuenta vinculada se muestra sólo con Send (sin Send el servidor manda `null` y no se interpreta como «sin vínculo»). El correo requiere `users.read` y «sin correo» se dice sólo si se puede leer; un correo oculto no deshabilita un formulario elegible. Mientras la conversación carga («Cargando la conversación…», con el aro en `role="status"`) o si falla, la cabecera conserva «Chats» en el celular.

@@ -701,11 +701,11 @@ código armado con el borrador. Se guarda con los colores, con un solo Guardar.
   con la tabla por modelo y el diálogo de precios, y la de WhatsApp por tipo de mensaje, cada una con su permiso y su módulo.
   Tablero CO1-B, lo que se fijó al registrar y piezas: [consumo.md](consumo.md). Capturas `usage-*.png`.
 
-### Etapas 2 a 4 de módulos por instalación (2026-12-07, elegidas, sin programar)
+### Etapas 2 a 4 de módulos por instalación (2026-12-07, elegidas)
 
 - **Configuración › WhatsApp, zona «Conexión» (WC):** una `Surface` de sólo lectura arriba de las tres de hoy, con el
   estado en la banda, «Volver a comprobar» y un `DataList` con el número, Meta, los secretos («Cargado» o «Falta») y las
-  plantillas: [whatsapp-conexion.md](whatsapp-conexion.md).
+  plantillas. La implementación y las escenas `whatsapp-settings-*` siguen [whatsapp-conexion.md](whatsapp-conexion.md).
 - **Configuración › Bases externas (BE):** listado con «Probar conexión» por fila y el diálogo de alta y edición, módulo
   `external-databases`: [bases-externas.md](bases-externas.md).
 - **Configuración › Conexiones MCP (MC):** lista y ruta hija `/configuracion/mcp/:connectionId` con las herramientas
@@ -1710,5 +1710,5 @@ para toda la app (RF3), en el celular (menos de 640 px):
 - **Las migas de más de tres niveles** empiezan con «…» y muestran los dos últimos: nunca tapan el avatar.
 - Los filtros, que el titular aprobó así: el buscador a todo el ancho y, debajo, los desplegables repartidos en un renglón.
 
-`Fab` es una pieza nueva de `shared/ui`; la lleva la primera pantalla que se programe con ella (Bases externas) y después
-se pasan a la regla los listados que hoy tienen su primaria en `Page` (Usuarios, Roles, Formularios, Carpetas).
+`Fab` vive en `shared/ui` y se estrenó en Bases externas. Quedan por adoptar la regla Usuarios, Roles, Formularios y
+Carpetas, que tienen su primaria en `Page`.

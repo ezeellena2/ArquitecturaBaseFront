@@ -1,9 +1,11 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import { queryClient } from "@/shared/api/queryClient";
+import { connectedWhatsApp, degradedWhatsApp, unconfiguredWhatsApp } from "@/test/fixtures/whatsappConnection";
 import { currentUser } from "@/test/mocks/handlers";
 import { server } from "@/test/mocks/server";
 import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
@@ -11,12 +13,15 @@ import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
 vi.mock("react-oidc-context", async () => ({ ...(await vi.importActual<typeof import("react-oidc-context")>("react-oidc-context")), useAuth: () => ({ isAuthenticated: true, isLoading: false, user: { access_token: "t" } }) }));
 // Configuración › WhatsApp (RC3-A, board confirmed on 2026-11-22): the three values of the installation, saved whole with their revision.
 const defaults = { revision: 2, flowSessionLifetimeHours: 24, allowedCountries: ["AR", "UY"], messageRetentionDays: 90 };
+const connectionPath = "/api/whatsapp/settings/connection";
+const metaUnavailable = () => HttpResponse.json({ code: "WhatsApp.Connection.MetaUnavailable" }, { status: 503 });
 let settings = { ...defaults };
 let writes: unknown[];
 beforeEach(() => {
   queryClient.clear(); settings = { ...defaults }; writes = [];
   server.use(http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["settings.manage"] })),
     http.get("/api/whatsapp/settings", () => HttpResponse.json(settings)),
+    http.get(connectionPath, () => HttpResponse.json(connectedWhatsApp)),
     http.put("/api/whatsapp/settings", async ({ request }) => {
       const body = await request.json() as { expectedRevision: number; flowSessionLifetimeHours: number; allowedCountries: string[]; messageRetentionDays: number };
       writes.push(body);
@@ -51,6 +56,156 @@ async function toggleCountry(name: string) {
   await userEvent.click(within(list).getByRole("option", { name }));
 }
 const header = () => screen.getByRole("heading", { level: 1, name: "WhatsApp" }).closest("header") as HTMLElement;
+async function connection() {
+  await days();
+  return within(await screen.findByRole("region", { name: "Conexión" }));
+}
+
+describe("WhatsApp connection", () => {
+  it("reserves the connection before the settings read completes", async () => {
+    let finishSettings!: () => void;
+    const gate = new Promise<void>(resolve => { finishSettings = resolve; });
+    server.use(http.get("/api/whatsapp/settings", async () => { await gate; return HttpResponse.json(settings); }));
+    renderRouteWithProviders("/configuracion/whatsapp");
+    try {
+      await screen.findByRole("heading", { level: 1, name: "WhatsApp" });
+      const zone = within(screen.getByRole("region", { name: "Conexión" }));
+      expect(zone.getByRole("status", { name: "Cargando la conexión…" })).toBeVisible();
+      expect(zone.getByRole("button", { name: "Volver a comprobar" })).toBeDisabled();
+      expect(within(header()).getByRole("button", { name: "Guardar cambios" })).toBeDisabled();
+      expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
+    } finally {
+      finishSettings();
+    }
+    expect(await (await connection()).findByText("Conectado")).toBeVisible();
+  });
+
+  it("renders the approved read-only rows above the editor", async () => {
+    renderRouteWithProviders("/configuracion/whatsapp");
+    const zone = await connection();
+    expect(await zone.findByText("Conectado", { exact: true })).toBeVisible();
+    expect(zone.getAllByRole("term").map(label => label.textContent)).toEqual([
+      "Número conectado", "Nombre verificado en Meta", "Identificador del número", "Cuenta de WhatsApp Business",
+      "Aplicación de Meta", "Webhook en Meta", "Token de acceso", "Secreto de la app", "Token del webhook",
+      "Plantilla de ingreso", "Plantilla de invitación",
+    ]);
+    expect(zone.getByText("109876543210987", { exact: true })).toBeVisible();
+    expect(zone.getByText("https://app.example.com/api/whatsapp/webhook", { exact: true })).toBeVisible();
+    expect(zone.getAllByText("Cargado", { exact: true })).toHaveLength(3);
+    expect(zone.getAllByText("Aprobada", { exact: true })).toHaveLength(2);
+    expect(zone.queryByText(/Última comprobación/)).not.toBeInTheDocument();
+    expect(screen.getByRole("main").querySelector("section")).toHaveAccessibleName("Conexión");
+  });
+
+  it("keeps template names with empty statuses when settings are absent", async () => {
+    server.use(http.get(connectionPath, () => HttpResponse.json(unconfiguredWhatsApp)));
+    renderRouteWithProviders("/configuracion/whatsapp");
+    const zone = await connection();
+    expect(await zone.findByText("Sin configurar")).toBeVisible();
+    expect(zone.getAllByText("Falta", { exact: true })).toHaveLength(3);
+    expect(zone.getAllByText("—", { exact: true })).toHaveLength(8);
+    expect(zone.getByText("invitacion", { exact: true })).toBeVisible();
+  });
+
+  it("shows each issue in its own row", async () => {
+    server.use(http.get(connectionPath, () => HttpResponse.json(degradedWhatsApp)));
+    renderRouteWithProviders("/configuracion/whatsapp");
+    const zone = await connection();
+    expect(await zone.findByText("Con problemas")).toBeVisible();
+    expect(zone.getByText("Meta lo rechazó: venció el 05/12/2026").closest("dd")?.previousElementSibling).toHaveTextContent("Token de acceso");
+    expect(zone.getByText("No está en Meta").closest("dd")?.previousElementSibling).toHaveTextContent("Plantilla de invitación");
+    expect(zone.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("shows an account mismatch in the WhatsApp Business account row", async () => {
+    server.use(http.get(connectionPath, () => HttpResponse.json({
+      ...connectedWhatsApp, state: "degraded", issueCode: "WhatsApp.Connection.AccountMismatch",
+    })));
+    renderRouteWithProviders("/configuracion/whatsapp");
+    const zone = await connection();
+    const mismatch = await zone.findByText("El número no pertenece a esta cuenta.");
+    expect(mismatch.closest("dd")?.previousElementSibling).toHaveTextContent("Cuenta de WhatsApp Business");
+    expect(zone.getByText("Con problemas")).toBeVisible();
+  });
+
+  it("retains its rows and the settings draft on a failed explicit refresh", async () => {
+    const error = vi.spyOn(toast, "error");
+    let reads = 0;
+    let finishRefresh!: () => void;
+    const gate = new Promise<void>(resolve => { finishRefresh = resolve; });
+    server.use(http.get(connectionPath, async () => {
+      if (++reads !== 2) return HttpResponse.json(connectedWhatsApp);
+      await gate;
+      return metaUnavailable();
+    }));
+    renderRouteWithProviders("/configuracion/whatsapp");
+    const zone = await connection();
+    expect(await zone.findByText("Conectado")).toBeVisible();
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await type(await days(), "30");
+    expect(reads).toBe(1);
+    await userEvent.click(zone.getByRole("button", { name: "Volver a comprobar" }));
+    expect(await zone.findByRole("button", { name: "Comprobando…" })).toBeDisabled();
+    expect(zone.getByText("+54 9 351 555-0100")).toBeVisible();
+    finishRefresh();
+    expect(await screen.findByText("No pudimos consultar a Meta")).toBeVisible();
+    expect(screen.getByText("Seguís viendo la comprobación anterior.")).toBeVisible();
+    expect(zone.getByText("Conectado")).toBeVisible();
+    expect(await days()).toHaveValue(30);
+    expect(error).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+    await waitFor(() => expect(reads).toBe(3));
+    expect(await days()).toHaveValue(30);
+    focusManager.setFocused(undefined);
+  });
+
+  it("recovers an initial failure inside its own region while the settings remain editable", async () => {
+    const error = vi.spyOn(toast, "error");
+    server.use(http.get(connectionPath, metaUnavailable));
+    renderRouteWithProviders("/configuracion/whatsapp");
+    const zone = await connection();
+    const retry = await zone.findByRole("button", { name: "Reintentar" });
+    expect(zone.getByRole("heading", { name: "No pudimos comprobar la conexión" })).toBeVisible();
+    expect(await screen.findByText("No pudimos leer la conexión")).toBeVisible();
+    expect(error).toHaveBeenCalledTimes(1);
+    await type(await days(), "31");
+    server.use(http.get(connectionPath, () => HttpResponse.json(connectedWhatsApp)));
+    await userEvent.click(retry);
+    expect(await zone.findByText("Conectado")).toBeVisible();
+    expect(await days()).toHaveValue(31);
+  });
+
+  it("honors the server cooldown and permits another explicit check when it ends", async () => {
+    let reads = 0;
+    server.use(http.get(connectionPath, () => ++reads === 2
+      ? HttpResponse.json({ retryAfter: 1 }, { status: 429, headers: { "Retry-After": "1" } })
+      : HttpResponse.json(connectedWhatsApp)));
+    renderRouteWithProviders("/configuracion/whatsapp");
+    const zone = await connection();
+    expect(await zone.findByText("Conectado")).toBeVisible();
+    const refresh = () => zone.getByRole("button", { name: "Volver a comprobar" });
+    await userEvent.click(refresh());
+    await waitFor(() => expect(refresh()).toHaveAttribute("aria-disabled", "true"));
+    expect(refresh()).toHaveAccessibleDescription("Podés volver a comprobar en 1 segundo.");
+    await userEvent.click(refresh());
+    expect(reads).toBe(2);
+    await waitFor(() => expect(refresh()).toBeEnabled(), { timeout: 3_000 });
+    expect(reads).toBe(2);
+    await userEvent.click(refresh());
+    await waitFor(() => expect(reads).toBe(3));
+  });
+
+  it("does not show previous connection details when permission is revoked", async () => {
+    renderRouteWithProviders("/configuracion/whatsapp");
+    const zone = await connection();
+    expect(await zone.findByText("Conectado")).toBeVisible();
+    server.use(http.get(connectionPath, () => HttpResponse.json({}, { status: 403 })));
+    await userEvent.click(zone.getByRole("button", { name: "Volver a comprobar" }));
+    expect(await screen.findByRole("heading", { name: /no tenés permiso/i })).toBeVisible();
+    expect(screen.queryByRole("region", { name: "Conexión" })).not.toBeInTheDocument();
+  });
+});
 
 describe("WhatsAppSettingsPage", () => {
   it("shows the three values in their sections, with Guardar off until something changes", async () => {

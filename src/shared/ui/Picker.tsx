@@ -304,6 +304,7 @@ export function Picker(props: PickerProps) {
 
   const nameId = `${uid}-name`, valueId = `${uid}-value`, listboxId = `${uid}-listbox`, triggerId = props.id ?? `${uid}-trigger`;
   const single = !multiple && !empty ? picks[0] : undefined;
+  const shortLabel = empty && !props.placeholder ? props.first?.short : single?.short;
   const marks = Object.fromEntries(Object.entries(props).filter(([key]) => key.startsWith("data-")));
   const triggerProps = {
     ...marks,
@@ -325,8 +326,8 @@ export function Picker(props: PickerProps) {
   const words = <><span id={nameId} hidden>{props.label}</span><span id={valueId} hidden>{spoken}</span></>;
   const arrow = <ChevronDownIcon aria-hidden="true" className="size-3.5 shrink-0 text-[var(--color-content-muted)] transition-transform group-aria-expanded:rotate-180"/>;
   const trigger = props.trigger === "button"
-    ? <Button {...triggerProps} variant="outline" className={cn("group", props.className)}>
-      {props.triggerLabel ? props.triggerLabel : <>{words}<span aria-hidden="true" className="truncate">{single?.short ?? spoken}</span></>}{arrow}
+    ? <Button {...triggerProps} variant="outline" size={props.size} className={cn("group", props.size === "touch" && "min-w-0 whitespace-nowrap px-2.5", props.className)}>
+      {props.triggerLabel ? props.triggerLabel : <>{words}<span aria-hidden="true" className="truncate">{shortLabel ?? spoken}</span></>}{arrow}
     </Button>
     : <button {...triggerProps} className={cn("group flex w-full min-w-0 items-center gap-2 rounded-md border border-input bg-[var(--color-control-surface)] px-2.5 text-left text-sm outline-none transition-[color,box-shadow]",
       props.size === "touch" ? "h-11" : "h-[var(--height-control)]",

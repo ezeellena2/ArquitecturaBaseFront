@@ -1,0 +1,110 @@
+
+{
+  "title": "Bases externas",
+  "search": "Buscar por nombre, código o base",
+  "filters": {
+    "label": "Estado",
+    "all": "Todos los estados",
+    "allShort": "Todos",
+    "active": "Activas",
+    "paused": "Pausadas",
+    "failed": "Con error en la última prueba",
+    "failedShort": "Con error",
+    "remove": "Quitar filtro {{status}}",
+    "clearAll": "Limpiar todo",
+    "clear": "Limpiar filtros"
+  },
+  "columns": {
+    "name": "Nombre",
+    "code": "Código",
+    "destination": "Destino",
+    "databaseName": "Base",
+    "isEnabled": "Estado",
+    "lastTestStatus": "Última prueba",
+    "lastTestedAtUtc": "Probada",
+    "actions": "Acciones"
+  },
+  "status": { "active": "Activa", "paused": "Pausada", "untested": "Sin probar", "succeeded": "Exitosa" },
+  "testFailure": {
+    "unavailable": { "label": "No responde", "detail": "No se pudo conectar al servidor SQL. Revisá el servidor y el túnel." },
+    "authentication": { "label": "Clave rechazada", "detail": "El servidor SQL rechazó las credenciales. Revisá el usuario y la contraseña." },
+    "writePrivilege": { "label": "Usuario con permiso de escritura", "detail": "El usuario SQL tiene permiso de escritura. Usá uno que sólo lea." },
+    "unverified": { "label": "Sólo lectura sin verificar", "detail": "No pudimos verificar que el usuario SQL sólo puede leer. Revisá sus permisos." },
+    "destination": { "label": "Destino no permitido", "detail": "El destino no está permitido por la configuración de esta instalación." },
+    "unknown": { "label": "Fallida", "detail": "No pudimos completar la prueba de conexión." }
+  },
+  "actions": {
+    "add": "Agregar base externa",
+    "test": "Probar conexión",
+    "testOf": "Probar conexión de {{name}}",
+    "testingOther": "Hay otra prueba de conexión en curso.",
+    "testWait": "Podés volver a probar en {{wait}}.",
+    "edit": "Editar",
+    "editOf": "Editar {{name}}",
+    "activate": "Activar",
+    "activateOf": "Activar {{name}}",
+    "pause": "Pausar",
+    "pauseOf": "Pausar {{name}}",
+    "delete": "Eliminar",
+    "deleteOf": "Eliminar {{name}}",
+    "deleting": "Eliminando…"
+  },
+  "empty": {
+    "initial": "Todavía no hay bases externas",
+    "filtered": "Ninguna base coincide con la búsqueda y un filtro",
+    "search": "Ninguna base coincide con la búsqueda",
+    "status": "Ninguna base coincide con el filtro"
+  },
+  "editor": {
+    "add": "Agregar",
+    "saving": "Guardando…",
+    "databaseName": "Base de datos",
+    "sqlUserName": "Usuario SQL",
+    "password": "Contraseña",
+    "passwordUnchanged": "Sin cambiar",
+    "host": "Host",
+    "port": "Puerto",
+    "tlsMode": "Modo TLS",
+    "commandTimeoutSeconds": "Tiempo límite (s)",
+    "hostNameInCertificate": "Nombre del certificado",
+    "codeHelp": "Identifica la conexión. Usá letras minúsculas, números o guiones.",
+    "hostHelp": "Usá 127.0.0.1 para un túnel local o un host autorizado para esta instalación.",
+    "tlsHelp": "El modo del túnel sólo está disponible con 127.0.0.1. Los otros modos validan el certificado del servidor.",
+    "certificateHelp": "Nombre que valida el certificado del servidor SQL cuando es distinto del host.",
+    "tls": {
+      "Mandatory": "Validar el certificado",
+      "Strict": "Validar el certificado (TDS 8)",
+      "TrustTunnelServerCertificate": "Confiar en el certificado del túnel"
+    },
+    "required": "Completá este campo.",
+    "invalidPort": "Usá un puerto entre {{min}} y {{max}}.",
+    "invalidTimeout": "Usá un tiempo límite de {{min}} a {{max}} segundos.",
+    "invalidCode": "Usá letras minúsculas, números o guiones.",
+    "inUse": "Ese código ya está en uso.",
+    "loadError": "No pudimos cargar la base externa",
+    "refreshError": "No pudimos actualizar la base externa",
+    "rereadAction": "Volver a leer",
+    "reread": "Volvimos a leer las bases externas",
+    "rereadFound": "Ya hay una base externa con el código {{code}}",
+    "rereadDetail": "Tus datos siguen acá. Podés guardarlos otra vez o cancelar para ver los valores actuales.",
+    "conflict": "Otro administrador cambió {{name}}",
+    "conflictDetail": "Tus datos siguen acá. Guardá otra vez para reemplazar los suyos o cancelá para ver los de ahora."
+  },
+  "delete": {
+    "title": "¿Eliminar {{name}}?",
+    "description": "Se borran la conexión y su contraseña guardada."
+  },
+  "notice": {
+    "load": "No pudimos cargar las bases externas",
+    "refresh": "No pudimos actualizar las bases externas",
+    "added": "Agregamos {{name}}",
+    "saved": "Guardamos {{name}}",
+    "deleted": "Eliminamos {{name}}",
+    "paused": "Pausamos {{name}}",
+    "activated": "Activamos {{name}}",
+    "responded": "{{name}} respondió en {{latency}} ms",
+    "onlyReads": "El usuario sólo puede leer.",
+    "testFailed": "{{name}} no quedó lista",
+    "testRateLimited": "Todavía no podés iniciar otra prueba"
+  }
+}

@@ -341,6 +341,52 @@
     }
   },
   "settings": {
+    "connection": {
+      "title": "Conexión",
+      "check": "Volver a comprobar",
+      "checking": "Comprobando…",
+      "loading": "Cargando la conexión…",
+      "loadFailed": "No pudimos comprobar la conexión",
+      "wait": "Podés volver a comprobar en {{wait}}.",
+      "loaded": "Cargado",
+      "missing": "Falta",
+      "state": { "connected": "Conectado", "not_configured": "Sin configurar", "degraded": "Con problemas" },
+      "fields": {
+        "number": "Número conectado",
+        "businessName": "Nombre verificado en Meta",
+        "numberId": "Identificador del número",
+        "businessAccount": "Cuenta de WhatsApp Business",
+        "metaApp": "Aplicación de Meta",
+        "webhook": "Webhook en Meta",
+        "accessToken": "Token de acceso",
+        "appSecret": "Secreto de la app",
+        "verifyToken": "Token del webhook",
+        "loginCode": "Plantilla de ingreso",
+        "invitation": "Plantilla de invitación"
+      },
+      "template": {
+        "approved": "Aprobada",
+        "pending": "Pendiente",
+        "rejected": "Rechazada",
+        "missing": "No está en Meta",
+        "unknown": "Sin comprobar"
+      },
+      "issues": {
+        "TokenExpiredOn": "Meta lo rechazó: venció el {{expiry}}",
+        "TokenExpired": "Meta lo rechazó: el token venció",
+        "TokenRejected": "Meta rechazó el token",
+        "PermissionDenied": "Al token le falta un permiso de Meta",
+        "AppUnverified": "Meta no pudo verificar la aplicación",
+        "PhoneUnavailable": "Meta no encontró el número",
+        "AccountMismatch": "El número no pertenece a esta cuenta.",
+        "WebhookMissing": "La cuenta no tiene un webhook en Meta"
+      },
+      "notice": {
+        "initial": "No pudimos leer la conexión",
+        "metaUnavailable": "No pudimos consultar a Meta",
+        "previous": "Seguís viendo la comprobación anterior."
+      }
+    },
     "title": "WhatsApp",
     "unavailable": "Configuración no disponible",
     "discard": "Descartar",
