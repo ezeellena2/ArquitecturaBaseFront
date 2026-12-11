@@ -1,5 +1,5 @@
 import type { WhatsAppSettings, WhatsAppSettingsSaveRequest } from "@/features/whatsapp/api/whatsappSettings";
-import { connectedWhatsApp, degradedWhatsApp, unconfiguredWhatsApp } from "../fixtures/whatsappConnection";
+import { connectedWhatsApp, degradedWhatsApp, unconfiguredWhatsApp, whatsappWithPhoneAndWebhookIssues } from "../fixtures/whatsappConnection";
 
 // Configuración › WhatsApp (RC3-A) without a server: the values of today (24 hours, Argentina and Uruguay, 90 days) and, in
 // `whatsapp-settings-conflict`, a save that another administrator got ahead of, with 60 days.
@@ -13,6 +13,10 @@ export function createWhatsAppSettingsVisualFixtures(scenario: string) {
         checks++;
         if (scenario === "whatsapp-settings-connection-unconfigured") return json(unconfiguredWhatsApp);
         if (scenario === "whatsapp-settings-connection-degraded") return json(degradedWhatsApp);
+        if (scenario === "whatsapp-settings-connection-phone-and-webhook") {
+          await releaseCheck();
+          return json(whatsappWithPhoneAndWebhookIssues);
+        }
         if (scenario === "whatsapp-settings-connection-loading" && checks === 1) await releaseCheck();
         if (scenario === "whatsapp-settings-connection-initial-error" && checks === 1) return json({ code: "WhatsApp.Connection.MetaUnavailable" }, 503);
         if (scenario === "whatsapp-settings-connection-refresh" && checks === 2) {

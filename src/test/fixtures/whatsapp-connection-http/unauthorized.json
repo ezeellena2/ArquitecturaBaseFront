@@ -1,1 +1,1 @@
-{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.2","title":"No autenticado","status":401,"detail":"Tenés que iniciar sesión para continuar.","traceId":"00-072b06c9b1c239db033a18c09b660257-439b0e7690fbb322-01","code":"Http.Unauthorized"}
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.2","title":"No autenticado","status":401,"detail":"Tenés que iniciar sesión para continuar.","traceId":"00-0b931d661e408e3893a02ef8bc718b40-ef1c185450ad8490-01","code":"Http.Unauthorized"}

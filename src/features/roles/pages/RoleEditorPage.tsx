@@ -250,7 +250,6 @@ function RoleEditor({ roleId }: { roleId: string | undefined }): ReactNode {
   const [needsReview, setNeedsReview] = useState(false);
   const [review, setReview] = useState<RoleListItem | undefined>();
   const [reading, setReading] = useState(false);
-  const [confirmingDrop, setConfirmingDrop] = useState(false);
   const reviewTitle = useRef<HTMLHeadingElement>(null);
   const reviewNoticeId = `roles:review:${roleId ?? "new"}`;
   useEffect(() => () => dismissNotification(reviewNoticeId), [reviewNoticeId]);
@@ -291,12 +290,7 @@ function RoleEditor({ roleId }: { roleId: string | undefined }): ReactNode {
   const isSystemRole = seededRole?.isSystemRole ?? false;
   const isReady = draft !== undefined && groups !== undefined;
   const isDirty = draft !== undefined && !isAdmin && !isSameDraft(draft, seeded);
-  // Un código que el catálogo cargado no declara (sacado del backend, o de un módulo que este navegador todavía no
-  // conoce) no tiene casilla, así que no hay forma de quitarlo, y si viaja el backend rechaza el rol entero. Se limpia al
-  // guardar y no al sembrar (sembrando sin él, la pantalla arrancaría con un cambio que nadie hizo), y antes se avisa
-  // cuáles se pierden (B2).
   const catalog = groups === undefined ? undefined : new Set(groups.flatMap((group) => group.permissions.map((permission) => permission.code)));
-  const unknownPermissions = draft === undefined || catalog === undefined ? [] : draft.permissions.filter((code) => !catalog.has(code));
 
   // El título y la miga siguen al nombre escrito, como en el tablero; Admin no se edita y se llama por su nombre.
   const typedName = draft?.name.trim() ?? "";
@@ -481,12 +475,6 @@ function RoleEditor({ roleId }: { roleId: string | undefined }): ReactNode {
 
     setNameError(undefined);
 
-    if (unknownPermissions.length > 0) {
-      setConfirmingDrop(true);
-
-      return;
-    }
-
     save();
   }
 
@@ -495,6 +483,7 @@ function RoleEditor({ roleId }: { roleId: string | undefined }): ReactNode {
       return;
     }
 
+    // El servidor conserva los permisos guardados fuera del catálogo. El pedido sólo edita los activos.
     const permissions = draft.permissions.filter((code) => catalog.has(code));
 
     mutation.mutate(
@@ -604,16 +593,6 @@ function RoleEditor({ roleId }: { roleId: string | undefined }): ReactNode {
           )}
         </form>
       )}
-
-      <ConfirmDialog
-        open={confirmingDrop}
-        onOpenChange={setConfirmingDrop}
-        title={t("editor.unknownPermissions.title")}
-        description={t("editor.unknownPermissions.description", { count: unknownPermissions.length, codes: unknownPermissions.join(", ") })}
-        confirmLabel={t("editor.unknownPermissions.confirm")}
-        destructive
-        onConfirm={save}
-      />
 
       <ConfirmDialog
         open={guard.isBlocked}

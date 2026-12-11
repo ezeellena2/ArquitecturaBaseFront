@@ -102,12 +102,72 @@ it("attaches a deployment validation error to the port without discarding the fo
   await userEvent.click(await screen.findByRole("button", { name: "Editar Casa central" }));
   const dialog = await screen.findByRole("dialog", { name: "Editar Casa central" });
   const port = await within(dialog).findByRole("spinbutton", { name: "Puerto" });
+  const password = within(dialog).getByLabelText("Contraseña");
   await userEvent.clear(port);
   await userEvent.type(port, "1433");
+  await userEvent.type(password, "replacement-test-value");
   await userEvent.click(within(dialog).getByRole("button", { name: "Guardar" }));
   expect(await within(dialog).findByRole("alert")).toHaveTextContent("Usá un puerto entre 14330 y 14399.");
   expect(port).toHaveAccessibleDescription("Usá un puerto entre 14330 y 14399.");
   expect(port).toHaveValue(1433);
+});
+
+it("requires a password in the field before saving a different SQL destination", async () => {
+  setup();
+  const updates: unknown[] = [];
+  server.use(http.put(endpoint + "/:id", async ({ request }) => {
+    updates.push(await request.json());
+    return HttpResponse.json({ ...connection, port: 14331, revision: 2 });
+  }));
+  renderRouteWithProviders(route);
+  await userEvent.click(await screen.findByRole("button", { name: "Editar Casa central" }));
+  const dialog = await screen.findByRole("dialog", { name: "Editar Casa central" });
+  const port = await within(dialog).findByRole("spinbutton", { name: "Puerto" });
+  const password = within(dialog).getByLabelText("Contraseña");
+  const save = within(dialog).getByRole("button", { name: "Guardar" });
+  expect(password).not.toBeRequired();
+
+  await userEvent.clear(port);
+  await userEvent.type(port, "14331");
+  expect(password).toBeRequired();
+  await userEvent.click(save);
+  expect(password).toHaveFocus();
+  expect(password).toHaveAccessibleDescription("Ingresá una contraseña para el nuevo destino SQL.");
+  expect(updates).toEqual([]);
+
+  await userEvent.type(password, "replacement-test-value");
+  await userEvent.click(save);
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  expect(updates).toEqual([expect.objectContaining({
+    port: 14331, password: "replacement-test-value", expectedRevision: 1,
+  })]);
+});
+
+it("requires a password for a draft whose destination differs from the revision reread after a conflict", async () => {
+  setup();
+  const updates: unknown[] = [];
+  server.use(
+    http.get(endpoint + "/:id", () => HttpResponse.json(updates.length ? { ...connection, port: 14331, revision: 2 } : connection)),
+    http.put(endpoint + "/:id", async ({ request }) => {
+      updates.push(await request.json());
+      return HttpResponse.json({ code: "ExternalDatabases.Connection.RevisionConflict" }, { status: 409 });
+    }),
+  );
+  renderRouteWithProviders(route);
+  await userEvent.click(await screen.findByRole("button", { name: "Editar Casa central" }));
+  const dialog = await screen.findByRole("dialog", { name: "Editar Casa central" });
+  const name = await within(dialog).findByRole("textbox", { name: "Nombre" });
+  const password = within(dialog).getByLabelText("Contraseña");
+  const save = within(dialog).getByRole("button", { name: "Guardar" });
+  await userEvent.type(name, " actualizada");
+  await userEvent.click(save);
+  expect(await screen.findByText("Otro administrador cambió Casa central")).toBeInTheDocument();
+  expect(name).toHaveValue("Casa central actualizada");
+  expect(within(dialog).getByRole("spinbutton", { name: "Puerto" })).toHaveValue(14330);
+  expect(password).toBeRequired();
+  await userEvent.click(save);
+  expect(password).toHaveFocus();
+  expect(updates).toEqual([expect.objectContaining({ port: 14330, password: null, expectedRevision: 1 })]);
 });
 
 it("requires a fresh detail read to open an edit even when the detail is cached", async () => {

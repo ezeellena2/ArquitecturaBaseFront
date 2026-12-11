@@ -62,6 +62,7 @@
     "sqlUserName": "Usuario SQL",
     "password": "Contraseña",
     "passwordUnchanged": "Sin cambiar",
+    "passwordRequiredForDestination": "Ingresá una contraseña para el nuevo destino SQL.",
     "host": "Host",
     "port": "Puerto",
     "tlsMode": "Modo TLS",

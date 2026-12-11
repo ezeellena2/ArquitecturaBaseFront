@@ -1,24 +1,32 @@
 {
   "schemaVersion": 1,
   "artifactSet": "external-databases",
-  "runId": "stage3-external-databases-20261210-103842Z",
-  "generatedAtUtc": "2026-12-10T10:38:42.5825336Z",
-  "repositoryHead": "5ee50617a27544ea2d56c470726759362bc88ac0",
+  "runId": "ab-315-20261211-003649Z",
+  "generatedAtUtc": "2026-12-11T00:36:49.8871297Z",
+  "repositoryHead": "898416cc044fdfc422862960448e5d533eda8bc3",
   "sourceState": [
-    "?? src/ArquitecturaBase.Api/Modules/ExternalDatabases/Controllers/ExternalDatabasesController.cs",
-    "?? src/ArquitecturaBase.Application/Modules/ExternalDatabases/Models/ExternalDatabaseConnectionResponse.cs",
-    "?? tests/ArquitecturaBase.Api.IntegrationTests/Modules/ExternalDatabases/ExternalDatabaseEndpointsTests.cs"
+    " M src/ArquitecturaBase.Application/Modules/ExternalDatabases/Services/ExternalDatabaseService.cs",
+    " M src/ArquitecturaBase.Domain/Modules/ExternalDatabases/ExternalDatabaseConnection.cs",
+    " M tests/ArquitecturaBase.Api.IntegrationTests/Modules/ExternalDatabases/ExternalDatabaseEndpointsTests.cs"
   ],
-  "command": "$env:EXTERNAL_DATABASES_HTTP_OUTPUT = \"../ArquitecturaBaseFront/src/test/fixtures/external-databases-http\"; dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj --no-restore -- --filter-namespace ArquitecturaBase.Api.IntegrationTests.Modules.ExternalDatabases",
+  "command": "pwsh -NoProfile -File harnesses/carril/carril.ps1 -- pwsh -NoProfile -File .artifacts/ab-314-321-review/ab315-integracion.ps1",
   "producer": "ArquitecturaBase backend ExternalDatabaseEndpointsTests",
   "sources": [
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/ExternalDatabases/ExternalDatabaseEndpointsTests.cs",
-      "sha256": "47a2f0f1590c8b191c2b395c71e0bc244bdc6f013be8bd8f1bbca9e7808313eb"
+      "sha256": "dbfe3236ab90a07d4ebb9a22eea6d49c72f8fae29bc44dc98fb089dbbb550ce6"
     },
     {
       "path": "src/ArquitecturaBase.Api/Modules/ExternalDatabases/Controllers/ExternalDatabasesController.cs",
       "sha256": "9d1039010fba6809b03901093687f4b783934a57f6874b4181625ca2ec8b9d46"
+    },
+    {
+      "path": "src/ArquitecturaBase.Application/Modules/ExternalDatabases/Services/ExternalDatabaseService.cs",
+      "sha256": "be43e9d3b283a31303752f5dd512d619abbfd4e727d3c2281d3e1bc7e2dc2c80"
+    },
+    {
+      "path": "src/ArquitecturaBase.Domain/Modules/ExternalDatabases/ExternalDatabaseConnection.cs",
+      "sha256": "d43621239a53d1b176c3d4c17f81be4945e3e69b27184eef0ab694441e92a264"
     },
     {
       "path": "src/ArquitecturaBase.Application/Modules/ExternalDatabases/Models/ExternalDatabaseConnectionResponse.cs",
@@ -30,27 +38,32 @@
     {
       "name": "created.json",
       "length": 425,
-      "sha256": "895629c9bace10db878c8933c3ed5e822d3baa710e915cb5e422150e1208eaf8"
+      "sha256": "b749419b91af4a8d84aa0e9854214e3c41fabf966338d00dfcd277dcecdde55a"
     },
     {
       "name": "list.json",
       "length": 588,
-      "sha256": "eee6817daa895894f92c17126ae48e0de15b9284aa9ae808ac30b8cae7ab5d97"
+      "sha256": "a5a2c34329cee77e8e202dc590b30ebdb373e7cfdc93830be146e1e0f7f16200"
+    },
+    {
+      "name": "password-required-for-destination.json",
+      "length": 379,
+      "sha256": "cffca4f0766a3829d9efde607134a7a85070642e0e05dffede57121c057ce4e9"
     },
     {
       "name": "port-not-allowed.json",
       "length": 386,
-      "sha256": "c007b924355acb0f0a7330d3c5ea1dcc2d275690336589bf74be948e46e0aef7"
+      "sha256": "158ae840ea472390ab1b1564b139fe176355265f9fc0176d3b422221c70440cc"
     },
     {
       "name": "revision-conflict.json",
       "length": 272,
-      "sha256": "c0d0f4f6005a73595775dd55068a221c050d55577cc95218252b958407af0fb0"
+      "sha256": "983480f968f842a7cf71a0a686867d6c8fe3d5d2aba7ebfcee180a10d2f98afb"
     },
     {
       "name": "test-failed.json",
       "length": 487,
-      "sha256": "7e223987ae5f374028a7167ca67bc89194eea40e87ea0cb916f12dcbb34213f5"
+      "sha256": "7b78c98fb38c3e71e2874ca253544352c8d20693fbdf23a30b7f836b91c9b5c8"
     }
   ]
 }

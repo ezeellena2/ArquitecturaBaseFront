@@ -25,9 +25,10 @@ const page = z.strictObject({
 });
 const problemHeaders = { "content-type": "application/problem+json" };
 
-it("consumes the five unchanged HTTP bodies produced by the external database endpoints", async () => {
+it("consumes the HTTP bodies produced by the external database endpoints", async () => {
   expect(cohort.verify().captures.map(capture => capture.name).sort()).toEqual([
-    "created.json", "list.json", "port-not-allowed.json", "revision-conflict.json", "test-failed.json",
+    "created.json", "list.json", "password-required-for-destination.json", "port-not-allowed.json",
+    "revision-conflict.json", "test-failed.json",
   ]);
   const createdBody = connection.parse(cohort.json("created.json"));
   const detail = `${path}/${createdBody.id}`;
@@ -61,4 +62,13 @@ it("consumes the five unchanged HTTP bodies produced by the external database en
     status: 400, code: "ExternalDatabases.Connection.DestinationNotAllowed",
     errors: { port: [expect.stringMatching(/14330.*14399/)] },
   });
+
+  const passwordRequired = z.strictObject({
+    type: z.string(), title: z.string(), status: z.literal(400), detail: z.string(),
+    traceId: z.string(), code: z.literal("ExternalDatabases.Connection.PasswordRequiredForDestination"),
+    errors: z.strictObject({ password: z.array(z.string().min(1)).min(1) }),
+  }).parse(cohort.json("password-required-for-destination.json"));
+  server.use(http.put(detail, () => cohort.response("password-required-for-destination.json", 400, problemHeaders)));
+  await expect(updateExternalDatabase(created.id, { ...input, port: 14331, password: null }, tested.revision))
+    .rejects.toMatchObject({ status: passwordRequired.status, code: passwordRequired.code, errors: passwordRequired.errors });
 });

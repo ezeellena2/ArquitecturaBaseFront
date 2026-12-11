@@ -16,25 +16,13 @@ const fields = [
   "number", "businessName", "numberId", "businessAccount", "metaApp", "webhook", "accessToken", "appSecret", "verifyToken", "loginCode", "invitation",
 ] as const;
 type Field = typeof fields[number];
-type IssueCode = NonNullable<WhatsAppConnection["issueCode"]>;
 
-// Match the lines that the app name and ID, callback URL and sign-in template use in the narrow two-column layout.
+// Keep space for the usual values and connection issues in the narrow two-column layout.
 const mobileValueHeight: Partial<Record<Field, string>> = {
+  number: "max-sm:min-h-[3lh]",
   metaApp: "max-sm:min-h-[2lh]",
-  webhook: "max-sm:min-h-[2lh] max-[23rem]:min-h-[3lh]",
+  webhook: "max-sm:min-h-[3lh]",
   loginCode: "max-sm:min-h-[2lh]",
-};
-
-const issueField: Record<IssueCode, Field> = {
-  "WhatsApp.Connection.TokenExpired": "accessToken",
-  "WhatsApp.Connection.TokenRejected": "accessToken",
-  "WhatsApp.Connection.PermissionDenied": "accessToken",
-  "WhatsApp.Connection.AppUnverified": "metaApp",
-  "WhatsApp.Connection.PhoneUnavailable": "number",
-  "WhatsApp.Connection.PhoneMessagingLimited": "number",
-  "WhatsApp.Connection.PhoneDisplayNamePending": "number",
-  "WhatsApp.Connection.WebhookMissing": "webhook",
-  "WhatsApp.Connection.AccountMismatch": "businessAccount",
 };
 
 const states = {
@@ -111,18 +99,19 @@ export function WhatsAppConnectionSection({ connection, timeZone }: {
       loginCode: templateValue("loginCode"),
       invitation: templateValue("invitation"),
     };
-    const issueCode = data.issueCode;
-    const affected = issueCode ? issueField[issueCode] : undefined;
+    const issues: Partial<Record<Field, WhatsAppConnection["issues"][keyof WhatsAppConnection["issues"]]>> = data.issues;
     const expiry = data.tokenExpiresAtUtc && formatDateInZone(data.tokenExpiresAtUtc, i18n.language, timeZone);
-    const issue = issueCode === "WhatsApp.Connection.TokenExpired" && expiry ? t("settings.connection.issues.TokenExpiredOn", { expiry })
-      : issueCode ? t(`settings.connection.issues.${issueCode.replace("WhatsApp.Connection.", "")}`) : null;
-    body = <DataList flush refreshing={isRefreshing} items={fields.map(field => ({
-      key: field, label: t(`settings.connection.fields.${field}`),
-      value: reserveValueHeight(field, field === affected ? <>
+    body = <DataList flush refreshing={isRefreshing} items={fields.map(field => {
+      const issueCode = issues[field];
+      const issue = issueCode === "WhatsApp.Connection.TokenExpired" && expiry
+        ? t("settings.connection.issues.TokenExpiredOn", { expiry })
+        : issueCode ? t(`settings.connection.issues.${issueCode.replace("WhatsApp.Connection.", "")}`) : null;
+      const value = issue ? <>
         {field !== "accessToken" && values[field] ? <>{values[field]}{" · "}</> : null}
         <ValueStatus tone="danger">{issue}</ValueStatus>
-      </> : values[field] ?? missing),
-    }))} />;
+      </> : values[field] ?? missing;
+      return { key: field, label: t(`settings.connection.fields.${field}`), value: reserveValueHeight(field, value) };
+    })} />;
   } else if (isLoading) {
     body = <div role="status" aria-label={t("settings.connection.loading")}>
       <div aria-hidden="true">

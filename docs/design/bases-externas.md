@@ -59,8 +59,9 @@ fila «Etapa 3». El lienzo es privado: este documento congela lo elegido. Imág
 2. **Código** \* (i)
 3. **Host** \* (i) y **Puerto** \*, en un renglón (el puerto, angosto)
 4. **Base de datos** \*
-5. **Usuario SQL** \* y **Contraseña** (\* sólo al agregar), en un renglón. Al editar, la contraseña va vacía con
-   «Sin cambiar» en gris y nunca se precarga; vacía conserva la guardada.
+5. **Usuario SQL** \* y **Contraseña**, en un renglón. La contraseña es obligatoria al agregar o al cambiar
+   el host, el puerto, la base, el usuario SQL, el modo TLS o el nombre del certificado. Al editar se abre vacía.
+   Mientras el destino conserva su identidad, muestra «Sin cambiar» y vacía conserva la guardada.
 6. **Modo TLS** \* (i), en la pieza para elegir, y **Tiempo límite (s)** \*, en un renglón. Las opciones:
    - «Validar el certificado» (`Mandatory`);
    - «Validar el certificado (TDS 8)» (`Strict`);

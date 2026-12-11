@@ -5,5 +5,5 @@ Configuración › Bases externas administra conexiones de SQL Server de sólo l
 
 - La ruta y el menú requieren el módulo instalado y `externaldatabases.read`. Las escrituras y las pruebas requieren `externaldatabases.manage`.
 - El listado delega búsqueda, estado, orden y paginado al servidor. La URL conserva esas elecciones. En el celular usa tarjetas de datos y un `Fab`.
-- El editor guarda la contraseña sólo en su borrador activo. Una edición con contraseña vacía conserva la guardada. Ante un conflicto de revisión, el editor relee y conserva el borrador para el próximo Guardar.
+- El editor guarda la contraseña sólo en su borrador activo. Si la identidad SQL cambia, exige una contraseña para el nuevo destino. Ante un conflicto de revisión, relee la identidad y la revisión juntas y conserva el borrador para el próximo Guardar.
 - La prueba guarda su resultado en la API y muestra la demora en el aviso. El resultado en la lista conserva el estado, la causa y la fecha.

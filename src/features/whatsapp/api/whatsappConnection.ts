@@ -8,6 +8,24 @@ const template = z.strictObject({
   status: z.enum(["approved", "pending", "rejected", "missing", "unknown"]),
 });
 
+const accountIssue = z.literal("WhatsApp.Connection.AccountMismatch");
+const accessTokenIssue = z.enum([
+  "WhatsApp.Connection.TokenExpired", "WhatsApp.Connection.TokenRejected", "WhatsApp.Connection.PermissionDenied",
+]);
+const metaAppIssue = z.literal("WhatsApp.Connection.AppUnverified");
+const numberIssue = z.enum([
+  "WhatsApp.Connection.PhoneUnavailable", "WhatsApp.Connection.PhoneMessagingLimited", "WhatsApp.Connection.PhoneDisplayNamePending",
+]);
+const webhookIssue = z.literal("WhatsApp.Connection.WebhookMissing");
+const issueCode = z.union([accountIssue, accessTokenIssue, metaAppIssue, numberIssue, webhookIssue]).nullable();
+const issues = z.strictObject({
+  businessAccount: accountIssue.nullable(),
+  accessToken: accessTokenIssue.nullable(),
+  metaApp: metaAppIssue.nullable(),
+  number: numberIssue.nullable(),
+  webhook: webhookIssue.nullable(),
+});
+
 const connection = z.strictObject({
   state: z.enum(["connected", "not_configured", "degraded"]),
   displayPhoneNumber: nullableText,
@@ -21,21 +39,27 @@ const connection = z.strictObject({
   secrets: z.strictObject({ hasAccessToken: z.boolean(), hasAppSecret: z.boolean(), hasWebhookVerifyToken: z.boolean() }),
   templates: z.array(template).length(2).refine(items => new Set(items.map(item => item.kind)).size === 2),
   checkedAtUtc: z.iso.datetime({ offset: true }),
-  issueCode: z.enum([
-    "WhatsApp.Connection.TokenExpired", "WhatsApp.Connection.TokenRejected", "WhatsApp.Connection.PermissionDenied",
-    "WhatsApp.Connection.AppUnverified", "WhatsApp.Connection.PhoneUnavailable", "WhatsApp.Connection.PhoneMessagingLimited",
-    "WhatsApp.Connection.PhoneDisplayNamePending", "WhatsApp.Connection.WebhookMissing",
-    "WhatsApp.Connection.AccountMismatch",
-  ]).nullable(),
+  issueCode,
+  issues: issues.optional(),
   tokenExpiresAtUtc: z.iso.datetime({ offset: true }).nullable(),
-});
+}).transform(data => ({
+  ...data,
+  // An older API can ignore includeIssues during rollout and return only the published issue code.
+  issues: data.issues ?? {
+    businessAccount: accountIssue.safeParse(data.issueCode).data ?? null,
+    accessToken: accessTokenIssue.safeParse(data.issueCode).data ?? null,
+    metaApp: metaAppIssue.safeParse(data.issueCode).data ?? null,
+    number: numberIssue.safeParse(data.issueCode).data ?? null,
+    webhook: webhookIssue.safeParse(data.issueCode).data ?? null,
+  },
+}));
 
 export type WhatsAppConnection = z.infer<typeof connection>;
 export type WhatsAppConnectionTemplate = z.infer<typeof template>;
 export const whatsAppConnectionKey = ["whatsapp-settings-connection"] as const;
 
 export async function fetchWhatsAppConnection(signal: AbortSignal): Promise<WhatsAppConnection> {
-  const result = connection.safeParse(await api.get<unknown>("/api/whatsapp/settings/connection", { signal, cache: "no-store" }));
+  const result = connection.safeParse(await api.get<unknown>("/api/whatsapp/settings/connection?includeIssues=true", { signal, cache: "no-store" }));
   if (!result.success) throw new Error("Unsupported WhatsApp connection response.");
   return result.data;
 }

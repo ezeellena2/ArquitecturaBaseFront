@@ -4,7 +4,7 @@ Es el detalle de la guía [`src/features/whatsapp/api/AGENTS.md`](../../src/feat
 
 ## Conexión de la instalación
 
-`whatsappConnection` consume `GET /api/whatsapp/settings/connection` con `settings.manage` y `cache: no-store`. El contrato cerrado incluye los datos de Meta, sólo indicadores de presencia de los secretos y una plantilla de ingreso y otra de invitación. Traduce los estados y problemas por código. Un 503 con `WhatsApp.Connection.MetaUnavailable` conserva la comprobación anterior en la vista, y un 429 aplica el `retryAfter` común.
+`whatsappConnection` consume `GET /api/whatsapp/settings/connection?includeIssues=true` con `settings.manage` y `cache: no-store`. El contrato cerrado incluye los datos de Meta, sólo indicadores de presencia de los secretos y una plantilla de ingreso y otra de invitación. El objeto solicitado `issues` admite un código traducible o `null` por cada fila de cuenta, token, aplicación, número y webhook. Ante un cuerpo anterior, el cliente asigna `issueCode` a su fila. Un 503 con `WhatsApp.Connection.MetaUnavailable` conserva la comprobación anterior en la vista, y un 429 aplica el `retryAfter` común.
 
 ## Hilo
 

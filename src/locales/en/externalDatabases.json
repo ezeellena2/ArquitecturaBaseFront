@@ -62,6 +62,7 @@
     "sqlUserName": "SQL user",
     "password": "Password",
     "passwordUnchanged": "Unchanged",
+    "passwordRequiredForDestination": "Enter a password for the new SQL destination.",
     "host": "Host",
     "port": "Port",
     "tlsMode": "TLS mode",

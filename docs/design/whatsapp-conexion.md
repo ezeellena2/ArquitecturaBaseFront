@@ -45,7 +45,7 @@ banda de `Page` y no tocan esta zona: es sólo lectura.
 | Plantilla de invitación | igual |
 
 - Un dato que falta es «—» en gris. Un problema lo dice su propio renglón, en peligro y con su ícono, y en ese mismo
-  renglón dice qué pasa: «Meta lo rechazó: venció el 05/12/2026» (`issueCode` traducido). No hay una zona aparte de
+  renglón dice qué pasa: «Meta lo rechazó: venció el 05/12/2026» (el código de esa fila en `issues` se traduce). No hay una zona aparte de
   problemas ni leyendas.
 
 ## Estados

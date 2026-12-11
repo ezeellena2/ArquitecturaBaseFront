@@ -382,12 +382,10 @@ describe("RoleEditorPage", () => {
     expect(screen.queryByRole("textbox", { name: "Nombre" })).not.toBeInTheDocument();
   });
 
-  it("warns which permissions the catalog no longer declares before saving without them (B2)", async () => {
-    // Sacado del catálogo que cargó la pantalla pero guardado en el rol: no tiene casilla, así que no hay forma de
-    // quitarlo, y si viaja en el PUT el backend rechaza el rol entero. Antes de quitarlo, la pantalla lo dice.
+  it("saves edits directly and only sends permissions from the active catalog", async () => {
     const updates: unknown[] = [];
     server.use(
-      ...editorHandlers([admin, user, { ...support, permissions: [...support.permissions, "reports.export"] }, audit]),
+      ...editorHandlers([admin, user, { ...support, permissions: [...support.permissions, "whatsapp.read"] }, audit]),
       http.put("/api/roles/r3", async ({ request }) => {
         updates.push(await request.json());
 
@@ -402,18 +400,6 @@ describe("RoleEditorPage", () => {
 
     await userEvent.click(screen.getByRole("checkbox", { name: "Administrar roles" }));
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
-
-    const warning = await screen.findByRole("dialog", { name: "¿Guardar sin los permisos que esta pantalla no conoce?" });
-    expect(warning).toHaveTextContent("El rol tiene un permiso que esta pantalla no conoce (reports.export): si guardás, el rol lo pierde.");
-    expect(updates).toEqual([]);
-
-    // Cancelar no guarda y deja el borrador como estaba.
-    await userEvent.click(within(warning).getByRole("button", { name: "Cancelar" }));
-    expect(updates).toEqual([]);
-    expect(screen.getByRole("checkbox", { name: "Administrar roles" })).toBeChecked();
-
-    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
-    await userEvent.click(within(await screen.findByRole("dialog", { name: "¿Guardar sin los permisos que esta pantalla no conoce?" })).getByRole("button", { name: "Guardar igual" }));
 
     await waitFor(() =>
       expect(updates).toEqual([
@@ -957,6 +943,7 @@ describe("RoleEditorPage", () => {
     const crumbs = within(screen.getByRole("navigation", { name: /migas de pan/i }));
     await userEvent.click(crumbs.getByRole("link", { name: "Inicio" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: "Nombre" })).not.toBeInTheDocument());
 
     await waitFor(() => expect(release).toBeDefined());
     release?.();

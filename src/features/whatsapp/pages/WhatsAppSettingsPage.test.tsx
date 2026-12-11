@@ -5,7 +5,7 @@ import { HttpResponse, http } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import { queryClient } from "@/shared/api/queryClient";
-import { connectedWhatsApp, degradedWhatsApp, unconfiguredWhatsApp } from "@/test/fixtures/whatsappConnection";
+import { connectedWhatsApp, degradedWhatsApp, unconfiguredWhatsApp, whatsappWithPhoneAndWebhookIssues } from "@/test/fixtures/whatsappConnection";
 import { currentUser } from "@/test/mocks/handlers";
 import { server } from "@/test/mocks/server";
 import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
@@ -119,7 +119,9 @@ describe("WhatsApp connection", () => {
 
   it("shows an account mismatch in the WhatsApp Business account row", async () => {
     server.use(http.get(connectionPath, () => HttpResponse.json({
-      ...connectedWhatsApp, state: "degraded", issueCode: "WhatsApp.Connection.AccountMismatch",
+      ...connectedWhatsApp, state: "degraded", issues: {
+        ...connectedWhatsApp.issues, businessAccount: "WhatsApp.Connection.AccountMismatch",
+      },
     })));
     renderRouteWithProviders("/configuracion/whatsapp");
     const zone = await connection();
@@ -133,7 +135,7 @@ describe("WhatsApp connection", () => {
     ["WhatsApp.Connection.PhoneMessagingLimited", "Meta limitó el envío de mensajes de este número."],
   ])("shows %s next to the connected number", async (issueCode, message) => {
     server.use(http.get(connectionPath, () => HttpResponse.json({
-      ...connectedWhatsApp, state: "degraded", issueCode,
+      ...connectedWhatsApp, state: "degraded", issues: { ...connectedWhatsApp.issues, number: issueCode },
     })));
     renderRouteWithProviders("/configuracion/whatsapp");
     const zone = await connection();
@@ -143,30 +145,35 @@ describe("WhatsApp connection", () => {
     expect(zone.getByText("Con problemas")).toBeVisible();
   });
 
-  it("retains its rows and the settings draft on a failed explicit refresh", async () => {
+  it("shows both confirmed problems in their rows and keeps them on a failed explicit refresh", async () => {
     const error = vi.spyOn(toast, "error");
     let reads = 0;
     let finishRefresh!: () => void;
     const gate = new Promise<void>(resolve => { finishRefresh = resolve; });
     server.use(http.get(connectionPath, async () => {
-      if (++reads !== 2) return HttpResponse.json(connectedWhatsApp);
+      if (++reads !== 2) return HttpResponse.json(whatsappWithPhoneAndWebhookIssues);
       await gate;
       return metaUnavailable();
     }));
     renderRouteWithProviders("/configuracion/whatsapp");
     const zone = await connection();
-    expect(await zone.findByText("Conectado")).toBeVisible();
+    expect(await zone.findByText("Con problemas")).toBeVisible();
+    const number = zone.getByText("El número no está disponible en Meta.");
+    const webhook = zone.getByText("Falta configurar el webhook de esta app en Meta.");
+    expect(number.closest("dd")?.previousElementSibling).toHaveTextContent("Número conectado");
+    expect(webhook.closest("dd")?.previousElementSibling).toHaveTextContent("Webhook en Meta");
     focusManager.setFocused(false);
     focusManager.setFocused(true);
     await type(await days(), "30");
     expect(reads).toBe(1);
     await userEvent.click(zone.getByRole("button", { name: "Volver a comprobar" }));
     expect(await zone.findByRole("button", { name: "Comprobando…" })).toBeDisabled();
-    expect(zone.getByText("+54 9 351 555-0100")).toBeVisible();
+    expect(number.closest("dd")).toHaveTextContent(connectedWhatsApp.displayPhoneNumber!);
     finishRefresh();
     expect(await screen.findByText("No pudimos consultar a Meta")).toBeVisible();
     expect(screen.getByText("Seguís viendo la comprobación anterior.")).toBeVisible();
-    expect(zone.getByText("Conectado")).toBeVisible();
+    expect(number).toBeVisible();
+    expect(webhook).toBeVisible();
     expect(await days()).toHaveValue(30);
     expect(error).toHaveBeenCalledTimes(1);
     await userEvent.click(screen.getByRole("button", { name: "Reintentar" }));

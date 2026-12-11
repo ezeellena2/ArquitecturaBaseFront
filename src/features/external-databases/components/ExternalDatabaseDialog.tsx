@@ -37,6 +37,7 @@ const emptyDraft: Draft = {
   tlsMode: "Mandatory", hostNameInCertificate: "", commandTimeoutSeconds: "10", isEnabled: true,
 };
 const requiredFields = ["name", "code", "host", "port", "databaseName", "sqlUserName", "commandTimeoutSeconds"] as const;
+const identityFields = ["host", "port", "databaseName", "sqlUserName", "tlsMode", "hostNameInCertificate"] as const;
 const validatesCertificate = (tlsMode: TlsMode) => tlsMode !== "TrustTunnelServerCertificate";
 const allowedTlsModes = (host: string): readonly TlsMode[] => host.trim() === "127.0.0.1" ? tlsModes : ["Mandatory", "Strict"];
 
@@ -125,11 +126,18 @@ function ExternalDatabaseForm({ connection, onClose, pending, onPendingChange }:
   const client = useQueryClient();
   const [draft, setDraft] = useState(() => createDraft(connection));
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [revision, setRevision] = useState(connection?.revision);
+  const [baseline, setBaseline] = useState(connection);
   const [recovery, setRecovery] = useState<Recovery>();
   const noticeId = `external-databases:save:${connection?.id ?? "new"}`;
   const conflictNotice = noticeId + ":conflict";
   const form = useRef<HTMLFormElement>(null);
+  const destination = {
+    host: draft.host.trim().toLowerCase(), port: Number(draft.port),
+    databaseName: draft.databaseName.trim(), sqlUserName: draft.sqlUserName.trim(), tlsMode: draft.tlsMode,
+    hostNameInCertificate: validatesCertificate(draft.tlsMode) ? draft.hostNameInCertificate.trim() || null : null,
+  };
+  const changesIdentity = baseline !== undefined && identityFields.some(field => baseline[field] !== destination[field]);
+  const passwordRequired = !baseline || changesIdentity;
 
   useEffect(() => () => { dismissNotification(conflictNotice); }, [conflictNotice]);
 
@@ -139,7 +147,11 @@ function ExternalDatabaseForm({ connection, onClose, pending, onPendingChange }:
       if (field === "host" && !allowedTlsModes(next.host).includes(next.tlsMode)) next.tlsMode = "Mandatory";
       return next;
     });
-    setErrors(previous => ({ ...previous, [field]: undefined, ...(field === "host" ? { tlsMode: undefined } : {}) }));
+    setErrors(previous => ({
+      ...previous, [field]: undefined,
+      ...(field === "host" ? { tlsMode: undefined } : {}),
+      ...(identityFields.some(identityField => identityField === field) ? { password: undefined } : {}),
+    }));
   }
 
   function validate() {
@@ -148,7 +160,9 @@ function ExternalDatabaseForm({ connection, onClose, pending, onPendingChange }:
       if (!draft[field].trim()) result[field] = t("editor.required");
     }
     if (draft.code.trim() && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(draft.code.trim())) result.code = t("editor.invalidCode");
-    if (!connection && !draft.password.trim()) result.password = t("editor.required");
+    if (passwordRequired && !draft.password.trim()) {
+      result.password = t(changesIdentity ? "editor.passwordRequiredForDestination" : "editor.required");
+    }
     if (draft.port && !matchesRange(draft.port, 1, 65_535)) result.port = t("editor.invalidPort", { min: "1", max: "65535" });
     if (draft.commandTimeoutSeconds && !matchesRange(draft.commandTimeoutSeconds, 3, 30)) result.commandTimeoutSeconds = t("editor.invalidTimeout", { min: 3, max: 30 });
     return result;
@@ -165,7 +179,7 @@ function ExternalDatabaseForm({ connection, onClose, pending, onPendingChange }:
       if (connection) {
         const latest = await fetchExternalDatabase(connection.id);
         client.setQueryData(externalDatabaseKey(latest.id), latest);
-        setRevision(latest.revision);
+        setBaseline(latest);
       } else if (attempt.kind === "uncertain") {
         if (await externalDatabaseCodeExists(attempt.code)) existingCode = attempt.code;
       }
@@ -210,13 +224,11 @@ function ExternalDatabaseForm({ connection, onClose, pending, onPendingChange }:
         return;
       }
       const body: ExternalDatabaseInput = {
-        name: draft.name.trim(), code: draft.code.trim(), host: draft.host.trim(), port: Number(draft.port),
-        databaseName: draft.databaseName.trim(), sqlUserName: draft.sqlUserName.trim(),
-        password: draft.password === "" ? null : draft.password, tlsMode: draft.tlsMode,
-        hostNameInCertificate: validatesCertificate(draft.tlsMode) ? draft.hostNameInCertificate.trim() || null : null,
+        ...destination, name: draft.name.trim(), code: draft.code.trim(),
+        password: draft.password.trim() ? draft.password : null,
         commandTimeoutSeconds: Number(draft.commandTimeoutSeconds), isEnabled: draft.isEnabled,
       };
-      const result = connection ? await updateExternalDatabase(connection.id, body, revision!) : await addExternalDatabase(body);
+      const result = baseline ? await updateExternalDatabase(baseline.id, body, baseline.revision) : await addExternalDatabase(body);
       client.setQueryData(externalDatabaseKey(result.id), result);
       await client.invalidateQueries({ queryKey: externalDatabasesListKey });
       onClose();
@@ -281,7 +293,10 @@ function ExternalDatabaseForm({ connection, onClose, pending, onPendingChange }:
       {input("databaseName", t("editor.databaseName"))}
       <div className="grid grid-cols-2 gap-3">
         {input("sqlUserName", t("editor.sqlUserName"))}
-        {input("password", t("editor.password"), { type: "password", optional: !!connection, placeholder: connection ? t("editor.passwordUnchanged") : undefined })}
+        {input("password", t("editor.password"), {
+          type: "password", optional: !passwordRequired,
+          placeholder: passwordRequired ? undefined : t("editor.passwordUnchanged"),
+        })}
       </div>
       <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3">
         <FormField label={t("editor.tlsMode")} required help={t("editor.tlsHelp")} error={errors.tlsMode}>

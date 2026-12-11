@@ -11,8 +11,7 @@ export interface AreaProgress {
 /// «Ver usuarios»). La lista de qué incluye cada uno la manda el backend en el catálogo; el front no la repite.
 ///
 /// Conserva el orden de lo elegido y suma lo que falta al final, así un rol que ya tenía todo se lee igual y no aparece
-/// un cambio sin guardar. Un código que el catálogo no declara queda como está: el editor lo nombra antes de guardar sin él
-/// (B2).
+/// un cambio sin guardar. Los códigos guardados fuera del catálogo quedan en el borrador y el editor los omite del pedido.
 export function allowedPermissions(groups: readonly PermissionGroup[], picked: readonly string[]): string[] {
   const includes = new Map(groups.flatMap((group) => group.permissions.map((permission) => [permission.code, permission.includes] as const)));
   const allowed = [...new Set(picked)];

@@ -10,6 +10,8 @@ const words = {
     discard: "Descartar", connection: "Conexión", connected: "Conectado", unconfigured: "Sin configurar", degraded: "Con problemas",
     check: "Volver a comprobar", checking: "Comprobando…", retry: "Reintentar", wait: /Podés volver a comprobar en \d+ segundos\./,
     tokenExpired: "Meta lo rechazó: venció el 05/12/2026", templateMissing: "No está en Meta",
+    phoneRow: "Número conectado", webhookRow: "Webhook en Meta", phoneIssue: "El número no está disponible en Meta.",
+    webhookIssue: "Falta configurar el webhook de esta app en Meta.",
     unavailable: "No pudimos consultar a Meta", previous: "Seguís viendo la comprobación anterior.", loading: "Cargando la conexión…",
     initialError: "No pudimos comprobar la conexión", initialNotice: "No pudimos leer la conexión", forbidden: /No tenés permiso/ },
   en: { title: "WhatsApp", countries: "Countries that receive codes", search: "Search in Countries that receive codes", brazil: "Brazil", done: "Done (3)",
@@ -18,6 +20,8 @@ const words = {
     discard: "Discard", connection: "Connection", connected: "Connected", unconfigured: "Not configured", degraded: "Has issues",
     check: "Check again", checking: "Checking…", retry: "Retry", wait: /You can check again in \d+ seconds\./,
     tokenExpired: "Meta rejected it: it expired on 12/05/2026", templateMissing: "Missing in Meta",
+    phoneRow: "Connected number", webhookRow: "Webhook in Meta", phoneIssue: "The number is unavailable in Meta.",
+    webhookIssue: "Set up this app's webhook in Meta.",
     unavailable: "We couldn't reach Meta", previous: "You're seeing the previous check.", loading: "Loading the connection…",
     initialError: "We couldn't check the connection", initialNotice: "We couldn't read the connection", forbidden: /You don't have permission/ },
 } as const;
@@ -28,7 +32,7 @@ async function open(page: Page, language: "es" | "en", width: number, scenario =
   await page.getByRole("button", { name: words[language].menu, exact: true }).waitFor({ state: "visible" });
   await expect(page.getByRole("heading", { level: 1, name: words[language].title })).toBeVisible();
   if (scenario !== "whatsapp-settings-connection-forbidden") await expect(page.getByRole("spinbutton", { name: words[language].days })).toHaveValue("90");
-  if (!["loading", "unconfigured", "degraded", "initial-error", "forbidden"].some(state => scenario === `whatsapp-settings-connection-${state}`)) {
+  if (!["loading", "unconfigured", "degraded", "phone-and-webhook", "initial-error", "forbidden"].some(state => scenario === `whatsapp-settings-connection-${state}`)) {
     await expect(page.getByRole("region", { name: words[language].connection }).getByRole("status")).toHaveText(words[language].connected);
   }
   await page.evaluate(() => document.fonts.ready);
@@ -105,6 +109,22 @@ for (const language of ["es", "en"] as const) {
       await expect(page).toHaveScreenshot(`whatsapp-settings-${state}-${language}-1440.png`, { fullPage: true });
     });
   }
+
+  test(`WhatsApp connection shows confirmed phone and webhook problems in ${language} at 320px`, async ({ page }) => {
+    await open(page, language, 320, "whatsapp-settings-connection-phone-and-webhook");
+    const zone = page.getByRole("region", { name: text.connection });
+    const forms = page.getByRole("region", { name: text.forms });
+    await expect(zone.getByRole("status", { name: text.loading })).toBeVisible();
+    const loadingY = (await forms.boundingBox())!.y;
+    await releaseCheck(page);
+    await expect(zone.getByRole("status")).toHaveText(text.degraded);
+    const rows = zone.locator("[data-slot=data-list-row]");
+    await expect(rows.filter({ has: page.getByText(text.phoneRow, { exact: true }) })).toContainText(text.phoneIssue);
+    await expect(rows.filter({ has: page.getByText(text.webhookRow, { exact: true }) })).toContainText(text.webhookIssue);
+    expect((await forms.boundingBox())!.y).toBeCloseTo(loadingY, 0);
+    expect(await fitsWidth(page)).toBe(true);
+    await expect(page).toHaveScreenshot(`whatsapp-settings-phone-and-webhook-${language}-320.png`, { fullPage: true });
+  });
 
   test(`WhatsApp connection keeps its rows while checking and when Meta fails in ${language}`, async ({ page }) => {
     await open(page, language, 1440, "whatsapp-settings-connection-refresh");

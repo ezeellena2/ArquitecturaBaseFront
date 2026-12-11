@@ -10,6 +10,7 @@ const words = {
     testMain: "Probar conexión de Casa central", testNorth: "Probar conexión de Sucursal Norte",
     testSuccess: "Casa central respondió en 42 ms", testFailure: "Sucursal Norte no quedó lista", closeNotice: "Cerrar aviso",
     conflict: "Otro administrador cambió Sucursal Norte", portError: "Usá un puerto entre 14330 y 14399.",
+    passwordError: "Ingresá una contraseña para el nuevo destino SQL.",
     loading: "Cargando…", empty: "Todavía no hay bases externas", filtered: "Ninguna base coincide con la búsqueda y un filtro",
     clear: "Limpiar filtros", failed: "No pudimos cargar las bases externas", retry: "Reintentar",
     denied: "No tenés permiso", absent: "No encontramos esta página", search: "Buscar por nombre, código o base",
@@ -23,6 +24,7 @@ const words = {
     testMain: "Test Main office connection", testNorth: "Test North office connection",
     testSuccess: "Main office responded in 42 ms", testFailure: "North office isn't ready", closeNotice: "Close notification",
     conflict: "Another administrator changed North office", portError: "Use a port from 14330 to 14399.",
+    passwordError: "Enter a password for the new SQL destination.",
     loading: "Loading…", empty: "There are no external databases yet", filtered: "No database matches the search and filter",
     clear: "Clear filters", failed: "We couldn't load external databases", retry: "Retry",
     denied: "You don't have permission", absent: "We couldn't find this page", search: "Search by name, code or database",
@@ -137,14 +139,21 @@ for (const language of ["es", "en"] as const) {
     await page.getByRole("button", { name: copy.editNorth, exact: true }).click();
     const editing = page.getByRole("dialog", { name: copy.editNorth, exact: true });
     const port = editing.getByRole("spinbutton", { name: copy.port, exact: true });
-    await expect(editing.getByLabel(copy.password)).toHaveValue("");
+    const password = editing.getByLabel(copy.password);
+    const save = editing.getByRole("button", { name: copy.save, exact: true });
+    await expect(password).toHaveValue("");
     await expect(editing.getByRole("textbox", { name: copy.certificate })).toHaveCount(0);
     await port.fill("1433");
-    await editing.getByRole("button", { name: copy.save, exact: true }).click();
+    await expect(password).toHaveAttribute("aria-required", "true");
+    await save.click();
+    await expect(password).toBeFocused();
+    await expect(password).toHaveAccessibleDescription(copy.passwordError);
+    await password.fill("replacement-test-value");
+    await save.click();
     await expect(page.getByText(copy.conflict)).toBeVisible();
     await expect(port).toHaveValue("1433");
     await capture(page, "conflict", language);
-    await editing.getByRole("button", { name: copy.save, exact: true }).click();
+    await save.click();
     await expect(port).toHaveAccessibleDescription(copy.portError);
     await capture(page, "field-error", language);
   });
