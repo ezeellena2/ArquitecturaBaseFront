@@ -1,14 +1,14 @@
 # WhatsApp/components: conversación, historial y compositor
 
-Presentan una conversación con las piezas comunes de `shared/ui` y piden a `hooks` lecturas y escrituras. Sólo llaman a `api` directamente el envío de texto y su consulta (`ChatComposer`) y los bytes de audio (`ChatAudio`).
+Presentan una conversación con las piezas comunes de `shared/ui` y piden a `hooks` lecturas y escrituras. `ChatComposer` coordina el envío de texto, la plantilla para retomar y la consulta de su resultado. `ChatAudio` pide los bytes de audio.
 
 | Responsabilidad | Archivos |
 |---|---|
 | Cabecera, modo, avisos y confirmaciones de la conversación | `ChatThread` |
 | Historial y sus tarjetas | `ChatTimeline`, `ChatAudio`, `ChatSpreadsheet`, `ChatLocation`, `ChatContact`, `LocationRequestCard`, `FormReplyCard`, `FormReplyValues`, `FormReplyFiles` |
-| Respuesta de texto y sugerencia del asistente | `ChatComposer` |
+| Respuesta de texto, reapertura por plantilla y sugerencia del asistente | `ChatComposer` |
 | [Zona de sólo lectura de Configuración › WhatsApp](../../../../docs/features/whatsapp-componentes.md#conexión-en-configuración) | `WhatsAppConnectionSection` |
-| Diálogo para enviar un formulario o revisar una sugerencia | `FormComposer`, `FormCatalogPreparation` |
+| Diálogo para enviar un formulario o revisar una sugerencia y vista previa de plantilla | `FormComposer`, `FormCatalogPreparation`, `ChatTemplatePreview` |
 | «Asistente»: pestañas, editor de un caso, conflicto y Probar | `AssistantProfileTab`, `AssistantKnowledgeTab`, `AssistantCasesTab`, `AssistantLimitsTab`, `AssistantCaseEditor`, `AssistantConflictReview`, `AssistantTestPanel`, `AssistantTextField`, `AssistantActionTag`, `assistantAgentParts` |
 | El agente en el chat (AS4): «Necesita una persona», el porqué de cada respuesta y sus líneas | `ChatNeedsPerson`, `ChatAssistantReply` |
 

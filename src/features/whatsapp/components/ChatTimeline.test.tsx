@@ -82,6 +82,17 @@ describe("ChatTimeline", () => {
     expect(screen.getByText("Meta no pudo entregarlo: puede que el número no tenga WhatsApp.")).toBeInTheDocument();
     expect(screen.getAllByText("No se pudo enviar")).toHaveLength(2);
   });
+  it("explains a template refused before dispatch without offering the approved body as free text", async () => {
+    const failures = [
+      ["WhatsApp.Template.Changed", "Cambió la plantilla. Revisá el mensaje y confirmá de nuevo antes de enviar."],
+      ["WhatsApp.Template.Unavailable", "Hace falta una plantilla aprobada."],
+      ["WhatsApp.Template.LookupUnavailable", "No pudimos consultar la plantilla."],
+      ["WhatsApp.Chat.WindowOpen", "La persona respondió. Ya podés escribirle desde el chat."],
+    ] as const;
+    await setup([], failures.map(([failureCode]) => ({ ...operation("Failed"), id: failureCode, requestId: failureCode, kind: "QuickReplies", quickReplies: ["Continuar"], failureCode })));
+    for (const [, reason] of failures) expect(screen.getByText(reason)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Usar este texto en el borrador" })).not.toBeInTheDocument();
+  });
   // H9: a message Meta accepted and later reported as failed in its status says why too.
   it("says why a message failed in its status after Meta accepted it", async () => {
     await setup([{ ...message("Failed"), errorCode: 131026, failureCode: "WhatsApp.Send.Undeliverable" }], []);

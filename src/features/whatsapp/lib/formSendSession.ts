@@ -1,12 +1,15 @@
 import type { TFunction } from "i18next";
 import type { ChatFormOption, RecipientCulture } from "../api/forms";
 
-export interface FormMessageRequest { requestId: string; definitionId: string; versionId: string; expectedModeRevision: number; expectedRecipientContextRevision: string; message: string | null }
+export interface FormMessageRequest { requestId: string; definitionId: string; versionId: string; expectedModeRevision: number; expectedRecipientContextRevision: string; message: string | null; templateConsent?: true; expectedTemplateRevision?: string }
 export interface FormSendDraft { message: string; selection?: ChatFormOption; recipientCulture: RecipientCulture; recipientContextRevision: string; modeRevision: number; messageEdited?: boolean; attempt?: Readonly<FormMessageRequest>; notStored?: boolean; blocked?: "recipientChanged" | "formUnavailable" | "forbidden" }
 
-export function freezeFormMessage(draft: FormSendDraft, requestId: string): Readonly<FormMessageRequest> {
+export function freezeFormMessage(draft: FormSendDraft, requestId: string, templateRevision?: string): Readonly<FormMessageRequest> {
   if (!draft.selection) throw new Error("A form selection is required before freezing the request.");
-  return Object.freeze({ requestId, definitionId: draft.selection.definitionId, versionId: draft.selection.versionId, expectedModeRevision: draft.modeRevision, expectedRecipientContextRevision: draft.recipientContextRevision, message: draft.messageEdited ? draft.message : null });
+  const common = { requestId, definitionId: draft.selection.definitionId, versionId: draft.selection.versionId, expectedModeRevision: draft.modeRevision, expectedRecipientContextRevision: draft.recipientContextRevision };
+  return Object.freeze(templateRevision
+    ? { ...common, message: null, templateConsent: true as const, expectedTemplateRevision: templateRevision }
+    : { ...common, message: draft.messageEdited ? draft.message : null });
 }
 export function recipientChanged(draft: FormSendDraft, revision: string | null | undefined, culture: RecipientCulture | null | undefined) { return draft.recipientContextRevision !== revision || draft.recipientCulture !== culture; }
 export function selectedVersionChanged(selection: ChatFormOption, page: readonly ChatFormOption[]) { return page.some(option => option.definitionId === selection.definitionId && option.versionId !== selection.versionId); }

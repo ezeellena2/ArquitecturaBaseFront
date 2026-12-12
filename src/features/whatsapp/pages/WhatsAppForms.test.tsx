@@ -40,6 +40,79 @@ it("does not start a one-second interval in an idle form composer", async () => 
   expect(intervals.mock.calls.filter(([, delay]) => delay === 1_000)).toEqual([]);
 });
 async function openForm(){await openChat();await waitFor(()=>expect(screen.getByRole("button",{name:"Enviar formulario"})).toBeEnabled());await userEvent.click(screen.getByRole("button",{name:"Enviar formulario"}));const dialog=await screen.findByRole("dialog");await chooseForm(dialog,"Registrar visita");if(!options[0].hasCatalogQuestions)await waitFor(()=>expect(within(dialog).getByRole("button",{name:"Enviar formulario"})).toBeEnabled());return dialog;}
+it("keeps free text closed after a template is sent and enables it after the contact replies", { timeout: 35_000 }, async () => {
+  contact.lastInboundAtUtc = "2020-01-01T00:00:00Z";
+  const template = { body: "Te escribimos para retomar tu solicitud.", buttonText: "Continuar", revision: "resume-preview" };
+  const sends: unknown[] = [];
+  server.use(
+    http.get("/api/whatsapp/chats/:id/resume-template", () => HttpResponse.json(template)),
+    http.post("/api/whatsapp/chats/:id/resume-template", async ({ request }) => {
+      const submitted = await request.json() as { requestId: string };
+      sends.push(submitted);
+      const outgoing = { id: "019abcde-1000-7000-8000-000000000004", requestId: submitted.requestId, operatorUserId: currentUser.id,
+        body: template.body, requestedAtUtc: new Date().toISOString(), state: "Accepted", waMessageId: "wamid.resume", kind: "QuickReplies",
+        origin: "Conversation", quickReplies: [template.buttonText], assistant: null, recoveryPath: `/api/whatsapp/chats/${contact.id}/outgoing/${submitted.requestId}` } as const;
+      thread.outgoing = [{ ...outgoing, quickReplies: [...outgoing.quickReplies] }];
+      return HttpResponse.json(outgoing, { status: 202 });
+    }),
+  );
+
+  const reply = await openChat();
+  expect(reply).toBeDisabled();
+  await userEvent.click(screen.getByRole("button", { name: "Retomar conversación" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(await within(dialog).findByText(template.body)).toBeInTheDocument();
+  expect(within(dialog).getByText("Continuar")).toBeInTheDocument();
+  const submit = () => within(dialog).getByRole("button", { name: "Enviar plantilla" });
+  expect(submit()).toHaveAttribute("aria-disabled", "true");
+  await userEvent.click(within(dialog).getByRole("checkbox", { name: /la persona aceptó recibir mensajes/i }));
+  await userEvent.click(submit());
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(sends).toEqual([{ requestId: expect.any(String), consentConfirmed: true, expectedTemplateRevision: template.revision }]);
+  expect(reply).toBeDisabled();
+
+  contact.lastInboundAtUtc = new Date().toISOString();
+  contact.lastInboundSequence++;
+  thread.messages = [{ id: "019abcde-1000-7000-8000-000000000005", direction: "Inbound", kind: "ButtonReply", body: "Continuar",
+    occurredAtUtc: contact.lastInboundAtUtc, inboundSequence: contact.lastInboundSequence, operatorUserId: null,
+    audio: null, status: null, errorCode: null, origin: "Conversation", quickReplies: null, assistant: null }];
+  await act(() => queryClient.invalidateQueries({ queryKey: chatKey }));
+  await waitFor(() => expect(reply).toBeEnabled());
+  expect(screen.getAllByText("Continuar").length).toBeGreaterThan(0);
+  expect(screen.queryByRole("button", { name: "Retomar conversación" })).not.toBeInTheDocument();
+});
+
+it("sends an approved Flow template outside the window after the operator confirms consent", { timeout: 35_000 }, async () => {
+  contact.lastInboundAtUtc = "2020-01-01T00:00:00Z";
+  const template = { body: "Completá el formulario de tu solicitud.", buttonText: "Abrir solicitud", revision: "flow-preview" };
+  server.use(http.get("/api/whatsapp/chats/:id/forms/:definitionId/versions/:versionId/template", () => HttpResponse.json(template)));
+  const dialog = await openDialog();
+  await chooseForm(dialog, "Registrar visita");
+  expect(await within(dialog).findByText(template.body)).toBeInTheDocument();
+  expect(within(dialog).getByText(template.buttonText)).toBeInTheDocument();
+  expect(within(dialog).queryByRole("textbox", { name: "Mensaje que lo acompaña" })).not.toBeInTheDocument();
+  const submit = () => within(dialog).getByRole("button", { name: "Enviar formulario" });
+  expect(submit()).toHaveAttribute("aria-disabled", "true");
+  await userEvent.click(within(dialog).getByRole("checkbox", { name: /la persona aceptó recibir mensajes/i }));
+  await waitFor(() => expect(submit()).toBeEnabled());
+  await userEvent.click(submit());
+  await waitFor(() => expect(posts).toHaveLength(1));
+  expect(posts[0]).toMatchObject({ definitionId, versionId, message: null, templateConsent: true, expectedTemplateRevision: template.revision });
+  expect(screen.getByLabelText("Respuesta al cliente")).toBeDisabled();
+});
+
+it("blocks a closed-window Flow with no approved template and keeps the form chooser available", { timeout: 35_000 }, async () => {
+  contact.lastInboundAtUtc = "2020-01-01T00:00:00Z";
+  server.use(http.get("/api/whatsapp/chats/:id/forms/:definitionId/versions/:versionId/template", () =>
+    HttpResponse.json({ code: "WhatsApp.Template.Unavailable" }, { status: 409 })));
+  const dialog = await openDialog();
+  await chooseForm(dialog, "Registrar visita");
+  expect(await within(dialog).findByText(/no tiene una plantilla aprobada/i, { selector: "p" })).toBeVisible();
+  expect(within(dialog).getByRole("button", { name: "Enviar formulario" })).toHaveAttribute("aria-disabled", "true");
+  expect(within(dialog).getByRole("button", { name: /^Formulario / })).toBeEnabled();
+  expect(posts).toEqual([]);
+});
+
 describe("WhatsApp form sending with simulated server",()=>{
  it("keeps read access without either sending action when the operator lacks send permission",async()=>{server.use(http.get("/api/me",()=>HttpResponse.json({...currentUser,permissions:["whatsapp.read"]})));await openChat();expect(screen.queryByRole("button",{name:"Enviar"})).not.toBeInTheDocument();expect(screen.queryByRole("button",{name:"Enviar formulario"})).not.toBeInTheDocument();});
  it("keeps ordinary text available when the recipient has no linked account",async()=>{contact.linkedAccount=null;contact.formEligibility={status:"NoLinkedAccount",recipientCulture:null,recipientContextRevision:null};const text=await openChat();expect(text).toBeEnabled();expect(screen.getByRole("button",{name:"Enviar formulario"})).toHaveAttribute("aria-disabled", "true");expect(screen.getByText("Número sin cuenta vinculada")).toBeInTheDocument();expect(posts).toEqual([]);});

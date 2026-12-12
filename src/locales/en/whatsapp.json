@@ -154,6 +154,22 @@
     "AccessInstructions": "Access instructions sent",
     "Unknown": "Access event"
   },
+  "templates": {
+    "resume": "Resume conversation",
+    "resumeDescription": "The window reopens when the person replies or taps the reply button.",
+    "body": "Approved message",
+    "button": "WhatsApp button",
+    "send": "Send template",
+    "consent": "I confirm that the person agreed to receive WhatsApp messages.",
+    "confirmConsent": "Confirm consent to send.",
+    "loading": "Checking for an approved template…",
+    "loadFailed": "We couldn't check the template.",
+    "unavailable": "An approved template is required.",
+    "resumeUnavailable": "This account has no approved template for resuming conversations.",
+    "formUnavailable": "This version of the form has no approved template to send outside the window.",
+    "changed": "The template changed. Review the message and confirm again before sending.",
+    "windowOpen": "The person replied. You can now message them in the chat."
+  },
   "forms": {
     "action": "Send form",
     "title": "Send a form to {{name}}",

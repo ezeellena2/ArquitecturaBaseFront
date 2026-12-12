@@ -76,7 +76,7 @@ export const ChatTimeline = memo(function ChatTimeline({ items, contactId, readO
           {canSend ? <Button variant="outline" size="sm" disabled={Boolean(reviewing)} pending={reviewing === item.operation.id} onClick={() => onReview(item.operation)}>{t(reviewing === item.operation.id ? "review.confirming" : "review.action")}</Button> : null}
         </> : null}
         {item.delivery?.code === "Failed" && item.failureCode ? <FailureReason code={item.failureCode} /> : null}
-        {item.origin === "Conversation" && item.delivery?.code === "Failed" && item.kind !== "Flow" && item.kind !== "LocationRequest" && item.body && canSend ?
+        {item.origin === "Conversation" && item.delivery?.code === "Failed" && item.kind === "Text" && item.body && canSend ?
           <Button variant="muted-link" size="inline" disabled={!canReuse} onClick={() => onReuse(item.body!)}>{t("reuse")}</Button> : null}
       </MessageBubble>
       {/* DOC4: why what a number without a linked account sent was not read, a line of the history under the last of its documents. */}
@@ -85,18 +85,20 @@ export const ChatTimeline = memo(function ChatTimeline({ items, contactId, readO
   </MessageHistory>;
 });
 
-/** H9: the reason of a failed send by its stable code (`WhatsApp.Send.*`). */
+/** H9: the reason of a failed send by its stable code. */
 const failureReasons: Readonly<Record<string, string>> = {
-  "WhatsApp.Send.NotAllowed": "notAllowed", "WhatsApp.Send.WindowClosed": "windowClosed", "WhatsApp.Send.Undeliverable": "undeliverable",
-  "WhatsApp.Send.RateLimited": "rateLimited", "WhatsApp.Send.TokenInvalid": "tokenInvalid", "WhatsApp.Send.PermissionMissing": "permissionMissing",
-  "WhatsApp.Send.Unavailable": "unavailable", "WhatsApp.Send.Rejected": "rejected",
+  "WhatsApp.Send.NotAllowed": "failure.notAllowed", "WhatsApp.Send.WindowClosed": "failure.windowClosed", "WhatsApp.Send.Undeliverable": "failure.undeliverable",
+  "WhatsApp.Send.RateLimited": "failure.rateLimited", "WhatsApp.Send.TokenInvalid": "failure.tokenInvalid", "WhatsApp.Send.PermissionMissing": "failure.permissionMissing",
+  "WhatsApp.Send.Unavailable": "failure.unavailable", "WhatsApp.Send.Rejected": "failure.rejected",
+  "WhatsApp.Template.Changed": "templates.changed", "WhatsApp.Template.Unavailable": "templates.unavailable",
+  "WhatsApp.Template.LookupUnavailable": "templates.loadFailed", "WhatsApp.Chat.WindowOpen": "templates.windowOpen",
 };
 
 /** H9: why a send did not go out, so the operator knows which to repeat; another code keeps only «No se pudo enviar». Secondary, in gray. */
 function FailureReason({ code }: { code: string }) {
   const { t } = useTranslation("whatsapp");
   const reason = failureReasons[code];
-  return reason ? <p className="text-sm text-[var(--color-content-muted)]">{t(`failure.${reason}`)}</p> : null;
+  return reason ? <p className="text-sm text-[var(--color-content-muted)]">{t(reason)}</p> : null;
 }
 
 /** W3 (UC2, UC3): «Prellenado con» of a resend of the form, in its card: each question with what went into it, read like the values

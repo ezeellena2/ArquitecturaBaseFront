@@ -9,6 +9,58 @@ async function openChat(page:Page,lang:"es"|"en",scenario:string,width:number){a
 // The form is chosen in the only piece to choose (2026-11-22): its field opens the list, which searches and pages in the server
 // and, on the phone, takes the screen.
 async function chooseForm(page:Page,text:typeof esWA,name:string){await page.getByRole("dialog").getByRole("button",{name:new RegExp("^"+text.forms.formLabel+" ")}).click();await page.getByRole("listbox",{name:text.forms.formLabel,exact:true}).getByRole("option",{name,exact:true}).click();}
+for (const [lang, width] of [["es", 320], ["en", 390]] as const) {
+  test(`WhatsApp templates fit the closed chat and its form at ${width}px in ${lang}`, async ({ page }) => {
+    const text = lang === "es" ? esWA : enWA;
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/src/test/visual/index.html?screen=/whatsapp/chat&scenario=forms-chat-recipient-en&lang=${lang}`);
+    const contact = page.getByRole("button", { name: "Juan Gómez", exact: true });
+    await expect(contact).toBeVisible();
+    await page.evaluate(() => {
+      const fetch = window.fetch;
+      window.fetch = async (input, init) => {
+        const path = new URL(input instanceof Request ? input.url : String(input), location.origin).pathname;
+        if (path.endsWith("/resume-template")) return Response.json({ body: "Please reply so we can continue with your request.", buttonText: "Continue", revision: "resume-fixture" });
+        if (path.endsWith("/template")) return Response.json({ body: "Please complete the form for your request.", buttonText: "Open visit form", revision: "flow-fixture" });
+        const response = await fetch(input, init);
+        if (path.endsWith("/messages") && (!init?.method || init.method === "GET")) {
+          const thread = await response.json();
+          thread.contact.lastInboundAtUtc = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+          return Response.json(thread);
+        }
+        return response;
+      };
+    });
+    await contact.click();
+    const reply = page.getByRole("textbox", { name: text.send.label });
+    await expect(reply).toBeDisabled();
+    const resume = page.getByRole("button", { name: text.templates.resume, exact: true });
+    await resume.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("Please reply so we can continue with your request.")).toBeVisible();
+    const resumeSend = dialog.getByRole("button", { name: text.templates.send, exact: true });
+    await expect(resumeSend).toBeDisabled();
+    // CheckboxField intentionally extends the associated label over the full pointer target.
+    await dialog.getByText(text.templates.consent, { exact: true }).click();
+    await expect(dialog.getByRole("checkbox", { name: text.templates.consent })).toBeChecked();
+    await expect(resumeSend).toBeEnabled();
+    await page.evaluate(() => document.fonts.ready);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.screenshot({ path: `test-results/visual/whatsapp-resume-template-${lang}-${width}.png`, fullPage: true });
+    await page.keyboard.press("Escape");
+    await expect(resume).toBeFocused();
+
+    await page.getByRole("button", { name: text.forms.action, exact: true }).click();
+    await chooseForm(page, text, "Register visit");
+    await expect(dialog.getByText("Open visit form", { exact: true })).toBeVisible();
+    await expect(dialog.getByRole("textbox", { name: text.forms.messageLabel })).toHaveCount(0);
+    await dialog.getByRole("checkbox", { name: text.templates.consent }).press("Space");
+    await expect(dialog.getByRole("button", { name: text.forms.action, exact: true })).toBeEnabled();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.screenshot({ path: `test-results/visual/whatsapp-flow-template-${lang}-${width}.png`, fullPage: true });
+  });
+}
+
 for(const lang of ["es","en"] as const)for(const width of [1440,390,320]){const text=lang==="es"?esWA:enWA;const common=lang==="es"?esCommon:enCommon;
  test(`C1 linked account and guarded access ${lang} at ${width}px`,async({page})=>{
  await openChat(page,lang,"forms-chat-unlinked",width);await expect(page.getByText(text.forms.unlinkedHeader)).toBeVisible();await expect(page.getByRole("textbox",{name:text.send.label})).toBeEnabled();await expect(page.getByRole("button",{name:text.forms.action,exact:true})).toBeDisabled();await expect(page.getByRole("button",{name:text.forms.action,exact:true})).toHaveAccessibleDescription(text.forms.noLinkedAccount);await expect(page.getByText(text.forms.noLinkedAccount)).toBeHidden();await page.evaluate(()=>document.fonts.ready);expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);await page.screenshot({path:`test-results/forms-chat-unlinked-${lang}-${width}.png`,fullPage:true});

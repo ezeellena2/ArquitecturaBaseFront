@@ -154,6 +154,22 @@
     "AccessInstructions": "Orientación de acceso enviada",
     "Unknown": "Evento de acceso"
   },
+  "templates": {
+    "resume": "Retomar conversación",
+    "resumeDescription": "La ventana se vuelve a abrir cuando la persona responde o toca el botón de respuesta.",
+    "body": "Mensaje aprobado",
+    "button": "Botón en WhatsApp",
+    "send": "Enviar plantilla",
+    "consent": "Confirmo que la persona aceptó recibir mensajes por WhatsApp.",
+    "confirmConsent": "Confirmá el consentimiento para enviar.",
+    "loading": "Consultando la plantilla aprobada…",
+    "loadFailed": "No pudimos consultar la plantilla.",
+    "unavailable": "Hace falta una plantilla aprobada.",
+    "resumeUnavailable": "Esta cuenta no tiene una plantilla aprobada para retomar conversaciones.",
+    "formUnavailable": "Esta versión del formulario no tiene una plantilla aprobada para enviar fuera de la ventana.",
+    "changed": "Cambió la plantilla. Revisá el mensaje y confirmá de nuevo antes de enviar.",
+    "windowOpen": "La persona respondió. Ya podés escribirle desde el chat."
+  },
   "forms": {
     "action": "Enviar formulario",
     "title": "Enviar un formulario a {{name}}",

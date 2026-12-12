@@ -74,6 +74,8 @@ IA4: `assistantEntries` recorre sin golden, en es/en a 1440, 390 y 320, «Armar 
 
 ### WhatsApp
 
+`chatForms.spec.ts` recorre también las vistas previas de las plantillas al retomar el chat y al enviar un Flow con la ventana cerrada, con consentimiento, vuelta de foco y geometría a 320 px en español y 390 px en inglés. Las capturas de esos dos recorridos se guardan como evidencia.
+
 Lo compartido por WhatsApp (W3, UC2 a UC6): `whatsapp-shared-content` recorre con golden, en es/en a 1440, 390 y 320, el chat con `chatSharedContentFixtures` (`chat-shared-content`, cuerpos sintéticos hasta la exportación): la conversación de Juan donde abre, con el contacto a la vista y con el segundo reenvío entero (el contacto con sus dos teléfonos de un renglón, «Prellenado con» en la tarjeta del formulario que vuelve y la segunda respuesta con el número de la que quedó) y la de Marta sin formulario abierto (un contacto sin nombre con un teléfono largo, uno sin teléfono y uno vencido, y «Contacto» en la lista); mide que un teléfono o un número se parte sólo en sus espacios (cada grupo en un renglón) y, con `expectNoSideScroll`, que nada alrededor de los contactos, el último «Prellenado con» y la segunda respuesta se desplaza de costado; golden `whatsapp-shared-content{,-contact,-prefilled}-{es,en}-{1440,390,320}` y `whatsapp-shared-contacts-…`. `responsesSharedContent` deja sin golden, en `test-results/shared-content`, la actividad de una respuesta con lo que completaron la ubicación y el contacto y los dos reenvíos, también sin desplazar de costado (`responses-shared-content` de `responseFixtures`).
 
 ### Sistema y permisos

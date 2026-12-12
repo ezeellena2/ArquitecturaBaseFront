@@ -8,18 +8,21 @@ import { useSettledValue } from "@/shared/hooks/useSettledValue";
 import { dismissNotification, notify } from "@/shared/ui/notifications";
 import { chatKey, type Chat, type Outgoing } from "../api/chat";
 import { listChatForms, prepareChatForm, recoverFormMessage, sendFormMessage, type ChatFormOption } from "../api/forms";
+import { isTemplateUnavailable, readFormTemplate } from "../api/templates";
 import type { ChatDraft } from "../components/ChatComposer";
 import { formOpening, formOptionKey, freezeFormMessage, recipientChanged, selectedVersionChanged, type FormSendDraft } from "../lib/formSendSession";
 import { formMessageIssue } from "../lib/formMessage";
-import { replyDisabledReason } from "../lib/replyAvailability";
+import { replyDisabledReason, replyWindowClosed } from "../lib/replyAvailability";
 
-const conflictCodes = ["WhatsApp.Flow.RecipientContextChanged", "WhatsApp.Flow.FormUnavailable", "WhatsApp.Chat.WindowClosed", "WhatsApp.Chat.ManualRequired", "WhatsApp.Chat.RevisionConflict", "WhatsApp.Chat.SendPending", "WhatsApp.Chat.RequestConflict"];
+const conflictCodes = ["WhatsApp.Flow.RecipientContextChanged", "WhatsApp.Flow.FormUnavailable", "WhatsApp.Chat.WindowClosed", "WhatsApp.Chat.ManualRequired", "WhatsApp.Chat.RevisionConflict", "WhatsApp.Chat.SendPending", "WhatsApp.Chat.RequestConflict", "WhatsApp.Template.Changed", "WhatsApp.Template.Unavailable"];
 export function useFormComposer(contact: Chat, actor: string, canSend: boolean, outgoing: Outgoing[], draft: ChatDraft, updateDraft: (update: (current: ChatDraft) => ChatDraft) => void) {
   const { t, i18n } = useTranslation("whatsapp");
   const { ready: englishReady } = useTranslation("whatsapp", { lng: "en", useSuspense: false });
   const { ready: spanishReady } = useTranslation("whatsapp", { lng: "es", useSuspense: false });
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [openedForTemplate, setOpenedForTemplate] = useState(false);
+  const [consentRevision, setConsentRevision] = useState<string>();
   // The forms go in the only piece to choose, from the server (2026-11-22): what is typed waits 300 ms, «Mostrar N más» asks for
   // the next page and keeps the forms already in sight, and another search starts again from the first page.
   const [search, setSearch] = useState("");
@@ -46,9 +49,12 @@ export function useFormComposer(contact: Chat, actor: string, canSend: boolean, 
   const noticeId = "whatsapp:form:" + contact.id;
   const eligibility = contact.formEligibility;
   const form = draft.form;
+  const templateMode = form?.attempt ? form.attempt.templateConsent === true : openedForTemplate;
+  const windowClosed = replyWindowClosed(contact, now);
   const changed = Boolean(form && recipientChanged(form, eligibility?.recipientContextRevision, eligibility?.recipientCulture));
   const denied = forbidden || !canSend;
-  const commonReason = replyDisabledReason(contact, canSend, outgoing, now);
+  // An open form keeps its chosen transport. If its ordinary window closes, reopening offers the approved template route.
+  const commonReason = replyDisabledReason(contact, canSend, outgoing, now, open ? templateMode : windowClosed);
   const recipientReason = !eligibility ? "forms.unavailable" : eligibility.status === "NoLinkedAccount" ? "forms.noLinkedAccount" : eligibility.status === "InactiveAccount" ? "forms.inactiveAccount" : eligibility.status === "NoEligibleForms" ? "forms.noEligibleForms" : undefined;
   const disabledReason = commonReason ?? (!(eligibility?.recipientCulture === "en" ? englishReady : spanishReady) ? "forms.loading" : undefined) ?? (draft.attempt ? "send.pending" : recipientReason);
   const formsScope = [...chatKey, actor, "forms", contact.id, eligibility?.recipientContextRevision, eligibility?.recipientCulture];
@@ -82,6 +88,19 @@ export function useFormComposer(contact: Chat, actor: string, canSend: boolean, 
       catch(error){const feedback=errorFeedback(error);if(feedback.kind==="wait")beginWait(feedback.retryAfterSeconds);throw error;}
     }, enabled:open&&!denied&&!changed&&!!form?.selection&&!form.attempt,
     retry:false,refetchOnWindowFocus:false,refetchOnReconnect:false,meta:{errorOwner:"local"}});
+  const template = useQuery({
+    queryKey: [...preparationKey, "template"],
+    enabled: open && templateMode && !denied && !changed && Boolean(form?.selection) && (!form?.attempt || form.notStored === true),
+    queryFn: async ({ signal }) => {
+      try { return await readFormTemplate(contact.id, form!.selection!.definitionId, form!.selection!.versionId, signal); }
+      catch (error) {
+        const feedback = errorFeedback(error);
+        if (feedback.kind === "wait") beginWait(feedback.retryAfterSeconds);
+        throw error;
+      }
+    },
+    retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false, meta: { errorOwner: "local" },
+  });
   const preparationNoticeId = "whatsapp:form-preparation:" + contact.id;
   const preparationError = preparation.error;
   useEffect(() => {
@@ -92,9 +111,16 @@ export function useFormComposer(contact: Chat, actor: string, canSend: boolean, 
     notify({id:preparationNoticeId,kind:"error",message:readErrorMessage(preparationError,t)});
   },[preparationError,preparationNoticeId,t]);
   useEffect(() => () => dismissNotification(preparationNoticeId),[preparationNoticeId]);
-  useEffect(()=>()=>{queueMicrotask(()=>{const query=client.getQueryCache().find({queryKey:preparationKey,exact:true});
-    if(query?.getObserversCount()===0){void client.cancelQueries({queryKey:preparationKey,exact:true});client.removeQueries({queryKey:preparationKey,exact:true});}});},[client,preparationKey]);
-  if(preparation.error instanceof ApiError&&preparation.error.status===403&&!forbidden)setForbidden(true);
+  useEffect(()=>()=>{queueMicrotask(()=>{
+    for (const query of client.getQueryCache().findAll({ queryKey: preparationKey })) {
+      if (query.getObserversCount() === 0) {
+        const owner = { queryKey: query.queryKey, exact: true };
+        void client.cancelQueries(owner);
+        client.removeQueries(owner);
+      }
+    }
+  });},[client,preparationKey]);
+  if([preparation.error, template.error].some(error => error instanceof ApiError && error.status === 403) && !forbidden)setForbidden(true);
   const preparationChanged = Boolean(preparation.data&&(preparation.data.recipientContextRevision!==form?.recipientContextRevision));
   const { error: formsError, refetch: refetchForms } = forms;
   if (formsError instanceof ApiError && formsError.status === 403 && !forbidden) setForbidden(true);
@@ -124,6 +150,15 @@ export function useFormComposer(contact: Chat, actor: string, canSend: boolean, 
   const presentationReady = Boolean(presentationCulture && (presentationCulture === "en" ? englishReady : spanishReady));
   const preparationBlocked = Boolean(form?.selection&&!form.attempt
     && (preparation.isPending||preparation.isFetching||preparation.isError||!preparation.data?.preparation.canSend||preparationChanged||!presentationReady));
+  const approvedTemplate = template.isError ? undefined : template.data;
+  const templateConfirmed = Boolean(approvedTemplate && (consentRevision === approvedTemplate.revision || form?.attempt?.expectedTemplateRevision === approvedTemplate.revision));
+  // A verified 404 only permits repeating the exact earlier request, which already included consent and a revision.
+  const repeating = form?.notStored === true && Boolean(form.attempt);
+  const templateReason = !templateMode || !form?.selection || repeating ? undefined
+    : isTemplateUnavailable(template.error) ? "templates.formUnavailable"
+    : !approvedTemplate ? "templates.unavailable"
+    : !templateConfirmed ? "templates.confirmConsent" : undefined;
+  const templateBlocked = templateMode && !repeating && (template.isFetching || Boolean(templateReason));
   useEffect(() => {
     if (!open || !presentationCulture || !presentationReady || preparation.isFetching || preparation.isError || !form?.selection || form.attempt) return;
     const selectedKey = form.selection.definitionId + ":" + form.selection.versionId;
@@ -143,6 +178,8 @@ export function useFormComposer(contact: Chat, actor: string, canSend: boolean, 
     if (!canOpen || Date.now() < waitDeadline.current || !eligibility?.recipientCulture || !eligibility.recipientContextRevision) return;
     const culture = eligibility.recipientCulture;
     const revision = eligibility.recipientContextRevision;
+    setOpenedForTemplate(replyWindowClosed(contact, Date.now()));
+    setConsentRevision(undefined);
     updateDraft(value => ({...value, form:value.form ? {...value.form,recipientCulture:culture,recipientContextRevision:revision,modeRevision:contact.modeRevision,blocked:recipientChanged(value.form,revision,culture)?"recipientChanged":value.form.blocked} : {message:formOpening(t,culture),recipientCulture:culture,recipientContextRevision:revision,modeRevision:contact.modeRevision}}));
     setMore({ search: "", page: 1, earlier: [] }); setSearch(""); setOpen(true);
   }
@@ -154,6 +191,7 @@ export function useFormComposer(contact: Chat, actor: string, canSend: boolean, 
     updateForm(value=>({...value,selection:option,recipientCulture:culture,recipientContextRevision:forms.data!.recipientContextRevision!,modeRevision:contact.modeRevision,blocked:undefined,
       message:value.messageEdited?value.message:formOpening(t,culture,option)}));
     setSelectionError(undefined);
+    setConsentRevision(undefined);
   }
   function confirmed(result: Outgoing) {
     updateDraft(value=>({...value,form:undefined}));
@@ -163,13 +201,13 @@ export function useFormComposer(contact: Chat, actor: string, canSend: boolean, 
     void client.invalidateQueries({queryKey:chatKey});
   }
   async function submit() {
-    if (pending.current || !canSend || denied || disabledReason || contextChanged || versionChanged || preparationBlocked || Date.now() < waitDeadline.current) return;
+    if (pending.current || !canSend || denied || disabledReason || contextChanged || versionChanged || preparationBlocked || templateBlocked || Date.now() < waitDeadline.current) return;
     const value = current.current.form;
     if (!value || (value.attempt && !value.notStored)) return;
-    const issue = formMessageIssue(value.message);
+    const issue = templateMode ? undefined : formMessageIssue(value.message);
     if (issue) { setFieldError(t("forms."+issue)); return; }
     if (!value.selection || value.blocked==="formUnavailable") {setSelectionError(t("forms.chooseRequired"));return;}
-    const request = value.attempt ?? freezeFormMessage(value,crypto.randomUUID());
+    const request = value.attempt ?? freezeFormMessage(value,crypto.randomUUID(),templateMode ? approvedTemplate?.revision : undefined);
     pending.current = true; setSending(true); setFieldError(undefined);
     updateForm(old=>({...old,attempt:request,notStored:false}));
     try { confirmed(await sendFormMessage(contact.id,request,actor)); } catch(error) {
@@ -184,7 +222,8 @@ export function useFormComposer(contact: Chat, actor: string, canSend: boolean, 
           if (code==="WhatsApp.Flow.FormUnavailable") setSelectionError(t("forms.formUnavailable"));
           if (feedback.kind==="forbidden") {setForbidden(true);client.removeQueries({predicate:query=>query.queryKey[0]===chatKey[0]&&query.queryKey[1]===actor&&query.queryKey[2]==="forms"&&query.queryKey[3]===contact.id});}
           if (feedback.kind==="wait") beginWait(feedback.retryAfterSeconds);
-          if (feedback.kind!=="fields"&&feedback.kind!=="session") notify({id:noticeId,kind:feedback.kind==="conflict"?"warning":"error",message:feedback.kind==="forbidden"?t("send.forbidden"):feedback.detail??t("forms.sendFailed")});
+          if (code==="WhatsApp.Template.Changed" || code==="WhatsApp.Template.Unavailable") setConsentRevision(undefined);
+          if (feedback.kind!=="fields"&&feedback.kind!=="session") notify({id:noticeId,kind:feedback.kind==="conflict"?"warning":"error",message:code==="WhatsApp.Template.Changed"?t("templates.changed"):feedback.kind==="forbidden"?t("send.forbidden"):feedback.detail??t("forms.sendFailed")});
           void client.invalidateQueries({queryKey:chatKey});
         }
       }
@@ -199,5 +238,8 @@ export function useFormComposer(contact: Chat, actor: string, canSend: boolean, 
       else {const feedback=errorFeedback(error);if(active.current&&feedback.kind==="wait")beginWait(feedback.retryAfterSeconds);if(active.current&&feedback.kind!=="session")notify({id:noticeId,kind:"error",message:feedback.kind==="forbidden"?t("send.forbidden"):t("send.checkFailed"),action:["forbidden","wait"].includes(feedback.kind)?undefined:{label:t("send.check"),onClick:()=>void checkOutcome()}});if(feedback.kind==="forbidden"){setForbidden(true);client.removeQueries({predicate:query=>query.queryKey[0]===chatKey[0]&&query.queryKey[1]===actor&&query.queryKey[2]==="forms"&&query.queryKey[3]===contact.id});}}
     } finally {pending.current=false;if(active.current)setChecking(false);}
   }
-  return {presentationCulture,presentationReady,canOpen,open,setOpen,search,setSearch,forms,formList,preparation,preparationBlocked,form,show,choose,submit,checkOutcome,sending,checking,fieldError,setFieldError,selectionError,denied,mayReadOptions,contextChanged,versionChanged,disabledReason,blockedReason,waiting,waitSeconds,retryForms:()=>{if(Date.now()>=waitDeadline.current&&!denied)void refetchForms();}, updateForm};
+  return {presentationCulture,presentationReady,canOpen,open,setOpen,search,setSearch,forms,formList,preparation,preparationBlocked,form,show,choose,submit,checkOutcome,sending,checking,fieldError,setFieldError,selectionError,denied,mayReadOptions,contextChanged,versionChanged,disabledReason,blockedReason,waiting,waitSeconds,retryForms:()=>{if(Date.now()>=waitDeadline.current&&!denied)void refetchForms();}, updateForm,
+    templateMode, approvedTemplate, templateConfirmed, templateReason, templateBlocked, template, windowClosed,
+    confirmTemplate: (confirmed: boolean) => setConsentRevision(confirmed ? approvedTemplate?.revision : undefined),
+    retryTemplate: () => { if (Date.now() >= waitDeadline.current && !denied) void template.refetch(); }};
 }

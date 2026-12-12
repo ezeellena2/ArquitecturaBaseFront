@@ -18,6 +18,7 @@ import type { ChatFormOption } from "../api/forms";
 import type { ChatDraft } from "./ChatComposer";
 import { useFormComposer } from "../hooks/useFormComposer";
 import { FormCatalogPreparation } from "./FormCatalogPreparation";
+import { ChatTemplatePreview } from "./ChatTemplatePreview";
 import { formOptionDependentQuestion, formOptionKey, formOptionName } from "../lib/formSendSession";
 
 export function FormComposer({ contact, actor, canSend, outgoing, draft, updateDraft, timeZone, openRequest = 0, onAvailabilityChange, assistant, focusFallback }: { assistant?: AssistantComposerState; focusFallback?: RefObject<HTMLElement | null>; contact: Chat; actor: string; canSend: boolean; outgoing: Outgoing[]; draft: ChatDraft; updateDraft: (update: (value: ChatDraft) => ChatDraft) => void; timeZone?: string; openRequest?: number; onAvailabilityChange?: (canOpen: boolean) => void }) {
@@ -59,7 +60,7 @@ export function FormComposer({ contact, actor, canSend, outgoing, draft, updateD
   };
   // Why a form cannot be sent (the account, the forms) and the wait of a 429 are the help of the disabled button, never a text beside it.
   // The reasons of the conversation (send.*) are told above the composer.
-  const accountReason = state.disabledReason?.startsWith("forms.") ? t(state.disabledReason) : null;
+  const accountReason = state.disabledReason && (state.windowClosed || state.disabledReason.startsWith("forms.")) ? t(state.disabledReason) : null;
   const waitReason = (working: boolean, waiting: boolean, seconds: number) => waiting && !working ? t("forms.waitingHint",{count:seconds}) : null;
   // A 429 of the list or of the preparation also turns off their Retry and the field of the forms, whose list searches and
   // pages, with the same reason. The field keeps the width of the dialog while it waits.
@@ -74,7 +75,8 @@ export function FormComposer({ contact, actor, canSend, outgoing, draft, updateD
   const recipientChanged = state.blockedReason==="forms.recipientChanged";
   const blockedReason = state.blockedReason&&!recipientChanged ? t(state.blockedReason) : null;
   const primaryReason = waitReason(state.sending||state.checking, state.waiting, state.waitSeconds)
-    ?? (state.sending||state.checking ? null : checkInFooter ? (state.denied ? blockedReason : null) : blockedReason);
+    ?? (state.sending||state.checking ? null : checkInFooter ? (state.denied ? blockedReason : null)
+      : blockedReason ?? (state.templateReason && !state.template.isFetching ? t(state.templateReason) : null));
   const consulting = assistant?.busyAction === "consult";
   const sendingSuggestion = assistant?.busyAction === "send";
   // What goes out reads in two columns, the same in both branches (DL, 2026-11-11), never in loose paragraphs: the form and its
@@ -83,7 +85,7 @@ export function FormComposer({ contact, actor, canSend, outgoing, draft, updateD
   const sendData = (culture: string | undefined, chosen?: { name: string; version: number }) => {
     const items: DataListItem[] = chosen ? [{ key: "form", label: t("forms.formLabel"), value: chosen.name }, { key: "version", label: t("forms.versionLabel"), value: chosen.version }] : [];
     if (culture && culture !== menu) items.push({ key: "language", label: t("common:language.label"), value: t("common:language." + culture) });
-    if (!state.contextChanged && !state.denied) items.push({ key: "deadline", label: t("forms.deadlineLabel"), value: formatDateTimeInZone(deadline, language, timeZone) });
+    if (!state.contextChanged && !state.denied && (assistantOpen || !state.templateMode)) items.push({ key: "deadline", label: t("forms.deadlineLabel"), value: formatDateTimeInZone(deadline, language, timeZone) });
     return items.length ? <DataList items={items} /> : null;
   };
   return <>
@@ -105,7 +107,7 @@ export function FormComposer({ contact, actor, canSend, outgoing, draft, updateD
           </FormField> : null}
           <DialogFooter>
             <Button variant="outline" disabled={busy} onClick={() => assistant.setOpen(false)}>{t("forms.cancel")}</Button>
-            <DisabledReason reason={waitReason(assistant.busy, assistant.waiting, assistant.waitSeconds)} className={footerReason}>{assistant.attempt && assistant.recovery === "consult" && !sendingSuggestion ? <Button variant="outline" pending={consulting} disabled={assistant.busy || assistant.waiting} onClick={() => void assistant.consult()}>{t(consulting ? "send.checking" : "send.check")}</Button> : <Button pending={sendingSuggestion} disabled={assistant.busy || assistant.waiting || Boolean(state.disabledReason) || Boolean(draft.attempt)} onClick={() => void assistant.send()}>{t(sendingSuggestion ? "forms.saving" : assistant.attempt ? "send.retry" : "forms.action")}</Button>}</DisabledReason>
+            <DisabledReason reason={waitReason(assistant.busy, assistant.waiting, assistant.waitSeconds)} className={footerReason}>{assistant.attempt && assistant.recovery === "consult" && !sendingSuggestion ? <Button variant="outline" pending={consulting} disabled={assistant.busy || assistant.waiting} onClick={() => void assistant.consult()}>{t(consulting ? "send.checking" : "send.check")}</Button> : <Button pending={sendingSuggestion} disabled={assistant.busy || assistant.waiting || state.windowClosed || Boolean(state.disabledReason) || Boolean(draft.attempt)} onClick={() => void assistant.send()}>{t(sendingSuggestion ? "forms.saving" : assistant.attempt ? "send.retry" : "forms.action")}</Button>}</DisabledReason>
           </DialogFooter>
         </> : <>
         {/* The forms go in the only piece to choose, from the server (2026-11-22): the search, «Mostrar N más», the wait and the
@@ -125,13 +127,17 @@ export function FormComposer({ contact, actor, canSend, outgoing, draft, updateD
           : state.mayReadOptions&&!state.contextChanged&&selected&&!frozen ? !state.presentationReady && state.preparation.isSuccess ? <div role="status" className="flex items-center gap-2 text-sm text-[var(--color-content-muted)]"><Spinner decorative />{t("forms.preparing")}</div> : <FormCatalogPreparation hasCatalogQuestions={selected.hasCatalogQuestions===true} query={state.preparation} waitReason={retryReason} recipientName={name} /> : null}
         {/* Required, without a legend under it: what the person reads above «Abrir formulario» goes in the (i). Its count is the
             datum of the field (DL, 2026-11-11), which an error replaces. */}
+        {state.templateMode ? state.mayReadOptions && !state.contextChanged && selected ? <ChatTemplatePreview
+          template={state.approvedTemplate} fetching={state.template.isFetching} error={state.template.error}
+          unavailable={t("templates.formUnavailable")} confirmed={state.templateConfirmed} onConfirmChange={state.confirmTemplate}
+          disabled={state.sending || frozen} waitReason={retryReason} retry={state.retryTemplate} /> : null :
         <FormField label={t("forms.messageLabel")} required error={state.fieldError} hint={t("forms.messageLength",{length:form?.message.length??0})} help={state.mayReadOptions&&selected&&presentationCulture&&state.presentationReady?t("forms.messageHelp",{cta,submitLabel:selected.submitLabel[presentationCulture]}):undefined}>
           <Textarea ref={message} aria-required value={form?.message??""} disabled={frozen||state.sending} rows={3} onChange={event=>{const text=event.target.value;state.updateForm(value=>({...value,message:text,messageEdited:true}));state.setFieldError(undefined);}} />
-        </FormField>
+        </FormField>}
         {state.versionChanged ? <p className="text-sm text-[var(--color-content-muted)]">{t("forms.formUnavailable")}</p> : null}
         <DialogFooter>
           <Button variant="outline" disabled={state.sending} onClick={()=>state.setOpen(false)}>{t("forms.cancel")}</Button>
-          <DisabledReason reason={primaryReason} className={footerReason}>{checkInFooter ? <Button variant="outline" pending={state.checking} disabled={state.denied||state.waiting} onClick={()=>void state.checkOutcome()}>{t(state.checking?"send.checking":"send.check")}</Button> : <Button pending={state.sending} disabled={state.checking||Boolean(state.blockedReason)||state.versionChanged||state.waiting||state.forms.isError||state.forms.isFetching||state.preparationBlocked||(!form?.notStored&&!selected)||form?.blocked==="formUnavailable"} onClick={()=>void state.submit()}>{t(state.sending?"forms.saving":form?.notStored?"send.retry":"forms.action")}</Button>}</DisabledReason>
+          <DisabledReason reason={primaryReason} className={footerReason}>{checkInFooter ? <Button variant="outline" pending={state.checking} disabled={state.denied||state.waiting} onClick={()=>void state.checkOutcome()}>{t(state.checking?"send.checking":"send.check")}</Button> : <Button pending={state.sending} disabled={state.checking||Boolean(state.blockedReason)||state.versionChanged||state.waiting||state.forms.isError||state.forms.isFetching||state.preparationBlocked||state.templateBlocked||(!form?.notStored&&!selected)||form?.blocked==="formUnavailable"} onClick={()=>void state.submit()}>{t(state.sending?"forms.saving":form?.notStored?"send.retry":"forms.action")}</Button>}</DisabledReason>
         </DialogFooter>
         </>}
       </DialogContent>

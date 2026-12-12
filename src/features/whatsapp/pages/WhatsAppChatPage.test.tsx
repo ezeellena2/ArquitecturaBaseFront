@@ -408,6 +408,21 @@ describe("WhatsAppChatPage", () => {
     await waitFor(() => expect(input).toHaveValue(""));
     expect(requests).toHaveLength(1);
   });
+  it("keeps the focus on the reply button when a send becomes uncertain", async () => {
+    server.use(http.post("/api/whatsapp/chats/:id/messages", async ({ request }) => {
+      const body = await request.json() as typeof requests[number]; requests.push(body);
+      thread.outgoing = [pending(body.requestId, body.body)];
+      return HttpResponse.error();
+    }));
+    const input = await open(); fireEvent.change(input, { target: { value: "Respuesta conservada" } });
+    const send = screen.getByRole("button", { name: "Enviar" });
+    await userEvent.click(send);
+    await within(screen.getByRole("region", { name: "Notificaciones alt+T" })).findByRole("button", { name: "Consultar envío" });
+    // The same button turns into «Consultar envío»: the keyboard keeps its place instead of falling back to the page.
+    expect(send).toBeInTheDocument();
+    expect(send).toHaveAccessibleName("Consultar envío");
+    expect(send).toHaveFocus();
+  });
   it("repeats the same identity and frozen body after lookup returns not found", async () => {
     server.use(http.post("/api/whatsapp/chats/:id/messages", async ({ request }) => {
       const body = await request.json() as typeof requests[number]; requests.push(body);
