@@ -235,6 +235,24 @@ function parseNoticePayload(raw: string): LiveNotice | null {
   }
 }
 
+interface ReadyPayload {
+  readonly epoch: string | undefined;
+  readonly resumed: boolean;
+  readonly last: number | undefined;
+}
+
+function parseReadyPayload(raw: string): ReadyPayload {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    const record = typeof parsed === "object" && parsed !== null ? parsed as Record<string, unknown> : {};
+    const epoch = typeof record.epoch === "string" && /^[0-9a-f]{32}$/.test(record.epoch) ? record.epoch : undefined;
+    const last = typeof record.last === "number" && Number.isSafeInteger(record.last) && record.last >= 0 ? record.last : undefined;
+    return { epoch, resumed: epoch !== undefined && record.resumed === true, last };
+  } catch {
+    return { epoch: undefined, resumed: false, last: undefined };
+  }
+}
+
 async function consumeSseStream(
   body: ReadableStream<Uint8Array>,
   signal: AbortSignal,
@@ -395,6 +413,10 @@ export function useLiveNoticesConnection(enabled: boolean, options?: LiveNotices
     let hasConnectedOnce = false;
     let baseRetryMs = DEFAULT_RETRY_MS;
     let consecutiveFailures = 0;
+    // M14: where this tab resumes when it reconnects (every 15 minutes, when its token expires): the server's epoch and the last
+    // notice it read. With them the server sends what the tab missed and it does not read every screen again.
+    let resumeEpoch: string | undefined;
+    let lastEventId: number | undefined;
 
     async function runLoop() {
       while (!signal.aborted) {
@@ -420,7 +442,8 @@ export function useLiveNoticesConnection(enabled: boolean, options?: LiveNotices
         let replacedByAnotherTab = false;
 
         try {
-          const response = await openAuthenticatedStream(LIVE_NOTICES_PATH, attemptController.signal);
+          const response = await openAuthenticatedStream(LIVE_NOTICES_PATH, attemptController.signal,
+            resumeEpoch !== undefined && lastEventId !== undefined ? { "Last-Event-ID": `${resumeEpoch}.${lastEventId}` } : undefined);
           if (signal.aborted) {
             return;
           }
@@ -443,17 +466,28 @@ export function useLiveNoticesConnection(enabled: boolean, options?: LiveNotices
               }
 
               switch (frame.event) {
-                case "ready":
-                  if (hasConnectedOnce) {
+                case "ready": {
+                  const ready = parseReadyPayload(frame.data);
+                  // A stream that caught up on what the tab missed needs no resync; one that started over does, and its last id is
+                  // where the tab resumes next time.
+                  if (hasConnectedOnce && !ready.resumed) {
                     dispatchResync();
-                  } else {
-                    hasConnectedOnce = true;
+                  }
+                  hasConnectedOnce = true;
+                  resumeEpoch = ready.epoch;
+                  if (!ready.resumed) {
+                    lastEventId = ready.last;
                   }
                   break;
+                }
                 case "notice": {
                   const parsed = parseNoticePayload(frame.data);
                   if (parsed) {
                     dispatchNotice(parsed);
+                  }
+                  const id = frame.id === undefined ? Number.NaN : Number(frame.id);
+                  if (Number.isSafeInteger(id)) {
+                    lastEventId = id;
                   }
                   break;
                 }
@@ -494,8 +528,12 @@ export function useLiveNoticesConnection(enabled: boolean, options?: LiveNotices
 
         const exponent = Math.max(0, consecutiveFailures - 1);
         const computedBackoff = Math.min(MAX_BACKOFF_MS, baseRetryMs * (2 ** exponent));
-        const jitteredBackoff = Math.round(computedBackoff * nextJitter());
-        const waitMs = explicitDelayMs !== undefined ? Math.max(explicitDelayMs, baseRetryMs) : jitteredBackoff;
+        const jitter = nextJitter();
+        // M14: every tab the server turned away at its limit came back at the same second. After a 429 the wait grows like
+        // any other failure, never comes before Retry-After and is spread among the tabs (×1.0 to ×1.4).
+        const waitMs = explicitDelayMs !== undefined
+          ? Math.round(Math.max(explicitDelayMs, computedBackoff) * (1 + Math.max(0, jitter - 0.8)))
+          : Math.round(computedBackoff * jitter);
 
         await waitAbortable(waitMs, signal);
       }

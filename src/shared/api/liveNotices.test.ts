@@ -235,14 +235,14 @@ describe("liveNotices SSE client (ADR 0043)", () => {
     expect(toast.getToasts()).toHaveLength(0);
     expect(supportContext().lastTraceId).toBeNull();
 
-    // Antes de los 7 s no reconecta.
+    // Nunca antes de los 7 s del Retry-After, y repartido entre pestañas (M14): con jitter 1 espera ×1,2, 8,4 s.
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(6000);
+      await vi.advanceTimersByTimeAsync(8399);
     });
     expect(attempt).toBe(2);
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(1000);
+      await vi.advanceTimersByTimeAsync(1);
     });
     expect(attempt).toBe(3);
     expect(streams).toHaveLength(1);
@@ -420,6 +420,48 @@ describe("liveNotices SSE client (ADR 0043)", () => {
       await vi.advanceTimersByTimeAsync(LIVE_NOTICE_WINDOW_MS);
     });
     expect(reads).toBe(4);
+
+    hook.unmount();
+  });
+  it("resumes after a reconnection with Last-Event-ID and reads every screen again only when the server started over", async () => {
+    const streams: ControlledStream[] = [];
+    const sentLastEventIds: (string | null)[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_input, init) => {
+      sentLastEventIds.push(new Headers(init?.headers).get("last-event-id"));
+      const { response, handle } = createControlledSseResponse(init!.signal!);
+      streams.push(handle);
+      return response;
+    });
+    configureHttpClient({ getAccessToken: () => "token" });
+    const client = createQueryClient();
+    const invalidateSpy = vi.spyOn(client, "invalidateQueries");
+    function Wrapper({ children }: PropsWithChildren) {
+      return createElement(QueryClientProvider, { client }, children);
+    }
+    const hook = renderHook(() => { useLiveNoticesConnection(true, { jitter: () => 1 }); }, { wrapper: Wrapper });
+    await act(async () => {});
+    const epoch = "0".repeat(31) + "1";
+
+    await act(async () => {
+      streams[0].push(`event: ready\nretry: 1000\ndata: {"v":1,"epoch":"${epoch}","resumed":false,"last":5}\n\n`);
+      streams[0].push("id: 6\nevent: notice\ndata: {\"type\":\"whatsapp.chat\",\"id\":\"chat-1\"}\n\n");
+    });
+
+    // M14: the token expired and the server closed the stream. The tab comes back saying where it was, and the server caught
+    // it up: no screen is read again.
+    await act(async () => { streams[0].close(); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    expect(sentLastEventIds).toEqual([null, `${epoch}.6`]);
+    invalidateSpy.mockClear();
+    await act(async () => { streams[1].push(`event: ready\ndata: {"v":1,"epoch":"${epoch}","resumed":true,"last":9}\n\n`); });
+    expect(invalidateSpy).not.toHaveBeenCalled();
+
+    // A server that started over (another process, or more than it remembers): the tab reads its screens again.
+    await act(async () => { streams[1].close(); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    expect(sentLastEventIds[2]).toBe(`${epoch}.6`);
+    await act(async () => { streams[2].push(`event: ready\ndata: {"v":1,"epoch":"${"0".repeat(31)}2","resumed":false,"last":0}\n\n`); });
+    expect(invalidateSpy).toHaveBeenCalledWith({ type: "active" });
 
     hook.unmount();
   });

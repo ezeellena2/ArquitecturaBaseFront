@@ -163,8 +163,8 @@ async function request<T>(path: string, init: RequestInit = {}, binary: boolean 
   return (text === "" ? undefined : JSON.parse(text)) as T;
 }
 
-function sendStream(path: string, signal: AbortSignal, token: string | undefined): Promise<Response> {
-  const headers = new Headers();
+function sendStream(path: string, signal: AbortSignal, token: string | undefined, extra?: Record<string, string>): Promise<Response> {
+  const headers = new Headers(extra);
   headers.set("accept", "text/event-stream");
   if (token) {
     headers.set("authorization", `Bearer ${token}`);
@@ -179,14 +179,14 @@ function sendStream(path: string, signal: AbortSignal, token: string | undefined
 
 /// Abre un stream autenticado de larga duración (SSE, ADR 0043). Comparte el token en memoria y el candado único
 /// de renovación ante 401, sin registrar traceId ni mostrar notificaciones globales ante cortes de red.
-export async function openAuthenticatedStream(path: string, signal: AbortSignal): Promise<Response> {
+export async function openAuthenticatedStream(path: string, signal: AbortSignal, extraHeaders?: Record<string, string>): Promise<Response> {
   let token = options.getAccessToken?.();
-  let response = await sendStream(path, signal, token);
+  let response = await sendStream(path, signal, token, extraHeaders);
 
   if (response.status === 401 && options.renewSession && !signal.aborted) {
     token = await renewOnce();
     if (token && !signal.aborted) {
-      response = await sendStream(path, signal, token);
+      response = await sendStream(path, signal, token, extraHeaders);
     }
   }
 
