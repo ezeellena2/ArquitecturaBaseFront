@@ -14,7 +14,9 @@ import { useUnobservedQueryCleanup } from "./useUnobservedQueryCleanup";
 /**
  * The dashboard of a form (DOC7-A) with the sheet's search and one period, read like the sheet: private, never cached, by owner,
  * and a 403 takes the whole reading away. While another filter or period arrives, the previous dashboard stays in sight. A 429
- * keeps «Reintentar» off for the time the server asked, as its reason.
+ * keeps «Reintentar» off for the time the server asked, as its reason. It adds up every response of the period, so coming back to
+ * the window does not read it again (A4 of 2026-12-12): another filter or period, opening the tab again, a decision or a saved,
+ * corrected or voided response do.
  */
 export function useFormDashboard(formId: string, filter: ResponseQuery, period: DashboardPeriod, enabled: boolean) {
   const { t } = useTranslation("forms");
@@ -27,6 +29,7 @@ export function useFormDashboard(formId: string, filter: ResponseQuery, period: 
     queryFn: ({ signal }) => fetchFormDashboard(formId, filter, period, signal),
     enabled: enabled && scope.allowed && !!formId,
     gcTime: 0,
+    refetchOnWindowFocus: false,
     meta: { errorOwner: "local" },
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[1] === scope.owner && previousQuery.queryKey[3] === formId ? keepPreviousData(previous) : undefined,

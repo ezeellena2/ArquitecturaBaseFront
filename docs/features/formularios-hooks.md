@@ -87,7 +87,7 @@ Es el detalle de la guía [`src/features/business-forms/hooks/AGENTS.md`](../../
 
 ## Tablero
 
-`useFormDashboard` (DOC7-A) lee el tablero como la planilla: con su dueño (actor, idioma y permisos, `formDashboardKeyRoot`), `gcTime` 0, retirada sin observadores y el anterior a la vista mientras llega otro filtro o período; un 403 retira la lectura, un fallo va al aviso común y un 429 deja «Reintentar» apagado con la espera como motivo. La planilla lo vuelve a leer después de una decisión o una respuesta guardada.
+`useFormDashboard` (DOC7-A) lee el tablero como la planilla: con su dueño (actor, idioma y permisos, `formDashboardKeyRoot`), `gcTime` 0, retirada sin observadores y el anterior a la vista mientras llega otro filtro o período; un 403 retira la lectura, un fallo va al aviso común y un 429 deja «Reintentar» apagado con la espera como motivo. Suma todas las respuestas del período, así que volver a la ventana no lo relee (A4 de la revisión del 2026-12-12): lo vuelven a leer otro filtro o período, abrir otra vez la pestaña y la planilla después de una decisión o de una respuesta guardada, corregida o anulada.
 
 ## Documentos recibidos
 

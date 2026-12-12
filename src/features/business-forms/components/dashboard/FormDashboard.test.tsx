@@ -1,3 +1,4 @@
+import { focusManager } from "@tanstack/react-query";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -117,6 +118,22 @@ describe("the tab «Tablero»", () => {
     expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Por aprobar (0)", "Todas", "Tablero"]);
     const states = screen.getByRole("list", { name: "Por estado" });
     expect(within(states).getAllByRole("listitem").map(item => item.firstChild?.textContent)).toEqual(["Recibida", "Por aprobar", "Aprobada"]);
+  });
+
+  it("is not asked again when the window gets the focus back, even when it is old (A4 of the review of 2026-12-12)", async () => {
+    const { asked } = serve(["formrecords.read"]);
+    renderRouteWithProviders(path + "?view=dashboard");
+    await screen.findByRole("heading", { name: "Cuántas llegaron, por día" }, { timeout: 10_000 });
+    expect(asked).toHaveLength(1);
+
+    // As after a while in another window: older than any freshness the reading could have.
+    queryClient.getQueryCache().findAll({ queryKey: ["form-responses"] }).filter(query => query.queryKey[2] === "dashboard")
+      .forEach(query => query.setState({ dataUpdatedAt: Date.now() - 60 * 60_000 }));
+    try {
+      await act(async () => { focusManager.setFocused(false); focusManager.setFocused(true); });
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 50)); });
+      expect(asked).toHaveLength(1);
+    } finally { focusManager.setFocused(undefined); }
   });
 });
 
