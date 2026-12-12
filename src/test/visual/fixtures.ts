@@ -396,7 +396,7 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
         return json({ mode: chatContact.mode, modeRevision: chatContact.modeRevision, assistantSendInProgress: false });
       }
       if (request.method !== "GET") return new Response(null, { status: 204 });
-      if (path === "/api/whatsapp/chats") return json({ page: pageOf([chatContact, { ...chatContact, id: "chat-luis", profileName: "Luis Pérez", preview: "Gracias por la información", unreadCount: 0 }]), allCount: 2, unreadCount: 1 });
+      if (path === "/api/whatsapp/chats") return json({ items: [chatContact, { ...chatContact, id: "chat-luis", profileName: "Luis Pérez", preview: "Gracias por la información", unreadCount: 0 }], page: 1, pageSize: 20, hasNext: false });
       if (path.includes("/outgoing/")) {
         const outgoing = chatOutgoing.find(item => path.endsWith(`/${item.requestId}`));
         return outgoing ? json(outgoing) : json({ code: "Request.NotFound" }, 404);

@@ -17,7 +17,7 @@ let contact: Chat;
 let thread: Thread;
 let requests: { requestId: string; body: string }[];
 const pending = (requestId: string, body: string): Outgoing => ({ quickReplies: null, assistant: null, origin: "Conversation" as const, id: "pending-1", requestId, body, state: "Pending", operatorUserId: currentUser.id, requestedAtUtc: "2026-10-02T12:00:00Z", waMessageId: null });
-const inbox = (items = [contact, { ...contact, id: "chat-2", profileName: "Luis" }]) => ({ page: { items, totalCount: items.length, page: 1, pageSize: 20, totalPages: 1 }, allCount: 2, unreadCount: 1 });
+const inbox = (items = [contact, { ...contact, id: "chat-2", profileName: "Luis" }]) => ({ items, page: 1, pageSize: 20, hasNext: false });
 // A response held until the test releases it, to see what the screen shows while it waits.
 function held() {
   let release!: () => void;
@@ -532,7 +532,7 @@ it("removes inbox and thread payloads on permission changes without discarding t
 it("cancels an in-flight inbox query and refuses its old result after form record permission is revoked", async () => {
   server.use(http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["whatsapp.read", "formrecords.read"] })));
   let resolve!: (value: Awaited<ReturnType<typeof chatApi.listChats>>) => void;
-  const safe = { page: { items: [{ ...contact, preview: "Authorized inbox" }], totalCount: 1, page: 1, pageSize: 20, totalPages: 1 }, allCount: 1, unreadCount: 0, needsPersonCount: 0 };
+  const safe = { items: [{ ...contact, preview: "Authorized inbox" }], page: 1, pageSize: 20, hasNext: false };
   const reads = vi.spyOn(chatApi, "listChats").mockImplementationOnce(() => new Promise(done => { resolve = done; })).mockResolvedValue(safe);
   renderRouteWithProviders("/whatsapp/chat");
   await waitFor(() => expect(reads).toHaveBeenCalledOnce());
@@ -540,7 +540,7 @@ it("cancels an in-flight inbox query and refuses its old result after form recor
   act(() => { queryClient.setQueryData(currentUserQueryKey(), { ...currentUser, permissions: ["whatsapp.read"] }); });
   await waitFor(() => expect(reads).toHaveBeenCalledTimes(2));
   expect(oldSignal.aborted).toBe(true);
-  await act(async () => { resolve({ ...safe, page: { ...safe.page, items: [{ ...contact, preview: "revoked inbox marker" }] } }); });
+  await act(async () => { resolve({ ...safe, items: [{ ...contact, preview: "revoked inbox marker" }] }); });
   expect(JSON.stringify(queryClient.getQueryCache().getAll().map(q => q.state.data))).not.toContain("revoked inbox marker");
   expect(await screen.findByText("Authorized inbox")).toBeInTheDocument();
 });

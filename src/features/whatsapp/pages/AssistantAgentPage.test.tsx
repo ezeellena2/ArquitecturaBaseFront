@@ -596,7 +596,7 @@ describe("loading, waiting and permissions", () => {
     const read = vi.fn(() => HttpResponse.json(current));
     permissions = ["whatsapp.read"];
     server.use(http.get("/api/whatsapp/assistant-agent", read),
-      http.get("/api/whatsapp/chats", () => HttpResponse.json({ page: { items: [], totalCount: 0, page: 1, pageSize: 20, totalPages: 0 }, allCount: 0, unreadCount: 0 })));
+      http.get("/api/whatsapp/chats", () => HttpResponse.json({ items: [], page: 1, pageSize: 20, hasNext: false })));
     const { router } = renderRouteWithProviders("/whatsapp/asistente");
     expect(await screen.findByRole("heading", { level: 3, name: "No tenés permiso" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/whatsapp/asistente");

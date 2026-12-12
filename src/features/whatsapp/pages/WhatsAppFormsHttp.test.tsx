@@ -33,7 +33,7 @@ for (const culture of ["es", "en"] as const) describe("WhatsApp pages with actua
     server.use(
       http.get("/api/me", () => HttpResponse.json({...currentUser,id:actor,permissions:["whatsapp.read","whatsapp.send"]})),
       // Only the inbox envelope/session are doubles; all form and thread responses are raw captures.
-      http.get("/api/whatsapp/chats", () => HttpResponse.json({page:{items:[thread.contact],page:1,pageSize:20,totalPages:1,totalCount:1},allCount:1,unreadCount:0})),
+      http.get("/api/whatsapp/chats", () => HttpResponse.json({items:[thread.contact],page:1,pageSize:20,hasNext:false})),
       http.get("/api/whatsapp/chats/:id/messages", () => response(threadName)),
       http.put("/api/whatsapp/chats/:id/read", () => new HttpResponse(null,{status:204})),
       http.get("/api/whatsapp/chats/:id/forms", () => response("choices")),

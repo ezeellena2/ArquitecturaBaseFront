@@ -81,7 +81,7 @@ export function createChatAssistantVisualFixtures(language: "es" | "en") {
     if (!path.startsWith("/api/whatsapp/chats")) return undefined;
     if (path === "/api/whatsapp/chats") {
       const items = url.searchParams.get("needsPerson") === "true" ? chats.filter(chat => chat.needsPerson) : url.searchParams.get("unreadOnly") === "true" ? chats.filter(chat => chat.unreadCount) : chats;
-      return json({ page: { items, page: 1, pageSize: 20, totalCount: items.length, totalPages: 1, hasPrevious: false, hasNext: false }, allCount: chats.length, unreadCount: 1, needsPersonCount: 1 });
+      return json({ items, page: 1, pageSize: 20, hasNext: false });
     }
     const contactId = path.split("/")[4];
     if (path.endsWith("/read")) return new Response(null, { status: 204 });

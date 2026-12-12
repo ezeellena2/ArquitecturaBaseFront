@@ -21,7 +21,7 @@ for (const culture of ['es', 'en'] as const) describe('received forms in real pa
     vi.setSystemTime(new Date(thread.contact.lastInboundAtUtc));
     server.use(
       http.get('/api/me', () => HttpResponse.json({ ...currentUser, permissions: ['whatsapp.read', 'formrecords.read'] })),
-      http.get('/api/whatsapp/chats', () => HttpResponse.json({ page: { items: [thread.contact], page: 1, pageSize: 20, totalPages: 1, totalCount: 1 }, allCount: 1, unreadCount: 0 })),
+      http.get('/api/whatsapp/chats', () => HttpResponse.json({ items: [thread.contact], page: 1, pageSize: 20, hasNext: false })),
       http.get('/api/whatsapp/chats/:id/messages', ({ request }) => {
         const older = threadName === 'reply-latest-page' && new URL(request.url).searchParams.has('beforeId');
         return new HttpResponse(whatsappFormsHttpBody(culture, older ? 'reply-older-page' : threadName), { headers: { 'Content-Type': 'application/json' } });
@@ -96,7 +96,7 @@ for (const culture of ['es', 'en'] as const) describe('received forms in real pa
     const allowed = inboxName === 'reply-inbox-read';
     const thread = install(allowed ? 'reply-completed' : 'reply-without-read');
     const inbox = whatsappFormsHttpJson<Chats>(culture, inboxName);
-    const matching = inbox.page.items.filter(item => item.profileName === thread.contact.profileName);
+    const matching = inbox.items.filter(item => item.profileName === thread.contact.profileName);
     const contactIndex = matching.findIndex(item => item.id === thread.contact.id);
     const summary = culture === 'es' ? 'Respuesta del formulario' : 'Form response';
     expect(contactIndex).toBeGreaterThanOrEqual(0);

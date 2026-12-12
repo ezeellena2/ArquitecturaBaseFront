@@ -98,11 +98,12 @@ function Inbox({ actor, timeZone }: { actor: string; timeZone: string }) {
             <div className="min-h-0 flex-1 overflow-y-auto" aria-label={t("conversations")}>
               {list.isPending ? <div role="status" className="flex items-center gap-2 p-4 text-sm text-[var(--color-content-muted)]"><Spinner decorative />{t("loading")}</div> : null}
               {list.isError && !list.data ? <p className="p-4 text-sm text-[var(--color-content-muted)]">{t("loadFailed")}</p> : null}
-              {list.data?.page.items.map(chat => <ChatRow key={chat.id} chat={chat} selected={selected === chat.id} hasDraft={Boolean(drafts[chat.id]?.body)} onSelect={setSelected} />)}
-              {list.data?.page.items.length === 0 ? <p className="p-4 text-sm text-[var(--color-content-muted)]">{t(search || filter !== "all" ? "noResults" : "empty")}</p> : null}
+              {list.data?.items.map(chat => <ChatRow key={chat.id} chat={chat} selected={selected === chat.id} hasDraft={Boolean(drafts[chat.id]?.body)} onSelect={setSelected} />)}
+              {list.data?.items.length === 0 ? <p className="p-4 text-sm text-[var(--color-content-muted)]">{t(search || filter !== "all" ? "noResults" : "empty")}</p> : null}
             </div>
-            {list.data && list.data.page.totalPages > 1 ? <div className="flex items-center justify-between gap-2 border-t border-[var(--color-border)] p-2">
-              <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage(value => value - 1)}>{t("previous")}</Button><span className="text-xs">{page} / {list.data.page.totalPages}</span><Button variant="outline" size="sm" disabled={page >= list.data.page.totalPages} onClick={() => setPage(value => value + 1)}>{t("next")}</Button>
+            {/* PG1-A (A2, 2026-12-12): the server says only whether another page follows, without counting every contact. */}
+            {list.data && (page > 1 || list.data.hasNext) ? <div className="flex items-center justify-between gap-2 border-t border-[var(--color-border)] p-2">
+              <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage(value => value - 1)}>{t("previous")}</Button><span className="text-xs">{page}</span><Button variant="outline" size="sm" disabled={!list.data.hasNext} onClick={() => setPage(value => value + 1)}>{t("next")}</Button>
             </div> : null}
           </div>
           <div className={cn("min-h-0 min-w-0", selected ? "" : "max-xl:hidden")}>

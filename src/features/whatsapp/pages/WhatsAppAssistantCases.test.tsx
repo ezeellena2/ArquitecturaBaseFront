@@ -26,7 +26,7 @@ beforeEach(() => {
     http.get("/api/whatsapp/chats", ({ request }) => {
       const query = new URL(request.url).searchParams; queries.push(query);
       const items = query.get("needsPerson") === "true" ? [ana].filter(chat => chat.needsPerson) : [ana, luis];
-      return HttpResponse.json({ page: { items, totalCount: items.length, page: 1, pageSize: 20, totalPages: 1 }, allCount: 2, unreadCount: 1, needsPersonCount: ana.needsPerson ? 1 : 0 });
+      return HttpResponse.json({ items, page: 1, pageSize: 20, hasNext: false });
     }),
     http.get("/api/whatsapp/chats/:id/messages", () => HttpResponse.json(thread)),
     http.put("/api/whatsapp/chats/:id/read", () => new HttpResponse(null, { status: 204 })));
@@ -80,11 +80,7 @@ it("filters before paginating conversations that need a person", async () => {
     const all = [...ordinary, ...handedOff];
     const filtered = query.get("needsPerson") === "true" ? all.filter(chat => chat.needsPerson) : all;
     const page = Number(query.get("page") ?? 1);
-    return HttpResponse.json({
-      page: { items: filtered.slice((page - 1) * 20, page * 20), totalCount: filtered.length,
-        page, pageSize: 20, totalPages: Math.ceil(filtered.length / 20) },
-      allCount: all.length, unreadCount: 3, needsPersonCount: handedOff.length,
-    });
+    return HttpResponse.json({ items: filtered.slice((page - 1) * 20, page * 20), page, pageSize: 20, hasNext: filtered.length > page * 20 });
   }));
 
   renderRouteWithProviders("/whatsapp/chat");

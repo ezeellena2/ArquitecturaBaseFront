@@ -33,11 +33,10 @@ export function installShapeFixtures(language: 'es' | 'en', scenario: string | n
     if (!path.startsWith('/api/whatsapp/chats')) return response;
     if (path === '/api/whatsapp/chats') {
       const list = await response.json() as Chats;
-      const contacts = list.page.items.map(contact => ({ ...contact, lastInboundAtUtc: shift(contact.lastInboundAtUtc), unreadCount: readContacts.has(contact.id) ? 0 : contact.unreadCount }));
+      const contacts = list.items.map(contact => ({ ...contact, lastInboundAtUtc: shift(contact.lastInboundAtUtc), unreadCount: readContacts.has(contact.id) ? 0 : contact.unreadCount }));
       const search = (url.searchParams.get('search') ?? '').toLocaleLowerCase(language);
       const items = scenario === 'empty' ? [] : contacts.filter(contact => `${contact.profileName} ${contact.phoneNumber}`.toLocaleLowerCase(language).includes(search) && (url.searchParams.get('unreadOnly') !== 'true' || contact.unreadCount > 0));
-      return json({ ...list, allCount: scenario === 'empty' ? 0 : contacts.length, unreadCount: contacts.filter(contact => contact.unreadCount > 0).length,
-        page: { ...list.page, items, totalCount: items.length, totalPages: items.length ? 1 : 0 } });
+      return json({ ...list, items, hasNext: false });
     }
     if (request.method === 'GET' && path.endsWith('/messages')) {
       const thread = await response.json() as Thread;

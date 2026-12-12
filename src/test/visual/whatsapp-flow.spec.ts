@@ -74,7 +74,7 @@ async function installApi(page: Page, origin: string, permissions: string[], los
     });
     if (path === "/api/whatsapp/chats") {
       chatReads++;
-      return json({ page: { items: [contact], page: 1, pageSize: 20, totalCount: 1, totalPages: 1 }, allCount: 1, unreadCount: contact.unreadCount });
+      return json({ items: [contact], page: 1, pageSize: 20, hasNext: false });
     }
     if (path.endsWith("/read")) { contact.unreadCount = 0; return route.fulfill({ status: 204 }); }
     if (path === "/api/whatsapp/chats/chat-ana/messages") {

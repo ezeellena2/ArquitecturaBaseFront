@@ -273,8 +273,7 @@ async function installMarketingRoutes(page, origin, options = {}) {
       if (path === "/api/whatsapp/chats") {
         const unreadOnly = url.searchParams.get("unreadOnly") === "true";
         const items = state.contacts.filter(contact => !unreadOnly || contact.unreadCount > 0);
-        return json({ page: { items, totalCount: items.length, page: 1, pageSize: 20, totalPages: 1 }, allCount: state.contacts.length,
-          unreadCount: state.contacts.filter(contact => contact.unreadCount > 0).length });
+        return json({ items, page: 1, pageSize: 20, hasNext: false });
       }
       const contact = state.contacts.find(item => item.id === id);
       if (!contact) return json({ code: "Request.NotFound" }, 404);

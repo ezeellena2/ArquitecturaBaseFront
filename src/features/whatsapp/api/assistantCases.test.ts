@@ -58,20 +58,21 @@ it.each([
   await expect(readThread(body)).rejects.toThrow("Unsupported chat response.");
 });
 
-const inbox = (items: unknown[], counts: Record<string, unknown> = {}) => ({ page: { items, totalCount: items.length, page: 1, pageSize: 20, totalPages: 1 }, allCount: items.length, unreadCount: 0, ...counts });
-it("reads the mark of each conversation and how many need a person, and takes a missing count as 0", async () => {
-  server.use(http.get("/api/whatsapp/chats", () => HttpResponse.json(inbox([{ ...contact, needsPerson }, { ...contact, id: "chat-2" }], { needsPersonCount: 1 }))));
+const inbox = (items: unknown[], page: Record<string, unknown> = {}) => ({ items, page: 1, pageSize: 20, hasNext: false, ...page });
+it("reads the mark of each conversation and whether another page follows", async () => {
+  server.use(http.get("/api/whatsapp/chats", () => HttpResponse.json(inbox([{ ...contact, needsPerson }, { ...contact, id: "chat-2" }], { hasNext: true }))));
   const read = await listChats(1, "", "all");
-  expect(read.needsPersonCount).toBe(1);
-  expect(read.page.items.map(item => item.needsPerson)).toEqual([needsPerson, undefined]);
+  expect(read.hasNext).toBe(true);
+  expect(read.items.map(item => item.needsPerson)).toEqual([needsPerson, undefined]);
   server.use(http.get("/api/whatsapp/chats", () => HttpResponse.json(inbox([contact]))));
-  expect((await listChats(1, "", "all")).needsPersonCount).toBe(0);
+  expect((await listChats(1, "", "all")).hasNext).toBe(false);
 });
 it.each([
-  inbox([{ ...contact, needsPerson: { ...needsPerson, reason: 3 } }], { needsPersonCount: 1 }),
-  inbox([contact], { needsPersonCount: -1 }),
-  inbox([contact], { needsPersonCount: "1" }),
-])("rejects an inbox whose mark or count does not keep its contract %#", async body => {
+  inbox([{ ...contact, needsPerson: { ...needsPerson, reason: 3 } }]),
+  inbox([contact], { hasNext: undefined }),
+  inbox([contact], { hasNext: "false" }),
+  { page: { items: [contact], totalCount: 1, page: 1, pageSize: 20, totalPages: 1 }, allCount: 1, unreadCount: 0 },
+])("rejects an inbox whose mark or page does not keep its contract %#", async body => {
   server.use(http.get("/api/whatsapp/chats", () => HttpResponse.json(body)));
   await expect(listChats(1, "", "all")).rejects.toThrow("Unsupported chat response.");
 });

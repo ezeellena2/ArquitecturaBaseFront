@@ -62,7 +62,7 @@ it("qualifies the unchanged bodies of the WhatsApp assistant agent cohort", asyn
   server.use(http.get("/api/whatsapp/assistant-agent/tests/:id", () => cohort.response("test-completed.json")));
   expect(await fetchAssistantAgentTest(completedJson.requestId, contactId)).toStrictEqual(cohort.json("test-completed.json"));
 
-  expect((await listChats(1, "", "needsPerson")).needsPersonCount).toBe(1);
+  expect((await listChats(1, "", "needsPerson")).items).toHaveLength(1);
   expect((await getThread("chat-1")).contact.needsPerson?.reasonCode).toBe("case");
 
   const suggestion = cohort.json("suggestion-text-ready.json") as { requestId: string };

@@ -138,8 +138,8 @@ export interface Outgoing {
 }
 /** `assistantEvents` (AS4): what the assistant decided without a message in the page's span, oldest first. */
 export interface Thread { assistantSuggestion: AssistantSuggestionPointer | null; assistantAvailability: AssistantAvailability; contact: Chat; messages: ChatMessage[]; outgoing: Outgoing[]; beforeAtUtc: string | null; beforeId: string | null; canReadFormRecords?: boolean; assistantEvents?: AssistantEvent[] }
-/** `needsPersonCount` is 0 when the server does not count them. */
-export interface Chats { page: { items: Chat[]; totalCount: number; page: number; pageSize: number; totalPages: number }; allCount: number; unreadCount: number; needsPersonCount: number }
+/** A page of the inbox and whether another one follows: the server reads it without counting every contact (A2, 2026-12-12). */
+export interface Chats { items: Chat[]; page: number; pageSize: number; hasNext: boolean }
 /** The quick filter of the inbox: all, the unread ones or the ones that need a person (AS4). */
 export type ChatFilter = "all" | "unread" | "needsPerson";
 export const chatKey = ["whatsapp-chat"] as const;
@@ -148,10 +148,10 @@ const unsupported = (): never => { throw new Error("Unsupported chat response.")
 export async function listChats(page: number, search: string, filter: ChatFilter, signal?: AbortSignal): Promise<Chats> {
   const query = new URLSearchParams({ page: String(page), pageSize: "20", search, unreadOnly: String(filter === "unread") });
   if (filter === "needsPerson") query.set("needsPerson", "true");
-  const chats = await api.get<Omit<Chats, "needsPersonCount"> & { needsPersonCount?: unknown }>(`${base}?${query}`, { signal });
-  const count = z.number().int().min(0).optional().safeParse(chats?.needsPersonCount);
-  if (!count.success || chats.page?.items?.some(chat => !needsPersonSchema.optional().safeParse(chat.needsPerson).success)) return unsupported();
-  return { ...chats, needsPersonCount: count.data ?? 0 };
+  const chats = await api.get<Chats>(`${base}?${query}`, { signal });
+  if (typeof chats?.hasNext !== "boolean" || !Array.isArray(chats.items)
+    || chats.items.some(chat => !needsPersonSchema.optional().safeParse(chat.needsPerson).success)) return unsupported();
+  return chats;
 }
 // Task 9 of the documents: with the label of the button of a WhatsApp list, which only the assistant sends, the options are the rows of the
 // list; without it, buttons. `loadsFile` only marks a Flow, and only as `true`.

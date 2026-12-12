@@ -20,7 +20,7 @@ for (const culture of ["es", "en"] as const) describe("chat account privacy with
     server.use(
       http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions })),
       // Session and inbox envelope are doubles; the thread is unchanged controller output.
-      http.get("/api/whatsapp/chats", () => HttpResponse.json({ page: { items: [thread.contact], page: 1, pageSize: 20, totalPages: 1, totalCount: 1 }, allCount: 1, unreadCount: 0 })),
+      http.get("/api/whatsapp/chats", () => HttpResponse.json({ items: [thread.contact], page: 1, pageSize: 20, hasNext: false })),
       http.get("/api/whatsapp/chats/:id/messages", () => new HttpResponse(whatsappFormsHttpBody(culture, name), { headers: { "Content-Type": "application/json" } })),
       http.put("/api/whatsapp/chats/:id/read", () => new HttpResponse(null, { status: 204 })),
     );

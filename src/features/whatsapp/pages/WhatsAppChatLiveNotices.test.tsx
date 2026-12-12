@@ -19,7 +19,7 @@ beforeEach(() => {
   server.use(http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["whatsapp.read"] })),
     http.get("/api/whatsapp/chats", () => {
       inboxReads++;
-      return HttpResponse.json({ page: { items: [contact], totalCount: 1, page: 1, pageSize: 20, totalPages: 1 }, allCount: 1, unreadCount: 1 });
+      return HttpResponse.json({ items: [contact], page: 1, pageSize: 20, hasNext: false });
     }));
 });
 afterEach(() => { resetLiveNoticesForTest(); queryClient.clear(); });

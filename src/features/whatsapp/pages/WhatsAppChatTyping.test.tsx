@@ -27,7 +27,7 @@ function serve(records: boolean) {
   const thread = { assistantSuggestion: null, assistantAvailability: { state: "notInstalled" }, contact, canReadFormRecords: records, outgoing: [], beforeAtUtc: null, beforeId: null,
     messages: [message(1, "Hola", 30), message(2, "Quería consultar algo", 20), message(3, "¿Llegó el pedido?", 10)] } as unknown as Thread;
   server.use(http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["whatsapp.read", "whatsapp.send", ...(records ? ["formrecords.read"] : [])] })),
-    http.get("/api/whatsapp/chats", () => HttpResponse.json({ page: { items: [contact, { ...contact, id: "chat-2", profileName: "Luis", preview: "Gracias" }], totalCount: 2, page: 1, pageSize: 20, totalPages: 1 }, allCount: 2, unreadCount: 0 })),
+    http.get("/api/whatsapp/chats", () => HttpResponse.json({ items: [contact, { ...contact, id: "chat-2", profileName: "Luis", preview: "Gracias" }], page: 1, pageSize: 20, hasNext: false })),
     http.get("/api/whatsapp/chats/:id/messages", () => HttpResponse.json(thread)),
     http.put("/api/whatsapp/chats/:id/read", () => new HttpResponse(null, { status: 204 })));
 }
