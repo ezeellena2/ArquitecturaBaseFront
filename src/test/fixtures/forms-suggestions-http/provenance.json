@@ -1,63 +1,63 @@
 {
-  "repositoryHead": "ead5e4c8f0f771e0069222250cdd601b09939838",
-  "artifactSet": "suggestions",
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
   "sources": [
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormSuggestionHttpTests.cs",
-      "sha256": "63ed2bffd3a1da1818b6c43d06a78d89eeb4525ae6c1fdbbf56a6ec1ff0e0d30"
+      "sha256": "63ed2bffd3a1da1818b6c43d06a78d89eeb4525ae6c1fdbbf56a6ec1ff0e0d30",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormSuggestionHttpTests.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormSuggestionContractCapture.cs",
-      "sha256": "282934f48206ca0fbfbf7e82b08277b941f67c490eeb82bb8b45ee555b37fdec"
+      "sha256": "282934f48206ca0fbfbf7e82b08277b941f67c490eeb82bb8b45ee555b37fdec",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormSuggestionContractCapture.cs"
     }
   ],
-  "schemaVersion": 1,
-  "sourceState": [],
-  "generatedAtUtc": "2026-12-05T13:27:16.7257182Z",
+  "repositoryHead": "d4eb3d45527de8c8f9bac045359fd0d02defafd9",
   "captures": [
     {
-      "name": "conflict-es.json",
       "length": 276,
-      "sha256": "9aec43de4e37f96cf273f047c918e081f423e798194f069122437c0a47798b9c"
+      "name": "conflict-es.json",
+      "sha256": "99d6ec3341e0c63922e9896737fb2f224813a213c1413b4fdae3944de66448b1"
     },
     {
-      "name": "empty-es.json",
       "length": 152,
-      "sha256": "1d6b53d9ef154ad8b21ddf61bba95faf61502563013333dcb7338dd595571e0b"
+      "name": "empty-es.json",
+      "sha256": "0b667a78ad66914d195fd5ce32e5c0a495af748293f7b1e0dd4d70353d1c9d05"
     },
     {
-      "name": "history-es.json",
       "length": 373,
-      "sha256": "6c2d4670daa2010ba906f03f4af72b72588625ee56adfc3a6b53de80bf58e895"
+      "name": "history-es.json",
+      "sha256": "9ac65dc44a7196559c4aa10f84f729854c3857fd89dac4c7583dc624f168a66c"
     },
     {
+      "length": 61083,
       "name": "options-en.json",
-      "length": 29508,
-      "sha256": "27a9d74c3571f3c70a471fe2476d7a4e96b498fa70783763dab1ffcdf588a9f5"
+      "sha256": "8930e2ec51e29d025119e408feae65c332fdfb3e7a494987e86d26e9d6832f66"
     },
     {
+      "length": 61083,
       "name": "options-es.json",
-      "length": 29508,
-      "sha256": "27a9d74c3571f3c70a471fe2476d7a4e96b498fa70783763dab1ffcdf588a9f5"
+      "sha256": "8930e2ec51e29d025119e408feae65c332fdfb3e7a494987e86d26e9d6832f66"
     },
     {
+      "length": 680,
       "name": "revision-es.json",
-      "length": 680,
-      "sha256": "bc6d8821d7944f708934393d189616ef67ad61f736e9c66551bcfacee37f5b40"
+      "sha256": "02064d5448ac0cd37bee0bcbc079314885f70da771e6c5ac2645c539bac35680"
     },
     {
+      "length": 680,
       "name": "saved-es.json",
-      "length": 680,
-      "sha256": "bc6d8821d7944f708934393d189616ef67ad61f736e9c66551bcfacee37f5b40"
+      "sha256": "02064d5448ac0cd37bee0bcbc079314885f70da771e6c5ac2645c539bac35680"
     },
     {
-      "name": "source-unpublished-es.json",
       "length": 285,
-      "sha256": "c4dc393f2af760bb89e8769f61055646a384374521b59b1474a94902a97df69d"
+      "name": "source-unpublished-es.json",
+      "sha256": "261803f62c2df540844acab7fb2a2ef46da08fb5bcb74a9a729ecb18dbf1edc0"
     }
   ],
-  "runId": "20261205-130802-2d95cba8d33748d2a9b8e7bcd0a7db70",
-  "producer": "FormSuggestionHttpTests and FormSuggestionContractCapture"
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "artifactSet": "suggestions",
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-12-12T19:59:26.6123430Z",
+  "runId": "20261212-190808-98202c6ac4c7426e9640410bc12f1db2",
+  "sourceState": [],
+  "producer": "FormSuggestionHttpTests and FormSuggestionContractCapture",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files"
 }

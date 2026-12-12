@@ -1,87 +1,87 @@
 {
-  "repositoryHead": "ead5e4c8f0f771e0069222250cdd601b09939838",
-  "artifactSet": "whatsapp-audio",
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
   "sources": [
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppChatTests.Audio.cs",
-      "sha256": "8b6f15290b2030bf3ca306a360a579b0e47237c061e49600ecc5de3e1926eb79"
+      "sha256": "42b8be5aa7d37ae63176c16a523b40d704bbf6f586bf6c2701b81cec35f4e36b",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppChatTests.Audio.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppChatTests.Spreadsheet.cs",
-      "sha256": "cabe0754aaaddf161dffede88530251ae0cc1a716c3fd78bfd4d77063997360f"
+      "sha256": "f1d9b6d3017cad2da90b7b9bef7735a7e790971324b4b7dc157154d3268a8de1",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppChatTests.Spreadsheet.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppChatTests.Document.cs",
-      "sha256": "bd4c638f726a902b51ac70c7dda0472d2459046e635272c7585b97e78034fd8e"
+      "sha256": "9932db3d9ccf35fb784b6ecf8ebb8ae6fd330616afb540082801a029c354fef5",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppChatTests.Document.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppChatTests.Contact.cs",
-      "sha256": "7ba34590de26e63290a2473ca1d60b52b99674d027d4da9cec82f8cb8282635b"
+      "sha256": "c505bd29951308e417e8b46f24477e761304e7ce4b3f2e0a3487a278b9afa5a2",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppChatTests.Contact.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppAssistantDocumentIntegrationTests.cs",
-      "sha256": "7d63f2c2af7dbbc3c4157d9408d36a51efdb540ce75150d93cfb79fde4f49bb5"
+      "sha256": "e36f4071f7833bb11619d0689fd349ee4673dbdfb273aac82653a705073ed84f",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppAssistantDocumentIntegrationTests.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/CapturingStructuredDocumentChannel.cs",
-      "sha256": "d2c94123573a5a84bad92fc54fb25e4a8b2e0b8f984e9a2b4c4003152905baa8"
+      "sha256": "d2c94123573a5a84bad92fc54fb25e4a8b2e0b8f984e9a2b4c4003152905baa8",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/CapturingStructuredDocumentChannel.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/WhatsAppAudioContractCapture.cs",
-      "sha256": "6b74eb532ed4dcacc757837a51dbf36dbf51fe8c712ec5254da8e1818ad80b33"
+      "sha256": "6b74eb532ed4dcacc757837a51dbf36dbf51fe8c712ec5254da8e1818ad80b33",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/WhatsAppAudioContractCapture.cs"
     },
     {
-      "path": "src/ArquitecturaBase.Application/Modules/WhatsApp/Models/WhatsAppReceivedDocumentModels.cs",
-      "sha256": "eff4d42e6002efb2cd0fb63cec45f8b3356e4ad2234ce91347332e50604e934e"
+      "sha256": "eff4d42e6002efb2cd0fb63cec45f8b3356e4ad2234ce91347332e50604e934e",
+      "path": "src/ArquitecturaBase.Application/Modules/WhatsApp/Models/WhatsAppReceivedDocumentModels.cs"
     }
   ],
-  "schemaVersion": 1,
-  "sourceState": [],
-  "generatedAtUtc": "2026-12-05T13:27:16.7257182Z",
+  "repositoryHead": "d4eb3d45527de8c8f9bac045359fd0d02defafd9",
   "captures": [
     {
-      "name": "audio-request.json",
       "length": 53,
+      "name": "audio-request.json",
       "sha256": "dda6a60cedb037a566ea574fb19ab7857adff6ab3894178df62ac7f67b6bf0ed"
     },
     {
-      "name": "audio-thread-completed.json",
       "length": 979,
-      "sha256": "7bd9a22d94dc9c0ae5b06c1cf2193a4e0be8dbd77d1513f922e09f02753bd375"
+      "name": "audio-thread-completed.json",
+      "sha256": "172ff874af40d3b3ee343974f3a400d2b7b6c7635dd4fb248c62669b7d9bf5b0"
     },
     {
-      "name": "audio-thread-pending.json",
       "length": 937,
-      "sha256": "4d5befe7d008512b06963c47eca7bf8b42f9ec79b4ab0bf35a5748571d8c54e7"
+      "name": "audio-thread-pending.json",
+      "sha256": "0347bae83a5b5febd03d00710dd2c53f65270c2af3773ad198cd75830dbf163b"
     },
     {
-      "name": "contact-thread.json",
       "length": 2191,
-      "sha256": "780c291df4bc80a5a2683d7cfb9e9379eb761167dc5f5a5a04a9b90da36059fd"
+      "name": "contact-thread.json",
+      "sha256": "72493f6bc70fdc27fbca0e0e9a970b7a9effef25a1fb0daa3d2cf3b92c87a752"
     },
     {
-      "name": "document-thread.json",
       "length": 1428,
-      "sha256": "0867eec509e2edd85fb7c2dc52d709f4552a2f0111461cccd7e2cc593a0989c2"
+      "name": "document-thread.json",
+      "sha256": "55e67709266135b4c90beaf02d0a79bfaa7ae673ad6dca9aeea02c0fb5cfff59"
     },
     {
-      "name": "document-why-thread.json",
       "length": 4053,
-      "sha256": "cddb6c534925f2d43009eecda4a6612b3400c1fcfb5b224446936f623a62603e"
+      "name": "document-why-thread.json",
+      "sha256": "c9b71cc0d0a66d27adcabd8bd09a722151e500b6b50b6c26589d7addd55ce75e"
     },
     {
+      "length": 4969,
       "name": "spreadsheet-loads-thread.json",
-      "length": 4979,
-      "sha256": "045db1edddb7ff7a1a39766e7761e22b1bc90d224d2568215f0f3d4d533b07f9"
+      "sha256": "b3b5e5c206bc763e5bc8da65cc6d461a91d8433aa5bf641a3a30caabe24e3b39"
     },
     {
-      "name": "spreadsheet-thread.json",
       "length": 992,
-      "sha256": "37950d90ac29a6e9c5ea28a5eb1740a583138b6fd97e5ef316fa74f59c55617e"
+      "name": "spreadsheet-thread.json",
+      "sha256": "d94eea14c130a689645b6be29a2d5abe000486ffb265001dba47bda53f1b6932"
     }
   ],
-  "runId": "20261205-130802-2d95cba8d33748d2a9b8e7bcd0a7db70",
-  "producer": "WhatsAppChatTests.Audio and WhatsAppChatTests.Spreadsheet and WhatsAppChatTests.Document and WhatsAppChatTests.Contact and WhatsAppAssistantDocumentIntegrationTests and CapturingStructuredDocumentChannel and WhatsAppAudioContractCapture and WhatsAppReceivedDocumentModels"
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "artifactSet": "whatsapp-audio",
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-12-12T19:59:26.6123430Z",
+  "runId": "20261212-190808-98202c6ac4c7426e9640410bc12f1db2",
+  "sourceState": [],
+  "producer": "WhatsAppChatTests.Audio and WhatsAppChatTests.Spreadsheet and WhatsAppChatTests.Document and WhatsAppChatTests.Contact and WhatsAppAssistantDocumentIntegrationTests and CapturingStructuredDocumentChannel and WhatsAppAudioContractCapture and WhatsAppReceivedDocumentModels",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files"
 }

@@ -1,33 +1,33 @@
 {
-  "repositoryHead": "ead5e4c8f0f771e0069222250cdd601b09939838",
-  "artifactSet": "suggestion-details",
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
   "sources": [
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormSuggestionCaptureIntegrationTests.cs",
-      "sha256": "57f25992e97655efd310f739637576f35b80ec853268447f261961670ec577cb"
+      "sha256": "05e1b9f3257c7b4e6bdbb3674bef1e8a5d0712ba1d4fc1d52c566a7b1fe5b5b2",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormSuggestionCaptureIntegrationTests.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormSuggestionDetailContractCapture.cs",
-      "sha256": "2324870879f4d3be2da6f58febe5878db246307e235fa3058a5de256ca7558ee"
+      "sha256": "2324870879f4d3be2da6f58febe5878db246307e235fa3058a5de256ca7558ee",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormSuggestionDetailContractCapture.cs"
     }
   ],
-  "schemaVersion": 1,
-  "sourceState": [],
-  "generatedAtUtc": "2026-12-05T13:27:16.7257182Z",
+  "repositoryHead": "d4eb3d45527de8c8f9bac045359fd0d02defafd9",
   "captures": [
     {
-      "name": "detail-en.json",
       "length": 2682,
-      "sha256": "e3831f6f99984ead59d2e4a36f2a19fed9ed702b7e207c1f0e45e1837417eaee"
+      "name": "detail-en.json",
+      "sha256": "03aa55fe4b8ad2451235895244a4de21f362f94c8942c4ab0fba8a13717b76c8"
     },
     {
-      "name": "detail-es.json",
       "length": 2688,
-      "sha256": "01e9469502f57763ac8194e1809622deac9f6f305fdae3213d104f18fd44ab50"
+      "name": "detail-es.json",
+      "sha256": "4c6a860d494897cbe5838b0b3f8bd120916f7da4a98a4679b209bc6423785fd6"
     }
   ],
-  "runId": "20261205-130802-2d95cba8d33748d2a9b8e7bcd0a7db70",
-  "producer": "FormSuggestionCaptureIntegrationTests and FormSuggestionDetailContractCapture"
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "artifactSet": "suggestion-details",
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-12-12T19:59:26.6123430Z",
+  "runId": "20261212-190808-98202c6ac4c7426e9640410bc12f1db2",
+  "sourceState": [],
+  "producer": "FormSuggestionCaptureIntegrationTests and FormSuggestionDetailContractCapture",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files"
 }

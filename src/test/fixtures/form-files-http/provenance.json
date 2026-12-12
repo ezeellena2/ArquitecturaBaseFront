@@ -1,44 +1,44 @@
 {
-  "repositoryHead": "ead5e4c8f0f771e0069222250cdd601b09939838",
-  "artifactSet": "form-files",
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
   "sources": [
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppFormFilesIntegrationTests.cs",
-      "sha256": "815a1ccb77b48f8ebee572b4d5c908f9c8b1ca335a5ef41af2c81736099a7b64"
+      "sha256": "36e229f55ac1a9d6f62300fdddbaa89cf798f27f540793c040e6c9f98561a39b",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppFormFilesIntegrationTests.cs"
     }
   ],
-  "schemaVersion": 1,
-  "sourceState": [],
-  "generatedAtUtc": "2026-12-05T13:27:16.7257182Z",
+  "repositoryHead": "d4eb3d45527de8c8f9bac045359fd0d02defafd9",
   "captures": [
     {
-      "name": "draft-created.json",
       "length": 1824,
-      "sha256": "d8603663851b46fd416ee0d120eb704063f7cc6ccd728493612899354c357e36"
+      "name": "draft-created.json",
+      "sha256": "3f3111084224d2c095530c058d1059ee9467620ebd163d27ca6479f340c61f2e"
     },
     {
+      "length": 2770,
       "name": "reply-completed.json",
-      "length": 2770,
-      "sha256": "ce4421242ed80a5eac2f0068538845f77809efba3884e6403170d37855b2b5c0"
+      "sha256": "f757f40415b58b7597732e89b40da2ab8534633db6e1be585093a10c8f46e720"
     },
     {
-      "name": "reply-downloading.json",
       "length": 1935,
-      "sha256": "02e22372b8445d4daf38616ca85143119e36aa33ececc1f348ac4d5c82efddb1"
+      "name": "reply-downloading.json",
+      "sha256": "f4486958d02e103087bc299020380731e50add513327ae7b2a5f72b15c09c2c0"
     },
     {
-      "name": "reply-reloaded.json",
       "length": 2770,
-      "sha256": "ce4421242ed80a5eac2f0068538845f77809efba3884e6403170d37855b2b5c0"
+      "name": "reply-reloaded.json",
+      "sha256": "f757f40415b58b7597732e89b40da2ab8534633db6e1be585093a10c8f46e720"
     },
     {
-      "name": "reply-without-read.json",
       "length": 1828,
-      "sha256": "752ba70c9c14c874d5cdd41513e76411f098c9b0aeb983eaad4c8c5d113e266a"
+      "name": "reply-without-read.json",
+      "sha256": "cca6be41a3f130cc992793a9618e2cd2df7975804b04dc8aee826b5867a293fc"
     }
   ],
-  "runId": "20261205-130802-2d95cba8d33748d2a9b8e7bcd0a7db70",
-  "producer": "WhatsAppFormFilesIntegrationTests"
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "artifactSet": "form-files",
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-12-12T19:59:26.6123430Z",
+  "runId": "20261212-190808-98202c6ac4c7426e9640410bc12f1db2",
+  "sourceState": [],
+  "producer": "WhatsAppFormFilesIntegrationTests",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files"
 }

@@ -1,106 +1,100 @@
 {
-  "schemaVersion": 1,
-  "artifactSet": "whatsapp-connection",
-  "runId": "ab-319-20261211T004411Z",
-  "generatedAtUtc": "2026-12-11T00:44:11.5391366Z",
-  "repositoryHead": "898416cc044fdfc422862960448e5d533eda8bc3",
-  "sourceState": [
-    " M src/ArquitecturaBase.Api/Modules/WhatsApp/Controllers/WhatsAppSettingsController.cs",
-    " M src/ArquitecturaBase.Application/Modules/WhatsApp/Models/WhatsAppConnectionStatusResponse.cs",
-    " M src/ArquitecturaBase.Infrastructure/Modules/WhatsApp/WhatsAppConnectionClient.cs",
-    " M tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppConnectionEndpointsTests.cs",
-    "?? src/ArquitecturaBase.Api/Modules/WhatsApp/Contracts/WhatsAppConnectionQuery.cs"
-  ],
-  "command": "dotnet test --no-restore --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj -- --filter-class '*.WhatsAppConnectionEndpointsTests' --filter-class '*.WhatsAppOpenApiTests'",
-  "producer": "WhatsAppConnectionEndpointsTests and WhatsAppConnectionStatusResponse",
   "sources": [
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppConnectionEndpointsTests.cs",
-      "sha256": "5af80d52f637f4a776da26f41343003ed781886e21da2991b9b9e9fe3ecec9b7"
+      "sha256": "937b67c46257ec6ef4421c06b8d4e5f828395d2023d75a4a29c640d25bddb827",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppConnectionEndpointsTests.cs"
     },
     {
-      "path": "src/ArquitecturaBase.Api/Modules/WhatsApp/Controllers/WhatsAppSettingsController.cs",
-      "sha256": "a7b0806d7a79e28bd0f7979fe582a4d07e90fb90033a25ead8932687709fe816"
+      "sha256": "a7b0806d7a79e28bd0f7979fe582a4d07e90fb90033a25ead8932687709fe816",
+      "path": "src/ArquitecturaBase.Api/Modules/WhatsApp/Controllers/WhatsAppSettingsController.cs"
     },
     {
-      "path": "src/ArquitecturaBase.Api/Modules/WhatsApp/Contracts/WhatsAppConnectionQuery.cs",
-      "sha256": "7397ae53eb128ba4de081ebd50a153c29c1538e719dc6dda560d26aebef79c76"
+      "sha256": "230b93a0bd5b57b79513404edd1d9593ea5f1f10fd83ec66aeb9d651ab91e789",
+      "path": "src/ArquitecturaBase.Api/Modules/WhatsApp/Contracts/WhatsAppConnectionQuery.cs"
     },
     {
-      "path": "src/ArquitecturaBase.Application/Modules/WhatsApp/Models/WhatsAppConnectionStatusResponse.cs",
-      "sha256": "da4d840cd9ca87d352bbeea543e41f3e69d08f8b54ef65756638f8c9f43f32d1"
+      "sha256": "d77059c20fd7080cececd3d70572cf919b1e79a1a0291f2c78a370db04f9a5e2",
+      "path": "src/ArquitecturaBase.Application/Modules/WhatsApp/Models/WhatsAppConnectionStatusResponse.cs"
     },
     {
-      "path": "src/ArquitecturaBase.Infrastructure/Modules/WhatsApp/WhatsAppConnectionClient.cs",
-      "sha256": "8cd86bd5c2551205fe8c83f172d393e56a4f05681fd2d442de0ea045c0f05c2b"
+      "sha256": "45557f9ec32bb7e829b4eb68fd2b304181ad9afef68ea84f3290195553bc8360",
+      "path": "src/ArquitecturaBase.Infrastructure/Modules/WhatsApp/WhatsAppConnectionClient.cs"
     }
   ],
-  "transport": "ApiFactory with PostgreSQL, Redis and MetaStub; raw HTTP response bytes",
+  "repositoryHead": "d4eb3d45527de8c8f9bac045359fd0d02defafd9",
   "captures": [
     {
-      "name": "account-mismatch.json",
       "length": 739,
-      "sha256": "b0ea041a4f6fa5dbe28bfa4f3a4af8f946cb3a2e18353eb68cd0f64902a77de0"
+      "name": "account-mismatch.json",
+      "sha256": "7d4627138ab3ed2d440e18854ae0d03d7ed5aed9360e9c55c79a92d903213d3b"
     },
     {
-      "name": "connected.json",
       "length": 734,
-      "sha256": "175aa56fa161440cf75941f173bfbd773d55909ecd4aba0558b9a950e3a1aa1f"
+      "name": "connected.json",
+      "sha256": "f990e34e96515acb17f020b0b2080fe85d27d4b78ef179528f295cfb7d620e70"
     },
     {
-      "name": "forbidden.json",
       "length": 249,
-      "sha256": "87e8b6405191253a2d10384391cb6577ad1b674dc1533ae7b87db7190891f6bd"
+      "name": "forbidden.json",
+      "sha256": "bf2e9aa0955b3e7ca3ba16b6014f041a31753fdd9a1f1e9141d7e3adfeef4af3"
     },
     {
-      "name": "invalid-inclusion.json",
       "length": 246,
-      "sha256": "66a98ecf9c3841aa9caf68549111ffd99d7fc2d33ee8ae355d0157e103f42230"
+      "name": "invalid-inclusion.json",
+      "sha256": "3e7e3261d68f88b6b905c3cb7cdde30691bd9ffc4c9bbb56264225e0a72c6e8b"
     },
     {
-      "name": "meta-unavailable.json",
       "length": 260,
-      "sha256": "d1b1bbb34ba40a1692a74b2b0594e043b3f0a1ceca0540ad74190a216a09679e"
+      "name": "meta-unavailable.json",
+      "sha256": "658d34a68aa6960e02786bd5ac070d071d2fc1e5bbf6aeb49d7b8878cf58e7a3"
     },
     {
-      "name": "not-configured.json",
       "length": 617,
-      "sha256": "9316acf71d4a7ee2a7fb677b0595e0cc58bea37623ca563cf6bc4204dc60d1dc"
+      "name": "not-configured.json",
+      "sha256": "e2e3dea86d34ff48730fa89b99570462e7d94276acd424e9c7571fa244f38286"
     },
     {
-      "name": "not-found.json",
       "length": 231,
-      "sha256": "f3e62cb9c8af5637f125abb9c3fbf0799a1dbbd98b47b311cf9c9216f461e3c1"
+      "name": "not-found.json",
+      "sha256": "9bbde85650cbea668954ff4c8e285450a1f760c55988bcbfac8e81c173fe939d"
     },
     {
-      "name": "phone-and-webhook-default.json",
       "length": 620,
-      "sha256": "bbe9ba6d1b9ddef2527285385c77f7a615497ee6078e8da7904fca08a637e0b1"
+      "name": "phone-and-webhook-default.json",
+      "sha256": "962bda2428178731a44522d6a5b6ad7f1d6a67787d63ae997e69e8043cce4ee1"
     },
     {
-      "name": "phone-and-webhook.json",
       "length": 783,
-      "sha256": "9b9daf5bc3b3788838d045820dd673684dfce1efc21728deaeddd100c5426a49"
+      "name": "phone-and-webhook.json",
+      "sha256": "7a1c54b18f2b551100d6771c8e8e4a67bbd52eac48e51204a6acaba8b931e059"
     },
     {
-      "name": "template-missing.json",
       "length": 732,
-      "sha256": "3bd9abf792868fcf4ec519a58355f39f41cfb3867d688840c7378d702b52d539"
+      "name": "template-missing.json",
+      "sha256": "4252ed97f98c2d78477c4419d1b711dae6a2ebe84191ad84fabb3843f4c59a8a"
     },
     {
-      "name": "token-expired.json",
       "length": 743,
-      "sha256": "85501dd766177309220c3e3cd3a14d4fe75e060e482cf2b47144b71186595c10"
+      "name": "token-expired.json",
+      "sha256": "1c245bec5162f6a6195dc72f9e575edaf3e30e7c29094282410c7a587c5fd239"
     },
     {
-      "name": "too-many-requests.json",
       "length": 244,
-      "sha256": "8732ca8a6003a7ade293c0b41aa94c27caeaacde5f9df25dbff0045a3ab4740d"
+      "name": "too-many-requests.json",
+      "sha256": "276c11f6ad8b5f03c4332300767970bd6af61e4d75088effec7a2f7bf010ccc4"
     },
     {
-      "name": "unauthorized.json",
       "length": 248,
-      "sha256": "f256f6f9d140fd4915268d2a14460688e86acc4af1c28583b3589eecd120fdfb"
+      "name": "unauthorized.json",
+      "sha256": "1f1cfac5669b5e758d43d0370ad373f427b06883d56db6b0c4a5b6fc78da5bcd"
     }
-  ]
+  ],
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "artifactSet": "whatsapp-connection",
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-12-12T19:59:26.6123430Z",
+  "runId": "20261212-190808-98202c6ac4c7426e9640410bc12f1db2",
+  "sourceState": [],
+  "producer": "WhatsAppConnectionEndpointsTests and WhatsAppSettingsController and WhatsAppConnectionQuery and WhatsAppConnectionStatusResponse and WhatsAppConnectionClient",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files"
 }

@@ -1,74 +1,74 @@
 {
-  "repositoryHead": "ead5e4c8f0f771e0069222250cdd601b09939838",
-  "artifactSet": "catalog-source",
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
   "sources": [
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormPublicationCheckTests.cs",
-      "sha256": "64253c3f37f185fbd3f12c3ca258644676a57bceec6d5eebbe559806892c24cd"
+      "sha256": "64253c3f37f185fbd3f12c3ca258644676a57bceec6d5eebbe559806892c24cd",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormPublicationCheckTests.cs"
     }
   ],
-  "schemaVersion": 1,
-  "sourceState": [],
-  "generatedAtUtc": "2026-12-05T13:27:16.7257182Z",
+  "repositoryHead": "d4eb3d45527de8c8f9bac045359fd0d02defafd9",
   "captures": [
     {
+      "length": 858,
       "name": "active-catalog-created.json",
-      "length": 790,
-      "sha256": "70880a4351ed5d24d211b6a83a82e26f7d7f430606537d0f504be7fdf7323e96"
+      "sha256": "cee5b291fafda6f35639bc2aaef959e2da9d82ac997d005f6f1231982189fb8c"
     },
     {
-      "name": "active-catalog-list-usage.json",
-      "length": 631,
-      "sha256": "8cc4d81f21dede8f56351154d9459b7c63c4821bd009ea3108efe2cb3008f72c"
-    },
-    {
-      "name": "catalog-choice-check-invalid.json",
       "length": 841,
-      "sha256": "ce1c1ab3fd737c963a66a8945c7a2e9134f60884e0560a35a179fe02d4161ad6"
+      "name": "active-catalog-list-usage.json",
+      "sha256": "31ced5357ddb2c325f703d37f0ca2f2ca9e276b619205a8c756ca17cadc9f06f"
     },
     {
-      "name": "catalog-choice-check-valid.json",
+      "length": 841,
+      "name": "catalog-choice-check-invalid.json",
+      "sha256": "6b744a4da9f0b5d0f09d7b1c4bb8d9a40792fbf1c476d6bbc8de6547d7ff4593"
+    },
+    {
       "length": 757,
-      "sha256": "d0c41a478d1f3bb733aa13933dc8efa3096de085cc26d9adcb2216e596ebb304"
+      "name": "catalog-choice-check-valid.json",
+      "sha256": "f68de2947d32f778b3ef224351e9d7742192f3922f23e7c46c77ee068040ffe3"
     },
     {
-      "name": "catalog-choice-create-receipt.json",
       "length": 1535,
-      "sha256": "2f0b05df1fa7c52a6152041a3b32b7154aa7b452b3e5ac55d4b2acd7fa2cec1c"
+      "name": "catalog-choice-create-receipt.json",
+      "sha256": "091dd2fb4174ea3996c9d595e1f14cee279ccd92ee9578906d44813883896803"
     },
     {
-      "name": "catalog-choice-created.json",
       "length": 1376,
-      "sha256": "774d4fbe791e40b741dceb0b35db0282d14def216356be90394f58c4f37d670c"
+      "name": "catalog-choice-created.json",
+      "sha256": "b16736edf873265b5db178c54b594678fb76b4ce58641197a3bcc6acad52509c"
     },
     {
-      "name": "catalog-choice-detail.json",
       "length": 1583,
-      "sha256": "ca8b804b3c4d55b85b856f86140bbc8bade50f2dc1f3b409afb7cb5a8c963681"
+      "name": "catalog-choice-detail.json",
+      "sha256": "2f9aa15aa60c5ea0aabdd63bf83c7ce377dba5d414be3c85b4b3e2e42a3892bf"
     },
     {
-      "name": "catalog-choice-invalid-created.json",
       "length": 924,
-      "sha256": "e11fedd1b1ae8ff13dfc225e08d616b23a04d4455482775ee8b67563e6218c5c"
+      "name": "catalog-choice-invalid-created.json",
+      "sha256": "7b12897d8b24446f0f178273ac432aa7686858e42bef52359b1b837398e06335"
     },
     {
-      "name": "catalog-choice-reloaded.json",
       "length": 1613,
-      "sha256": "6df4e2b4071fdda59221e8b4c847909e1d0ca1b0720943df02db8cee3f51d48e"
+      "name": "catalog-choice-reloaded.json",
+      "sha256": "52120acfe2dcf8ed8357b9427fc0be30227c54c553f1dc1f2ae943c94105ff19"
     },
     {
-      "name": "catalog-choice-update-receipt.json",
       "length": 1518,
-      "sha256": "810c28d859266937af76e56b029ac1bcf7c08f83a5439d69eb1de99b6b3372b2"
+      "name": "catalog-choice-update-receipt.json",
+      "sha256": "0a63f44b25dcf269083ff744ada95ea7a12061704015456c57894c61ad2c0e8d"
     },
     {
-      "name": "catalog-choice-updated.json",
       "length": 1359,
-      "sha256": "a59712d7738411ccdfc46cebbb8b8687d05180b526eeaef0e29d4c00dd7fbe2f"
+      "name": "catalog-choice-updated.json",
+      "sha256": "e0b21341d1afe3fe577fe96d9358d72d68fafc8e11b957afe285e8acbd7b9b1c"
     }
   ],
-  "runId": "20261205-130802-2d95cba8d33748d2a9b8e7bcd0a7db70",
-  "producer": "FormPublicationCheckTests"
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "artifactSet": "catalog-source",
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-12-12T19:59:26.6123430Z",
+  "runId": "20261212-190808-98202c6ac4c7426e9640410bc12f1db2",
+  "sourceState": [],
+  "producer": "FormPublicationCheckTests",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files"
 }

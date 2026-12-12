@@ -1,1 +1,1 @@
-{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflicto","status":409,"detail":"Esa propuesta ya cambió. Usá la última.","traceId":"00-390a43df808f4e1e3e7d27a2a8a7308f-8c716dcfc89977ba-01","code":"Forms.Catalog.ProposalReplaced"}
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflicto","status":409,"detail":"Esa propuesta ya cambió. Usá la última.","traceId":"00-df83a89e421f1c2112251664a7f60873-b2d5cfb5879dd6f6-01","code":"Forms.Catalog.ProposalReplaced"}

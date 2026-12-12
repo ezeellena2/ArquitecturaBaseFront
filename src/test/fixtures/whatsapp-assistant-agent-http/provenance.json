@@ -1,93 +1,93 @@
 {
-  "repositoryHead": "ead5e4c8f0f771e0069222250cdd601b09939838",
-  "artifactSet": "whatsapp-assistant-agent",
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
   "sources": [
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppAssistantAgentEndpointsTests.cs",
-      "sha256": "b1723868883eaae996df9924c5c5c8b2bc54b98357bb9602e3eecbbff7827802"
+      "sha256": "c70e93828fa33cfe5a69ff06e39d5e5848731ccf0ae53e590095f768b88fe723",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppAssistantAgentEndpointsTests.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/WhatsAppAssistantAgentContractCapture.cs",
-      "sha256": "c5df6a2a655257ddb51ca6e430d425b4c8dd8e5ded36dcc6df5ede83bb30bd47"
+      "sha256": "c5df6a2a655257ddb51ca6e430d425b4c8dd8e5ded36dcc6df5ede83bb30bd47",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/WhatsAppAssistantAgentContractCapture.cs"
     }
   ],
-  "schemaVersion": 1,
-  "sourceState": [],
-  "generatedAtUtc": "2026-12-05T13:27:16.7257182Z",
+  "repositoryHead": "d4eb3d45527de8c8f9bac045359fd0d02defafd9",
   "captures": [
     {
-      "name": "agent-conflict.json",
       "length": 297,
-      "sha256": "0d45e8e3230fa05d1d7376dfb5765489811dabdb0bdaf862a7de5ad4467cf6fa"
+      "name": "agent-conflict.json",
+      "sha256": "2cfc1cd317a2ded07e327a43d2d4cea39e307861d580558cb31a0e801167753f"
     },
     {
-      "name": "agent-defaults.json",
       "length": 1035,
+      "name": "agent-defaults.json",
       "sha256": "4a091e7e513886d5b3cc157da705086da4bf89df155351a9e6dce691468728a6"
     },
     {
-      "name": "agent-invalid.json",
       "length": 370,
-      "sha256": "07bd8ea0d3e95fc16a9600eee0d414b6d0b3b42ed16cb127404ecdce28d6c279"
+      "name": "agent-invalid.json",
+      "sha256": "bdd4f034bd6333a14cd2e0550193f2b38236b119016914c66962b3ecba4072ca"
     },
     {
-      "name": "agent-saved.json",
       "length": 1426,
+      "name": "agent-saved.json",
       "sha256": "ec8058acd2b8b5c82f1982df02771bd41c239877c4d50cdfc08833cadebc52db"
     },
     {
-      "name": "agent-support-saved.json",
       "length": 1321,
+      "name": "agent-support-saved.json",
       "sha256": "b8ee1cee3aa051dcdd7c6c724da9842b2264c7fb39bfa7f58298b942f37076f0"
     },
     {
-      "name": "agent-without-support.json",
       "length": 945,
+      "name": "agent-without-support.json",
       "sha256": "fb648a930f34b5c9ca5b16cba83aa61c56295ad04df20ad18d2d2327e1a03927"
     },
     {
+      "length": 474,
       "name": "chats-needs-person.json",
-      "length": 583,
-      "sha256": "372d458e402bbe9406c800c563e21c200c828897f361e649dfb088103fe87452"
+      "sha256": "a9a50ba641348efc5aeb73ad4742a60692508d82dee66a95289d45bf4ed26626"
     },
     {
-      "name": "suggestion-text-ready.json",
       "length": 269,
-      "sha256": "07f5e758bedc90f9cdeb358514f82d304ea9113218f257805322adca16c75da6"
+      "name": "suggestion-text-ready.json",
+      "sha256": "84db069bde9a0d32ad1aa984ee04a327ad083b8a666e7caca58f6ff03dd52314"
     },
     {
-      "name": "test-accepted.json",
       "length": 70,
-      "sha256": "b2caa04927f1dfd4da5d92378d58ef28532855ad563e7ff04c4fdae889891e82"
+      "name": "test-accepted.json",
+      "sha256": "07e5999bd01acbe93494c30f564c99326a35b42b4d018866e16d37f26b20b28e"
     },
     {
-      "name": "test-completed.json",
       "length": 324,
-      "sha256": "426edd263f110b4690223a926c83cd77f0f5f5070fd8c9c51b46611689d66877"
+      "name": "test-completed.json",
+      "sha256": "3cc0bb9d16d589fec2316bb320f3989af56d8ecb1e62a7001d474bc1e5449e6b"
     },
     {
-      "name": "test-pending.json",
       "length": 102,
-      "sha256": "fd4ca63be5c55a3257ef1c45d2d784c0de045061c68e4d9d089f965008b4611e"
+      "name": "test-pending.json",
+      "sha256": "f08d59645a62630135f237c31e1ad351176d8b56bd5d1aaf4a57497fd712e968"
     },
     {
-      "name": "test-recipients.json",
       "length": 121,
-      "sha256": "e2dccbed151b06a27b4c002ddd8ac71b92a13990a8bc37b917c8e885ad6a55b3"
+      "name": "test-recipients.json",
+      "sha256": "8d4b8a8c986530e948da5d6e823e0e4a8cb9a81e7398dbdfeef20b031b8f72b6"
     },
     {
-      "name": "test-support-completed.json",
       "length": 493,
-      "sha256": "1b18d8d2c37da1fd4cb76cd75244875881836ea3ef6928715f2baa6235bc31a7"
+      "name": "test-support-completed.json",
+      "sha256": "65de70484c1e659f7bee081ffe02c8e17c4ff12e015d41aa64fc7a5ff64fccdb"
     },
     {
-      "name": "thread-agent.json",
       "length": 2827,
-      "sha256": "3b65343ce625ae5eb47c177dc4ec341b06a55240a36b363201ee6316b5da03e3"
+      "name": "thread-agent.json",
+      "sha256": "86657f91e4a8d2f3084eddc9883ab3be16f8a794d59f7d8825143ac11f9531ce"
     }
   ],
-  "runId": "20261205-130802-2d95cba8d33748d2a9b8e7bcd0a7db70",
-  "producer": "WhatsAppAssistantAgentEndpointsTests and WhatsAppAssistantAgentContractCapture"
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "artifactSet": "whatsapp-assistant-agent",
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-12-12T19:59:26.6123430Z",
+  "runId": "20261212-190808-98202c6ac4c7426e9640410bc12f1db2",
+  "sourceState": [],
+  "producer": "WhatsAppAssistantAgentEndpointsTests and WhatsAppAssistantAgentContractCapture",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files"
 }

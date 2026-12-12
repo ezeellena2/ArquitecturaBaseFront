@@ -1,108 +1,108 @@
 {
-  "repositoryHead": "ead5e4c8f0f771e0069222250cdd601b09939838",
-  "artifactSet": "rules",
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
   "sources": [
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormRuleHttpTests.cs",
-      "sha256": "f5d3dc834c9e8428ae394e9631aa00bdfc10d2bfcd10656cc1979d9f6c2db3df"
+      "sha256": "f5d3dc834c9e8428ae394e9631aa00bdfc10d2bfcd10656cc1979d9f6c2db3df",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormRuleHttpTests.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormRowsRuleHttpTests.cs",
-      "sha256": "6593f100c08a224743d0d74649ae1e3365b9d9e7c60903ce016c40d09bf88a41"
+      "sha256": "eeeefa054718182bd3f38b57a13ed362a08661b1b80884f9dba8548e6cf2bffd",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormRowsRuleHttpTests.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormRowsReadHttpTests.cs",
-      "sha256": "ce94d326f4ac09c087bb0ce614fed3aba92670f57b3773266cec0374439f6381"
+      "sha256": "167b1f99e53810e9f8405c13c82f406c14159d0dae8f0d2777c4b5fa4f2dd6bb",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormRowsReadHttpTests.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormRowsCaptureIntegrationTests.cs",
-      "sha256": "e2ff3e1f529a73402efc2dc0f554b9ab93ebf3f41ee0f51b975fd730cb1cd540"
+      "sha256": "e2ff3e1f529a73402efc2dc0f554b9ab93ebf3f41ee0f51b975fd730cb1cd540",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormRowsCaptureIntegrationTests.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormRecordCaptureIntegrationTests.cs",
-      "sha256": "c15655dd6e2fc13eb8aa27fbb816684b2b03f99b485f9281a104edf9e55c31e9"
+      "sha256": "c15655dd6e2fc13eb8aa27fbb816684b2b03f99b485f9281a104edf9e55c31e9",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormRecordCaptureIntegrationTests.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormPublishedVersionFixture.cs",
-      "sha256": "f1975415a9f01c5a64e5b7cde87827918db029d0f012e7b95bc72e66c0f259ca"
+      "sha256": "f1975415a9f01c5a64e5b7cde87827918db029d0f012e7b95bc72e66c0f259ca",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormPublishedVersionFixture.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormRuleContractCapture.cs",
-      "sha256": "948dcf1f6abc3594e7ccc768cdee707eb48024f481e578df9249690dd24fa4f4"
+      "sha256": "948dcf1f6abc3594e7ccc768cdee707eb48024f481e578df9249690dd24fa4f4",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormRuleContractCapture.cs"
     }
   ],
-  "schemaVersion": 1,
-  "sourceState": [],
-  "generatedAtUtc": "2026-12-05T13:27:16.7257182Z",
+  "repositoryHead": "d4eb3d45527de8c8f9bac045359fd0d02defafd9",
   "captures": [
     {
-      "name": "conflict-es.json",
       "length": 281,
-      "sha256": "eea10951c64e47be15e7ae57ef8487b61bd4d32684a567d617c81265df10ba98"
+      "name": "conflict-es.json",
+      "sha256": "a382ef8eb0d03aa0be6ca96944f027684ebcb0512d8e9d093e743f7613189425"
     },
     {
+      "length": 535,
       "name": "current-reference-es.json",
-      "length": 535,
-      "sha256": "a3539a9ab1822431f6800a567435dceef9744e673a3dd65e2e7536d14084dda2"
+      "sha256": "145f339ee56c3584a92beb7daf80e5d90e591858128bf70454901985b65a5614"
     },
     {
-      "name": "empty-es.json",
       "length": 146,
-      "sha256": "827f894647a0dbfc97c392f3b143aa6983aff044be4fcfb037cea12b72fb3834"
+      "name": "empty-es.json",
+      "sha256": "ff311ae10f953e88bdba26e7d0d8395a5d262c9047f7b1b6a7eb0259a76c1f84"
     },
     {
-      "name": "history-es.json",
       "length": 375,
-      "sha256": "73d1c085cf2fd7a185361939a03cb46ddc44640a9fd09c6455b958481fc42be6"
+      "name": "history-es.json",
+      "sha256": "de5a8d542b392a4dc34246e8992ff7c5896b5fd97a4300725511ce1dc1d7a4a6"
     },
     {
+      "length": 11787,
       "name": "options-en.json",
-      "length": 10442,
-      "sha256": "d206ee65071c811179d9256fc815feb0134fc1def4002cf44e9495d94e3c4e07"
+      "sha256": "86592d0718ab4bb8e69eca2d5f05149143e8e163e90145e2069ddad72b519ac7"
     },
     {
+      "length": 11787,
       "name": "options-es.json",
-      "length": 10442,
-      "sha256": "d206ee65071c811179d9256fc815feb0134fc1def4002cf44e9495d94e3c4e07"
+      "sha256": "86592d0718ab4bb8e69eca2d5f05149143e8e163e90145e2069ddad72b519ac7"
     },
     {
-      "name": "revision-es.json",
       "length": 535,
-      "sha256": "a7f74322ca4dbb3e1ec55bc19f71d4dd9c91a74d1c06707d441ebb0c29eeacf6"
+      "name": "revision-es.json",
+      "sha256": "0dee77194a38eefe097a52a0fe35d2d6a9235fff18dda34523769ae844a7c76c"
     },
     {
-      "name": "role-unavailable-es.json",
       "length": 338,
-      "sha256": "ba0086287efd2130b3c4816e20f8c918985e6427770d21d053c26a9b87467366"
+      "name": "role-unavailable-es.json",
+      "sha256": "9019c8cb8090ac81b2a6e1bd014179543a03a4f50185fded5d707860a01d7721"
     },
     {
+      "length": 10990,
       "name": "rows-options-en.json",
-      "length": 6761,
-      "sha256": "cfd0dfc3cc16c181cf8fa3dd65e2000db25400088b4c02a00e8472666dfa6594"
+      "sha256": "05ca47034e855c5d09e20f42b81590d5cf7579c5f23a23bd877f89a6980927e9"
     },
     {
+      "length": 11178,
       "name": "rows-options-es.json",
-      "length": 6672,
-      "sha256": "ca866dafb336512ccb0fce3c5a4b77941a0d286ea8f25d49e408d08a117476b0"
+      "sha256": "e5991dc3cb00555050037a4e08000a0f319361f3532b62d846b72d21a47e5822"
     },
     {
-      "name": "rows-saved-es.json",
       "length": 719,
-      "sha256": "b0e229ea3eeadd3d62c543b35bc3d54f21d9b7abcefa031c11058a5fd8c1b144"
+      "name": "rows-saved-es.json",
+      "sha256": "7518dab599cff5fe8bd0088e788248bc18a6e8df6a2e25534f307c7f37bd09e9"
     },
     {
+      "length": 531,
       "name": "saved-es.json",
-      "length": 531,
-      "sha256": "ff71503cedba1dc53ebeb7f9e901a9c65265fcdcda117db4402cee1f85f91faa"
+      "sha256": "dc71ca779686b77aec89fd773840eebadae166d0199f4f7e86c78c29c9c3d30d"
     },
     {
-      "name": "saved-reference-es.json",
       "length": 531,
-      "sha256": "0be1e2fcd4921c518a2c2668087fcf5868d9fc67aff5b0d8790e7e4fc7d9590d"
+      "name": "saved-reference-es.json",
+      "sha256": "109b18748090bf7cbe9369ef3b4b1e60a5be57c9355b06eb94dc7669fb502168"
     }
   ],
-  "runId": "20261205-130802-2d95cba8d33748d2a9b8e7bcd0a7db70",
-  "producer": "FormRuleHttpTests and FormRowsRuleHttpTests and FormRowsReadHttpTests and FormRowsCaptureIntegrationTests and FormRecordCaptureIntegrationTests and FormPublishedVersionFixture and FormRuleContractCapture"
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "artifactSet": "rules",
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-12-12T19:59:26.6123430Z",
+  "runId": "20261212-190808-98202c6ac4c7426e9640410bc12f1db2",
+  "sourceState": [],
+  "producer": "FormRuleHttpTests and FormRowsRuleHttpTests and FormRowsReadHttpTests and FormRowsCaptureIntegrationTests and FormRecordCaptureIntegrationTests and FormPublishedVersionFixture and FormRuleContractCapture",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files"
 }

@@ -1,474 +1,474 @@
 {
-  "repositoryHead": "ead5e4c8f0f771e0069222250cdd601b09939838",
-  "artifactSet": "whatsapp-forms",
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
   "sources": [
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppFormHttpContractTests.cs",
-      "sha256": "414ed9fdaec43800fe87825b7940177ddab08d7cc185a94a5e07157382b779b3"
+      "sha256": "9601c8440a96b2113009f573d060f510b444f883cd3c010fbd8b4c7d2e8d6d0b",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppFormHttpContractTests.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppFormSendingTests.cs",
-      "sha256": "d1819eddcdcd0d63ad40456df2d189c4ccba01439b27ed1895a7ea682c753ebd"
+      "sha256": "54ecf449cf40414a46e48834483d404c516b11a441cb85f360caf68e4e085273",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppFormSendingTests.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppFormReplyAppPreviewTests.cs",
-      "sha256": "4a27c603639efb6d83e2c7a19b4ca7892372f2e4b82a3d6ebf7d81889798688a"
+      "sha256": "99a58d9d29032a5c3934d685327ed59c0c4ae709e25b88058483d2921424076e",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppFormReplyAppPreviewTests.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppFormPrivacyTests.cs",
-      "sha256": "640c1b526bdaf023b2cf6c62a6ea4c2e4867c27e69b1c314f32cb43d17dabd72"
+      "sha256": "640c1b526bdaf023b2cf6c62a6ea4c2e4867c27e69b1c314f32cb43d17dabd72",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppFormPrivacyTests.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppMultipleChoiceCompositionTests.cs",
-      "sha256": "83bbea247db9c8648684bec24497933c51743c0175233f07978e11eaa9a53307"
+      "sha256": "4315e0bcf96873d26435b1cce2317e00f0a809f99c229ebc569e2b783f9ed500",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppMultipleChoiceCompositionTests.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppRowsCompositionTests.cs",
-      "sha256": "310292a921e1c4cd10c09ad8d65ad845a53805eb156a570c059aba4f0ae287ff"
+      "sha256": "c5f233e758a03d36179bd59239307bdfd4b0996d2dc645d54dbc89b48f9ecb1f",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppRowsCompositionTests.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppLocationCompositionTests.cs",
-      "sha256": "709d5fd00f4936166256c45010b13065bc03e944d575e58e8212b1be8d8616f2"
+      "sha256": "ed51cc4d73b6bd4ab21e9c373e21a1606b081295586aa2fc03a86c1420a3f148",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppLocationCompositionTests.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppSharedContentCompositionTests.cs",
-      "sha256": "4b6ce78d95349116e6e50c9ceaaecef27759301ef5cb3745b75f209af5321e01"
+      "sha256": "ae251124d71ad65dc4df060a25cc7fc27a690cd3e184ea829e892970ecc0399d",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppSharedContentCompositionTests.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/CapturingFlowProvider.cs",
-      "sha256": "f8d809829e4c4a6e80e254487df828d3507c27b6d93e8ba3d26beb3613f1f2da"
+      "sha256": "3591ec385ce84576db17aedb2e67aaa77e51e98eeb7e97e0d9a33f47f2e86e1a",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/CapturingFlowProvider.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/CapturingStructuredFormSource.cs",
-      "sha256": "264c141393ffc4341721e6b6e6f0cf0bf1c169f903e1a7feb4ae35edbd8af946"
+      "sha256": "75a66f71311dddf8574064c287cb835a669abcf72e564bd3819c20e73e00dee3",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/CapturingStructuredFormSource.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/ControlledWhatsAppSendClient.cs",
-      "sha256": "b0402a1072754cbb4459e8ff326ae773bbeb1b3c6275b05bc28f695f2d5e7cf9"
+      "sha256": "b0402a1072754cbb4459e8ff326ae773bbeb1b3c6275b05bc28f695f2d5e7cf9",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/ControlledWhatsAppSendClient.cs"
     }
   ],
-  "schemaVersion": 1,
-  "sourceState": [],
-  "generatedAtUtc": "2026-12-05T13:27:16.7257182Z",
+  "repositoryHead": "d4eb3d45527de8c8f9bac045359fd0d02defafd9",
   "captures": [
     {
-      "name": "en/choices-forbidden.json",
       "length": 247,
-      "sha256": "8f7891db462a7d07443228b0960bad56baea1ebd5a8a50ca57d48c5bd299046c"
+      "name": "en/choices-forbidden.json",
+      "sha256": "555ce18100b217f83d435bd8d8a61637ea4139bce64da44a488f74bbc6c395cd"
     },
     {
+      "length": 475,
       "name": "en/choices.json",
-      "length": 475,
-      "sha256": "3ffa012d9440f6dbde2797cc809e51d325947ce685e7202fab8514664e52688e"
+      "sha256": "e599d3dcca35c0348fb0ed9ba8406c87888217365f4f8250cd3f0ffa1ca7e8a1"
     },
     {
-      "name": "en/empty-secondary-choices.json",
       "length": 482,
-      "sha256": "87bea707cb9f569803ea33b103e5ce749f5ac90f37330a9fda35ee6b984a0118"
+      "name": "en/empty-secondary-choices.json",
+      "sha256": "5c26225c01d9749b786d3e4d44e12ecde969c8b65cc3069001942fd5c974d322"
     },
     {
-      "name": "en/empty-secondary-history.json",
       "length": 1456,
-      "sha256": "14db0cf2aafd1187958087f11da0dc73bfb01d806420264ba93298c983e8b8bd"
+      "name": "en/empty-secondary-history.json",
+      "sha256": "f7e2b109eb1136e7b26af9f259d54e47aad21f09873dc6547d7d9d03c6ce9bfe"
     },
     {
+      "length": 170,
       "name": "en/empty-secondary-preparation.json",
-      "length": 170,
-      "sha256": "7c6fc369cc4d4b5f3e9f48c0ab536b45e9721671661a13def37dcc54e43e189f"
+      "sha256": "7b0a8f1e281342a99a7a24df93b2faa1b24f289e0a1243b9adccb59c94f615c0"
     },
     {
-      "name": "en/empty-secondary-receipt.json",
       "length": 673,
-      "sha256": "0e6bfe0db24625b3be523274254ed94b469d14c6e2657558de1b1fbce6d68478"
+      "name": "en/empty-secondary-receipt.json",
+      "sha256": "918da393733b195d89349560377834e8c0b7816e5bceaf0a5923803194e629ba"
     },
     {
-      "name": "en/manifest.json",
       "length": 3663,
-      "sha256": "7efe8cc009ef2a59c1a46bec94f7a4cc3609144741335c68a680e941d97eba1d"
+      "name": "en/manifest.json",
+      "sha256": "03db5f26eda27b0d665653dd321a9a2917eafe5856e5dedc2aee02461023bc02"
     },
     {
-      "name": "en/original-only-choices.json",
       "length": 466,
-      "sha256": "9682e80d9cb51c142bafb58e7620e9bb03e62da266adb88355f860ff0d765acb"
+      "name": "en/original-only-choices.json",
+      "sha256": "669850b370380f31b42b2b19f625a1b16a8bd37db6000e828179fbbde07db337"
     },
     {
-      "name": "en/original-only-history.json",
       "length": 1448,
-      "sha256": "4bdaa726cffcafbf1523df63c3eeb366066b2728b519946b6778e10f168b74ec"
+      "name": "en/original-only-history.json",
+      "sha256": "9a3ed35d016fb04763f507a650c5535442be69ddabfddab8e131ca8011023f75"
     },
     {
+      "length": 170,
       "name": "en/original-only-preparation.json",
-      "length": 170,
-      "sha256": "ac0d0315f3fe24244f24fe69c2a560acf57252dd5d0d1f8fd2c7838deac6877c"
+      "sha256": "3b14f76bc40baf538d1c4f29812688a8f0e7a8a2cf757074bbd6c2b3eeab5e7d"
     },
     {
-      "name": "en/original-only-receipt.json",
       "length": 665,
-      "sha256": "c3791ce8a3e02c2819068cba5fda5661da24124c35d799bb06388103efb1cc5f"
+      "name": "en/original-only-receipt.json",
+      "sha256": "ac3b7f0c065159f9aa256fbf385a867372e224c4a3bd35fe324a605f91a62106"
     },
     {
-      "name": "en/outgoing-accepted.json",
       "length": 683,
-      "sha256": "bf43beec8444dcd308ffee5d67ca8f54341f1d25a12d3fde63abebb9d9b55e1f"
+      "name": "en/outgoing-accepted.json",
+      "sha256": "ca015cb741adc4e71832513e6a00c61af670a887c63aaf8c0225824afbc7605a"
     },
     {
-      "name": "en/outgoing-failed.json",
       "length": 681,
-      "sha256": "85bc1eb18af118376258feec3b8474eef0462c8edd289191be2d7b919dee6e7d"
+      "name": "en/outgoing-failed.json",
+      "sha256": "63a07d972e36b838a9f8d5499a90340573bf5d76d0ace9c2088ce0019ff91f32"
     },
     {
+      "length": 638,
       "name": "en/outgoing-pending.json",
-      "length": 638,
-      "sha256": "28d69d6a2b2c62ddcda237c7e952c37e52b7f3bc97850e8bb6eea02d56e33509"
+      "sha256": "b61152f9021b154afcdaef8b2aec4dc6afc758c9ba177d88043141851a81db9c"
     },
     {
-      "name": "en/outgoing-uncertain.json",
       "length": 640,
-      "sha256": "16ba1a9468168a15e9940becf26d1a0784b154a76921b76009d852fb1b272cf4"
+      "name": "en/outgoing-uncertain.json",
+      "sha256": "11f575cbb89184d7dd40f6d1ec9f6b83ce64917e16d009189c01c2924cf88762"
     },
     {
+      "length": 170,
       "name": "en/preparation.json",
-      "length": 170,
-      "sha256": "330fb514651f698dc163c68c14d1a27a46ae09bc1a2da32fef2e57ef4882044a"
+      "sha256": "70ffb5c3eb3deaa7975cacb342fb91d4bb4ae54708a0ee529dd938771ae9b5d0"
     },
     {
-      "name": "en/reply-all-states.json",
       "length": 5734,
-      "sha256": "be3a60b0414d3159a9466586da1e3f744b6a7a2086d81f0425d754ecf32dfc7d"
+      "name": "en/reply-all-states.json",
+      "sha256": "907a69c0441244015f09938b2c488d033612d6bdf55d6bcb6bad02c70c210938"
     },
     {
+      "length": 2970,
       "name": "en/reply-completed.json",
-      "length": 2970,
-      "sha256": "b061ae2b956fb4ecf947f7db97e45d91a91eaf51148e34b56acb6bb6d46880f2"
+      "sha256": "c3dbdd7a7fda15477c4847396eb4720326a56b57272330b37a793deaed225da2"
     },
     {
+      "length": 11846,
       "name": "en/reply-inbox-read.json",
-      "length": 9544,
-      "sha256": "33a74791326639693020b57c8191e01217c44e26dd0fbbf7d26eec4b784050a8"
+      "sha256": "7660e066d3310e24dfead621ed16a20db255cd86d1d7b048c576eb6a742a7376"
     },
     {
+      "length": 11846,
       "name": "en/reply-inbox-without-read.json",
-      "length": 9544,
-      "sha256": "33a74791326639693020b57c8191e01217c44e26dd0fbbf7d26eec4b784050a8"
+      "sha256": "7660e066d3310e24dfead621ed16a20db255cd86d1d7b048c576eb6a742a7376"
     },
     {
-      "name": "en/reply-latest-page.json",
       "length": 1918,
-      "sha256": "381ab2b20fb1e33d1c86c3be75d90e6f175f3964ad5358c369926c9d25381b69"
+      "name": "en/reply-latest-page.json",
+      "sha256": "ddc2aff23aef24ec87926e9619110f9d8d58457d85335d937a82a100ccac5e47"
     },
     {
-      "name": "en/reply-multiple-choice.json",
       "length": 10243,
-      "sha256": "82510c1b988edc6e552221f31e17ad5c4168c104e66f8280905883bfe5e43a4d"
+      "name": "en/reply-multiple-choice.json",
+      "sha256": "9823cdb95de53916d7cb43dc28e3cd5558d6d870e318bf33ce47dcbd4ab02a00"
     },
     {
-      "name": "en/reply-older-page.json",
       "length": 1932,
-      "sha256": "5bf9d07543210c2a2d78f8a24feccb76916102ec994a0dadf67b23e1ed2e7962"
+      "name": "en/reply-older-page.json",
+      "sha256": "cfeda65b35179104687458d173bfc05211d30e36e5e0c3d67538093b992ebc06"
     },
     {
-      "name": "en/reply-pending.json",
       "length": 1866,
-      "sha256": "0f12673af8c69fb7a984ade66d353330af961b27fd63029dcd0789ee4f7968be"
+      "name": "en/reply-pending.json",
+      "sha256": "776e6029f64f49bcdf5f89f5439bcbbbf6e1c38ba2ea8188905f6a4204ca5e33"
     },
     {
-      "name": "en/reply-rejected.json",
       "length": 4163,
-      "sha256": "57f44c21baf9819d7ec95dbc2e3bf4db322a4e72d2000be98995ff84534c486b"
+      "name": "en/reply-rejected.json",
+      "sha256": "fde76d4a1d77690389fd0c31e133a5697a29fafdfdd3e569a73a49bd0bafe251"
     },
     {
-      "name": "en/reply-reloaded.json",
       "length": 2970,
-      "sha256": "b061ae2b956fb4ecf947f7db97e45d91a91eaf51148e34b56acb6bb6d46880f2"
+      "name": "en/reply-reloaded.json",
+      "sha256": "c3dbdd7a7fda15477c4847396eb4720326a56b57272330b37a793deaed225da2"
     },
     {
-      "name": "en/reply-rows.json",
       "length": 2796,
-      "sha256": "099ad09dfa743a7569bb21a14ea8d6c7fe3db20219324d300f69c2aefb5ffc07"
+      "name": "en/reply-rows.json",
+      "sha256": "700f50bcddea9ec59f8b3bf7369ee529cad8c82ee6beb6a1d564a2c9ae097f71"
     },
     {
-      "name": "en/reply-unrecognized.json",
       "length": 4655,
-      "sha256": "a8ac4d62e58b9f4fee046a1819b092870819efd0dbe1db065978a160ec90cd6f"
+      "name": "en/reply-unrecognized.json",
+      "sha256": "27a7be14776f1f49d4469ff74f04c8ebe3557c483038ddd5c416a066f340d7b3"
     },
     {
-      "name": "en/reply-without-read.json",
       "length": 1737,
-      "sha256": "769f51433e741ede8839cf03b663614db970b8dc9846a194ea42a252e5d0ad52"
+      "name": "en/reply-without-read.json",
+      "sha256": "6b9e6001b73a1b9fb5c606188818249c0a9b39e2a6c7c638711e3c3dac23d92a"
     },
     {
+      "length": 638,
       "name": "en/send-before-failed.json",
-      "length": 638,
-      "sha256": "1199c9bda539a66d26f3661daa40b37ca87db060841a825d906c8386aa2e0982"
+      "sha256": "d9e5ad0f5cb69e6d3dcc735730e2fc8e3b8a1dab44017bd87302fc9cf7d606a3"
     },
     {
+      "length": 638,
       "name": "en/send-before-uncertain.json",
-      "length": 638,
-      "sha256": "7a200fb5275499e50beaf7a99c72225b255c939584f1d07dd4905cdb562f61c4"
+      "sha256": "841e6ffba4a3b5dd26a0b51b754d0b22d6e609ebef1a3ad5bca3b280b93ebc1a"
     },
     {
-      "name": "en/send-context-changed.json",
       "length": 307,
-      "sha256": "0066979278ed5e29a8d04e2a162174124dc5cfe701c3f22d01206aee9a9d7706"
+      "name": "en/send-context-changed.json",
+      "sha256": "5589d035fa14c8b754d53be05b9eb4c76eab512f8fe3f3295fa387b50a094a4a"
     },
     {
-      "name": "en/send-pending.json",
       "length": 638,
-      "sha256": "598c23d3a8c4a7dde8e16420a5ddd587957c333ee039af0abc000c5506371135"
+      "name": "en/send-pending.json",
+      "sha256": "ecc2d82931675843dd848b53d948b32a1c2b73b66541a780d25250569e6ef885"
     },
     {
-      "name": "en/send-version-unavailable.json",
       "length": 263,
-      "sha256": "7de84f461cff71823850f03177cd6aef1cd30b8fd65d0165e397069f0af24b15"
+      "name": "en/send-version-unavailable.json",
+      "sha256": "11fa1d261e50436f442fc858c944d96ca5fb682a552ce765be8a2060c569a9e9"
     },
     {
+      "length": 1367,
       "name": "en/thread-accepted.json",
-      "length": 1367,
-      "sha256": "9cf98b925ae7d3c4fb8100f71a47b8e7732321b79deb56296373aae1750fff95"
+      "sha256": "70dbfa96231ccc28b4574576c01d1427dc72dc18e7e123568dd632791d4871b2"
     },
     {
+      "length": 778,
       "name": "en/thread-before-send.json",
-      "length": 778,
-      "sha256": "f3d2b9fc9bc89dbf72a9263e824001a0f69d09493c928a00def6f3c29dd2806b"
+      "sha256": "fe54f6a76dfbb7b711ce701f1780be3af5d88c5f711b4e3f1e205afcdf6bee4d"
     },
     {
-      "name": "en/thread-failed.json",
       "length": 1359,
-      "sha256": "7f802af82022038344eafbe43c1d93dbd4c4d46feef6b1f7cadad233cae80c84"
+      "name": "en/thread-failed.json",
+      "sha256": "9e2b713b3ac6596d52265f51deaee3737e65a92dca7ff3c5261b2e4800d2ee7b"
     },
     {
-      "name": "en/thread-pending.json",
       "length": 1316,
-      "sha256": "0c861043a6a4fb30c6df9c845760dea26d6196780be42d99de4331c4e8cab6a5"
+      "name": "en/thread-pending.json",
+      "sha256": "fdf48b18f36149030c01a91249e3db991bd49109bfb6a72e23b1368cee2f1a06"
     },
     {
+      "length": 531,
       "name": "en/thread-read-only.json",
-      "length": 531,
-      "sha256": "9a610e2c466913ec0793d90dd11abed114dff1aed3ab6c07e35f9184f18ecff7"
+      "sha256": "3e54a67a8286e5c29d3865683906b2e5f3a1eb4cf42d51fbd831153798a0cdb6"
     },
     {
-      "name": "en/thread-reloaded.json",
       "length": 1367,
-      "sha256": "9cf98b925ae7d3c4fb8100f71a47b8e7732321b79deb56296373aae1750fff95"
+      "name": "en/thread-reloaded.json",
+      "sha256": "70dbfa96231ccc28b4574576c01d1427dc72dc18e7e123568dd632791d4871b2"
     },
     {
+      "length": 820,
       "name": "en/thread-send-with-users-read.json",
-      "length": 820,
-      "sha256": "6980ded67476a14a710cc6b71a73688593d35b9573bfe5ee0a72574861e454ef"
+      "sha256": "5bf9429d2a681c349ad666be86d0e7c5977a3026a86c9abe14e328e794222f49"
     },
     {
+      "length": 768,
       "name": "en/thread-send-without-users-read.json",
-      "length": 768,
-      "sha256": "07ba4fc46e59595a10008162e809af8b20d481f052a790c40cfb58686f5a3d32"
+      "sha256": "ed3c3100c5109f836c68029a427dde752563978aad030e9c5997ea6a68fac3a9"
     },
     {
-      "name": "en/thread-uncertain.json",
       "length": 1318,
-      "sha256": "48b4557b14d91cb2a62809edfff65a085bc6ef4455956a46f5dd6bbfc7b2889f"
+      "name": "en/thread-uncertain.json",
+      "sha256": "ece1e38662fc457749c1e4202e28fea2a4d7a52ed43cf19566b7c3c2daf24a2d"
     },
     {
-      "name": "es/choices-forbidden.json",
       "length": 249,
-      "sha256": "bf1d1524c5e69b21a2461867a37ac50d0fcf484669c79e30d41574acb8ea94d7"
+      "name": "es/choices-forbidden.json",
+      "sha256": "7fa62412e014f9d73efb69a4a87b3c7d1f792fa2724c8d0b9b22609c8fc46028"
     },
     {
-      "name": "es/choices.json",
       "length": 475,
-      "sha256": "0216588a399860ae80ecf2bb43735377dbae41e68eef262a3fc19fc809574bd6"
+      "name": "es/choices.json",
+      "sha256": "65743285002d5797285a7d6f079eb8262850176e649700bc0aab12cdc2c218aa"
     },
     {
-      "name": "es/manifest.json",
       "length": 2565,
-      "sha256": "59fdf740da40f72b5799b5ab44a07acba3d9fc27eff4db0ae1d7430937754784"
+      "name": "es/manifest.json",
+      "sha256": "e3fcc0af700a82641ede5f43ebf007a76d2c61c4058ef7536216c91b17a68f24"
     },
     {
-      "name": "es/outgoing-accepted.json",
       "length": 694,
-      "sha256": "b141c2d98022496ea6f6297f79a907deae538262817256e82990d7fce532236e"
+      "name": "es/outgoing-accepted.json",
+      "sha256": "552916adb0f015f8c58da27eefb401804de50669a872cf0446891e08b350094e"
     },
     {
-      "name": "es/outgoing-failed.json",
       "length": 692,
-      "sha256": "6a526f744f1ee5876ffd4c448cb713560b35426362cc18cea93d2ebc4ca48835"
+      "name": "es/outgoing-failed.json",
+      "sha256": "386943f33e513891392b46e67bbc351a51bc9d6672fdf3faab5a83edbaa25dd7"
     },
     {
-      "name": "es/outgoing-pending.json",
       "length": 649,
-      "sha256": "68b5d91006db94a009e15a7f09e9137d3791f281b069828cbb903808364fea3a"
+      "name": "es/outgoing-pending.json",
+      "sha256": "ebe8b4234c42c878091f9946f226c00816839c96f7c4f8e603164cabf5bb1d22"
     },
     {
-      "name": "es/outgoing-uncertain.json",
       "length": 651,
-      "sha256": "f96b5d2d849fc3d699a4dfc16190056f60c624e4351f63ad6c03534d8a9b1fef"
+      "name": "es/outgoing-uncertain.json",
+      "sha256": "c02c4b737280d7ca30d255c2011849dea13f9f847627c43fec165efa72700add"
     },
     {
-      "name": "es/preparation.json",
       "length": 170,
-      "sha256": "705734a64c117ee4210076c5f86a2216c436a2d20ae5cc59d663cfaacb53c40e"
+      "name": "es/preparation.json",
+      "sha256": "1a499a35e2f43e2c033be541fbd4b2df043c10aec96734814ac2166a5e12b94b"
     },
     {
-      "name": "es/reply-all-states.json",
       "length": 5765,
-      "sha256": "b0c11a12f1aebf2c2c2daf72ddc35bc6f4ffacec91873c0f7de33df0367c83b7"
+      "name": "es/reply-all-states.json",
+      "sha256": "8d76a057ecc2e2c85eaecbff81fe94a7d97c829a112839e25fb1554b3edc8ef9"
     },
     {
+      "length": 2995,
       "name": "es/reply-completed.json",
-      "length": 2995,
-      "sha256": "c356a3773a5825b7fc556bc50548f41ea0cad80108bdc6dfe990dcc39e58c1da"
+      "sha256": "1efe722c873c8469dd4ab6463114281c1f6479173675f108dfae9fe62f71f11b"
     },
     {
+      "length": 12905,
       "name": "es/reply-inbox-read.json",
-      "length": 9941,
-      "sha256": "79e0972fb31fc8c2dd6b9909706f009bd35595756150952c25bb43ec73ff6a94"
+      "sha256": "6b9480c9f959958653fa66180ed80085cc522424fae3a28d30cb0ca7c2a54af9"
     },
     {
+      "length": 12905,
       "name": "es/reply-inbox-without-read.json",
-      "length": 9941,
-      "sha256": "79e0972fb31fc8c2dd6b9909706f009bd35595756150952c25bb43ec73ff6a94"
+      "sha256": "6b9480c9f959958653fa66180ed80085cc522424fae3a28d30cb0ca7c2a54af9"
     },
     {
-      "name": "es/reply-latest-page.json",
       "length": 1929,
-      "sha256": "a75ad0de6084073fd78c1c2cf27f4a6152e9efc223b891aa1f273416cd69bc33"
+      "name": "es/reply-latest-page.json",
+      "sha256": "cde0597e8e9bfba8f3fc4c3adc700cbd9273d0dd89e28e6a8cd6b96b47b67401"
     },
     {
-      "name": "es/reply-multiple-choice.json",
       "length": 10592,
-      "sha256": "749932546c42c4c19e9303ce2141686acf664370ad1f5ef94a108f0aeea083d5"
+      "name": "es/reply-multiple-choice.json",
+      "sha256": "ad777440f1f48942b0a8061ba0cf296a8a26af6bc61ad453295f0291181a1de0"
     },
     {
-      "name": "es/reply-older-page.json",
       "length": 1949,
-      "sha256": "e3365cfd23a158a49bcec57db366a92b7deee80ccebb770b506d32afb56ff96e"
+      "name": "es/reply-older-page.json",
+      "sha256": "7570c5cd46bd8849f397bdcf921ca453c87a4cd465c2c74e444b9ab7f9495d1a"
     },
     {
-      "name": "es/reply-pending.json",
       "length": 1877,
-      "sha256": "bd2a7233c2aee3f38d6ef742b7b1693015166d3ccae5593a8fb845dcc4e410e0"
+      "name": "es/reply-pending.json",
+      "sha256": "c44c02418c8a8c33f5dd81a4602efb32bf86a15d9cee2a3006ff6113d8fb455f"
     },
     {
-      "name": "es/reply-rejected.json",
       "length": 4194,
-      "sha256": "ca61dd65a6759d8ca8adfbebbf686611957b818b9c3e847e8be0146f521eb5ba"
+      "name": "es/reply-rejected.json",
+      "sha256": "fa357f8be9aec5c3fff9ae3aa3f84cbfea3bb97c2cc0743f58200aa27e6f5df9"
     },
     {
-      "name": "es/reply-reloaded.json",
       "length": 2995,
-      "sha256": "c356a3773a5825b7fc556bc50548f41ea0cad80108bdc6dfe990dcc39e58c1da"
+      "name": "es/reply-reloaded.json",
+      "sha256": "1efe722c873c8469dd4ab6463114281c1f6479173675f108dfae9fe62f71f11b"
     },
     {
-      "name": "es/reply-rows.json",
       "length": 2836,
-      "sha256": "faf8388afbc98e896e4fadba1a02618993ddbe5cac96549355b8a6eade274cdc"
+      "name": "es/reply-rows.json",
+      "sha256": "927a1c132d6d77fde721ea6da1537798e244b67cf408281e0244f608c8499edd"
     },
     {
-      "name": "es/reply-unrecognized.json",
       "length": 4686,
-      "sha256": "dc27b69741630711e610c8376c032826cebd592b00092614e5974d374bec40c7"
+      "name": "es/reply-unrecognized.json",
+      "sha256": "6c555ec1fec3edcd1cfc54673a3e4ebb152d29de5b01846bebe2bf1977924b44"
     },
     {
-      "name": "es/reply-without-read.json",
       "length": 1754,
-      "sha256": "96977b728d4475849667f96f20f2d8d47799cd38e753ac6d926f26b1d1892bef"
+      "name": "es/reply-without-read.json",
+      "sha256": "3022c71fb83a2b66fb1f0750118cf1872ba054f7d69560de2bd9e208d062cd3a"
     },
     {
+      "length": 645,
       "name": "es/send-before-failed.json",
-      "length": 645,
-      "sha256": "64f03af0c3c25ca2fae8c115248c09460a6b13328cd33c8b0d80609368ca0964"
+      "sha256": "11aa502af6cd85973320ae1b9693368210f5154c03fb4dd90e56fa35fcc156ab"
     },
     {
+      "length": 645,
       "name": "es/send-before-uncertain.json",
-      "length": 645,
-      "sha256": "3f7cc8ece0bd0daa6ff2bd3c9b4f80f4c4a28b05f1939515405bc2abdaa25b08"
+      "sha256": "1fed7c2d8c2c93d642f5a37615f5b929d0ae65db9946dc7cfee685f350e61a20"
     },
     {
-      "name": "es/send-context-changed.json",
       "length": 322,
-      "sha256": "0f8d79d15c0f16dac24f837e0e79122eea5b2ec25c857bc8ec14cfc60f1a19fe"
+      "name": "es/send-context-changed.json",
+      "sha256": "c51bca9072b37e929573505ca598a37f3ed73240bb8597a3611c6de2c846b8b6"
     },
     {
-      "name": "es/send-pending.json",
       "length": 645,
-      "sha256": "f4e96038c79cb9d9d03c5a9af23e23dabd23022251bbc7b48b6a982974cc83c1"
+      "name": "es/send-pending.json",
+      "sha256": "a4bec661fd82262414e2f86f07784fb05bdc80ef946a15f646c8de39d8b7c05a"
     },
     {
-      "name": "es/send-version-unavailable.json",
       "length": 273,
-      "sha256": "43812a489cb3ead7a220fc80feb449105c64ff1f2bd4be9a227df2b835a13b14"
+      "name": "es/send-version-unavailable.json",
+      "sha256": "810cb9372e8279a352b82fd9027684c7ac4d822b09895fbd1f0902f58cdf8ec9"
     },
     {
+      "length": 1389,
       "name": "es/thread-accepted.json",
-      "length": 1389,
-      "sha256": "2385d6490b93673cd75f967a6f452aefa28cb2b6908c030682bf1c30fc6db1f6"
+      "sha256": "faffda48af84090a0aea42e04a8435ab531825bb8c9083a30466c7772acd80ce"
     },
     {
-      "name": "es/thread-before-send.json",
       "length": 778,
-      "sha256": "f05d4cc09419b855df07b7bd7bc5c3791bb12da5cf0c28f6c9152c9fc96c3c3d"
+      "name": "es/thread-before-send.json",
+      "sha256": "b95ac5cc8372d1f29ed95570803ca07aa478c31c8c2820d269035a61c12c8963"
     },
     {
-      "name": "es/thread-failed.json",
       "length": 1370,
-      "sha256": "0411244f7121bd1fff7753ebe850360c062bbdae16c7fdb091622c356865980a"
+      "name": "es/thread-failed.json",
+      "sha256": "8559e5b3933c9e429f4ef50b5bbf67ffce352e731d4da001cd54846964ab7419"
     },
     {
-      "name": "es/thread-location-received.json",
       "length": 2903,
-      "sha256": "23b54c0a29b966298ab4e77d948eacfb64b976e60b2817755e9bc596ea591fc1"
+      "name": "es/thread-location-received.json",
+      "sha256": "0f24aa67694ca434c60618faab0d1b27473349ce50e40d309c3c08bab86be5aa"
     },
     {
-      "name": "es/thread-location-requested.json",
       "length": 1558,
-      "sha256": "24a601d9fc0f920b5fd5bf5ce2a547d1ea3b0fa07985fbffac5f3f4b74e2fedf"
+      "name": "es/thread-location-requested.json",
+      "sha256": "3e043b68b80afe651dd50fe70c54426c1ba63667c96241483427a8b17cb1d3e7"
     },
     {
-      "name": "es/thread-pending.json",
       "length": 1327,
-      "sha256": "a62b8b7870728e0379340defcfe79f2827b8b4111577b4c2b7e961ef00e104bf"
+      "name": "es/thread-pending.json",
+      "sha256": "4f9a7728f0e3777d835287d16e6fb8a1a196f85fb28fa91c700a20bd44937178"
     },
     {
-      "name": "es/thread-read-only.json",
       "length": 531,
-      "sha256": "a844843c3de9501c6810586e5613f4f3e9cf40b6733940971d589473c417dc60"
+      "name": "es/thread-read-only.json",
+      "sha256": "62a777cab44fcab834525c5d28755c38ffc49498241f4656aad7c65851915470"
     },
     {
-      "name": "es/thread-reloaded.json",
       "length": 1389,
-      "sha256": "2385d6490b93673cd75f967a6f452aefa28cb2b6908c030682bf1c30fc6db1f6"
+      "name": "es/thread-reloaded.json",
+      "sha256": "faffda48af84090a0aea42e04a8435ab531825bb8c9083a30466c7772acd80ce"
     },
     {
-      "name": "es/thread-send-with-users-read.json",
       "length": 820,
-      "sha256": "b8308b59712abcdc399a9e60a2b687a1a222955ed83cad5e3eab7d33f8ec17c2"
+      "name": "es/thread-send-with-users-read.json",
+      "sha256": "b49c1ef4e3d4df8795e276b8d3f77f2ad3d01b3151c671de721f4687d64f1e58"
     },
     {
-      "name": "es/thread-send-without-users-read.json",
       "length": 768,
-      "sha256": "194a5a5e0752822fa10b344f6b3a877b2771f3ee7b75125714fb5aa4443b6a65"
+      "name": "es/thread-send-without-users-read.json",
+      "sha256": "54407f2381ede5dc948aa7a4e9a6640543a1aae5b28e61f70b72be36beae4877"
     },
     {
-      "name": "es/thread-shared-pending.json",
       "length": 5418,
-      "sha256": "470e515cf7532077e55feef305f6ddf9b45d93757587d8179f67aa9d63af18fa"
+      "name": "es/thread-shared-pending.json",
+      "sha256": "38a866d39ce09147e28beb9f76bdf759f604443d665c1a4da21b3d23fcd64557"
     },
     {
-      "name": "es/thread-shared-resend.json",
       "length": 5629,
-      "sha256": "90a1968ad18dddd29345a80c71891b96087a6eb86e6185f65f20405c24e1ce9c"
+      "name": "es/thread-shared-resend.json",
+      "sha256": "e5017c4e64c1649261d996ae3deb58f3cfea07036158a159a8c4a666e94acdd7"
     },
     {
-      "name": "es/thread-shared-second-reply.json",
       "length": 7494,
-      "sha256": "59cead1da9e58254aa6e02a00711da8c01b552674cea52a5cec636c0c96c4bec"
+      "name": "es/thread-shared-second-reply.json",
+      "sha256": "1c5b82c08360b3ac3de7d272684172507511727db9f98d88917a104c84c19fce"
     },
     {
-      "name": "es/thread-uncertain.json",
       "length": 1329,
-      "sha256": "341fb1c1fafb2122900ac034386d652db473b1f2bd7aa0a126c7d7b415677fa7"
+      "name": "es/thread-uncertain.json",
+      "sha256": "886e00d78088f05a69baf5d67c5b533efd7c23b2b9b169743283ce714fd66c36"
     }
   ],
-  "runId": "20261205-130802-2d95cba8d33748d2a9b8e7bcd0a7db70",
-  "producer": "WhatsAppFormHttpContractTests and WhatsAppFormSendingTests and WhatsAppFormReplyAppPreviewTests and WhatsAppFormPrivacyTests and WhatsAppMultipleChoiceCompositionTests and WhatsAppRowsCompositionTests and WhatsAppLocationCompositionTests and WhatsAppSharedContentCompositionTests and CapturingFlowProvider and CapturingStructuredFormSource and ControlledWhatsAppSendClient"
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "artifactSet": "whatsapp-forms",
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-12-12T19:59:26.6123430Z",
+  "runId": "20261212-190808-98202c6ac4c7426e9640410bc12f1db2",
+  "sourceState": [],
+  "producer": "WhatsAppFormHttpContractTests and WhatsAppFormSendingTests and WhatsAppFormReplyAppPreviewTests and WhatsAppFormPrivacyTests and WhatsAppMultipleChoiceCompositionTests and WhatsAppRowsCompositionTests and WhatsAppLocationCompositionTests and WhatsAppSharedContentCompositionTests and CapturingFlowProvider and CapturingStructuredFormSource and ControlledWhatsAppSendClient",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files"
 }

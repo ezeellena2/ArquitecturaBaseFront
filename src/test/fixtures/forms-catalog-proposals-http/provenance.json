@@ -1,57 +1,57 @@
 {
-  "repositoryHead": "ead5e4c8f0f771e0069222250cdd601b09939838",
-  "artifactSet": "catalog-proposals",
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
   "sources": [
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormCatalogProposalHttpTests.cs",
-      "sha256": "17bb661be182b52f01ed3c2e177840927991efa38178db15afdbada37e8a9679"
+      "sha256": "17bb661be182b52f01ed3c2e177840927991efa38178db15afdbada37e8a9679",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormCatalogProposalHttpTests.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormCatalogProposalScenario.cs",
-      "sha256": "578e893c12dba892f89d18259d0cd12d14f6f9e2228ebd1dc2e272e174e02430"
+      "sha256": "578e893c12dba892f89d18259d0cd12d14f6f9e2228ebd1dc2e272e174e02430",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormCatalogProposalScenario.cs"
     },
     {
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormCatalogProposalContractCapture.cs",
-      "sha256": "672eab0c9908e6fd935aae5511a9049457171ad8526d20b1069282afa58a1fa7"
+      "sha256": "672eab0c9908e6fd935aae5511a9049457171ad8526d20b1069282afa58a1fa7",
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormCatalogProposalContractCapture.cs"
     }
   ],
-  "schemaVersion": 1,
-  "sourceState": [],
-  "generatedAtUtc": "2026-12-05T13:27:16.7257182Z",
+  "repositoryHead": "d4eb3d45527de8c8f9bac045359fd0d02defafd9",
   "captures": [
     {
+      "length": 1756,
       "name": "approved-en.json",
-      "length": 1685,
-      "sha256": "4d3fd07c2e04a9264f8544ae7b8d73ded4805bd27aa9603e8a46a084c3a03643"
+      "sha256": "9005f1cbfa0b38fedfaf5107f0a35d32bf2acc2f2690c2ae179ac6b8d1bee525"
     },
     {
-      "name": "conflict.json",
       "length": 267,
-      "sha256": "13e408353e213627ca4a47b4784911c841a7f69f198e4663f15718417a744c39"
+      "name": "conflict.json",
+      "sha256": "93be6965ff60ed48941f36d583da2bec6768ba7b80525f8315fd87889caeb9e6"
     },
     {
-      "name": "detail-pending-en.json",
       "length": 1648,
-      "sha256": "6372b17e5799f2904f8462a64f275cb806f3b745ca5e80079244f93abf486d3d"
+      "name": "detail-pending-en.json",
+      "sha256": "d01a8ad8c7f7213f1897bfb3b2fdaa843fbd1da248510f541b3c0133a2c7971c"
     },
     {
-      "name": "detail-pending-es.json",
       "length": 1654,
-      "sha256": "a049b7a7736f27bb9cefea2039b7832cd3c95d5b9de7065e5a720e5a264b8a3d"
+      "name": "detail-pending-es.json",
+      "sha256": "318d6205fa11d6a440cfd423712b18b72b6df6b7c3d317936b9d6fc93fcf9193"
     },
     {
-      "name": "discarded-es.json",
       "length": 1634,
-      "sha256": "8002b79d42af93ba0f946b57aa61ea041f5667f3266776869ae00fab9827decc"
+      "name": "discarded-es.json",
+      "sha256": "695a262d79f1f2bbf882ddce71ff28245faf9068c9ecb2036076be7abf2d9d87"
     },
     {
-      "name": "list-original-en-in-es.json",
       "length": 402,
-      "sha256": "dc911ca11a89f9c9f2c57c2b5c073708d36142e1c7adf3e927bfe2b829a7ad41"
+      "name": "list-original-en-in-es.json",
+      "sha256": "077a12e6468bae2d45bc63f065a21b5452028752a5cb5d74b014a45edf8bdd65"
     }
   ],
-  "runId": "20261205-130802-2d95cba8d33748d2a9b8e7bcd0a7db70",
-  "producer": "FormCatalogProposalHttpTests and FormCatalogProposalScenario and FormCatalogProposalContractCapture"
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
+  "artifactSet": "catalog-proposals",
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-12-12T19:59:26.6123430Z",
+  "runId": "20261212-190808-98202c6ac4c7426e9640410bc12f1db2",
+  "sourceState": [],
+  "producer": "FormCatalogProposalHttpTests and FormCatalogProposalScenario and FormCatalogProposalContractCapture",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files"
 }
