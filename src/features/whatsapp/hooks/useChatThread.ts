@@ -76,7 +76,8 @@ export function useChatThread(id: string, scope: ChatReadScope, atBottom: boolea
   const forbidden = latest.error instanceof ApiError && latest.error.status === 403 || history.error instanceof ApiError && history.error.status === 403;
   const readDenied = forbidden || deniedScope === scopeStamp;
   if (forbidden && deniedScope !== scopeStamp) setDeniedScope(scopeStamp);
-  useLiveQueryInvalidation("whatsapp.chat", [...root, "thread"], {
+  // The row's changes and the ones only the conversation shows (delivery states, queued sends, forms, the assistant).
+  useLiveQueryInvalidation(["whatsapp.chat", "whatsapp.thread"], [...root, "thread"], {
     id,
     enabled: enabled && !readDenied,
   });
@@ -94,8 +95,9 @@ export function useChatThread(id: string, scope: ChatReadScope, atBottom: boolea
   // carries no form values, so the gate of values does not touch it.
   const assistantEvents = useMemo(() => mergeAssistantEvents([...(history.data?.pages.map(page => page.assistantEvents) ?? []), latest.data?.assistantEvents]),
     [history.data?.pages, latest.data]);
-  const read = useMutation({ mutationFn: (sequence: number) => markRead(id, sequence), retry: false,
-    onSuccess: () => { void client.invalidateQueries({ queryKey: [...chatReadScopeKey(scope), "list"] }); } });
+  // The read reaches only this operator's tabs as `whatsapp.read-state`, which refreshes the inbox: reading it here too would
+  // be a second request for the same change (A2, 2026-12-12).
+  const read = useMutation({ mutationFn: (sequence: number) => markRead(id, sequence), retry: false });
   const sequence = latest.data?.messages.reduce((max, message) => Math.max(max, message.inboundSequence), 0) ?? 0;
   const [readThrough, setReadThrough] = useState(0);
   useEffect(() => {

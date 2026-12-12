@@ -1,4 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
 import { createElement, type PropsWithChildren } from "react";
 import { toast } from "sonner";
@@ -7,6 +7,8 @@ import { configureHttpClient, resetHttpClient } from "./httpClient";
 import { createQueryClient } from "./queryClient";
 import { supportContext } from "@/shared/lib/supportContext";
 import {
+  LIVE_NOTICE_WINDOW_MS,
+  emitLiveNoticeForTest,
   resetLiveNoticesForTest,
   useLiveNotice,
   useLiveNoticesConnection,
@@ -58,6 +60,10 @@ function setVisibility(state: DocumentVisibilityState) {
     get: () => state,
   });
   document.dispatchEvent(new Event("visibilitychange"));
+}
+
+function invalidatedKeys(spy: { mock: { calls: unknown[][] } }): unknown[] {
+  return spy.mock.calls.map(([filters]) => (filters as { queryKey?: unknown }).queryKey ?? filters);
 }
 
 describe("liveNotices SSE client (ADR 0043)", () => {
@@ -121,12 +127,16 @@ describe("liveNotices SSE client (ADR 0043)", () => {
     expect(invalidateSpy).not.toHaveBeenCalled();
     expect(resyncCount).toBe(0);
 
-    // Aviso para otro contacto: invalida la lista, no el hilo de chat-1.
+    // Aviso para otro contacto: al cerrar la ventana invalida la lista sin cancelar una lectura en curso, no el hilo de chat-1.
     await act(async () => {
       streams[0].push("id: 1\nevent: notice\ndata: {\"type\":\"whatsapp.chat\",\"id\":\"chat-2\"}\n\n");
     });
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["whatsapp", "list"] });
-    expect(invalidateSpy).not.toHaveBeenCalledWith({ queryKey: ["whatsapp", "thread", "chat-1"] });
+    expect(invalidateSpy).not.toHaveBeenCalled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LIVE_NOTICE_WINDOW_MS);
+    });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["whatsapp", "list"] }, { cancelRefetch: false });
+    expect(invalidatedKeys(invalidateSpy)).not.toContainEqual(["whatsapp", "thread", "chat-1"]);
     expect(receivedNotices).toEqual([]);
 
     invalidateSpy.mockClear();
@@ -137,10 +147,11 @@ describe("liveNotices SSE client (ADR 0043)", () => {
         "id: 2\nevent: notice\ndata: {\"type\":\"whatsapp.chat\",\"id\":\"chat-1\"}\n\n"
         + "id: 3\nevent: notice\ndata: {\"type\":\"system.permissions\",\"id\":null}\n\n",
       );
+      await vi.advanceTimersByTimeAsync(LIVE_NOTICE_WINDOW_MS);
     });
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["whatsapp", "list"] });
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["whatsapp", "thread", "chat-1"] });
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["current-user"] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["whatsapp", "list"] }, { cancelRefetch: false });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["whatsapp", "thread", "chat-1"] }, { cancelRefetch: false });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["current-user"] }, { cancelRefetch: false });
     expect(receivedNotices).toEqual([{ type: "whatsapp.chat", id: "chat-1" }]);
 
     invalidateSpy.mockClear();
@@ -307,7 +318,7 @@ describe("liveNotices SSE client (ADR 0043)", () => {
       setVisibility("visible");
     });
     expect(invalidateSpy).toHaveBeenCalledTimes(1);
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["whatsapp", "list"] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["whatsapp", "list"] }, { cancelRefetch: false });
     expect(delivered).toEqual([{ type: "whatsapp.chat", id: "chat-1" }]);
 
     // Si estando oculta es desplazada por una 6ta pestaña (event: replaced), pausa reconexión hasta volver a visible.
@@ -327,6 +338,88 @@ describe("liveNotices SSE client (ADR 0043)", () => {
       setVisibility("visible");
     });
     expect(streams).toHaveLength(2);
+
+    hook.unmount();
+  });
+  it("joins a burst into one read per window and, when the query was already reading, waits for it and reads once more without cancelling it", async () => {
+    const client = createQueryClient();
+    let reads = 0;
+    let holding = false;
+    let release: (() => void) | undefined;
+    const heard: LiveNotice[] = [];
+
+    function Wrapper({ children }: PropsWithChildren) {
+      return createElement(QueryClientProvider, { client }, children);
+    }
+
+    const hook = renderHook(() => {
+      useQuery({
+        queryKey: ["whatsapp", "list", 1],
+        queryFn: async () => {
+          reads++;
+          if (holding) {
+            await new Promise<void>(done => { release = done; });
+          }
+          return reads;
+        },
+      });
+      useLiveQueryInvalidation(["whatsapp.chat", "whatsapp.read-state"], ["whatsapp", "list"]);
+      useLiveNotice(["whatsapp.chat", "whatsapp.thread"], notice => heard.push(notice), { id: "chat-1" });
+    }, { wrapper: Wrapper });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(reads).toBe(1);
+
+    // Ten notices of four contacts and three types in one window: the list reads once and the handler hears chat-1 once.
+    act(() => {
+      for (let index = 0; index < 8; index++) {
+        emitLiveNoticeForTest({ type: "whatsapp.chat", id: `chat-${index % 4}` });
+      }
+      emitLiveNoticeForTest({ type: "whatsapp.read-state", id: "chat-1" });
+      emitLiveNoticeForTest({ type: "whatsapp.thread", id: "chat-1" });
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LIVE_NOTICE_WINDOW_MS - 1);
+    });
+    expect(reads).toBe(1);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(reads).toBe(2);
+    expect(heard).toEqual([{ type: "whatsapp.chat", id: "chat-1" }]);
+
+    // A read already on its way may have started before the change: it is neither cancelled nor repeated on top of it, and
+    // the list reads once more when it settles.
+    holding = true;
+    act(() => {
+      void client.refetchQueries({ queryKey: ["whatsapp", "list"] });
+    });
+    expect(reads).toBe(3);
+    act(() => {
+      emitLiveNoticeForTest({ type: "whatsapp.chat", id: "chat-9" });
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LIVE_NOTICE_WINDOW_MS);
+    });
+    expect(reads).toBe(3);
+    holding = false;
+    await act(async () => {
+      release?.();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(reads).toBe(4);
+    expect(client.getQueryData(["whatsapp", "list", 1])).toBe(4);
+
+    // A notice that only the thread hears does not read the list.
+    act(() => {
+      emitLiveNoticeForTest({ type: "whatsapp.thread", id: "chat-2" });
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LIVE_NOTICE_WINDOW_MS);
+    });
+    expect(reads).toBe(4);
 
     hook.unmount();
   });

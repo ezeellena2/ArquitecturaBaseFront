@@ -66,7 +66,9 @@ function Inbox({ actor, timeZone }: { actor: string; timeZone: string }) {
     // Another search, filter or page keeps the conversations and their counts in sight while it reads; another reader
     // (account, language, permissions) starts from zero, so nothing withdrawn stays on screen.
     placeholderData: (previous, previousQuery) => previousQuery && JSON.stringify(previousQuery.queryKey.slice(0, listRoot.length)) === listStamp ? previous : undefined });
-  useLiveQueryInvalidation("whatsapp.chat", listRoot, {
+  // The inbox reads again when a conversation's row changes for everyone, or when this operator read one (in this tab or
+  // another); delivery states and queued sends change only the open thread (A2, 2026-12-12).
+  useLiveQueryInvalidation(["whatsapp.chat", "whatsapp.read-state"], listRoot, {
     enabled: has("whatsapp.read") && !(list.error instanceof ApiError && list.error.status === 403),
   });
   const changeSearch = useCallback((value: string) => { setSearch(value); setPage(1); }, []);

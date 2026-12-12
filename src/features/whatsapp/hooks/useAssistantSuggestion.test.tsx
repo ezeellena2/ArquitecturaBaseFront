@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { afterEach, expect, it, vi } from "vitest";
 import { createQueryClient } from "@/shared/api/queryClient";
 import { ApiError } from "@/shared/api/ApiError";
-import { emitLiveNoticeForTest, emitLiveResyncForTest, resetLiveNoticesForTest } from "@/shared/api/liveNotices";
+import { LIVE_NOTICE_WINDOW_MS, emitLiveNoticeForTest, emitLiveResyncForTest, resetLiveNoticesForTest } from "@/shared/api/liveNotices";
 import * as assistantApi from "../api/assistant";
 import { useAssistantSuggestion } from "./useAssistantSuggestion";
 
@@ -24,16 +24,23 @@ it("does not poll on a fixed timer, consults on whatsapp.chat live notice, pause
 
   // En reposo durante 60 s no hace ningún GET periódico, y un aviso de otro contacto se ignora.
   await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
-  act(() => { emitLiveNoticeForTest({ type: "whatsapp.chat", id: "other-chat" }); });
+  await act(async () => { emitLiveNoticeForTest({ type: "whatsapp.chat", id: "other-chat" }); await vi.advanceTimersByTimeAsync(LIVE_NOTICE_WINDOW_MS); });
   expect(read).not.toHaveBeenCalled();
 
-  // El aviso en vivo de este contacto dispara la lectura; ante 429 queda pausada hasta una consulta explícita tras Retry-After.
-  await act(async () => { emitLiveNoticeForTest({ type: "whatsapp.chat", id: "chat" }); });
+  // El aviso en vivo de este contacto (el cierre del asistente llega como `whatsapp.thread`) dispara una lectura al cerrar la
+  // ventana, aunque lleguen varios; ante 429 queda pausada hasta una consulta explícita tras Retry-After.
+  await act(async () => {
+    emitLiveNoticeForTest({ type: "whatsapp.thread", id: "chat" });
+    emitLiveNoticeForTest({ type: "whatsapp.chat", id: "chat" });
+  });
+  expect(read).not.toHaveBeenCalled();
+  await act(async () => { await vi.advanceTimersByTimeAsync(LIVE_NOTICE_WINDOW_MS); });
   expect(read).toHaveBeenCalledOnce();
   await act(async () => { await hook.result.current.consult(); });
   expect(read).toHaveBeenCalledOnce();
   await act(async () => { await vi.advanceTimersByTimeAsync(31000); });
   act(() => { emitLiveNoticeForTest({ type: "whatsapp.chat", id: "chat" }); emitLiveResyncForTest(); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(LIVE_NOTICE_WINDOW_MS); });
   expect(read).toHaveBeenCalledOnce();
   await act(async () => { await hook.result.current.consult(); });
   expect(read).toHaveBeenCalledTimes(2);

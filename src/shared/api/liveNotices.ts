@@ -9,6 +9,9 @@ const REPLACED_VISIBLE_COOLDOWN_MS = 10_000;
 const IDLE_WATCHDOG_MS = 65_000;
 const SYSTEM_PERMISSIONS_TYPE = "system.permissions";
 const CURRENT_USER_QUERY_KEY = ["current-user"] as const;
+/// A2 (2026-12-12): los avisos de una ráfaga se juntan por `(tipo, id)` y se entregan juntos al cerrar la ventana, así que una
+/// pantalla lee una vez por ventana y no una por aviso.
+export const LIVE_NOTICE_WINDOW_MS = 300;
 
 export interface LiveNotice {
   readonly type: string;
@@ -19,11 +22,18 @@ export interface LiveNoticesConnectionOptions {
   readonly jitter?: () => number;
 }
 
+interface QueryRead {
+  readonly client: QueryClient;
+  readonly queryKey: QueryKey;
+  readonly stamp: string;
+}
+
 interface NoticeSubscriber {
-  readonly type: string;
+  readonly types: ReadonlySet<string>;
   readonly id?: string;
-  readonly dedupeKey?: string;
-  readonly onNotice: (notice: LiveNotice) => void;
+  /// Una consulta que se vuelve a leer: una vez por entrega, aunque la pidan varios avisos, tipos o suscriptores.
+  readonly read?: QueryRead;
+  readonly onNotice?: (notice: LiveNotice) => void;
   readonly onResync?: () => void;
 }
 
@@ -36,6 +46,8 @@ interface SseParsedEvent {
 
 const subscribers = new Set<NoticeSubscriber>();
 const deferredNotices = new Map<string, LiveNotice>();
+const windowNotices = new Map<string, LiveNotice>();
+let windowTimer: ReturnType<typeof globalThis.setTimeout> | undefined;
 let pendingFullResync = false;
 let activeQueryClient: QueryClient | null = null;
 let visibilityBound = false;
@@ -66,6 +78,18 @@ function handleVisibilityChange(): void {
   }
 }
 
+function noticeKey(notice: LiveNotice): string {
+  return `${notice.type}:${notice.id ?? ""}`;
+}
+
+function clearNoticeWindow(): void {
+  if (windowTimer !== undefined) {
+    globalThis.clearTimeout(windowTimer);
+    windowTimer = undefined;
+  }
+  windowNotices.clear();
+}
+
 function flushDeferredWork(): void {
   if (pendingFullResync) {
     pendingFullResync = false;
@@ -80,21 +104,37 @@ function flushDeferredWork(): void {
 
   const queued = [...deferredNotices.values()];
   deferredNotices.clear();
-  for (const notice of queued) {
-    deliverNoticeNow(notice);
-  }
+  deliverNoticesNow(queued);
 }
 
 function dispatchNotice(notice: LiveNotice): void {
   if (isDocumentHidden()) {
-    deferredNotices.set(`${notice.type}:${notice.id ?? ""}`, notice);
+    deferredNotices.set(noticeKey(notice), notice);
     return;
   }
 
-  deliverNoticeNow(notice);
+  windowNotices.set(noticeKey(notice), notice);
+  windowTimer ??= globalThis.setTimeout(flushNoticeWindow, LIVE_NOTICE_WINDOW_MS);
+}
+
+function flushNoticeWindow(): void {
+  windowTimer = undefined;
+  const batch = [...windowNotices.values()];
+  windowNotices.clear();
+  if (isDocumentHidden()) {
+    // The tab was hidden during the window: like any notice that arrives hidden, it waits until it is visible again.
+    for (const notice of batch) {
+      deferredNotices.set(noticeKey(notice), notice);
+    }
+    return;
+  }
+
+  deliverNoticesNow(batch);
 }
 
 function dispatchResync(): void {
+  // A full resync reads every active query again: the notices of the open window are already part of it.
+  clearNoticeWindow();
   if (isDocumentHidden()) {
     pendingFullResync = true;
     deferredNotices.clear();
@@ -104,27 +144,53 @@ function dispatchResync(): void {
   deliverResyncNow();
 }
 
-function deliverNoticeNow(notice: LiveNotice): void {
-  if (notice.type === SYSTEM_PERMISSIONS_TYPE && activeQueryClient) {
-    void activeQueryClient.invalidateQueries({ queryKey: CURRENT_USER_QUERY_KEY });
-  }
+function deliverNoticesNow(notices: readonly LiveNotice[]): void {
+  const reads = new Map<string, QueryRead>();
+  const calls: (() => void)[] = [];
+  const heard = new Set<string>();
+  for (const notice of notices) {
+    if (notice.type === SYSTEM_PERMISSIONS_TYPE && activeQueryClient) {
+      const stamp = JSON.stringify(CURRENT_USER_QUERY_KEY);
+      reads.set(stamp, { client: activeQueryClient, queryKey: CURRENT_USER_QUERY_KEY, stamp });
+    }
 
-  const seenDedupeKeys = new Set<string>();
-  for (const subscriber of subscribers) {
-    if (subscriber.type !== notice.type) {
-      continue;
-    }
-    if (subscriber.id !== undefined && subscriber.id !== notice.id) {
-      continue;
-    }
-    if (subscriber.dedupeKey) {
-      if (seenDedupeKeys.has(subscriber.dedupeKey)) {
+    let index = 0;
+    for (const subscriber of subscribers) {
+      index++;
+      if (!subscriber.types.has(notice.type) || subscriber.id !== undefined && subscriber.id !== notice.id) {
         continue;
       }
-      seenDedupeKeys.add(subscriber.dedupeKey);
+      if (subscriber.read) {
+        reads.set(subscriber.read.stamp, subscriber.read);
+        continue;
+      }
+      // A handler hears each object once per delivery, whichever of its types changed it.
+      const once = `${index}:${notice.id ?? ""}`;
+      if (subscriber.onNotice && !heard.has(once)) {
+        heard.add(once);
+        const handler = subscriber.onNotice;
+        calls.push(() => handler(notice));
+      }
     }
-    subscriber.onNotice(notice);
   }
+
+  // Whether a query is already reading is decided before this delivery starts any read, so it never waits on itself.
+  const pending = [...reads.values()].map(read => ({ read, busy: read.client.isFetching({ queryKey: read.queryKey }) > 0 }));
+  for (const { read, busy } of pending) {
+    void readAgain(read, busy);
+  }
+  for (const call of calls) {
+    call();
+  }
+}
+
+/// Vuelve a leer una consulta sin cancelar la lectura en curso (`cancelRefetch: false`): varias entregas seguidas se suman a
+/// la misma. Si ya leía antes de esta entrega, pudo haber leído antes del cambio: se la espera y se lee una vez más.
+async function readAgain(read: QueryRead, busy: boolean): Promise<void> {
+  if (busy) {
+    await read.client.refetchQueries({ queryKey: read.queryKey, type: "active" }, { cancelRefetch: false });
+  }
+  await read.client.invalidateQueries({ queryKey: read.queryKey }, { cancelRefetch: false });
 }
 
 function deliverResyncNow(): void {
@@ -135,6 +201,14 @@ function deliverResyncNow(): void {
   for (const subscriber of subscribers) {
     subscriber.onResync?.();
   }
+}
+
+function typeSet(stamp: string): ReadonlySet<string> {
+  return new Set(JSON.parse(stamp) as string[]);
+}
+
+function typeStamp(type: string | readonly string[]): string {
+  return JSON.stringify(typeof type === "string" ? [type] : [...type].sort());
 }
 
 function defaultJitter(): number {
@@ -438,9 +512,10 @@ export function useLiveNoticesConnection(enabled: boolean, options?: LiveNotices
   }, [enabled, queryClient]);
 }
 
-/// Invalida `queryKey` cuando llega un aviso en vivo de `type` (y `options.id`, si se indica).
+/// Vuelve a leer `queryKey` cuando llega un aviso en vivo de `type` (uno o varios tipos, y `options.id`, si se indica): una vez
+/// por ventana de entrega, aunque lleguen muchos.
 export function useLiveQueryInvalidation(
-  type: string,
+  type: string | readonly string[],
   queryKey: QueryKey,
   options?: { readonly id?: string; readonly enabled?: boolean },
 ): void {
@@ -448,9 +523,7 @@ export function useLiveQueryInvalidation(
   const enabled = options?.enabled ?? true;
   const targetId = options?.id;
   const serializedKey = JSON.stringify(queryKey);
-  const invalidateTarget = useEffectEvent(() => {
-    void queryClient.invalidateQueries({ queryKey });
-  });
+  const types = typeStamp(type);
 
   useEffect(() => {
     if (!enabled) {
@@ -459,28 +532,27 @@ export function useLiveQueryInvalidation(
 
     ensureVisibilityListener();
     const subscriber: NoticeSubscriber = {
-      type,
+      types: typeSet(types),
       id: targetId,
-      dedupeKey: `query:${type}:${targetId ?? "*"}:${serializedKey}`,
-      onNotice: () => {
-        invalidateTarget();
-      },
+      read: { client: queryClient, queryKey: JSON.parse(serializedKey) as QueryKey, stamp: serializedKey },
     };
     subscribers.add(subscriber);
     return () => {
       subscribers.delete(subscriber);
     };
-  }, [enabled, serializedKey, targetId, type]);
+  }, [enabled, queryClient, serializedKey, targetId, types]);
 }
 
-/// Suscribe un manejador imperativo a avisos en vivo de `type` (por ejemplo, una sugerencia pendiente fuera de QueryCache).
+/// Suscribe un manejador imperativo a avisos en vivo de `type` (uno o varios tipos; por ejemplo, una sugerencia pendiente
+/// fuera de QueryCache). Oye cada objeto una vez por ventana de entrega.
 export function useLiveNotice(
-  type: string,
+  type: string | readonly string[],
   handler: (notice: LiveNotice) => void,
   options?: { readonly id?: string; readonly enabled?: boolean; readonly onResync?: () => void },
 ): void {
   const enabled = options?.enabled ?? true;
   const targetId = options?.id;
+  const types = typeStamp(type);
   const invokeHandler = useEffectEvent((notice: LiveNotice) => {
     handler(notice);
   });
@@ -495,7 +567,7 @@ export function useLiveNotice(
 
     ensureVisibilityListener();
     const subscriber: NoticeSubscriber = {
-      type,
+      types: typeSet(types),
       id: targetId,
       onNotice: notice => invokeHandler(notice),
       onResync: () => invokeResync(),
@@ -504,10 +576,11 @@ export function useLiveNotice(
     return () => {
       subscribers.delete(subscriber);
     };
-  }, [enabled, targetId, type]);
+  }, [enabled, targetId, types]);
 }
 
-/// Emite un aviso en pruebas unitarias de pantallas o hooks sin levantar un stream HTTP.
+/// Emite un aviso en pruebas unitarias de pantallas o hooks sin levantar un stream HTTP. Se entrega, como los del stream, al
+/// cerrar la ventana de `LIVE_NOTICE_WINDOW_MS`.
 export function emitLiveNoticeForTest(notice: LiveNotice): void {
   dispatchNotice(notice);
 }
@@ -520,6 +593,7 @@ export function emitLiveResyncForTest(): void {
 export function resetLiveNoticesForTest(): void {
   subscribers.clear();
   deferredNotices.clear();
+  clearNoticeWindow();
   pendingFullResync = false;
   activeQueryClient = null;
   resumeHiddenConnection = null;

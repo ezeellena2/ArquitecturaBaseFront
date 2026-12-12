@@ -186,7 +186,8 @@ export function useAssistantSuggestion(contactId: string, modeRevision: number, 
   const refreshPending = () => {
     if (!pollPaused.current && suggestionRef.current?.state === "Pending") void consult();
   };
-  useLiveNotice("whatsapp.chat", refreshPending, {
+  // Closing the assistant's operation is the conversation's content (`whatsapp.thread`), not its row in the inbox.
+  useLiveNotice(["whatsapp.chat", "whatsapp.thread"], refreshPending, {
     id: contactId,
     enabled: enabled && !denied && suggestion?.state === "Pending",
     onResync: refreshPending,

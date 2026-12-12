@@ -3,7 +3,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/shared/api/ApiError";
-import { emitLiveNoticeForTest, resetLiveNoticesForTest } from "@/shared/api/liveNotices";
+import { LIVE_NOTICE_WINDOW_MS, emitLiveNoticeForTest, resetLiveNoticesForTest } from "@/shared/api/liveNotices";
 import { createQueryClient } from "@/shared/api/queryClient";
 import * as chatApi from "../api/chat";
 import type { Thread } from "../api/chat";
@@ -256,5 +256,31 @@ it("makes zero background GET polls while idle and refreshes thread only when wh
   });
   await waitFor(() => expect(hook.result.current.messages.map(m => m.body)).toEqual(["message v2"]));
   expect(reads).toHaveBeenCalledTimes(2);
+
+  // A delivery state or a queued send reaches only the thread (`whatsapp.thread`); this operator's read reaches only the inbox.
+  version = 3;
+  act(() => {
+    emitLiveNoticeForTest({ type: "whatsapp.read-state", id: "chat-a" });
+    emitLiveNoticeForTest({ type: "whatsapp.thread", id: "chat-a" });
+  });
+  await waitFor(() => expect(hook.result.current.messages.map(m => m.body)).toEqual(["message v3"]));
+  expect(reads).toHaveBeenCalledTimes(3);
+  act(() => {
+    emitLiveNoticeForTest({ type: "whatsapp.read-state", id: "chat-a" });
+  });
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, LIVE_NOTICE_WINDOW_MS + 150)); });
+  expect(reads).toHaveBeenCalledTimes(3);
+  hook.unmount();
+});
+
+it("marks read without reading the inbox again: the read reaches this operator's tabs as whatsapp.read-state", async () => {
+  const h = harness();
+  vi.spyOn(chatApi, "getThread").mockResolvedValue(thread("message"));
+  const marked = vi.spyOn(chatApi, "markRead").mockResolvedValue(undefined);
+  const invalidate = vi.spyOn(h.client, "invalidateQueries");
+  const hook = renderHook(() => useChatThread("chat-a", scope, true), h);
+  await waitFor(() => expect(marked).toHaveBeenCalledWith("chat-a", 1));
+  await waitFor(() => expect(hook.result.current.read.isSuccess).toBe(true));
+  expect(invalidate).not.toHaveBeenCalled();
   hook.unmount();
 });
