@@ -88,6 +88,8 @@ for (const language of ["es", "en"] as const) {
       await expect(page.getByRole("tab", { name: text.profile })).toHaveAttribute("aria-selected", "true");
       await expect(page.getByRole("status").filter({ hasText: text.notice })).toBeVisible();
       await expect(page.getByRole("button", { name: text.save, exact: true })).toBeDisabled();
+      // PP1-A: Probar stays off until the agent is saved.
+      await expect(page.getByRole("button", { name: text.test, exact: true })).toHaveAttribute("aria-disabled", "true");
       expect(await fitsWidth(page)).toBe(true);
       await expect(page).toHaveScreenshot(`assistant-agent-profile-empty-${language}-${width}.png`, { fullPage: true });
     });

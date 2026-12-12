@@ -687,6 +687,17 @@ describe("Probar", () => {
     expect(screen.queryByRole("dialog", { name: "Probar el asistente" })).not.toBeInTheDocument();
   });
 
+  // PP1-A (AB-329): the test runs on the saved agent, so an agent never saved turns Probar off and says why.
+  it("turns Probar off with its reason while the main agent has not been saved", async () => {
+    current = { ...saved(), revision: 0, profile: { name: "", introduction: "", tone: "", does: "", doesNot: "", handoffMessage: { es: null, en: null } }, cases: [], fallback: none };
+    await open();
+    const button = within(header()).getByRole("button", { name: "Probar" });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAccessibleDescription("Guardá el perfil del agente para probarlo.");
+    await userEvent.click(button);
+    expect(screen.queryByRole("dialog", { name: "Probar el asistente" })).not.toBeInTheDocument();
+  });
+
   // H4: without reading responses, the server leaves out why and what a form would fill, and the test says so in their place.
   it("says where it leaves out why and what a form would fill for someone who does not read responses", async () => {
     server.use(http.get("/api/whatsapp/assistant-agent/test-recipients", () => HttpResponse.json({ items: [{ contactId: juan, name: "Juan Gómez", email: null }] })),

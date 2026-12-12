@@ -139,8 +139,9 @@ function AgentEditorScreen({ initial, live, queryKey, actor, timeZone }: { initi
     if (permissions.includes("whatsapp.read")) { notify({ id: "whatsapp:assistant-test", kind: "error", message: t("test.failed") }); return; }
     setTesting(false);
   };
-  // The assistant reads the real chat of the account it tests as: Probar is for someone who reads WhatsApp chats (H4).
-  const testReason = unavailable ?? (has("whatsapp.read") ? null : t("test.needsChats"));
+  // The test runs on the saved agent (PP1-A); the assistant reads the real chat of the account it tests as: Probar is for someone
+  // who reads WhatsApp chats (H4).
+  const testReason = unavailable ?? (editor.baseline.revision === 0 ? t("test.needsSavedAgent") : null) ?? (has("whatsapp.read") ? null : t("test.needsChats"));
   const testButton = <DisabledReason reason={testReason}>
     <Button type="button" variant="outline" disabled={!!testReason} onClick={() => setTesting(true)}><FlaskIcon className="size-4" />{t("testAction")}</Button>
   </DisabledReason>;
