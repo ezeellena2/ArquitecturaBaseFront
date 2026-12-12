@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { draftFrom, changeProvider, dirty, mergeReview, saveRequest } from "./model";
+import { draftFrom, changeProvider, destinationReady, dirty, hasCredential, mergeReview, saveRequest } from "./model";
 import type { AiConnection } from "./api/aiConnection";
 
 const current: AiConnection = { provider: "OpenAI", model: "fictional-model", hasCredential: true, enabled: true, revision: 3, providers: ["OpenAI", "Anthropic"], conversationRetentionDays: 30, conversationRetentionCeilingDays: 30 };
@@ -29,5 +29,23 @@ describe("AI connection draft", () => {
     const next = mergeReview(draft, current, { ...current, enabled: false, model: "other-model", revision: 4 });
     expect(next.model).toBe("my-model");
     expect(next.enabled).toBe(false);
+  });
+  // ADR 0046: the destination travels only for the providers that take one, and a saved key serves only its destination.
+  it("sends the trimmed destination only for Model Studio and a compatible service", () => {
+    const compatible = { ...draftFrom(current), provider: "OpenAICompatible" as const, endpoint: " https://llm.example.com/v1 " };
+    expect(saveRequest(compatible, 3, "id").endpoint).toBe("https://llm.example.com/v1");
+    expect(saveRequest({ ...compatible, provider: "Gemini" }, 3, "id").endpoint).toBeNull();
+    expect(destinationReady({ ...compatible, endpoint: "  " })).toBe(false);
+    expect(destinationReady({ ...compatible, provider: "DeepSeek", endpoint: "" })).toBe(true);
+  });
+  it("does not count the saved key once the destination changes", () => {
+    const saved: AiConnection = { ...current, provider: "OpenAICompatible", endpoint: "https://llm.example.com/v1" };
+    const draft = draftFrom(saved);
+    expect(hasCredential(draft, saved)).toBe(true);
+    expect(dirty(draft, saved)).toBe(false);
+    const moved = { ...draft, endpoint: "https://other.example.com/v1" };
+    expect(hasCredential(moved, saved)).toBe(false);
+    expect(dirty(moved, saved)).toBe(true);
+    expect(changeProvider(moved, "AlibabaModelStudio").endpoint).toBe("");
   });
 });

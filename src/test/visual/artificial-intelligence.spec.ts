@@ -26,23 +26,21 @@ for (const language of ["es", "en"] as const) {
       await expect(key).toHaveValue("");
       await expect(key).toHaveAttribute("autocomplete", "new-password");
       await key.fill("fictional-private-key");
-      await page.getByRole("button", { name: language === "es" ? "Probar conexión" : "Test connection", exact: true }).click();
-      // El resultado de la prueba va al Toaster, no al lado del botón, y cambiar el borrador lo retira.
-      const tested = page.getByText(language === "es" ? "La conexión respondió correctamente." : "The connection responded successfully.", { exact: true });
-      await expect(tested).toBeVisible();
+      // PM1-B (ADR 0046): the check uses the saved configuration, so with changes it waits for Save, with its reason.
+      const check = page.getByRole("button", { name: language === "es" ? "Probar" : "Check", exact: true });
+      await expect(check).toHaveAttribute("aria-disabled", "true");
       await page.getByRole("button", { name: language === "es" ? "Cargar modelos" : "Load models", exact: true }).click();
       await expect(model).toBeVisible();
-      // Con el mouse encima, Sonner pausa el vencimiento del aviso: sólo el cambio del borrador puede quitarlo.
-      await tested.hover();
-      // With the keyboard, so the mouse stays on the notice: the list opens on the chosen one and the next is the other model.
       await model.focus();
       await page.keyboard.press("Enter");
       await page.keyboard.press("ArrowDown");
       await page.keyboard.press("Enter");
-      await expect(tested).toHaveCount(0);
       await page.getByRole("button", { name: language === "es" ? "Guardar cambios" : "Save changes", exact: true }).click();
       await expect(key).toHaveCount(0);
       await expect(model).toHaveAccessibleName(`${modelLabel} Fictional next model`);
+      await check.click();
+      await expect(page.getByRole("button", { name: language === "es" ? "Probar de nuevo" : "Check again", exact: true })).toBeVisible();
+      await expect(page.getByRole("region", { name: language === "es" ? "Prueba de la conexión" : "Connection check" })).toHaveScreenshot(`ai-check-${language}-${width}.png`);
     });
   }
   test(`AI empty connection does not prefill model or key ${language}`, async ({ page }) => {
@@ -53,8 +51,20 @@ for (const language of ["es", "en"] as const) {
     await expect(key).toHaveValue("");
     await expect(key).toHaveAttribute("autocomplete", "new-password");
     await expect(page.getByRole("button", { name: language === "es" ? "Guardar cambios" : "Save changes", exact: true })).toBeDisabled();
-    await expect(page.getByRole("button", { name: language === "es" ? "Probar conexión" : "Test connection", exact: true })).toBeDisabled();
+    await expect(page.getByRole("button", { name: language === "es" ? "Probar" : "Check", exact: true })).toHaveAttribute("aria-disabled", "true");
   });
+  // PM1-B: a compatible service with its URL and a check that failed at the tool call, explained beside its steps.
+  for (const width of [1440, 390]) {
+    test(`AI compatible service with a failed check ${language} at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.goto(`/src/test/visual/index.html?screen=/configuracion/ia&lang=${language}&scenario=ai-compatible`);
+      await expect(page.getByRole("textbox", { name: language === "es" ? "Dirección del servicio" : "Service address", exact: true })).toHaveValue("https://llm.example.com/v1");
+      await expect(page.getByRole("alert").filter({ hasText: language === "es" ? "puede que no admita herramientas" : "it may not support tools" })).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await expect(page).toHaveScreenshot(`ai-compatible-${language}-${width}.png`, { fullPage: true });
+    });
+  }
   test(`AI uncertain save and read only ${language}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/src/test/visual/index.html?screen=/configuracion/ia&lang=${language}&scenario=ai-uncertain`);
@@ -66,6 +76,6 @@ for (const language of ["es", "en"] as const) {
     await expect(page.getByRole("button", { name: language === "es" ? "Guardar cambios" : "Save changes", exact: true })).toBeDisabled();
     await page.goto(`/src/test/visual/index.html?screen=/configuracion/ia&lang=${language}&scenario=ai-read`);
     await expect(model).toBeDisabled();
-    await expect(page.getByRole("button", { name: language === "es" ? "Probar conexión" : "Test connection", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: language === "es" ? "Probar" : "Check", exact: true })).toHaveCount(0);
   });
 }

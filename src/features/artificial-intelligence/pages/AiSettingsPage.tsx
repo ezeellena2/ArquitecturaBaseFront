@@ -17,12 +17,17 @@ import { Page } from "@/shared/ui/Page";
 import { Picker } from "@/shared/ui/Picker";
 import { FormSkeleton } from "@/shared/ui/FormSkeleton";
 import { Surface } from "@/shared/ui/Surface";
-import { aiConnectionQueryKey, fetchAiConnection, type AiConnection, type AiProvider } from "../api/aiConnection";
-import { changeProvider, hasCredential } from "../model";
+import { aiConnectionQueryKey, fetchAiConnection, type AiConnection, type AiConnectionCheck, type AiModel, type AiProvider } from "../api/aiConnection";
+import { changeProvider, dirty, endpointKind, hasCredential, sameDestination } from "../model";
 import { useAiConnectionEditor } from "../hooks/useAiConnectionEditor";
-import { useAiConnectionTest } from "../hooks/useAiConnectionTest";
+import { useAiConnectionCheck } from "../hooks/useAiConnectionCheck";
 import { useAiModels } from "../hooks/useAiModels";
 import { formatNumber } from "@/shared/lib/numberFormat";
+import { formatDateTimeInZone } from "@/shared/lib/dateTime";
+import { useCurrentUser } from "@/auth/useCurrentUser";
+import { Badge } from "@/shared/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import type { TFunction } from "i18next";
 
 export function AiSettingsPage() {
   const { t } = useTranslation("artificialIntelligence");
@@ -42,24 +47,31 @@ function AiEditor({ initial, canManage, observedRevision }: { initial: AiConnect
   const reread = useRereadAfterForbidden();
   const editor = useAiConnectionEditor(initial);
   const { draft, baseline, guard } = editor;
-  const probe = useAiConnectionTest(draft, editor.draftVersion, baseline, observedRevision, reread, editor.requireReview);
+  // ADR 0046 (PM1-B): the voluntary check of the saved connection, in its own zone.
+  const probe = useAiConnectionCheck(baseline, observedRevision, reread, editor.requireReview);
   const [removing, setRemoving] = useState(false);
   const [nextProvider, setNextProvider] = useState<AiProvider | null>(null);
   const [manualModel, setManualModel] = useState(false);
   const keyLabelId = useId();
-  const busy = editor.busy || probe.busy;
+  const busy = editor.busy || probe.busy !== undefined;
   const locked = !canManage || busy || editor.recovery !== "none";
   const credential = hasCredential(draft, baseline);
-  const savedCredential = baseline.hasCredential && draft.provider === baseline.provider && draft.credentialChange !== "Remove";
+  const savedCredential = baseline.hasCredential && sameDestination(draft, baseline) && draft.credentialChange !== "Remove";
+  const destination = endpointKind(draft.provider);
   const catalog = useAiModels(draft, baseline, editor.credentialRevision, observedRevision, canManage && editor.recovery === "none",
     reread, editor.requireReview);
   const selectingModel = !manualModel && !!catalog.models?.length;
-  const error = (field: string) => editor.errors[field] ?? probe.errors[field] ?? catalog.errors[field];
+  const error = (field: string) => editor.errors[field] ?? catalog.errors[field];
   // I7: the saved key cannot be read here; its message goes under the key and «Reemplazar clave», which fixes it, is the one highlighted.
-  const keyUnreadable = catalog.credentialUnavailable || probe.credentialUnavailable;
+  const keyUnreadable = catalog.credentialUnavailable;
   const keyErrorId = useId();
   function provider(next: AiProvider) { editor.change(changeProvider(draft, next)); setNextProvider(null); setManualModel(false); }
   function replaceKey(replacing: boolean) { editor.change({ replacing, apiKey: "", credentialChange: replacing ? "Replace" : "Keep" }); }
+  // ADR 0046: the saved key belongs to its destination; another one asks for the key again in the same row.
+  function changeEndpoint(endpoint: string) {
+    const leaves = baseline.hasCredential && draft.provider === baseline.provider && draft.credentialChange === "Keep" && endpoint.trim() !== (baseline.endpoint ?? "");
+    editor.change(leaves ? { endpoint, replacing: true, credentialChange: "Replace", apiKey: "" } : { endpoint });
+  }
   // La banda lleva el título, el estado del objeto («Sólo lectura») y las acciones: Guardar habilitado ya dice que hay
   // cambios. Cada espera se ve en el botón que se tocó: consultar o reintentar no ponen «Guardando…» en Guardar.
   return <Page title={t("title")} status={!canManage ? <span className="text-xs text-[var(--color-content-muted)]">{t("readOnly")}</span> : undefined}
@@ -73,21 +85,28 @@ function AiEditor({ initial, canManage, observedRevision }: { initial: AiConnect
           que se completa (los modelos se cargan con la clave) y cada botón en el renglón del dato que toca. Probar actúa
           sobre todo junto y va en la banda: su resultado va al Toaster y la espera de un 429 es su motivo, sin textos al
           lado. Que la prueba puede tener costo va en la (i) del título, sólo donde se puede probar. */}
-      <Surface title={t("connectionSection")} help={canManage ? t("testHint") : undefined} actions={canManage ?
-        <DisabledReason reason={probe.cooldown ? t("cooldown", { count: probe.cooldown }) : null}>
-          <Button variant="outline" disabled={locked || !credential || !draft.model.trim() || probe.cooldown > 0} pending={probe.busy} onClick={() => void probe.test()}>
-            {t(probe.busy ? "testing" : "test")}</Button>
-        </DisabledReason> : undefined}>
+      <Surface title={t("connectionSection")}>
         <div className="divide-y divide-[var(--color-border)] px-4">
           <div className="py-3">
             {/* The providers go in the shared piece for choosing, like any list (DS1-A, 2026-11-22). With a key, changing it asks
                 first, so the chosen one stays until it is confirmed; choosing the one it has changes nothing. */}
             <div className="w-full sm:w-72"><FormField label={t("provider")} error={error("provider")}>
               <Picker label={t("provider")} disabled={locked} value={draft.provider}
-                options={baseline.providers.map(item => ({ id: item, label: item === "Anthropic" ? "Anthropic / Claude" : item }))}
+                options={baseline.providers.map(item => ({ id: item, label: t(`providers.${item}`, { defaultValue: item }), description: providerNote(item, t) }))}
                 onChange={item => { if (item === draft.provider) return; if (savedCredential || draft.apiKey) setNextProvider(item as typeof draft.provider); else provider(item as typeof draft.provider); }} />
             </FormField></div>
           </div>
+          {/* ADR 0046 (PM1-B): Model Studio pide su región y un servicio compatible su URL; la clave vale sólo para ese destino. */}
+          {destination ? <div className="py-3">
+            {destination === "region" ? <div className="w-full sm:w-72"><FormField label={t("region")} help={t("regionHint")} error={error("endpoint")} required>
+              <Picker label={t("region")} placeholder={t("chooseRegion")} disabled={locked} value={draft.endpoint || null}
+                options={(baseline.modelStudioRegions ?? []).map(region => ({ id: region, label: t(`regions.${region}`, { defaultValue: region }), description: region }))}
+                onChange={region => { if (region !== draft.endpoint) changeEndpoint(region); }} />
+            </FormField></div> : <FormField label={t("endpoint")} help={t("endpointHint")} error={error("endpoint")} required>
+              <Input className="sm:w-[28rem]" name="ai-provider-endpoint" type="url" inputMode="url" value={draft.endpoint} maxLength={300} disabled={locked} autoComplete="off"
+                spellCheck={false} autoCapitalize="none" placeholder="https://" onChange={event => changeEndpoint(event.target.value)} />
+            </FormField>}
+          </div> : null}
           <div className="py-3">
             {/* La clave guardada se nombra sin mostrarse: por qué, en la (i) de su etiqueta. Reemplazarla abre su campo en
                 el mismo renglón, con Cancelar al lado. */}
@@ -122,11 +141,12 @@ function AiEditor({ initial, canManage, observedRevision }: { initial: AiConnect
                   bring goes first, with «Fuera de la lista». Nothing is chosen for the user. */}
               {selectingModel ? <Picker className="sm:w-72" label={t("model")} placeholder={t("chooseModel")} value={draft.model || null} disabled={locked}
                 options={[...draft.model && !catalog.models?.some(model => model.id === draft.model) ? [{ id: draft.model, label: draft.model, description: t("modelOutsideCatalog") }] : [],
-                  ...(catalog.models ?? []).map(model => ({ id: model.id, label: model.displayName, description: model.displayName === model.id ? null : model.id }))]}
+                  ...(catalog.models ?? []).map(model => ({ id: model.id, label: model.displayName, description: modelNote(model, t) }))]}
                 onChange={model => editor.change({ model })} /> : <Input className="sm:w-72" name="ai-provider-model" value={draft.model} maxLength={150} disabled={locked} autoComplete="off" spellCheck={false} autoCapitalize="none" onChange={event => editor.change({ model: event.target.value })} />}
             </FormField>
             {/* Una lista vacía es el resultado de la consulta, no una explicación: queda como estado, sin instrucciones. */}
-            {catalog.models?.length === 0 ? <p role="status" className="text-sm text-[var(--color-content-muted)]">{t("modelsEmpty")}</p> : null}
+            {catalog.catalogAvailable === false ? <p role="status" className="text-sm text-[var(--color-content-muted)]">{t("catalogUnavailable")}</p>
+              : catalog.models?.length === 0 ? <p role="status" className="text-sm text-[var(--color-content-muted)]">{t("modelsEmpty")}</p> : null}
           </div>
           <div className="flex flex-col gap-1.5 py-3">
             {/* The availability goes in the shared piece too (DS1-A, 2026-11-22); without a key it cannot be available. */}
@@ -136,6 +156,16 @@ function AiEditor({ initial, canManage, observedRevision }: { initial: AiConnect
             </FormField></div>
           </div>
         </div>
+      </Surface>
+      {/* PM1-B (ADR 0046): la prueba voluntaria tiene su zona, con sus tres pasos; usa la configuración guardada, así que con cambios sin
+          guardar o sin modelo y clave guardados, Probar se apaga con su motivo. Que consulta al proveedor y puede consumir saldo va en la (i). */}
+      <Surface title={t("checkSection")} help={t("checkHint")} actions={canManage ? <>
+        {probe.lost ? <Button variant="outline" disabled={probe.busy !== undefined} pending={probe.busy === "recover"} onClick={probe.recover}>{t(probe.busy === "recover" ? "consulting" : "checkRecover")}</Button> : null}
+        <DisabledReason reason={checkBlocked(baseline, dirty(draft, baseline), probe.cooldown, probe.lost, t)}>
+          <Button variant="outline" disabled={locked || checkBlocked(baseline, dirty(draft, baseline), probe.cooldown, probe.lost, t) !== null} pending={probe.busy === "check"} onClick={probe.start}>
+            {t(probe.busy === "check" ? "checking" : probe.check ? "checkAgain" : "check")}</Button>
+        </DisabledReason></> : undefined}>
+        <CheckResult check={probe.check} />
       </Surface>
       {/* RC1-A: cuánto se guardan las conversaciones de Inicio, como un número de Límites: el cuadro corto con su unidad al lado y el
           techo de la instalación en la (i). Se guarda con la conexión: el mismo Guardar, la misma revisión y el mismo 409. */}
@@ -162,4 +192,51 @@ function AiEditor({ initial, canManage, observedRevision }: { initial: AiConnect
     <ConfirmDialog open={nextProvider !== null} onOpenChange={open => { if (!open) setNextProvider(null); }} title={t("providerChangeTitle")} description={t("providerChangeHint")} confirmLabel={t("changeProvider")} onConfirm={() => { if (nextProvider) provider(nextProvider); }} />
     <ConfirmDialog open={guard.isBlocked} onOpenChange={open => { if (!open) guard.stay(); }} title={t("leaveTitle")} description={t(editor.recovery !== "none" || editor.busy ? "leaveUncertain" : "leaveHint")} confirmLabel={t("discard")} cancelLabel={t("stay")} onConfirm={guard.leave} />
   </Page>;
+}
+
+// ADR 0046: what the provider list says about a provider that is not obvious from its name.
+function providerNote(provider: AiProvider, t: TFunction<"artificialIntelligence">): string | null {
+  return provider === "AlibabaModelStudio" ? t("providerNotes.AlibabaModelStudio") : provider === "OpenAICompatible" ? t("providerNotes.OpenAICompatible") : null;
+}
+
+// The identifier in grey and, when the provider says so, whether it writes text: what nobody checked is not claimed.
+function modelNote(model: AiModel, t: TFunction<"artificialIntelligence">): string | null {
+  const parts = [model.displayName === model.id ? null : model.id,
+    model.textGeneration === "Supported" ? t("capabilities.writesText") : model.textGeneration === "Unsupported" ? t("capabilities.noText") : null];
+  return parts.filter(Boolean).join(" · ") || null;
+}
+
+function checkBlocked(saved: AiConnection, changed: boolean, cooldown: number, lost: boolean, t: TFunction<"artificialIntelligence">): string | null {
+  if (lost) return t("checkLost");
+  if (!saved.hasCredential || !saved.model || saved.unsupportedProvider) return t("checkNeedsSaved");
+  if (changed) return t("checkNeedsSave");
+  return cooldown ? t("cooldown", { count: cooldown }) : null;
+}
+
+const stepVariant = { Passed: "success", Failed: "danger", NotRun: "outline" } as const;
+
+// PM1-B: the three steps of the last check of this revision, its date and usage or, when it failed, why.
+function CheckResult({ check }: { check: AiConnectionCheck | undefined }) {
+  const { t, i18n } = useTranslation("artificialIntelligence");
+  const { data: me } = useCurrentUser();
+  if (!check) return <p role="status" className="px-4 py-3 text-sm text-[var(--color-content-muted)]">{t("checkNone")}</p>;
+  const uncertain = check.state === "Uncertain";
+  const steps = [["connection", check.connection], ["toolCall", check.toolCall], ["toolResult", check.toolResult]] as const;
+  const when = formatDateTimeInZone(check.finishedAtUtc ?? check.startedAtUtc, i18n.language, me?.timeZoneId);
+  return <>
+    <Table>
+      <TableHeader><TableRow><TableHead>{t("checkStep")}</TableHead><TableHead>{t("checkOutcome")}</TableHead></TableRow></TableHeader>
+      <TableBody>{steps.map(([step, value], index) => {
+        const pending = (uncertain || check.state === "Pending") && value === "NotRun" && steps.slice(0, index).every(([, previous]) => previous === "Passed");
+        return <TableRow key={step}><TableCell className="whitespace-normal">{t(`checkSteps.${step}`)}</TableCell><TableCell className="w-px">
+          <Badge variant={pending ? "warning" : stepVariant[value]}>{t(pending ? (uncertain ? "checkStepUncertain" : "checkStepPending") : `checkStepStates.${value}`)}</Badge></TableCell></TableRow>;
+      })}</TableBody>
+    </Table>
+    <p className="px-4 py-3 text-sm" role={check.state === "Failed" ? "alert" : undefined}>
+      {check.state === "Passed" ? t("checkPassed", { when, input: formatNumber(check.inputTokens ?? 0, i18n.language), output: formatNumber(check.outputTokens ?? 0, i18n.language) })
+        : check.state === "Pending" ? t("checkPending", { when })
+        : uncertain ? t("checkUncertainResult", { when })
+        : t("checkFailed", { when, reason: t(`checkFailures.${(check.failureCode ?? "").split(".").at(-1)}`, { defaultValue: t("checkFailures.other") }) })}
+    </p>
+  </>;
 }

@@ -7,7 +7,7 @@ import { queryClient } from "@/shared/api/queryClient";
 import { server } from "@/test/mocks/server";
 import { currentUser } from "@/test/mocks/handlers";
 import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
-import type { AiConnection, AiSaveRequest } from "../api/aiConnection";
+import type { AiConnection, AiConnectionCheck, AiSaveRequest } from "../api/aiConnection";
 
 vi.mock("react-oidc-context", async () => ({ ...(await vi.importActual<typeof import("react-oidc-context")>("react-oidc-context")), useAuth: () => ({ isAuthenticated: true, isLoading: false, user: { access_token: "t" } }) }));
 let current: AiConnection;
@@ -20,8 +20,13 @@ beforeEach(() => {
     http.get("/api/ai/connection", () => HttpResponse.json(current)),
     http.post("/api/ai/connection/models", () => HttpResponse.json({ provider: current.provider, revision: current.revision, models: [] })),
     http.put("/api/ai/connection", async ({ request }) => { const body = await request.json() as AiSaveRequest; writes.push(body); current = { ...current, provider: body.provider, model: body.model, enabled: body.enabled, hasCredential: body.credentialChange !== "Remove", revision: current.revision + 1, conversationRetentionDays: body.conversationRetentionDays }; return HttpResponse.json({ requestId: body.requestId, connection: current }); }),
-    http.post("/api/ai/connection/test", async ({ request }) => { tests.push(await request.json()); return HttpResponse.json({ revision: current.revision, inputTokens: 4, outputTokens: 1 }); }));
+    http.post("/api/ai/connection/checks", async ({ request }) => { const body = await request.json() as { requestId: string; expectedRevision: number }; tests.push(body); return HttpResponse.json(passed(body.requestId)); }));
 });
+// ADR 0046 (PM1-B): what a check of the saved connection observed.
+const passed = (requestId: string, overrides: Partial<AiConnectionCheck> = {}): AiConnectionCheck => ({ requestId, provider: current.provider, model: current.model,
+  endpoint: current.endpoint ?? null, revision: current.revision, state: "Passed", connection: "Passed", toolCall: "Passed", toolResult: "Passed", failureCode: null,
+  inputTokens: 42, outputTokens: 7, startedAtUtc: "2026-12-12T15:04:00Z", finishedAtUtc: "2026-12-12T15:04:05Z", ...overrides });
+const checkZone = () => screen.findByRole("region", { name: "Prueba de la conexión" });
 afterEach(() => { queryClient.clear(); toast.dismiss(); vi.restoreAllMocks(); });
 const keyField = () => screen.getByLabelText("Nueva clave de API");
 // The provider, the availability (both since 2026-11-22) and a model of the list go in the shared piece for choosing
@@ -95,7 +100,7 @@ describe("AI settings", () => {
     expect(within(screen.getByRole("group", { name: "Clave de API" })).getByText("Configurada")).toBeInTheDocument();
     expect(screen.queryByLabelText("Nueva clave de API")).not.toBeInTheDocument();
   });
-  it("loads saved-key models automatically and tests the selected identifier without saving", async () => {
+  it("loads saved-key models automatically and checks only the saved configuration", async () => {
     const catalogs: unknown[] = [];
     server.use(http.post("/api/ai/connection/models", async ({ request }) => {
       catalogs.push(await request.json());
@@ -103,12 +108,12 @@ describe("AI settings", () => {
     }));
     renderRouteWithProviders("/configuracion/ia");
     await modelPicker();
-    expect(catalogs).toEqual([{ provider: "OpenAI", credentialChange: "Keep", apiKey: null, expectedRevision: 1 }]);
+    expect(catalogs).toEqual([{ provider: "OpenAI", credentialChange: "Keep", apiKey: null, expectedRevision: 1, endpoint: null }]);
     await chooseModel("Next model");
     expect(screen.getByRole("button", { name: "Modelo Next model" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Probar conexión" }));
-    await waitFor(() => expect(tests).toHaveLength(1));
-    expect(tests[0]).toMatchObject({ provider: "OpenAI", model: "next-model", apiKey: null });
+    // PM1-B: the check uses the saved configuration, so a changed model asks to save first.
+    expect(within(await checkZone()).getByRole("button", { name: "Probar" })).toHaveAccessibleDescription("Guardá los cambios antes de probar: la prueba usa la configuración guardada.");
+    expect(tests).toHaveLength(0);
     expect(writes).toHaveLength(0);
   });
   it("lists with a candidate key before choosing a model without retaining secrets in caches", async () => {
@@ -125,7 +130,7 @@ describe("AI settings", () => {
     expect(await screen.findByRole("button", { name: "Modelo Elegí un modelo" })).toBeInTheDocument();
     await chooseModel("Next model");
     expect(screen.getByRole("button", { name: "Modelo Next model" })).toBeInTheDocument();
-    expect(catalogs).toEqual([{ provider: "OpenAI", credentialChange: "Replace", apiKey: "fictional-private-key", expectedRevision: 0 }]);
+    expect(catalogs).toEqual([{ provider: "OpenAI", credentialChange: "Replace", apiKey: "fictional-private-key", expectedRevision: 0, endpoint: null }]);
     expect(writes).toHaveLength(0);
     expect(tests).toHaveLength(0);
     expect(JSON.stringify(queryClient.getQueryCache().getAll().map(x => x.state))).not.toContain("fictional-private-key");
@@ -166,7 +171,7 @@ describe("AI settings", () => {
     const unreadable = { code: "Ai.Connection.CredentialUnavailable", detail: "Server text", status: 409, title: "Conflicto", traceId: "trace" };
     let probes = 0;
     server.use(http.post("/api/ai/connection/models", () => HttpResponse.json(unreadable, { status: 409 })),
-      http.post("/api/ai/connection/test", () => { probes++; return HttpResponse.json(unreadable, { status: 409 }); }));
+      http.post("/api/ai/connection/checks", () => { probes++; return HttpResponse.json(unreadable, { status: 409 }); }));
     renderRouteWithProviders("/configuracion/ia");
     const key = await screen.findByRole("group", { name: "Clave de API" });
     expect(await within(key).findByRole("alert")).toHaveTextContent("No pudimos leer la clave guardada: reemplazala.");
@@ -174,9 +179,9 @@ describe("AI settings", () => {
     expect(replace).toHaveAttribute("data-variant", "default");
     expect(replace).toHaveAccessibleDescription("No pudimos leer la clave guardada: reemplazala.");
     expect(within(key).getByRole("button", { name: "Quitar clave" })).toHaveAttribute("data-variant", "destructive-outline");
-    await userEvent.click(screen.getByRole("button", { name: "Probar conexión" }));
+    await userEvent.click(within(await checkZone()).getByRole("button", { name: "Probar" }));
     await waitFor(() => expect(probes).toBe(1));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Probar conexión" })).not.toHaveAttribute("aria-busy", "true"));
+    await waitFor(() => expect(within(screen.getByRole("region", { name: "Prueba de la conexión" })).getByRole("button", { name: "Probar" })).not.toHaveAttribute("aria-busy", "true"));
     expect(within(key).getAllByRole("alert")).toHaveLength(1);
     expect(error).not.toHaveBeenCalled();
     expect(screen.queryByText(/Ocurrió un error inesperado/)).not.toBeInTheDocument();
@@ -257,7 +262,7 @@ describe("AI settings", () => {
     expect(key.compareDocumentPosition(model) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByText("Sin clave configurada")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Probar conexión" })).toBeDisabled();
+    expect(within(await checkZone()).getByRole("button", { name: "Probar" })).toHaveAccessibleDescription("Guardá un modelo y una clave para probar.");
     expect(writes).toHaveLength(0);
     expect(tests).toHaveLength(0);
   });
@@ -295,27 +300,11 @@ describe("AI settings", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Cargar modelos" })).toHaveAccessibleDescription("Esperá 1 segundo antes de consultar los modelos otra vez."));
     view.unmount(); queryClient.clear();
     server.use(http.post("/api/ai/connection/models", () => HttpResponse.json({ provider: current.provider, revision: current.revision, models: [] })),
-      http.post("/api/ai/connection/test", () => HttpResponse.json({ code: "Ai.Provider.RateLimited", retryAfter: 1 }, { status: 429 })));
+      http.post("/api/ai/connection/checks", () => HttpResponse.json({ code: "Ai.Provider.RateLimited", retryAfter: 1 }, { status: 429 })));
     renderRouteWithProviders("/configuracion/ia");
-    await userEvent.click(await screen.findByRole("button", { name: "Reemplazar clave" }));
-    await userEvent.type(keyField(), "fictional-private-key");
-    await userEvent.click(screen.getByRole("button", { name: "Probar conexión" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Probar conexión" })).toHaveAccessibleDescription("Esperá 1 segundo antes de probar otra vez."));
-  });
-  it("blocks repeated tests during a provider cooldown and preserves the candidate", async () => {
-    server.use(http.post("/api/ai/connection/test", () => HttpResponse.json({ code: "Ai.Provider.RateLimited", retryAfter: 60 }, { status: 429 })));
-    renderRouteWithProviders("/configuracion/ia");
-    await userEvent.click(await screen.findByRole("button", { name: "Reemplazar clave" }));
-    await userEvent.type(keyField(), "fictional-private-key");
-    await userEvent.click(screen.getByRole("button", { name: "Probar conexión" }));
-    const reason = "Esperá 60 segundos antes de probar otra vez.";
-    await waitFor(() => expect(screen.getByRole("button", { name: "Probar conexión" })).toHaveAccessibleDescription(reason));
-    expect(screen.getByRole("button", { name: "Probar conexión" })).toHaveAttribute("aria-disabled", "true");
-    // La espera es el motivo del botón deshabilitado: tooltip y descripción accesible, sin texto al lado.
-    for (const text of screen.queryAllByText(reason)) expect(text).not.toBeVisible();
-    await userEvent.hover(screen.getByRole("button", { name: "Probar conexión" }));
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(reason);
-    expect(keyField()).toHaveValue("fictional-private-key");
+    const zone = await checkZone();
+    await userEvent.click(within(zone).getByRole("button", { name: "Probar" }));
+    await waitFor(() => expect(within(zone).getByRole("button", { name: "Probar" })).toHaveAccessibleDescription("Esperá 1 segundo antes de probar otra vez."));
   });
   it("saves a candidate key without retaining it in QueryCache or MutationCache", async () => {
     renderRouteWithProviders("/configuracion/ia");
@@ -329,19 +318,6 @@ describe("AI settings", () => {
     expect(writes[0].credentialChange).toBe("Replace");
     expect(JSON.stringify(queryClient.getQueryCache().getAll().map(x => x.state.data))).not.toContain("fictional-private-key");
     expect(JSON.stringify(queryClient.getMutationCache().getAll().map(x => x.state.variables))).not.toContain("fictional-private-key");
-  });
-  it("tests the draft without saving and withdraws the result when the model changes", async () => {
-    const success = vi.spyOn(toast, "success");
-    const dismiss = vi.spyOn(toast, "dismiss");
-    renderRouteWithProviders("/configuracion/ia");
-    await userEvent.click(await screen.findByRole("button", { name: "Probar conexión" }));
-    await waitFor(() => expect(success).toHaveBeenCalledWith("La conexión respondió correctamente.", expect.objectContaining({ id: "ai:test" })));
-    expect(writes).toHaveLength(0);
-    expect(tests).toHaveLength(1);
-    dismiss.mockClear();
-    // El resultado vale para el borrador probado: al cambiarlo, la notificación se retira.
-    await userEvent.type(screen.getByRole("textbox", { name: "Modelo" }), "-next");
-    expect(dismiss).toHaveBeenCalledWith("ai:test");
   });
   it("preserves the candidate on field errors and uses no duplicate toast", async () => {
     const error = vi.spyOn(toast, "error");
@@ -381,7 +357,7 @@ describe("AI settings", () => {
     server.use(http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["ai.read"] })));
     renderRouteWithProviders("/configuracion/ia");
     expect(await screen.findByRole("textbox", { name: "Modelo" })).toBeDisabled();
-    expect(screen.queryByRole("button", { name: "Probar conexión" })).not.toBeInTheDocument();
+    expect(within(await checkZone()).queryByRole("button", { name: "Probar" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Guardar cambios" })).not.toBeInTheDocument();
     // Junto al título va el estado «Sólo lectura», como en Información del negocio, sin un párrafo que lo explique.
     const header = screen.getByRole("heading", { level: 1, name: "Inteligencia artificial" }).closest("header") as HTMLElement;
@@ -408,7 +384,7 @@ describe("AI settings", () => {
     // Por qué no se ve la clave guardada y que la prueba puede tener costo van en la (i), con su tooltip.
     expect(screen.queryByText("La clave guardada nunca se muestra ni se devuelve al navegador.", { selector: "p" })).toBeNull();
     expect(screen.getByRole("button", { name: "Más información sobre Clave de API" })).toHaveAccessibleDescription("La clave guardada nunca se muestra ni se devuelve al navegador.");
-    expect(screen.getByRole("button", { name: "Más información sobre Conexión con el proveedor" })).toHaveAccessibleDescription("La prueba envía un pedido breve al proveedor y puede tener costo.");
+    expect(screen.getByRole("button", { name: "Más información sobre Prueba de la conexión" })).toHaveAccessibleDescription(/Puede consumir saldo de tu cuenta/);
     await userEvent.click(screen.getByRole("button", { name: "Reemplazar clave" }));
     expect(keyField()).not.toHaveAccessibleDescription();
     expect(screen.queryByText(/Usá una clave de API del proveedor/)).not.toBeInTheDocument();
@@ -418,7 +394,7 @@ describe("AI settings", () => {
     const hold = (name: "models" | "test" | "save") => new Promise<void>(resolve => { gates[name] = resolve; });
     server.use(
       http.post("/api/ai/connection/models", async () => { await hold("models"); return HttpResponse.json({ provider: "OpenAI", revision: current.revision, models: [] }); }),
-      http.post("/api/ai/connection/test", async ({ request }) => { tests.push(await request.json()); await hold("test"); return HttpResponse.json({ revision: current.revision, inputTokens: 4, outputTokens: 1 }); }),
+      http.post("/api/ai/connection/checks", async ({ request }) => { const body = await request.json() as { requestId: string }; tests.push(body); await hold("test"); return HttpResponse.json(passed(body.requestId)); }),
       http.put("/api/ai/connection", async ({ request }) => { const body = await request.json() as AiSaveRequest; writes.push(body); await hold("save"); current = { ...current, model: body.model, revision: current.revision + 1 }; return HttpResponse.json({ requestId: body.requestId, connection: current }); }));
     renderRouteWithProviders("/configuracion/ia");
     // Los modelos de la clave guardada se piden solos al entrar.
@@ -427,11 +403,11 @@ describe("AI settings", () => {
     await waitFor(() => expect(gates.models).toBeDefined());
     gates.models!();
     await screen.findByRole("button", { name: "Actualizar modelos" });
-    await userEvent.click(screen.getByRole("button", { name: "Probar conexión" }));
+    await userEvent.click(within(await checkZone()).getByRole("button", { name: "Probar" }));
     expect(screen.getByRole("button", { name: "Probando…" })).toHaveAttribute("aria-busy", "true");
     await waitFor(() => expect(gates.test).toBeDefined());
     gates.test!();
-    await screen.findByRole("button", { name: "Probar conexión" });
+    await screen.findByRole("button", { name: "Probar de nuevo" });
     await userEvent.type(screen.getByRole("textbox", { name: "Modelo" }), "-next");
     await userEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
     expect(screen.getByRole("button", { name: "Guardando…" })).toHaveAttribute("aria-busy", "true");
@@ -504,21 +480,91 @@ describe("AI settings", () => {
     await waitFor(() => expect(screen.queryByRole("region", { name: "Revisión del guardado" })).not.toBeInTheDocument());
     expect(writes[1]).toEqual(writes[0]);
   });
-  it("reports a connection test through the notification without a status beside the button", async () => {
-    const success = vi.spyOn(toast, "success");
+  // PM1-B (ADR 0046): the check has its own zone with its three steps; the connection zone has no action in its band.
+  it("checks the saved connection in its own zone and shows its three steps, date and usage", async () => {
     renderRouteWithProviders("/configuracion/ia");
-    const zone = await screen.findByRole("region", { name: "Conexión con el proveedor" });
-    await userEvent.click(within(zone).getByRole("button", { name: "Probar conexión" }));
-    await waitFor(() => expect(success).toHaveBeenCalledWith("La conexión respondió correctamente.", expect.anything()));
-    // El resultado va al Toaster: al lado del botón no queda un estado de la prueba que cambie con cada acción.
-    expect(screen.queryByText("Probada para este borrador")).not.toBeInTheDocument();
-    expect(screen.queryByText("Sin prueba vigente")).not.toBeInTheDocument();
-    // Probar actúa sobre toda la conexión: es la única acción de la banda; Reemplazar y Quitar van en el renglón de la
-    // clave (IA1-A). La (i) del título no es una acción y queda fuera de la cuenta.
-    const band = within(zone).getByRole("heading", { level: 2, name: "Conexión con el proveedor" }).closest("div") as HTMLElement;
-    expect(within(band).queryByRole("status")).not.toBeInTheDocument();
-    const actions = (scope: HTMLElement) => within(scope).getAllByRole("button").filter(button => !button.getAttribute("aria-label")?.startsWith("Más información"));
-    expect(actions(band).map(button => button.textContent)).toEqual(["Probar conexión"]);
+    const zone = await checkZone();
+    expect(within(zone).getByRole("status")).toHaveTextContent("Todavía no se probó esta configuración.");
+    const connectionBand = screen.getByRole("heading", { level: 2, name: "Conexión con el proveedor" }).closest("div") as HTMLElement;
+    expect(within(connectionBand).queryByRole("button", { name: /Probar/ })).not.toBeInTheDocument();
+    await userEvent.click(within(zone).getByRole("button", { name: "Probar" }));
+    await waitFor(() => expect(tests).toEqual([{ requestId: expect.any(String), expectedRevision: 1 }]));
+    const rows = await within(zone).findAllByRole("row");
+    expect(rows.map(row => row.textContent)).toEqual(["PasoResultado", "El proveedor respondióAprobado", "El modelo llamó a la herramienta de pruebaAprobado",
+      "Leyó el resultado y respondió con su formatoAprobado"]);
+    expect(within(zone).getByText(/con 42 tokens de entrada y 7 de salida/)).toBeInTheDocument();
+    expect(within(zone).getByRole("button", { name: "Probar de nuevo" })).toBeEnabled();
+    expect(writes).toHaveLength(0);
+  });
+  it("explains a failed step and never repeats an unanswered check on its own", async () => {
+    let answer: "fail" | "lost" = "fail";
+    server.use(http.post("/api/ai/connection/checks", async ({ request }) => {
+      const body = await request.json() as { requestId: string }; tests.push(body);
+      return answer === "lost" ? HttpResponse.error() : HttpResponse.json(passed(body.requestId, { state: "Failed", toolCall: "Failed", toolResult: "NotRun",
+        failureCode: "Ai.Assistant.InvalidOutput", outputTokens: null }));
+    }), http.get("/api/ai/connection/checks/:requestId", ({ params }) => HttpResponse.json(passed(String(params.requestId)))));
+    renderRouteWithProviders("/configuracion/ia");
+    const zone = await checkZone();
+    await userEvent.click(within(zone).getByRole("button", { name: "Probar" }));
+    expect(await within(zone).findByRole("alert")).toHaveTextContent("puede que no admita herramientas");
+    expect(within(zone).getAllByText("No se probó")).toHaveLength(1);
+    answer = "lost";
+    await userEvent.click(within(zone).getByRole("button", { name: "Probar de nuevo" }));
+    const recover = await within(zone).findByRole("button", { name: "Consultar resultado" });
+    expect(within(zone).getByRole("button", { name: "Probar de nuevo" })).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(recover);
+    await waitFor(() => expect(within(zone).queryByRole("button", { name: "Consultar resultado" })).not.toBeInTheDocument());
+    expect(tests).toHaveLength(2);
+  });
+  it("shows the last check of the saved revision and leaves it behind after another save", async () => {
+    current = { ...current, lastCheck: passed("previous-check") };
+    renderRouteWithProviders("/configuracion/ia");
+    const zone = await checkZone();
+    expect(await within(zone).findByText(/con 42 tokens de entrada/)).toBeInTheDocument();
+    await userEvent.type(await screen.findByRole("textbox", { name: "Modelo" }), "-next");
+    current = { ...current, lastCheck: null };
+    await userEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(await within(zone).findByText("Todavía no se probó esta configuración.")).toBeInTheDocument();
+  });
+  // ADR 0046: Model Studio takes a region and a compatible service its URL; the saved key belongs to that destination.
+  it("asks Model Studio for its region and a compatible service for its URL, and sends them with the catalog and the save", async () => {
+    const catalogs: unknown[] = [];
+    current = { ...current, providers: ["OpenAI", "Anthropic", "Gemini", "DeepSeek", "AlibabaModelStudio", "OpenAICompatible"], modelStudioRegions: ["ap-southeast-1", "cn-beijing", "cn-hongkong"] };
+    server.use(http.post("/api/ai/connection/models", async ({ request }) => { catalogs.push(await request.json());
+      return HttpResponse.json({ provider: "AlibabaModelStudio", revision: current.revision, models: [], catalogAvailable: false }); }));
+    renderRouteWithProviders("/configuracion/ia");
+    await screen.findByRole("button", { name: /^Proveedor / });
+    await chooseProvider("Alibaba Cloud Model Studio");
+    await userEvent.click(await screen.findByRole("button", { name: "Cambiar proveedor" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Región / }));
+    await userEvent.click(within(await screen.findByRole("listbox", { name: "Región" })).getByRole("option", { name: "Singapur" }));
+    await userEvent.type(screen.getByLabelText("Clave de API"), "fictional-region-key");
+    await userEvent.click(screen.getByRole("button", { name: "Cargar modelos" }));
+    expect(await screen.findByText("El proveedor no publica la lista de modelos: escribí el identificador.")).toHaveAttribute("role", "status");
+    expect(catalogs.at(-1)).toMatchObject({ provider: "AlibabaModelStudio", endpoint: "ap-southeast-1", apiKey: "fictional-region-key" });
+    await userEvent.type(screen.getByRole("textbox", { name: "Modelo" }), "qwen-plus");
+    await userEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]).toMatchObject({ provider: "AlibabaModelStudio", model: "qwen-plus", endpoint: "ap-southeast-1", credentialChange: "Replace" });
+  });
+  it("asks for the key again when the URL of a compatible service changes", async () => {
+    current = { ...current, provider: "OpenAICompatible", model: "local-model", endpoint: "https://llm.example.com/v1",
+      providers: ["OpenAI", "Anthropic", "Gemini", "DeepSeek", "AlibabaModelStudio", "OpenAICompatible"] };
+    renderRouteWithProviders("/configuracion/ia");
+    const url = await screen.findByRole("textbox", { name: "Dirección del servicio" });
+    expect(url).toHaveValue("https://llm.example.com/v1");
+    expect(screen.getByText("Configurada")).toBeInTheDocument();
+    await userEvent.clear(url);
+    await userEvent.type(url, "https://other.example.com/v1");
+    // The saved key belongs to the previous address: the row asks for one again.
+    expect(screen.queryByText("Configurada")).not.toBeInTheDocument();
+    const key = screen.getByLabelText("Clave de API");
+    expect(key).toHaveValue("");
+    await userEvent.type(key, "fictional-other-key");
+    await userEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]).toMatchObject({ endpoint: "https://other.example.com/v1", credentialChange: "Replace", apiKey: "fictional-other-key" });
   });
   it("keeps the AI header without an unsaved status", async () => {
     renderRouteWithProviders("/configuracion/ia");

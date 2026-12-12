@@ -169,7 +169,15 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
     branding: { appName: brandScenario ? "Marca Demo" : "Acceso", emailSenderName: "Acceso", logoVersion: scenario === "brand-logo" ? "v1" : null, iconVersion: scenario === "brand-logo" ? "v1" : null }, retention: { loginAuditMonths: 12, loginCodeDays: 30, invitationDays: 30 } };
   const nativeFetch = globalThis.fetch;
   const folderFixture = createFolderVisualFixtures(language, scenario, profile.permissions, formsFixture?.folderFormChoices);
-  let ai: AiConnection = { provider: "OpenAI", model: scenario === "ai-empty" ? "" : "fictional-model", hasCredential: scenario !== "ai-empty", enabled: scenario !== "ai-empty", revision: 1, providers: ["OpenAI", "Anthropic"], conversationRetentionDays: 30, conversationRetentionCeilingDays: 30 };
+  // ADR 0046 (PM1-B): the six providers; ai-compatible is a compatible service whose last check failed at the tool call.
+  const aiCheck = (requestId: string, revision: number, failed = false) => ({ requestId, provider: scenario === "ai-compatible" ? "OpenAICompatible" as const : "OpenAI" as const,
+    model: scenario === "ai-compatible" ? "fictional-local-model" : "fictional-model", endpoint: scenario === "ai-compatible" ? "https://llm.example.com/v1" : null, revision,
+    state: failed ? "Failed" as const : "Passed" as const, connection: "Passed" as const, toolCall: failed ? "Failed" as const : "Passed" as const, toolResult: failed ? "NotRun" as const : "Passed" as const,
+    failureCode: failed ? "Ai.Assistant.InvalidOutput" : null, inputTokens: 42, outputTokens: failed ? null : 7, startedAtUtc: "2026-12-12T15:04:00Z", finishedAtUtc: "2026-12-12T15:04:05Z" });
+  let ai: AiConnection = { provider: scenario === "ai-compatible" ? "OpenAICompatible" : "OpenAI", model: scenario === "ai-empty" ? "" : scenario === "ai-compatible" ? "fictional-local-model" : "fictional-model",
+    hasCredential: scenario !== "ai-empty", enabled: scenario !== "ai-empty", revision: 1, providers: ["OpenAI", "Anthropic", "Gemini", "DeepSeek", "AlibabaModelStudio", "OpenAICompatible"],
+    modelStudioRegions: ["ap-southeast-1", "cn-beijing", "cn-hongkong"], endpoint: scenario === "ai-compatible" ? "https://llm.example.com/v1" : null,
+    lastCheck: scenario === "ai-compatible" ? aiCheck("fictional-check", 1, true) : null, conversationRetentionDays: 30, conversationRetentionCeilingDays: 30 };
   const aiReceipts = new Map<string, { requestId: string; connection: AiConnection }>();
   if (roleGroupsScenario) permissions.push({ area: "whatsapp", name: "WhatsApp", permissions: [
     { code: "whatsapp.read", name: english ? "View chats" : "Ver chats", description: english ? "Read business conversations." : "Leer las conversaciones del negocio.", includes: [] },
@@ -348,14 +356,18 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
         const data = await request.json() as AiSaveRequest;
         if (scenario === "ai-conflict") return json({ code: "Ai.Connection.RevisionConflict", detail: "fictional conflict" }, 409);
         if (!aiReceipts.has(data.requestId)) {
-          ai = { ...ai, provider: data.provider, model: data.model, enabled: data.enabled, hasCredential: data.credentialChange === "Replace" || (data.credentialChange === "Keep" && ai.hasCredential), revision: ai.revision + 1,
+          ai = { ...ai, provider: data.provider, model: data.model, endpoint: data.endpoint, lastCheck: null, enabled: data.enabled, hasCredential: data.credentialChange === "Replace" || (data.credentialChange === "Keep" && ai.hasCredential), revision: ai.revision + 1,
             conversationRetentionDays: data.conversationRetentionDays ?? ai.conversationRetentionDays };
           aiReceipts.set(data.requestId, { requestId: data.requestId, connection: ai });
         }
         if (scenario === "ai-uncertain") throw new TypeError("Simulated lost response");
         return json(aiReceipts.get(data.requestId));
       }
-      if (request.method === "POST") return scenario === "ai-test-error" ? json({ code: "Ai.Provider.CredentialInvalid" }, 400) : json({ revision: ai.revision, inputTokens: 4, outputTokens: 1 });
+      if (request.method === "POST" && path.endsWith("/checks")) {
+        const data = await request.json() as { requestId: string };
+        ai = { ...ai, lastCheck: aiCheck(data.requestId, ai.revision, scenario === "ai-compatible") };
+        return json(ai.lastCheck);
+      }
       if (path.includes("/changes/")) {
         const receipt = aiReceipts.get(path.split("/").at(-1)!);
         return receipt ? json(receipt) : json({ code: "Ai.Connection.ChangeNotFound" }, 404);

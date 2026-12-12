@@ -14,7 +14,7 @@ Sin guías propias en las subcarpetas: `api` (conexión, Información del negoci
 
 ## Temas
 
-- [Conexión con el proveedor](../../../docs/features/inteligencia-artificial-area.md#conexión-con-el-proveedor): `/configuracion/ia` (IA1-A, RC1-A): proveedor, clave, modelos, disponibilidad y privacidad; la clave candidata, la que no se puede descifrar, el guardado incierto y la prueba, que no guarda.
+- [Conexión con el proveedor](../../../docs/features/inteligencia-artificial-area.md#conexión-con-el-proveedor): `/configuracion/ia` (IA1-A, RC1-A): proveedor, destino (región o URL), clave, modelos, disponibilidad, la prueba de la conexión guardada en su zona (PM1-B, ADR 0046) y privacidad; la clave candidata, la que no se puede descifrar, el guardado incierto y la prueba que no llegó, que se consulta y no se repite.
 - [Información del negocio](../../../docs/features/inteligencia-artificial-area.md#información-del-negocio): `/configuracion/negocio` (IN1-C, IN2): las cinco zonas, el conflicto lado a lado (LR2-A) y el horario. Nunca llama al modelo.
 - [Ubicación](../../../docs/features/inteligencia-artificial-area.md#ubicación): `BusinessPlaceSearch`, sólo con `place-search`; se guardan el PlaceId y los datos manuales, nunca lo que devuelve Google.
 - [Inicio autenticado con consultas](../../../docs/features/inteligencia-artificial-area.md#inicio-autenticado-con-consultas): `app/AuthenticatedHome`, turnos confirmados con PostgreSQL como autoridad, la espera de la cuota y las esperas de cada control.

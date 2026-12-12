@@ -26,10 +26,6 @@
   "credentialUnavailable": "We couldn't read the saved key: replace it.",
   "cancelReplace": "Cancel replacement",
   "remove": "Remove key",
-  "test": "Test connection",
-  "testing": "Testing…",
-  "testHint": "The test sends a short request to the provider and may incur a charge.",
-  "testSuccess": "The connection responded successfully.",
   "availabilityLabel": "Availability",
   "availability": "Connection availability",
   "available": "Available",
@@ -82,5 +78,75 @@
   "days": "days",
   "retentionRange": "Choose a number between {{min}} and {{max}}.",
   "retentionSummary_one": "Keeps conversations {{days}} day",
-  "retentionSummary_other": "Keeps conversations {{days}} days"
+  "retentionSummary_other": "Keeps conversations {{days}} days",
+  "providers": {
+    "OpenAI": "OpenAI",
+    "Anthropic": "Anthropic / Claude",
+    "Gemini": "Google Gemini",
+    "DeepSeek": "DeepSeek",
+    "AlibabaModelStudio": "Alibaba Cloud Model Studio",
+    "OpenAICompatible": "OpenAI-compatible service"
+  },
+  "providerNotes": {
+    "AlibabaModelStudio": "Qwen models",
+    "OpenAICompatible": "Your own HTTPS URL"
+  },
+  "region": "Region",
+  "chooseRegion": "Choose a region",
+  "regionHint": "A Model Studio key belongs to one region and does not work in another.",
+  "regions": {
+    "ap-southeast-1": "Singapore",
+    "cn-beijing": "Beijing",
+    "cn-hongkong": "Hong Kong"
+  },
+  "endpoint": "Service address",
+  "endpointHint": "The public HTTPS URL of the service, without user or parameters. The key is only sent to this address.",
+  "catalogUnavailable": "The provider does not publish its model list: type the identifier.",
+  "capabilities": {
+    "writesText": "writes text",
+    "noText": "does not write text, according to the provider"
+  },
+  "checkSection": "Connection check",
+  "checkHint": "It uses the saved configuration: it sends two requests to the provider with fictional data, to see whether the model calls a tool and reads its result. It may use your account's balance. It sends no messages and changes no data, and it enables nothing: it reports what happened.",
+  "check": "Check",
+  "checkAgain": "Check again",
+  "checking": "Checking…",
+  "checkRecover": "Look up result",
+  "checkLost": "First look up the result of the previous check: the provider may have processed it.",
+  "checkNeedsSaved": "Save a model and a key to check.",
+  "checkNeedsSave": "Save your changes before checking: the check uses the saved configuration.",
+  "checkNone": "This configuration has not been checked yet.",
+  "checkStep": "Step",
+  "checkOutcome": "Result",
+  "checkSteps": {
+    "connection": "The provider answered",
+    "toolCall": "The model called the check tool",
+    "toolResult": "It read the result and answered in its format"
+  },
+  "checkStepStates": {
+    "Passed": "Passed",
+    "Failed": "Failed",
+    "NotRun": "Not checked"
+  },
+  "checkStepPending": "Running",
+  "checkStepUncertain": "Unconfirmed",
+  "checkPassed": "Checked on {{when}}, with {{input}} input tokens and {{output}} output tokens.",
+  "checkPending": "The check started on {{when}} and has not finished yet.",
+  "checkUncertainResult": "The check of {{when}} ended without a confirmed result: the provider may have processed and billed it.",
+  "checkUncertain": "We could not confirm the check result. Look it up before checking again.",
+  "checkFailed": "The check of {{when}} failed: {{reason}}",
+  "checkFailures": {
+    "ProviderCredentialRejected": "the provider rejected the key.",
+    "ProviderLimited": "the provider account has no balance or reached its limit.",
+    "ProviderModelRejected": "the provider rejected the model or the request; check the identifier.",
+    "ProviderRejected": "the model refused to answer or the provider rejected the request.",
+    "ProviderUnavailable": "the provider did not answer.",
+    "ProviderUncertain": "we do not know whether the provider answered.",
+    "ProviderIncomplete": "the model cut its answer before finishing.",
+    "InvalidOutput": "the model answered without calling the tool or in a format we could not read: it may not support tools.",
+    "ToolRejected": "the model called a tool that does not exist.",
+    "LimitExceeded": "the answer exceeded the assistant's limits.",
+    "CredentialUnavailable": "we could not read the saved key: replace it.",
+    "other": "the provider or the model did not complete the check."
+  }
 }

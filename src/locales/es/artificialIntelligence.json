@@ -26,10 +26,6 @@
   "credentialUnavailable": "No pudimos leer la clave guardada: reemplazala.",
   "cancelReplace": "Cancelar reemplazo",
   "remove": "Quitar clave",
-  "test": "Probar conexión",
-  "testing": "Probando…",
-  "testHint": "La prueba envía un pedido breve al proveedor y puede tener costo.",
-  "testSuccess": "La conexión respondió correctamente.",
   "availabilityLabel": "Disponibilidad",
   "availability": "Disponibilidad de la conexión",
   "available": "Disponible",
@@ -82,5 +78,75 @@
   "days": "días",
   "retentionRange": "Elegí un número entre {{min}} y {{max}}.",
   "retentionSummary_one": "Guarda las conversaciones {{days}} día",
-  "retentionSummary_other": "Guarda las conversaciones {{days}} días"
+  "retentionSummary_other": "Guarda las conversaciones {{days}} días",
+  "providers": {
+    "OpenAI": "OpenAI",
+    "Anthropic": "Anthropic / Claude",
+    "Gemini": "Google Gemini",
+    "DeepSeek": "DeepSeek",
+    "AlibabaModelStudio": "Alibaba Cloud Model Studio",
+    "OpenAICompatible": "Servicio compatible con OpenAI"
+  },
+  "providerNotes": {
+    "AlibabaModelStudio": "Modelos Qwen",
+    "OpenAICompatible": "Una URL HTTPS propia"
+  },
+  "region": "Región",
+  "chooseRegion": "Elegí una región",
+  "regionHint": "La clave de Model Studio es de una región y no sirve en otra.",
+  "regions": {
+    "ap-southeast-1": "Singapur",
+    "cn-beijing": "Pekín",
+    "cn-hongkong": "Hong Kong"
+  },
+  "endpoint": "Dirección del servicio",
+  "endpointHint": "La URL HTTPS pública del servicio, sin usuario ni parámetros. La clave sólo se manda a esta dirección.",
+  "catalogUnavailable": "El proveedor no publica la lista de modelos: escribí el identificador.",
+  "capabilities": {
+    "writesText": "genera texto",
+    "noText": "no genera texto, según el proveedor"
+  },
+  "checkSection": "Prueba de la conexión",
+  "checkHint": "Usa la configuración guardada: manda dos consultas al proveedor con datos ficticios, para ver si el modelo llama a una herramienta y lee su resultado. Puede consumir saldo de tu cuenta. No envía mensajes ni cambia datos, y no habilita nada: informa lo que pasó.",
+  "check": "Probar",
+  "checkAgain": "Probar de nuevo",
+  "checking": "Probando…",
+  "checkRecover": "Consultar resultado",
+  "checkLost": "Primero consultá el resultado de la prueba anterior: el proveedor pudo haberla procesado.",
+  "checkNeedsSaved": "Guardá un modelo y una clave para probar.",
+  "checkNeedsSave": "Guardá los cambios antes de probar: la prueba usa la configuración guardada.",
+  "checkNone": "Todavía no se probó esta configuración.",
+  "checkStep": "Paso",
+  "checkOutcome": "Resultado",
+  "checkSteps": {
+    "connection": "El proveedor respondió",
+    "toolCall": "El modelo llamó a la herramienta de prueba",
+    "toolResult": "Leyó el resultado y respondió con su formato"
+  },
+  "checkStepStates": {
+    "Passed": "Aprobado",
+    "Failed": "Falló",
+    "NotRun": "No se probó"
+  },
+  "checkStepPending": "En curso",
+  "checkStepUncertain": "Sin confirmar",
+  "checkPassed": "Probada el {{when}}, con {{input}} tokens de entrada y {{output}} de salida.",
+  "checkPending": "La prueba empezó el {{when}} y todavía no terminó.",
+  "checkUncertainResult": "La prueba del {{when}} terminó sin un resultado confirmado: el proveedor pudo haberla procesado y cobrado.",
+  "checkUncertain": "No pudimos confirmar el resultado de la prueba. Consultalo antes de volver a probar.",
+  "checkFailed": "La prueba del {{when}} falló: {{reason}}",
+  "checkFailures": {
+    "ProviderCredentialRejected": "el proveedor rechazó la clave.",
+    "ProviderLimited": "la cuenta del proveedor no tiene saldo o alcanzó su límite.",
+    "ProviderModelRejected": "el proveedor rechazó el modelo o el pedido; revisá el identificador.",
+    "ProviderRejected": "el modelo se negó a responder o el proveedor rechazó el pedido.",
+    "ProviderUnavailable": "el proveedor no respondió.",
+    "ProviderUncertain": "no sabemos si el proveedor respondió.",
+    "ProviderIncomplete": "el modelo cortó la respuesta antes de terminar.",
+    "InvalidOutput": "el modelo respondió sin llamar a la herramienta o con un formato que no pudimos leer: puede que no admita herramientas.",
+    "ToolRejected": "el modelo llamó a una herramienta que no existe.",
+    "LimitExceeded": "la respuesta superó los límites del asistente.",
+    "CredentialUnavailable": "no pudimos leer la clave guardada: reemplazala.",
+    "other": "el proveedor o el modelo no completaron la prueba."
+  }
 }

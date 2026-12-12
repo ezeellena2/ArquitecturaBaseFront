@@ -14,7 +14,7 @@ type Recovery = "none" | "uncertain" | "missing" | "conflict";
 // Qué está esperando la red: cada uno muestra la espera en su botón, y consultar no es guardar.
 type Work = "save" | "retry" | "recover";
 const noticeId = "ai:save";
-const fields = ["provider", "model", "apiKey", "enabled", "conversationRetentionDays"] as const;
+const fields = ["provider", "model", "endpoint", "apiKey", "enabled", "conversationRetentionDays"] as const;
 
 // Las operaciones con secretos pertenecen al editor, no a MutationCache. Sólo
 // los metadatos confirmados entran en QueryCache. No hay reintentos automáticos.

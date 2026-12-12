@@ -4,7 +4,7 @@ import { ApiError } from "@/shared/api/ApiError";
 import { errorFeedback } from "@/shared/api/errorFeedback";
 import { dismissNotification, notify } from "@/shared/ui/notifications";
 import { listAiModels, type AiConnection, type AiModels } from "../api/aiConnection";
-import { hasCredential, type AiDraft } from "../model";
+import { destinationReady, draftEndpoint, hasCredential, type AiDraft } from "../model";
 import { aiErrorMessage, isCredentialUnavailable } from "../errors";
 
 // Credentials stay in the active editor. Neither query keys nor mutation variables
@@ -13,9 +13,11 @@ export function useAiModels(draft: AiDraft, current: AiConnection, credentialRev
   onForbidden: () => void, onConflict: () => void) {
   const { t } = useTranslation("artificialIntelligence");
   const { provider, credentialChange, apiKey } = draft;
+  // ADR 0046: a catalog belongs to its destination too (Model Studio's region or the compatible service's URL).
+  const endpoint = draftEndpoint(draft);
   const revision = current.revision;
-  const basis = useMemo(() => ({ provider, credentialChange, credentialRevision, hasCandidate: apiKey.length > 0 }),
-    [provider, credentialChange, apiKey, credentialRevision]);
+  const basis = useMemo(() => ({ provider, credentialChange, credentialRevision, hasCandidate: apiKey.length > 0, endpoint }),
+    [provider, credentialChange, apiKey, credentialRevision, endpoint]);
   const loadedBasis = useRef<typeof basis | null>(null);
   const latestBasis = useRef(basis);
   useLayoutEffect(() => { latestBasis.current = basis; }, [basis]);
@@ -25,21 +27,21 @@ export function useAiModels(draft: AiDraft, current: AiConnection, credentialRev
   const controller = useRef<AbortController | null>(null);
   const [state, setState] = useState<{ basis: object; busy: boolean; catalog?: AiModels; fields?: Record<string, string>; unreadable?: boolean }>();
   const [cooldown, setCooldown] = useState(0);
-  const canLoad = allowed && hasCredential(draft, current) && revision === observedRevision;
+  const canLoad = allowed && hasCredential(draft, current) && destinationReady(draft) && revision === observedRevision;
 
   const load = useCallback(async () => {
     if (controller.current || !canLoad || cooldown) return;
     const abort = new AbortController(); controller.current = abort;
     setState(previous => ({ basis, busy: true, catalog: previous?.basis === basis ? previous.catalog : undefined }));
     try {
-      const catalog = await listAiModels({ provider, credentialChange, apiKey: credentialChange === "Replace" ? apiKey : null, expectedRevision: revision }, abort.signal);
+      const catalog = await listAiModels({ provider, credentialChange, apiKey: credentialChange === "Replace" ? apiKey : null, expectedRevision: revision, endpoint }, abort.signal);
       if (!active.current || abort.signal.aborted || latestBasis.current !== basis) return;
       if (catalog.provider !== provider || catalog.revision !== revision) return;
       loadedBasis.current = basis;
       setState({ basis, busy: false, catalog });
     } catch (error) {
       if (!active.current || abort.signal.aborted || latestBasis.current !== basis) return;
-      const feedback = errorFeedback(error, { fields: ["provider", "apiKey"] });
+      const feedback = errorFeedback(error, { fields: ["provider", "apiKey", "endpoint"] });
       if (feedback.kind === "forbidden") { callbacks.current.onForbidden(); return; }
       if (feedback.kind === "session") return;
       if (error instanceof ApiError && error.code === "Ai.Connection.RevisionConflict") callbacks.current.onConflict();
@@ -53,7 +55,7 @@ export function useAiModels(draft: AiDraft, current: AiConnection, credentialRev
       if (controller.current === abort) controller.current = null;
       if (active.current && latestBasis.current === basis) setState(previous => previous?.basis === basis ? { ...previous, busy: false } : previous);
     }
-  }, [apiKey, basis, canLoad, cooldown, credentialChange, provider, revision, t]);
+  }, [apiKey, basis, canLoad, cooldown, credentialChange, endpoint, provider, revision, t]);
 
   // Only the stored key loads automatically. Typing a replacement never sends
   // a request for each keystroke: the operator explicitly loads its catalog.
@@ -69,6 +71,6 @@ export function useAiModels(draft: AiDraft, current: AiConnection, credentialRev
   useEffect(() => { active.current = true; return () => { active.current = false; controller.current?.abort(); dismissNotification("ai:models"); }; }, []);
   useEffect(() => { if (!cooldown) return; const timer = setTimeout(() => setCooldown(previous => Math.max(0, previous - 1)), 1000); return () => clearTimeout(timer); }, [cooldown]);
   const visible = canLoad && state?.basis === basis ? state : undefined;
-  return { models: visible?.catalog?.models, busy: visible?.busy ?? false, errors: visible?.fields ?? {}, credentialUnavailable: visible?.unreadable ?? false,
+  return { models: visible?.catalog?.models, catalogAvailable: visible?.catalog ? visible.catalog.catalogAvailable !== false : undefined, busy: visible?.busy ?? false, errors: visible?.fields ?? {}, credentialUnavailable: visible?.unreadable ?? false,
     canLoad: canLoad && !cooldown, cooldown, load };
 }
