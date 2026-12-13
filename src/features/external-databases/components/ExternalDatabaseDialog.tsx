@@ -17,16 +17,25 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { dismissNotification, notify } from "@/shared/ui/notifications";
 import {
   addExternalDatabase, externalDatabaseCodeExists, externalDatabaseKey, externalDatabaseSettings, externalDatabasesListKey,
-  fetchExternalDatabase, tlsModes, updateExternalDatabase,
-  type ExternalDatabase, type ExternalDatabaseInput, type TlsMode,
+  fetchExternalDatabase, inspectServerCertificate, tlsModes, updateExternalDatabase,
+  type ExternalDatabase, type ExternalDatabaseInput, type ExternalDatabaseServerCertificate, type TlsMode,
 } from "../api/externalDatabases";
 import { isExternalDatabaseCodeInUse, isExternalDatabaseConflict } from "../errors";
+import { certificateFileContent, maxCertificateFileBytes } from "../certificateFile";
+import { ServerCertificateField } from "./ServerCertificateField";
 
-type Draft = Omit<ExternalDatabaseInput, "port" | "commandTimeoutSeconds" | "password" | "hostNameInCertificate"> & {
+/** A certificate file chosen in this dialog, read by the API: it goes with the next «Guardar». */
+interface ChosenCertificate {
+  content: string;
+  details: ExternalDatabaseServerCertificate;
+}
+
+type Draft = Omit<ExternalDatabaseInput, "port" | "commandTimeoutSeconds" | "password" | "hostNameInCertificate" | "serverCertificate"> & {
   port: string;
   commandTimeoutSeconds: string;
   password: string;
   hostNameInCertificate: string;
+  serverCertificate: ChosenCertificate | null;
 };
 type Field = keyof Draft;
 type FieldErrors = Partial<Record<Field, string>>;
@@ -34,17 +43,17 @@ type Recovery = { kind: "conflict" } | { kind: "uncertain"; code: string };
 
 const emptyDraft: Draft = {
   name: "", code: "", host: "", port: "", databaseName: "", sqlUserName: "", password: "",
-  tlsMode: "Mandatory", hostNameInCertificate: "", commandTimeoutSeconds: "10", isEnabled: true,
+  tlsMode: "Mandatory", hostNameInCertificate: "", commandTimeoutSeconds: "10", isEnabled: true, serverCertificate: null,
 };
 const requiredFields = ["name", "code", "host", "port", "databaseName", "sqlUserName", "commandTimeoutSeconds"] as const;
 const identityFields = ["host", "port", "databaseName", "sqlUserName", "tlsMode", "hostNameInCertificate"] as const;
-const validatesCertificate = (tlsMode: TlsMode) => tlsMode !== "TrustTunnelServerCertificate";
+const validatesCertificate = (tlsMode: TlsMode) => tlsMode !== "PinnedServerCertificate";
 const allowedTlsModes = (host: string): readonly TlsMode[] => host.trim() === "127.0.0.1" ? tlsModes : ["Mandatory", "Strict"];
 
 function createDraft(connection?: ExternalDatabase): Draft {
   return connection ? {
     ...externalDatabaseSettings(connection), port: String(connection.port), commandTimeoutSeconds: String(connection.commandTimeoutSeconds),
-    password: "", hostNameInCertificate: connection.hostNameInCertificate ?? "",
+    password: "", hostNameInCertificate: connection.hostNameInCertificate ?? "", serverCertificate: null,
   } : emptyDraft;
 }
 
@@ -54,7 +63,8 @@ function matchesRange(value: string, min: number, max: number) {
 }
 
 function isVisibleField(key: string, tlsMode: TlsMode): key is Field {
-  return Object.hasOwn(emptyDraft, key) && (key !== "hostNameInCertificate" || validatesCertificate(tlsMode));
+  return Object.hasOwn(emptyDraft, key) && (key !== "hostNameInCertificate" || validatesCertificate(tlsMode))
+    && (key !== "serverCertificate" || !validatesCertificate(tlsMode));
 }
 
 interface DialogProps {
@@ -128,6 +138,7 @@ function ExternalDatabaseForm({ connection, onClose, pending, onPendingChange }:
   const [errors, setErrors] = useState<FieldErrors>({});
   const [baseline, setBaseline] = useState(connection);
   const [recovery, setRecovery] = useState<Recovery>();
+  const [reading, setReading] = useState(false);
   const noticeId = `external-databases:save:${connection?.id ?? "new"}`;
   const conflictNotice = noticeId + ":conflict";
   const form = useRef<HTMLFormElement>(null);
@@ -136,7 +147,13 @@ function ExternalDatabaseForm({ connection, onClose, pending, onPendingChange }:
     databaseName: draft.databaseName.trim(), sqlUserName: draft.sqlUserName.trim(), tlsMode: draft.tlsMode,
     hostNameInCertificate: validatesCertificate(draft.tlsMode) ? draft.hostNameInCertificate.trim() || null : null,
   };
-  const changesIdentity = baseline !== undefined && identityFields.some(field => baseline[field] !== destination[field]);
+  const pinned = !validatesCertificate(draft.tlsMode);
+  // Another certificate is another destination (BE6-A): the saved password does not go to it.
+  const savedCertificate = baseline?.tlsMode === "PinnedServerCertificate" ? baseline.serverCertificate : null;
+  const changesCertificate = pinned && draft.serverCertificate !== null && draft.serverCertificate.details.thumbprint !== savedCertificate?.thumbprint;
+  const shownCertificate = pinned ? draft.serverCertificate?.details ?? savedCertificate : null;
+  const changesDestination = baseline !== undefined && identityFields.some(field => baseline[field] !== destination[field]);
+  const changesIdentity = changesDestination || (baseline !== undefined && changesCertificate);
   const passwordRequired = !baseline || changesIdentity;
 
   useEffect(() => () => { dismissNotification(conflictNotice); }, [conflictNotice]);
@@ -161,8 +178,10 @@ function ExternalDatabaseForm({ connection, onClose, pending, onPendingChange }:
     }
     if (draft.code.trim() && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(draft.code.trim())) result.code = t("editor.invalidCode");
     if (passwordRequired && !draft.password.trim()) {
-      result.password = t(changesIdentity ? "editor.passwordRequiredForDestination" : "editor.required");
+      result.password = t(changesDestination ? "editor.passwordRequiredForDestination"
+        : changesIdentity ? "editor.passwordRequiredForCertificate" : "editor.required");
     }
+    if (pinned && !shownCertificate) result.serverCertificate = t("editor.certificate.required");
     if (draft.port && !matchesRange(draft.port, 1, 65_535)) result.port = t("editor.invalidPort", { min: "1", max: "65535" });
     if (draft.commandTimeoutSeconds && !matchesRange(draft.commandTimeoutSeconds, 3, 30)) result.commandTimeoutSeconds = t("editor.invalidTimeout", { min: 3, max: 30 });
     return result;
@@ -205,9 +224,38 @@ function ExternalDatabaseForm({ connection, onClose, pending, onPendingChange }:
     }
   }
 
+  async function pickCertificate(file: File) {
+    setErrors(previous => ({ ...previous, serverCertificate: undefined }));
+    if (file.size > maxCertificateFileBytes) {
+      setErrors(previous => ({ ...previous, serverCertificate: t("editor.certificate.unreadable") }));
+      return;
+    }
+    setReading(true);
+    try {
+      const content = await certificateFileContent(file);
+      const details = await inspectServerCertificate(content);
+      setDraft(previous => ({ ...previous, serverCertificate: { content, details } }));
+    } catch (error) {
+      const message = error instanceof ApiError ? error.errors?.serverCertificate?.[0] : undefined;
+      if (message) {
+        setErrors(previous => ({ ...previous, serverCertificate: message }));
+        return;
+      }
+      const feedback = errorFeedback(error);
+      if (feedback.kind === "forbidden") {
+        void client.invalidateQueries({ queryKey: currentUserQueryKeyRoot });
+        onClose();
+      } else if (!["session", "cancelled"].includes(feedback.kind)) {
+        notify({ id: noticeId, kind: "error", message: operationalErrorMessage(error, t) });
+      }
+    } finally {
+      setReading(false);
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (pending || reading) return;
     const invalid = recovery ? {} : validate();
     if (Object.keys(invalid).length > 0) {
       showFieldErrors(invalid);
@@ -227,6 +275,7 @@ function ExternalDatabaseForm({ connection, onClose, pending, onPendingChange }:
         ...destination, name: draft.name.trim(), code: draft.code.trim(),
         password: draft.password.trim() ? draft.password : null,
         commandTimeoutSeconds: Number(draft.commandTimeoutSeconds), isEnabled: draft.isEnabled,
+        serverCertificate: pinned ? draft.serverCertificate?.content ?? null : null,
       };
       const result = baseline ? await updateExternalDatabase(baseline.id, body, baseline.revision) : await addExternalDatabase(body);
       client.setQueryData(externalDatabaseKey(result.id), result);
@@ -269,7 +318,7 @@ function ExternalDatabaseForm({ connection, onClose, pending, onPendingChange }:
     }
   }
 
-  function input(field: Exclude<Field, "isEnabled" | "tlsMode">, label: string, options: {
+  function input(field: Exclude<Field, "isEnabled" | "tlsMode" | "serverCertificate">, label: string, options: {
     type?: "number" | "password"; optional?: boolean; help?: string; placeholder?: string;
   } = {}) {
     const required = !options.optional;
@@ -309,12 +358,15 @@ function ExternalDatabaseForm({ connection, onClose, pending, onPendingChange }:
         </FormField>
         {input("commandTimeoutSeconds", t("editor.commandTimeoutSeconds"), { type: "number" })}
       </div>
-      {validatesCertificate(draft.tlsMode) ? input("hostNameInCertificate", t("editor.hostNameInCertificate"), { optional: true, help: t("editor.certificateHelp") }) : null}
+      {validatesCertificate(draft.tlsMode)
+        ? input("hostNameInCertificate", t("editor.hostNameInCertificate"), { optional: true, help: t("editor.certificateHelp") })
+        : <ServerCertificateField certificate={shownCertificate} isNew={changesCertificate} reading={reading} disabled={pending}
+          error={errors.serverCertificate} onPick={file => void pickCertificate(file)} />}
       <CheckboxField label={t("status.active")} checked={draft.isEnabled} disabled={pending} error={errors.isEnabled}
         onCheckedChange={value => change("isEnabled", value)} />
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose} disabled={pending}>{t("common:actions.cancel")}</Button>
-        <Button type="submit" pending={pending}>{t(recovery
+        <Button type="submit" pending={pending} disabled={reading}>{t(recovery
           ? pending ? "common:states.loading" : "editor.rereadAction"
           : pending ? "editor.saving" : connection ? "common:actions.save" : "editor.add")}</Button>
       </DialogFooter>

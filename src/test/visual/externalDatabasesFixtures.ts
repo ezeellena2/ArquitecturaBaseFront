@@ -1,9 +1,16 @@
 
-import type { ExternalDatabase, ExternalDatabaseInput } from "@/features/external-databases/api/externalDatabases";
+import type { ExternalDatabase, ExternalDatabaseInput, ExternalDatabaseServerCertificate } from "@/features/external-databases/api/externalDatabases";
 import type { PagedResult } from "@/shared/api/pagedResult";
 
 const path = "/api/external-databases";
 const code = "ExternalDatabases.Connection.";
+// BE6-A: the certificate each SQL Server presents, and the renewed one a file brings.
+const savedCertificate: ExternalDatabaseServerCertificate = {
+  subject: "sql-norte", thumbprint: "3F9A21C488D04E1BB7C9065D2A13F7E8C40B7BC2", notAfterUtc: "2036-03-12T15:30:00Z",
+};
+const renewedCertificate: ExternalDatabaseServerCertificate = {
+  subject: "sql-norte", thumbprint: "77C1E4093BA2D58F61C07A9E33B2D1F09C4A09AF", notAfterUtc: "2036-12-01T15:00:00Z",
+};
 
 export function createExternalDatabasesVisualFixtures(language: "es" | "en", scenario: string) {
   const english = language === "en";
@@ -20,7 +27,7 @@ export function createExternalDatabasesVisualFixtures(language: "es" | "en", sce
   ].map(({ lastTestStatus, ...row }, index): ExternalDatabase => ({
     ...row, lastTestStatus: lastTestStatus as ExternalDatabase["lastTestStatus"],
     id: `external-${index}`, revision: 1, host: "127.0.0.1", sqlUserName: "lectura_app",
-    hostNameInCertificate: null, tlsMode: "TrustTunnelServerCertificate", commandTimeoutSeconds: 10,
+    hostNameInCertificate: null, tlsMode: "PinnedServerCertificate", serverCertificate: savedCertificate, commandTimeoutSeconds: 10,
   })).sort((a, b) => a.name.localeCompare(b.name, language));
 
   if (scenario === "external-databases-empty") rows = [];
@@ -58,11 +65,12 @@ export function createExternalDatabasesVisualFixtures(language: "es" | "en", sce
         }
         return json(list(url));
       }
+      if (url.pathname === path + "/server-certificate/inspection" && request.method === "POST") return json(renewedCertificate);
       if (url.pathname === path && request.method === "POST") {
-        const { password: _password, ...configuration } = await request.json() as ExternalDatabaseInput;
+        const { password: _password, serverCertificate: file, ...configuration } = await request.json() as ExternalDatabaseInput;
         const added: ExternalDatabase = {
           ...configuration, id: "external-added", revision: 1, lastTestStatus: "Untested",
-          lastTestedAtUtc: null, lastTestLatencyMs: null, lastTestErrorCode: null,
+          lastTestedAtUtc: null, lastTestLatencyMs: null, lastTestErrorCode: null, serverCertificate: file ? renewedCertificate : null,
         };
         rows = [...rows, added];
         return json(added, 201);
@@ -81,7 +89,8 @@ export function createExternalDatabasesVisualFixtures(language: "es" | "en", sce
         return replace({
           ...row, revision: row.revision + 1, lastTestedAtUtc: "2026-12-07T17:42:00Z",
           lastTestStatus: id === "external-2" ? "Failed" : "Succeeded", lastTestLatencyMs: 42,
-          lastTestErrorCode: id === "external-2" ? code + "WritePrivilegeDetected" : null,
+          lastTestErrorCode: id !== "external-2" ? null
+            : code + (scenario === "external-databases-mismatch" ? "ServerCertificateMismatch" : "WritePrivilegeDetected"),
         });
       }
       if (request.method === "GET") return json(row);
@@ -90,7 +99,8 @@ export function createExternalDatabasesVisualFixtures(language: "es" | "en", sce
         return new Response(null, { status: 204 });
       }
       if (request.method === "PUT") {
-        const { password: _password, expectedRevision, ...configuration } = await request.json() as ExternalDatabaseInput & { expectedRevision: number };
+        const { password: _password, serverCertificate: file, expectedRevision, ...configuration } =
+          await request.json() as ExternalDatabaseInput & { expectedRevision: number };
         if (firstConflict) {
           firstConflict = false;
           rows = rows.map(item => item.id === id ? { ...item, revision: item.revision + 1 } : item);
@@ -100,7 +110,10 @@ export function createExternalDatabasesVisualFixtures(language: "es" | "en", sce
         if (configuration.port < 14330 || configuration.port > 14399) {
           return json({ errors: { port: [english ? "Use a port from 14330 to 14399." : "Usá un puerto entre 14330 y 14399."] } }, 400);
         }
-        return replace({ ...row, ...configuration, revision: row.revision + 1 });
+        return replace({
+          ...row, ...configuration, revision: row.revision + 1,
+          serverCertificate: configuration.tlsMode !== "PinnedServerCertificate" ? null : file ? renewedCertificate : row.serverCertificate,
+        });
       }
       return undefined;
     },

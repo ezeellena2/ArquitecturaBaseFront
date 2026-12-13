@@ -2,8 +2,16 @@
 import { api } from "@/shared/api/httpClient";
 import type { PagedResult } from "@/shared/api/pagedResult";
 
-export const tlsModes = ["Mandatory", "Strict", "TrustTunnelServerCertificate"] as const;
+export const tlsModes = ["Mandatory", "Strict", "PinnedServerCertificate"] as const;
 export type TlsMode = (typeof tlsModes)[number];
+
+/** What the screen shows of the certificate a pinned connection accepts (BE6-A). The file stays on the server. */
+export interface ExternalDatabaseServerCertificate {
+  subject: string;
+  /** SHA-1 in uppercase, as Windows shows it. */
+  thumbprint: string;
+  notAfterUtc: string;
+}
 
 export interface ExternalDatabaseSettings {
   name: string;
@@ -20,6 +28,7 @@ export interface ExternalDatabaseSettings {
 
 export interface ExternalDatabase extends ExternalDatabaseSettings {
   id: string;
+  serverCertificate: ExternalDatabaseServerCertificate | null;
   lastTestedAtUtc: string | null;
   lastTestStatus: "Untested" | "Succeeded" | "Failed";
   lastTestLatencyMs: number | null;
@@ -27,7 +36,8 @@ export interface ExternalDatabase extends ExternalDatabaseSettings {
   revision: number;
 }
 
-export type ExternalDatabaseInput = ExternalDatabaseSettings & { password: string | null };
+/** `serverCertificate` is the chosen file in base64, only in the pinned mode; null keeps the saved one. */
+export type ExternalDatabaseInput = ExternalDatabaseSettings & { password: string | null; serverCertificate: string | null };
 
 interface ExternalDatabasesQuery {
   page: number;
@@ -69,6 +79,10 @@ export const updateExternalDatabase = (id: string, body: ExternalDatabaseInput, 
   api.put<ExternalDatabase>(`${path}/${id}`, { ...body, expectedRevision });
 
 export const testExternalDatabase = (id: string) => api.post<ExternalDatabase>(`${path}/${id}/test`);
+
+/** Reads a chosen certificate file, in base64, so the dialog shows it before saving. Nothing is stored. */
+export const inspectServerCertificate = (content: string) =>
+  api.post<ExternalDatabaseServerCertificate>(`${path}/server-certificate/inspection`, { content });
 
 export const deleteExternalDatabase = (id: string) => api.delete<void>(`${path}/${id}`);
 

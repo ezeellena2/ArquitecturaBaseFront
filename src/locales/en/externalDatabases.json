@@ -31,7 +31,8 @@
     "writePrivilege": { "label": "User has write permissions", "detail": "The SQL user has write permissions. Use a read-only user." },
     "unverified": { "label": "Read-only access unverified", "detail": "We couldn't verify that the SQL user has read-only access. Check their permissions." },
     "destination": { "label": "Destination not allowed", "detail": "This destination is not allowed by the installation's configuration." },
-    "unknown": { "label": "Failed", "detail": "We couldn't complete the connection test." }
+    "unknown": { "label": "Failed", "detail": "We couldn't complete the connection test." },
+    "certificate": { "label": "Different certificate", "detail": "The SQL Server presented another certificate and we didn't send it the password. If it was renewed, upload the new one in Edit." }
   },
   "actions": {
     "add": "Add external database",
@@ -63,6 +64,7 @@
     "password": "Password",
     "passwordUnchanged": "Unchanged",
     "passwordRequiredForDestination": "Enter a password for the new SQL destination.",
+    "passwordRequiredForCertificate": "Enter the password: the certificate changed.",
     "host": "Host",
     "port": "Port",
     "tlsMode": "TLS mode",
@@ -70,12 +72,27 @@
     "hostNameInCertificate": "Certificate name",
     "codeHelp": "Identifies the connection. Use lowercase letters, numbers or hyphens.",
     "hostHelp": "Use 127.0.0.1 for a local tunnel or a host authorized for this installation.",
-    "tlsHelp": "Tunnel mode is available only with 127.0.0.1. The other modes validate the server certificate.",
+    "tlsHelp": "The pinned mode is available only with 127.0.0.1. The other modes validate the server certificate.",
     "certificateHelp": "Name used to validate the SQL Server certificate when it differs from the host.",
     "tls": {
       "Mandatory": "Validate certificate",
       "Strict": "Validate certificate (TDS 8)",
-      "TrustTunnelServerCertificate": "Trust the tunnel certificate"
+      "PinnedServerCertificate": "Pin the server certificate"
+    },
+    "certificate": {
+      "label": "Server certificate",
+      "help": "The certificate the SQL Server presents, without its private key. The password only goes to a server that presents exactly this one.",
+      "file": "Server certificate (.cer, .crt or .pem)",
+      "drop": "Drag the certificate (.cer) or",
+      "choose": "Choose file",
+      "change": "Change",
+      "reading": "Reading…",
+      "subject": "Issued to",
+      "thumbprint": "Thumbprint",
+      "expires": "Expires",
+      "new": "New",
+      "required": "Upload the SQL Server certificate.",
+      "unreadable": "Upload a .cer, .crt or .pem certificate without its private key."
     },
     "required": "Fill in this field.",
     "invalidPort": "Use a port from {{min}} to {{max}}.",

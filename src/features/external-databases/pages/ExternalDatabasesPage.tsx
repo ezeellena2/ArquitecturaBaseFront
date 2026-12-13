@@ -127,7 +127,7 @@ export function ExternalDatabasesPage() {
 
   const toggling = useMutation({
     mutationFn: (row: ExternalDatabase) => updateExternalDatabase(row.id, {
-      ...externalDatabaseSettings(row), isEnabled: !row.isEnabled, password: null,
+      ...externalDatabaseSettings(row), isEnabled: !row.isEnabled, password: null, serverCertificate: null,
     }, row.revision),
     onSuccess: async (result) => {
       await refresh(result);

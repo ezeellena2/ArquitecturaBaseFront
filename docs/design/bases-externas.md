@@ -16,6 +16,7 @@ fila «Etapa 3». El lienzo es privado: este documento congela lo elegido. Imág
 | **BE3** | El diálogo: agregar, editar con el error junto al campo y el 409 |
 | **BE4** | Eliminar con confirmación, sólo lectura y sin permiso |
 | **BE5** | Carga, vacío inicial, sin coincidencias y error al cargar |
+| **BE6-A** | El certificado fijo del servidor: subirlo, verlo guardado, cambiarlo y «Certificado distinto» ([abajo](#certificado-del-servidor-be6-a-elegida-el-2026-12-13)) |
 
 ## La pantalla
 
@@ -60,14 +61,15 @@ fila «Etapa 3». El lienzo es privado: este documento congela lo elegido. Imág
 3. **Host** \* (i) y **Puerto** \*, en un renglón (el puerto, angosto)
 4. **Base de datos** \*
 5. **Usuario SQL** \* y **Contraseña**, en un renglón. La contraseña es obligatoria al agregar o al cambiar
-   el host, el puerto, la base, el usuario SQL, el modo TLS o el nombre del certificado. Al editar se abre vacía.
-   Mientras el destino conserva su identidad, muestra «Sin cambiar» y vacía conserva la guardada.
+   el host, el puerto, la base, el usuario SQL, el modo TLS, el nombre del certificado o el certificado del servidor.
+   Al editar se abre vacía. Mientras el destino conserva su identidad, muestra «Sin cambiar» y vacía conserva la guardada.
 6. **Modo TLS** \* (i), en la pieza para elegir, y **Tiempo límite (s)** \*, en un renglón. Las opciones:
    - «Validar el certificado» (`Mandatory`);
    - «Validar el certificado (TDS 8)» (`Strict`);
-   - «Confiar en el certificado del túnel» (`TrustTunnelServerCertificate`), sólo con el host `127.0.0.1`.
+   - «Fijar el certificado del servidor» (`PinnedServerCertificate`), sólo con el host `127.0.0.1` (BE6-A, abajo).
 7. **Nombre del certificado** (i), opcional (`HostNameInCertificate`, [ADR 0041](../../../ArquitecturaBase/docs/decisions/0041-bases-externas-de-solo-lectura-por-tunel.md)).
    Aparece sólo con los dos modos que validan, porque por el túnel el host `127.0.0.1` nunca coincide con el certificado.
+   Con el modo fijo, en su lugar va **Certificado del servidor** \* (BE6-A).
 8. La casilla **Activa**.
 
 Pie: «Cancelar» y «Agregar» o «Guardar» (con el aro y «Guardando…»).
@@ -79,6 +81,32 @@ Pie: «Cancelar» y «Agregar» o «Guardar» (con el aro y «Guardando…»).
 
 **Eliminar:** `ConfirmDialog` «¿Eliminar {nombre}?» · «Se borran la conexión y su contraseña guardada.», con «Cancelar» y
 «Eliminar» en peligro (`pending`).
+
+## Certificado del servidor (BE6-A, elegida el 2026-12-13)
+
+El titular eligió BE6-A el 2026-12-13 ([AB-353](https://ezequielellena0003.atlassian.net/browse/AB-353)): el
+certificado que presenta el SQL Server detrás del túnel se sube en el diálogo, y la prueba exige exactamente ese. Origen:
+[Sistema visual](https://claude.ai/artifact/HPbmDPLnr8JZ9TxevtTqJJ#page-configuracion), página «Configuración», a la
+derecha de BE5. Imágenes en `ArquitecturaBase/.artifacts/ab-353/tableros/` (fuera de Git). Se descartaron BE6-B, tomarlo
+en la primera prueba y confirmar la huella, y BE6-C, leerlo del servidor o subirlo en el diálogo: confían en la primera
+conexión y piden leer el certificado por el túnel antes del login.
+
+- **El modo:** «Fijar el certificado del servidor» (`PinnedServerCertificate`), sólo con `127.0.0.1`. Reemplaza a
+  «Confiar en el certificado del túnel», que aceptaba cualquier certificado.
+- **El campo:** **Certificado del servidor** \* (i), en el lugar de «Nombre del certificado». La (i): «El certificado que
+  presenta el SQL Server, sin la clave privada. La contraseña viaja sólo si el servidor presenta exactamente este.»
+  - **Sin certificado:** la zona punteada «Arrastrá el certificado (.cer) o» con «Elegir archivo», como el `.crt` de ARCA.
+    Acepta `.cer`, `.crt` y `.pem`, en binario o en texto.
+  - **Guardado:** un `DataList` con «Emitido para», «Huella digital» (la que muestra Windows: SHA-1 en mayúsculas, sin
+    separadores) y «Vence» (`dd/MM/aaaa`), y «Cambiar» en el renglón de la etiqueta. No guarda el nombre del archivo.
+  - **Elegido, sin guardar:** el mismo `DataList` con la etiqueta «Nuevo» y el borde de la marca. La API lo lee al
+    elegirlo; si no es un certificado sin la clave privada, el error va junto al campo: «Subí un certificado .cer, .crt
+    o .pem sin la clave privada.»
+  - **Cambiarlo es cambiar el destino:** la contraseña pasa a obligatoria y, vacía, dice «Ingresá la contraseña: cambió
+    el certificado.»
+- **No coincide:** la prueba no manda la contraseña. «Última prueba» dice «Certificado distinto» en peligro, y el aviso,
+  «{nombre} no quedó lista» · «El SQL Server presentó otro certificado y no le mandamos la contraseña. Si lo renovaron,
+  subí el nuevo en Editar.»
 
 ## Estados
 

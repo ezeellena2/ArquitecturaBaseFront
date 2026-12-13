@@ -4,13 +4,16 @@ import { expect, test, type Page } from "@playwright/test";
 const words = {
   es: { title: "Bases externas", add: "Agregar base externa", main: "Casa central", north: "Sucursal Norte", archive: "Histórico",
     name: "Nombre", code: "Código", port: "Puerto", password: "Contraseña", certificate: "Nombre del certificado",
-    tls: "Modo TLS", trust: "Confiar en el certificado del túnel", save: "Guardar", cancel: "Cancelar", delete: "Eliminar",
+    tls: "Modo TLS", pinned: "Fijar el certificado del servidor", save: "Guardar", cancel: "Cancelar", delete: "Eliminar",
     editNorth: "Editar Sucursal Norte", deleteArchive: "¿Eliminar Histórico?", deleteArchiveAction: "Eliminar Histórico",
     pauseMain: "Pausar Casa central",
     testMain: "Probar conexión de Casa central", testNorth: "Probar conexión de Sucursal Norte",
     testSuccess: "Casa central respondió en 42 ms", testFailure: "Sucursal Norte no quedó lista", closeNotice: "Cerrar aviso",
     conflict: "Otro administrador cambió Sucursal Norte", portError: "Usá un puerto entre 14330 y 14399.",
     passwordError: "Ingresá una contraseña para el nuevo destino SQL.",
+    certificateFile: "Certificado del servidor (.cer, .crt o .pem)", certificateDrop: "Arrastrá el certificado (.cer) o",
+    certificateNew: "Nuevo", certificatePassword: "Ingresá la contraseña: cambió el certificado.",
+    mismatch: "Certificado distinto", host: "Host",
     loading: "Cargando…", empty: "Todavía no hay bases externas", filtered: "Ninguna base coincide con la búsqueda y un filtro",
     clear: "Limpiar filtros", failed: "No pudimos cargar las bases externas", retry: "Reintentar",
     denied: "No tenés permiso", absent: "No encontramos esta página", search: "Buscar por nombre, código o base",
@@ -18,13 +21,16 @@ const words = {
   },
   en: { title: "External databases", add: "Add external database", main: "Main office", north: "North office", archive: "Archive",
     name: "Name", code: "Code", port: "Port", password: "Password", certificate: "Certificate name",
-    tls: "TLS mode", trust: "Trust the tunnel certificate", save: "Save", cancel: "Cancel", delete: "Delete",
+    tls: "TLS mode", pinned: "Pin the server certificate", save: "Save", cancel: "Cancel", delete: "Delete",
     editNorth: "Edit North office", deleteArchive: "Delete Archive?", deleteArchiveAction: "Delete Archive",
     pauseMain: "Pause Main office",
     testMain: "Test Main office connection", testNorth: "Test North office connection",
     testSuccess: "Main office responded in 42 ms", testFailure: "North office isn't ready", closeNotice: "Close notification",
     conflict: "Another administrator changed North office", portError: "Use a port from 14330 to 14399.",
     passwordError: "Enter a password for the new SQL destination.",
+    certificateFile: "Server certificate (.cer, .crt or .pem)", certificateDrop: "Drag the certificate (.cer) or",
+    certificateNew: "New", certificatePassword: "Enter the password: the certificate changed.",
+    mismatch: "Different certificate", host: "Host",
     loading: "Loading…", empty: "There are no external databases yet", filtered: "No database matches the search and filter",
     clear: "Clear filters", failed: "We couldn't load external databases", retry: "Retry",
     denied: "You don't have permission", absent: "We couldn't find this page", search: "Search by name, code or database",
@@ -156,6 +162,39 @@ for (const language of ["es", "en"] as const) {
     await save.click();
     await expect(port).toHaveAccessibleDescription(copy.portError);
     await capture(page, "field-error", language);
+  });
+
+  test(`BE6-A uploads, shows, changes and checks the pinned server certificate in ${language}`, async ({ page }) => {
+    await open(page, language, "external-databases-mismatch");
+    await page.getByRole("button", { name: copy.add, exact: true }).click();
+    const adding = page.getByRole("dialog", { name: copy.add });
+    const host = adding.getByRole("textbox", { name: copy.host, exact: true });
+    await host.fill("127.0.0.1");
+    await adding.getByRole("button", { name: new RegExp("^" + copy.tls + " ") }).click();
+    await page.getByRole("listbox", { name: copy.tls }).getByRole("option", { name: copy.pinned }).click();
+    await expect(adding.getByText(copy.certificateDrop)).toBeVisible();
+    await expect(adding.getByRole("textbox", { name: copy.certificate })).toHaveCount(0);
+    await capture(page, "certificate-add", language);
+    await page.keyboard.press("Escape");
+
+    await page.getByRole("button", { name: copy.editNorth, exact: true }).click();
+    const editing = page.getByRole("dialog", { name: copy.editNorth, exact: true });
+    await expect(editing.getByText("3F9A21C488D04E1BB7C9065D2A13F7E8C40B7BC2")).toBeVisible();
+    await capture(page, "certificate-saved", language);
+    await editing.getByLabel(copy.certificateFile).setInputFiles({ name: "sql-norte.cer", mimeType: "application/pkix-cert", buffer: Buffer.from([0x30, 0x82]) });
+    await expect(editing.getByText("77C1E4093BA2D58F61C07A9E33B2D1F09C4A09AF")).toBeVisible();
+    await expect(editing.getByText(copy.certificateNew, { exact: true })).toBeVisible();
+    await editing.getByRole("button", { name: copy.save, exact: true }).click();
+    const password = editing.getByLabel(copy.password);
+    await expect(password).toBeFocused();
+    await expect(password).toHaveAccessibleDescription(copy.certificatePassword);
+    await capture(page, "certificate-changed", language);
+    await editing.getByRole("button", { name: copy.cancel, exact: true }).click();
+
+    await page.getByRole("button", { name: copy.testNorth, exact: true }).click();
+    await expect(page.getByText(copy.testFailure)).toBeVisible();
+    await expect(page.getByRole("table").getByText(copy.mismatch, { exact: true })).toBeVisible();
+    await capture(page, "certificate-mismatch", language);
   });
 
   test(`BE4 confirms deletion and checks read and module access in ${language}`, async ({ page }) => {

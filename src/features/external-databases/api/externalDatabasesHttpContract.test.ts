@@ -5,16 +5,20 @@ import { z } from "zod";
 import { httpCohort } from "@/test/httpCohort";
 import { server } from "@/test/mocks/server";
 import {
-  addExternalDatabase, externalDatabaseSettings, fetchExternalDatabases, testExternalDatabase, tlsModes,
+  addExternalDatabase, externalDatabaseSettings, fetchExternalDatabases, inspectServerCertificate, testExternalDatabase, tlsModes,
   updateExternalDatabase, type ExternalDatabase,
 } from "./externalDatabases";
 import { isExternalDatabaseConflict, testFailureReason } from "../errors";
 
 const cohort = httpCohort("externalDatabases");
 const path = "/api/external-databases";
+const certificate = z.strictObject({
+  subject: z.string().min(1), thumbprint: z.string().regex(/^[0-9A-F]{40}$/), notAfterUtc: z.iso.datetime(),
+});
 const connection = z.strictObject({
   id: z.uuid(), name: z.string(), code: z.string(), host: z.string(), port: z.number().int(),
   databaseName: z.string(), sqlUserName: z.string(), hostNameInCertificate: z.string().nullable(), tlsMode: z.enum(tlsModes),
+  serverCertificate: certificate.nullable(),
   commandTimeoutSeconds: z.number().int(), isEnabled: z.boolean(), lastTestedAtUtc: z.iso.datetime().nullable(),
   lastTestStatus: z.enum(["Untested", "Succeeded", "Failed"]), lastTestLatencyMs: z.number().int().nonnegative().nullable(),
   lastTestErrorCode: z.string().nullable(), revision: z.number().int().positive(),
@@ -28,7 +32,7 @@ const problemHeaders = { "content-type": "application/problem+json" };
 it("consumes the HTTP bodies produced by the external database endpoints", async () => {
   expect(cohort.verify().captures.map(capture => capture.name).sort()).toEqual([
     "created.json", "list.json", "password-required-for-destination.json", "port-not-allowed.json",
-    "revision-conflict.json", "test-failed.json",
+    "revision-conflict.json", "server-certificate-unreadable.json", "server-certificate.json", "test-failed.json",
   ]);
   const createdBody = connection.parse(cohort.json("created.json"));
   const detail = `${path}/${createdBody.id}`;
@@ -38,10 +42,12 @@ it("consumes the HTTP bodies produced by the external database endpoints", async
     http.post(detail + "/test", () => cohort.response("test-failed.json")),
     http.put(detail, () => cohort.response("revision-conflict.json", 409, problemHeaders)),
   );
-  const input = { ...externalDatabaseSettings(createdBody), password: "test-only" };
+  const input = { ...externalDatabaseSettings(createdBody), password: "test-only", serverCertificate: null };
   const created = await addExternalDatabase(input);
   expect(created).toStrictEqual(createdBody);
   expect(created.lastTestStatus).toBe("Untested");
+  expect(created.tlsMode).toBe("PinnedServerCertificate");
+  expect(created.serverCertificate).not.toBeNull();
 
   const tested = await testExternalDatabase(created.id);
   expect(tested).toStrictEqual(connection.parse(cohort.json("test-failed.json")));
@@ -71,4 +77,18 @@ it("consumes the HTTP bodies produced by the external database endpoints", async
   server.use(http.put(detail, () => cohort.response("password-required-for-destination.json", 400, problemHeaders)));
   await expect(updateExternalDatabase(created.id, { ...input, port: 14331, password: null }, tested.revision))
     .rejects.toMatchObject({ status: passwordRequired.status, code: passwordRequired.code, errors: passwordRequired.errors });
+
+  // BE6-A: the dialog reads a chosen file before saving it, and a file with the private key is refused next to the field.
+  const inspection = path + "/server-certificate/inspection";
+  server.use(http.post(inspection, () => cohort.response("server-certificate.json")));
+  expect(await inspectServerCertificate("file")).toStrictEqual(certificate.parse(cohort.json("server-certificate.json")));
+  const unreadable = z.strictObject({
+    type: z.string(), title: z.string(), status: z.literal(400), detail: z.string(),
+    traceId: z.string(), code: z.literal("ExternalDatabases.Connection.ServerCertificateUnreadable"),
+    errors: z.strictObject({ serverCertificate: z.array(z.string().min(1)).min(1) }),
+  }).parse(cohort.json("server-certificate-unreadable.json"));
+  server.use(http.post(inspection, () => cohort.response("server-certificate-unreadable.json", 400, problemHeaders)));
+  await expect(inspectServerCertificate("file")).rejects.toMatchObject({
+    status: unreadable.status, code: unreadable.code, errors: unreadable.errors,
+  });
 });

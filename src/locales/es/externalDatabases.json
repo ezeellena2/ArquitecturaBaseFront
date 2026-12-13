@@ -31,7 +31,8 @@
     "writePrivilege": { "label": "Usuario con permiso de escritura", "detail": "El usuario SQL tiene permiso de escritura. Usá uno que sólo lea." },
     "unverified": { "label": "Sólo lectura sin verificar", "detail": "No pudimos verificar que el usuario SQL sólo puede leer. Revisá sus permisos." },
     "destination": { "label": "Destino no permitido", "detail": "El destino no está permitido por la configuración de esta instalación." },
-    "unknown": { "label": "Fallida", "detail": "No pudimos completar la prueba de conexión." }
+    "unknown": { "label": "Fallida", "detail": "No pudimos completar la prueba de conexión." },
+    "certificate": { "label": "Certificado distinto", "detail": "El SQL Server presentó otro certificado y no le mandamos la contraseña. Si lo renovaron, subí el nuevo en Editar." }
   },
   "actions": {
     "add": "Agregar base externa",
@@ -63,6 +64,7 @@
     "password": "Contraseña",
     "passwordUnchanged": "Sin cambiar",
     "passwordRequiredForDestination": "Ingresá una contraseña para el nuevo destino SQL.",
+    "passwordRequiredForCertificate": "Ingresá la contraseña: cambió el certificado.",
     "host": "Host",
     "port": "Puerto",
     "tlsMode": "Modo TLS",
@@ -70,12 +72,27 @@
     "hostNameInCertificate": "Nombre del certificado",
     "codeHelp": "Identifica la conexión. Usá letras minúsculas, números o guiones.",
     "hostHelp": "Usá 127.0.0.1 para un túnel local o un host autorizado para esta instalación.",
-    "tlsHelp": "El modo del túnel sólo está disponible con 127.0.0.1. Los otros modos validan el certificado del servidor.",
+    "tlsHelp": "El modo fijo sólo está disponible con 127.0.0.1. Los otros modos validan el certificado del servidor.",
     "certificateHelp": "Nombre que valida el certificado del servidor SQL cuando es distinto del host.",
     "tls": {
       "Mandatory": "Validar el certificado",
       "Strict": "Validar el certificado (TDS 8)",
-      "TrustTunnelServerCertificate": "Confiar en el certificado del túnel"
+      "PinnedServerCertificate": "Fijar el certificado del servidor"
+    },
+    "certificate": {
+      "label": "Certificado del servidor",
+      "help": "El certificado que presenta el SQL Server, sin la clave privada. La contraseña viaja sólo si el servidor presenta exactamente este.",
+      "file": "Certificado del servidor (.cer, .crt o .pem)",
+      "drop": "Arrastrá el certificado (.cer) o",
+      "choose": "Elegir archivo",
+      "change": "Cambiar",
+      "reading": "Leyendo…",
+      "subject": "Emitido para",
+      "thumbprint": "Huella digital",
+      "expires": "Vence",
+      "new": "Nuevo",
+      "required": "Subí el certificado del servidor SQL.",
+      "unreadable": "Subí un certificado .cer, .crt o .pem sin la clave privada."
     },
     "required": "Completá este campo.",
     "invalidPort": "Usá un puerto entre {{min}} y {{max}}.",

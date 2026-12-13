@@ -16,6 +16,7 @@ export function testFailureReason(code: string | null) {
     case prefix + "WritePrivilegeDetected": return "writePrivilege";
     case prefix + "ReadOnlyNotVerified": return "unverified";
     case prefix + "DestinationNotAllowed": return "destination";
+    case prefix + "ServerCertificateMismatch": return "certificate";
     default: return "unknown";
   }
 }

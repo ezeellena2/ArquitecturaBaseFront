@@ -19,7 +19,7 @@ const endpoint = "/api/external-databases";
 const connection: ExternalDatabase = {
   id: "0199a0c0-0000-7000-8000-000000000001", name: "Casa central", code: "central",
   host: "127.0.0.1", port: 14330, databaseName: "Gestion", sqlUserName: "lector",
-  hostNameInCertificate: null, tlsMode: "Mandatory", commandTimeoutSeconds: 10, isEnabled: true,
+  hostNameInCertificate: null, tlsMode: "Mandatory", serverCertificate: null, commandTimeoutSeconds: 10, isEnabled: true,
   lastTestedAtUtc: null, lastTestStatus: "Untested", lastTestLatencyMs: null, lastTestErrorCode: null, revision: 1,
 };
 const other = { ...connection, id: "0199a0c0-0000-7000-8000-000000000002", name: "Archivo", code: "archivo" };
@@ -333,7 +333,7 @@ it("pauses a connection with its current revision and keeps the stored password"
   expect(update).toEqual({
     name: connection.name, code: connection.code, host: connection.host, port: connection.port,
     databaseName: connection.databaseName, sqlUserName: connection.sqlUserName, password: null,
-    hostNameInCertificate: connection.hostNameInCertificate, tlsMode: connection.tlsMode,
+    hostNameInCertificate: connection.hostNameInCertificate, tlsMode: connection.tlsMode, serverCertificate: null,
     commandTimeoutSeconds: connection.commandTimeoutSeconds, isEnabled: false, expectedRevision: 1,
   });
 });
@@ -372,4 +372,163 @@ it("shows a rate-limit notice and keeps the remaining wait available on the test
   expect(await screen.findByText("Todavía no podés iniciar otra prueba")).toBeVisible();
   expect(screen.getByRole("button", { name: testName })).toHaveAccessibleDescription(/Podés volver a probar en \d+ segundos\./);
   expect(screen.getByRole("button", { name: testName })).toHaveFocus();
+});
+
+// BE6-A (AB-353): the certificate the SQL Server behind the tunnel presents, uploaded in the dialog.
+const savedCertificate = { subject: "sql-norte", thumbprint: "3F9A21C488D04E1BB7C9065D2A13F7E8C40B7BC2", notAfterUtc: "2036-03-12T15:30:00Z" };
+const renewedCertificate = { subject: "sql-norte", thumbprint: "77C1E4093BA2D58F61C07A9E33B2D1F09C4A09AF", notAfterUtc: "2036-12-01T15:00:00Z" };
+const pinned: ExternalDatabase = { ...connection, tlsMode: "PinnedServerCertificate", serverCertificate: savedCertificate };
+const certificateInput = "Certificado del servidor (.cer, .crt o .pem)";
+
+async function fill(dialog: HTMLElement, label: string, value: string) {
+  const field = within(dialog).getByRole(label === "Puerto" ? "spinbutton" : "textbox", { name: label });
+  await userEvent.clear(field);
+  await userEvent.click(field);
+  await userEvent.paste(value);
+}
+
+it("uploads the certificate of a pinned connection and sends the file with the next save", async () => {
+  setup();
+  const inspected: unknown[] = [];
+  const added: unknown[] = [];
+  server.use(
+    http.post(endpoint + "/server-certificate/inspection", async ({ request }) => {
+      inspected.push(await request.json());
+      return HttpResponse.json(savedCertificate);
+    }),
+    http.post(endpoint, async ({ request }) => {
+      added.push(await request.json());
+      return HttpResponse.json({ ...pinned, id: "0199a0c0-0000-7000-8000-000000000003" }, { status: 201 });
+    }),
+  );
+  renderRouteWithProviders(route);
+  await userEvent.click(await screen.findByRole("button", { name: "Agregar base externa" }));
+  const dialog = await screen.findByRole("dialog", { name: "Agregar base externa" });
+  for (const [label, value] of [["Nombre", "Sucursal Norte"], ["Código", "sucursal-norte"], ["Host", "127.0.0.1"],
+    ["Puerto", "14331"], ["Base de datos", "GestionNorte"], ["Usuario SQL", "lectura_app"]] as const) {
+    await fill(dialog, label, value);
+  }
+  // Required while adding: its label carries the asterisk.
+  await userEvent.click(within(dialog).getByLabelText(/^Contraseña/));
+  await userEvent.paste("reader-test-value");
+  await userEvent.click(within(dialog).getByRole("button", { name: /^Modo TLS / }));
+  await userEvent.click(within(await screen.findByRole("listbox", { name: "Modo TLS" })).getByRole("option", { name: "Fijar el certificado del servidor" }));
+  expect(within(dialog).queryByRole("textbox", { name: "Nombre del certificado" })).not.toBeInTheDocument();
+  expect(within(dialog).getByText("Arrastrá el certificado (.cer) o")).toBeVisible();
+
+  await userEvent.click(within(dialog).getByRole("button", { name: "Agregar" }));
+  expect(await within(dialog).findByText("Subí el certificado del servidor SQL.")).toBeVisible();
+  expect(added).toEqual([]);
+
+  await userEvent.upload(within(dialog).getByLabelText(certificateInput), new File([new Uint8Array([0x30, 0x82, 0x01])], "sql-norte.cer"));
+  expect(await within(dialog).findByText(savedCertificate.thumbprint)).toBeVisible();
+  expect(within(dialog).getByText("sql-norte")).toBeVisible();
+  expect(within(dialog).getByText("12/03/2036")).toBeVisible();
+  expect(within(dialog).queryByText("Subí el certificado del servidor SQL.")).not.toBeInTheDocument();
+  expect(inspected).toEqual([{ content: btoa(String.fromCharCode(0x30, 0x82, 0x01)) }]);
+
+  await userEvent.click(within(dialog).getByRole("button", { name: "Agregar" }));
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  expect(added).toEqual([expect.objectContaining({
+    tlsMode: "PinnedServerCertificate", hostNameInCertificate: null, serverCertificate: btoa(String.fromCharCode(0x30, 0x82, 0x01)),
+  })]);
+});
+
+it("asks for the password again when another certificate replaces the saved one", async () => {
+  setup();
+  const updates: unknown[] = [];
+  server.use(
+    http.get(endpoint + "/:id", () => HttpResponse.json(pinned)),
+    http.post(endpoint + "/server-certificate/inspection", () => HttpResponse.json(renewedCertificate)),
+    http.put(endpoint + "/:id", async ({ request }) => {
+      updates.push(await request.json());
+      return HttpResponse.json({ ...pinned, serverCertificate: renewedCertificate, revision: 2 });
+    }),
+  );
+  renderRouteWithProviders(route);
+  await userEvent.click(await screen.findByRole("button", { name: "Editar Casa central" }));
+  const dialog = await screen.findByRole("dialog", { name: "Editar Casa central" });
+  expect(await within(dialog).findByText(savedCertificate.thumbprint)).toBeVisible();
+  expect(within(dialog).queryByText("Nuevo")).not.toBeInTheDocument();
+  const password = within(dialog).getByLabelText("Contraseña");
+  const save = within(dialog).getByRole("button", { name: "Guardar" });
+  expect(password).not.toBeRequired();
+
+  await userEvent.upload(within(dialog).getByLabelText(certificateInput), new File(["-----BEGIN CERTIFICATE-----"], "renovado.pem"));
+  expect(await within(dialog).findByText(renewedCertificate.thumbprint)).toBeVisible();
+  expect(within(dialog).getByText("Nuevo")).toBeVisible();
+  expect(password).toBeRequired();
+  await userEvent.click(save);
+  expect(password).toHaveFocus();
+  expect(password).toHaveAccessibleDescription("Ingresá la contraseña: cambió el certificado.");
+  expect(updates).toEqual([]);
+
+  await userEvent.click(password);
+  await userEvent.paste("replacement-test-value");
+  await userEvent.click(save);
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  expect(updates).toEqual([expect.objectContaining({
+    serverCertificate: btoa("-----BEGIN CERTIFICATE-----"), password: "replacement-test-value", expectedRevision: 1,
+  })]);
+});
+
+it("keeps the saved certificate and needs no password when only the name changes", async () => {
+  setup();
+  const updates: unknown[] = [];
+  server.use(
+    http.get(endpoint + "/:id", () => HttpResponse.json(pinned)),
+    http.put(endpoint + "/:id", async ({ request }) => {
+      updates.push(await request.json());
+      return HttpResponse.json({ ...pinned, name: "Casa central 2", revision: 2 });
+    }),
+  );
+  renderRouteWithProviders(route);
+  await userEvent.click(await screen.findByRole("button", { name: "Editar Casa central" }));
+  const dialog = await screen.findByRole("dialog", { name: "Editar Casa central" });
+  await within(dialog).findByText(savedCertificate.thumbprint);
+  await fill(dialog, "Nombre", "Casa central 2");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Guardar" }));
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  expect(updates).toEqual([expect.objectContaining({ name: "Casa central 2", password: null, serverCertificate: null })]);
+});
+
+it("shows next to the field a file that is not a certificate without its private key", async () => {
+  setup();
+  server.use(
+    http.get(endpoint + "/:id", () => HttpResponse.json(pinned)),
+    http.post(endpoint + "/server-certificate/inspection", () => HttpResponse.json({
+      code: "ExternalDatabases.Connection.ServerCertificateUnreadable",
+      errors: { serverCertificate: ["Subí un certificado .cer, .crt o .pem sin la clave privada."] },
+    }, { status: 400 })),
+  );
+  renderRouteWithProviders(route);
+  await userEvent.click(await screen.findByRole("button", { name: "Editar Casa central" }));
+  const dialog = await screen.findByRole("dialog", { name: "Editar Casa central" });
+  await within(dialog).findByText(savedCertificate.thumbprint);
+
+  await userEvent.upload(within(dialog).getByLabelText(certificateInput), new File(["key"], "sql-norte.pem"));
+
+  expect(await within(dialog).findByRole("alert")).toHaveTextContent("Subí un certificado .cer, .crt o .pem sin la clave privada.");
+  expect(within(dialog).getByText(savedCertificate.thumbprint)).toBeVisible();
+  expect(within(dialog).queryByText("Nuevo")).not.toBeInTheDocument();
+});
+
+it("says «Certificado distinto» when the server presented another certificate", async () => {
+  setup();
+  let row = pinned;
+  server.use(
+    http.get(endpoint, () => HttpResponse.json({
+      items: [row, other], page: 1, pageSize: 20, totalCount: 2, totalPages: 1, hasPrevious: false, hasNext: false,
+    })),
+    http.post(endpoint + "/:id/test", () => {
+      row = { ...row, lastTestStatus: "Failed", lastTestedAtUtc: "2026-12-13T19:40:00Z", lastTestLatencyMs: 12,
+        lastTestErrorCode: "ExternalDatabases.Connection.ServerCertificateMismatch", revision: 2 };
+      return HttpResponse.json(row);
+    }),
+  );
+  renderRouteWithProviders(route);
+  await userEvent.click(await screen.findByRole("button", { name: "Probar conexión de Casa central" }));
+  expect(await screen.findByText("Casa central no quedó lista")).toBeVisible();
+  expect(screen.getByText(/El SQL Server presentó otro certificado y no le mandamos la contraseña\./)).toBeVisible();
+  expect(await within(screen.getByRole("table")).findByText("Certificado distinto")).toBeVisible();
 });
