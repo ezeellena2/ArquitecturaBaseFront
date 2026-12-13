@@ -1,0 +1,74 @@
+# Carga conversacional por WhatsApp: CC1-A a CC8-A
+
+Elegidas por el usuario el 2026-12-13, las recomendadas en CC-D1 a CC-D10 («Sí, las A») y en CC8 («Sí, la A»). Este documento congela lo elegido
+para las pantallas: el editor de formularios, el chat del operador y lo que ve la persona en WhatsApp cuando completa un formulario conversando, sin
+abrir el formulario de WhatsApp. Las reglas, la tabla de lo que se carga y las etapas están en el
+[plan](../../../ArquitecturaBase/docs/plans/formularios/README.md#carga-conversacional-con-resumen--decidida-2026-12-13), con
+la [enmienda del ADR 0034](../../../ArquitecturaBase/docs/decisions/0034-acciones-del-asistente.md#enmienda-2026-12-13-la-carga-conversacional-de-formularios).
+
+**Tableros:** lienzo aparte [Carga conversacional por WhatsApp](https://claude.ai/artifact/D41dC9rJ3qwLUCC4TFumKU). Es
+privado y puede cambiar fuera de Git. El ejemplo es «Reporte de incidencia», de ningún rubro.
+
+| Tablero | Qué dibuja |
+| --- | --- |
+| CC1 | El editor, zona «El formulario»: hoy, A con las dos casillas, sólo conversación, preguntas que no entran, B (descartada) y el diálogo de publicar |
+| CC2 | El recorrido: por texto, con un audio, con fotos, un PDF con datos, el resumen largo y lo que pasa al confirmar |
+| CC3 | Corregir: un dato, «Cambiar algo», sumar una foto, quitar un adjunto, reemplazar el PDF y varios cambios juntos |
+| CC4 | Cancelar: con el botón, con palabras, cuando entendió mal, otro formulario, una intención dudosa y una respuesta ya guardada |
+| CC5 | Aclarar: varios formularios, un dato ambiguo, un valor que no está, una deducción dudosa, un archivo ilegible y un formulario que no se carga conversando |
+| CC6 | Estados límite: resumen anterior, carga vencida, permiso que cambió, otra versión, confirmar dos veces y atención manual |
+| CC7 | Las etapas E0 a E6 y lo que tiene que estar antes |
+| CC8 | El chat del operador: la franja con el asistente atendiendo y en pausa, «Ver la carga», la respuesta guardada y B (descartada) |
+
+## Lo elegido
+
+1. **CC1-A · Dos casillas.** «Dónde se completa» queda como hoy (`Picker`, DS1-A). Con «En la app y por WhatsApp», abajo va
+   el grupo «Por WhatsApp, se completa» con dos casillas: «En el formulario de WhatsApp» («Se abre con «Abrir formulario».
+   Publicar espera la aprobación de Meta.») y «Conversando con el asistente» («La persona lo cuenta por texto, audio, fotos o
+   documentos y confirma un resumen. No espera a Meta.»). Al menos una. Lo publicado queda con sólo el formulario.
+   - Las preguntas que no se cargan conversando se nombran debajo de las casillas, en un aviso, con su motivo. Con el
+     formulario de WhatsApp marcado se publica igual; sin él, «Publicar» queda apagado con ese motivo.
+   - Con sólo la conversación, el botón dice «Publicar» y el diálogo de siempre (PU1-A) muestra «Dónde se completa: En la app
+     y conversando por WhatsApp» y «Se publica enseguida: la conversación no espera a Meta.».
+   - Descartada CC1-B: un selector con cuatro modos.
+2. **El chat de la persona.** Los textos son fijos y en el idioma de la conversación, con el nombre del formulario y de cada
+   pregunta en negrita:
+   - Faltantes: «Vamos a cargar *Reporte de incidencia*. Falta *Prioridad* y *Cuándo pasó*. Podés sumar hasta 3 fotos y el
+     comprobante.», con botones si la pregunta tiene hasta 3 opciones y una lista si tiene hasta 10.
+   - Resumen: «*Reporte de incidencia* · revisá antes de confirmar», una línea por pregunta visible, «—» en las vacías,
+     «(cambió)», «(revisá: dijiste «urgente»)» y los adjuntos contados. Botones «Confirmar», «Cambiar algo» y «Cancelar».
+   - Resumen largo: «… · resumen (1 de 2)» en mensajes de texto y la pregunta final «¿Guardo *…* con estos N datos y M
+     fotos?» con los tres botones.
+   - Guardada: «Listo: guardé *INC-000042*. La ves en la app: …»; con aprobación, «Queda por aprobar.».
+   - Botón viejo: «Ese resumen ya cambió. Usá los botones del último.». Cancelada: «Cancelé la carga de *…*. No se guardó
+     nada.». Vencida: «La carga de *…* venció porque pasaron 24 horas sin cambios. No se guardó nada. Si querés, contame de
+     nuevo y la empezamos.».
+3. **CC8-A · La carga en una franja arriba del hilo.** Como «Necesita una persona», va entre el encabezado de la conversación
+   y los mensajes, y se ve aunque el resumen haya quedado arriba en el historial:
+   - Mientras atiende el asistente: «Carga en curso: *Reporte de incidencia* · 4 de 4 obligatorias · falta que confirme ·
+     vence 14/12/2026 14:52», con «Ver la carga».
+   - Con atención manual (CC-D9): «Carga en pausa: …», con «Ver la carga» y «Descartar la carga». El toque de la persona queda
+     en el hilo como «Tocó «Confirmar» del resumen de las 14:52», con «La carga está en pausa: no se guardó».
+   - «Ver la carga» abre un diálogo de lectura con los datos de la última revisión, como el resumen: el operador no la edita ni
+     la confirma («Sólo la persona puede confirmarla. Descartarla no le manda nada.»). Descartar pide la confirmación de siempre.
+   - Guardada, la franja se va y la respuesta aparece en el hilo como las del formulario de WhatsApp, con «Cargada
+     conversando», su estado y «Ver respuesta».
+   - Descartada CC8-B: una tarjeta en el hilo, debajo del último resumen.
+
+**Lo que ya estaba decidido** y los tableros muestran: los botones del último resumen como en armar formularios y en el pedido
+al soporte; la derivación y «Necesita una persona»; el formulario de WhatsApp con «Abrir formulario» cuando la conversación no
+alcanza.
+
+## Piezas
+
+- **El editor:** las casillas van en `FormEditorPage`, debajo de «Dónde se completa», con `CheckboxField` y su descripción, dentro
+  de un `fieldset` con leyenda. El aviso, `Banner tone="warning"`. Los textos, en `forms.json`, en los dos idiomas.
+- **El diálogo de publicar:** la fila «Dónde se completa» de `PublicationCheckDialog` suma el modo; sin pasos de Meta.
+- **El chat del operador:** la franja, con la forma de `ChatNeedsPerson`; «Ver la carga» en el diálogo común (`dialog.tsx`) con
+  `DataList`; «Descartar la carga» con `ConfirmDialog`; la respuesta guardada con `FormReplyCard`. Los textos, en
+  `whatsapp.json`, en los dos idiomas.
+
+## Estado
+
+Elegido el 2026-12-13 (AB-338). Falta todo el código: el editor y el diálogo se programan en la etapa E3 y el chat del operador en la
+E4 del plan. Al programar, abrir los tableros y comparar la pantalla con ellos, no sólo con este documento.
