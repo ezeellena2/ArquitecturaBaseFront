@@ -36,6 +36,10 @@ forms-lifecycle-http exige treinta cuerpos es/en de FormDeactivationHttpTests, F
 
 `fixtures/catalogs-http/manual` conserva15 cuerpos HTTP históricos de FormCatalogEndpointsTests y el manifiesto emitido por su runner, sin cambios en bytes ni hashes escritos a mano. `catalogHttpContract.test` verifica tamaños/SHA256 históricos; los campos nuevos ausentes se rechazan. La full Vitest excluye .test-artifacts (probes temporales de QA) y usa la mitad de los hilos (`maxWorkers: "50%"` en `vite.config.ts`, 8 en la PC de desarrollo): con los plazos de `setup.ts` pasó entera con 2, 4 y 8 workers, y tardó 18 min con 8, 28 con 4 y unos 100 en serie (2026-11-25). No editar configuración/build durante un Vite visual activo. Una corrida completa que falla se corrige y se repite según la regla de cierre del backend: vale la última en verde.
 
+## Pedidos constantes
+
+`recordRequests` (`src/test/mocks/requestRecorder.ts`) cuenta los pedidos que llegan a MSW, por método y ruta, con los ids plegados en `{id}` (R2, paso 16 de la revisión integral del 12/12 del backend). Una pantalla con 15 elementos repetidos tiene que hacer los mismos pedidos que con 2: un `GET` por elemento suma uno por cada uno y la comparación falla. Así lo prueba `CatalogEditorPage.test.tsx` con 2 y 15 campos de catálogo; `requestRecorder.test.ts` es el control del contador.
+
 ## La corrida conjunta
 
 Las cohortes de Etapa4 y acciones de WhatsApp usan `httpCohort`: verifica bytes/SHA256 y procedencia de la única corrida backend, con el mismo runId/HEAD en todos sus destinos. Los nuevos consumidores *HttpContract de Etapa4 y stage4HttpProvenance se ejecutan sólo después de exportar; no crear fixtures ni normalizar cuerpos para hacerlos pasar. Los binarios PDF usan los companions .http.json del productor para status y headers reales.

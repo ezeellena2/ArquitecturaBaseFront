@@ -9,6 +9,7 @@ import { AppProviders } from "@/app/providers";
 import { queryClient } from "@/shared/api/queryClient";
 import i18n from "@/shared/i18n";
 import { server } from "@/test/mocks/server";
+import { recordRequests } from "@/test/mocks/requestRecorder";
 import * as notifications from "@/shared/ui/notifications";
 import { notify } from "@/shared/ui/notifications";
 import { hasUnsavedChanges } from "@/shared/hooks/useUnsavedChangesGuard";
@@ -1822,3 +1823,34 @@ async function pick(trigger: HTMLElement, option: string) {
   await userEvent.keyboard("{Enter}");
   await userEvent.click(within(await screen.findByRole("listbox")).getByRole("option", { name: option }));
 }
+describe("Requests that do not grow with the catalog's fields (R2)", () => {
+  // Each catalog field reads its source only when its control opens: fifteen fields cost the same requests as two.
+  it("opens a catalog with fifteen catalog fields with the same requests as with two", async () => {
+    const requestsFor = async (count: number) => {
+      queryClient.clear();
+      setup();
+      const fields = Array.from({ length: count }, (_, index) => {
+        const suffix = String(index).padStart(2, "0");
+        return { id: `01990000-0000-7000-8000-0000000003${suffix}`, key: `zone_${suffix}`, name: { es: `Zona ${suffix}` }, type: "catalog",
+          sourceCatalogId: `01990000-0000-7000-8000-0000000004${suffix}`, required: false, unique: false, min: null, max: null, maxLength: null,
+          role: "data", position: index + 1, isActive: true, valuesCount: 0, usedBy: [] };
+      });
+      server.use(http.get("/api/forms/catalogs/" + id, () => HttpResponse.json({ ...initial, fields })));
+      const recorder = recordRequests();
+      try {
+        await mount("/catalogos/" + id);
+        await screen.findByRole("button", { name: "Editar Pérez" });
+        await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+        return recorder.byRoute();
+      } finally {
+        recorder.stop();
+        cleanup();
+      }
+    };
+
+    const few = await requestsFor(2);
+    const many = await requestsFor(15);
+
+    expect(many).toEqual(few);
+  });
+});
