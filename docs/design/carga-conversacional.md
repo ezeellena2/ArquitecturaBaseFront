@@ -26,8 +26,9 @@ privado y puede cambiar fuera de Git. El ejemplo es «Reporte de incidencia», d
    el grupo «Por WhatsApp, se completa» con dos casillas: «En el formulario de WhatsApp» («Se abre con «Abrir formulario».
    Publicar espera la aprobación de Meta.») y «Conversando con el asistente» («La persona lo cuenta por texto, audio, fotos o
    documentos y confirma un resumen. No espera a Meta.»). Al menos una. Lo publicado queda con sólo el formulario.
-   - Las preguntas que no se cargan conversando se nombran debajo de las casillas, en un aviso, con su motivo. Con el
-     formulario de WhatsApp marcado se publica igual; sin él, «Publicar» queda apagado con ese motivo.
+   - Las preguntas que no se cargan conversando se nombran debajo de las casillas, en un aviso, con su motivo. El aviso
+     también nombra las que más pesan cuando el formulario lleno no entra en la lectura del asistente (regla 7 del plan).
+     Con el formulario de WhatsApp marcado se publica igual; sin él, «Publicar» queda apagado con ese motivo.
    - Con sólo la conversación, el botón dice «Publicar» y el diálogo de siempre (PU1-A) muestra «Dónde se completa: En la app
      y conversando por WhatsApp» y «Se publica enseguida: la conversación no espera a Meta.».
    - Descartada CC1-B: un selector con cuatro modos.
@@ -38,11 +39,15 @@ privado y puede cambiar fuera de Git. El ejemplo es «Reporte de incidencia», d
    - Resumen: «*Reporte de incidencia* · revisá antes de confirmar», una línea por pregunta visible, «—» en las vacías,
      «(cambió)», «(revisá: dijiste «urgente»)» y los adjuntos contados. Botones «Confirmar», «Cambiar algo» y «Cancelar».
    - Resumen largo: «… · resumen (1 de 2)» en mensajes de texto y la pregunta final «¿Guardo *…* con estos N datos y M
-     fotos?» con los tres botones.
+     fotos?» con los tres botones. Una respuesta que sola no entra en un mensaje sigue en el siguiente con «(sigue)».
    - Guardada: «Listo: guardé *INC-000042*. La ves en la app: …»; con aprobación, «Queda por aprobar.».
-   - Botón viejo: «Ese resumen ya cambió. Usá los botones del último.». Cancelada: «Cancelé la carga de *…*. No se guardó
-     nada.». Vencida: «La carga de *…* venció porque pasaron 24 horas sin cambios. No se guardó nada. Si querés, contame de
-     nuevo y la empezamos.».
+   - Botón viejo: «Ese resumen ya cambió. Usá los botones del último.».
+   - Cancelada: «Cancelé la carga de *…*. No se guardó nada.».
+   - Vencida: «La carga de *…* venció porque pasaron 24 horas sin cambios. No se guardó nada. Si querés, contame de nuevo y
+     la empezamos.». El plazo es el sellado en la carga: 24 horas por defecto, o el que esté configurado («pasó 1 hora»,
+     «pasaron 48 horas»). Los tableros muestran el de por defecto.
+   - Archivo que la retención borró: «La foto de las 10:40 ya no está guardada. Mandala de nuevo si la querés sumar.». Es un
+     texto de la revisión del 2026-12-13 y ningún tablero lo dibuja.
 3. **CC8-A · La carga en una franja arriba del hilo.** Como «Necesita una persona», va entre el encabezado de la conversación
    y los mensajes, y se ve aunque el resumen haya quedado arriba en el historial:
    - Mientras atiende el asistente: «Carga en curso: *Reporte de incidencia* · 4 de 4 obligatorias · falta que confirme ·
@@ -51,6 +56,9 @@ privado y puede cambiar fuera de Git. El ejemplo es «Reporte de incidencia», d
      en el hilo como «Tocó «Confirmar» del resumen de las 14:52», con «La carga está en pausa: no se guardó».
    - «Ver la carga» abre un diálogo de lectura con los datos de la última revisión, como el resumen: el operador no la edita ni
      la confirma («Sólo la persona puede confirmarla. Descartarla no le manda nada.»). Descartar pide la confirmación de siempre.
+   - Permisos: la franja sale con `whatsapp.read` y sin valores. «Ver la carga» aparece sólo con `formrecords.read`, como los
+     valores de una respuesta en el hilo, y «Descartar la carga» sólo con `whatsapp.send`. Si se revocan con el diálogo
+     abierto, la próxima lectura vuelve sin valores y descartar da el «sin permiso» de siempre.
    - Guardada, la franja se va y la respuesta aparece en el hilo como las del formulario de WhatsApp, con «Cargada
      conversando», su estado y «Ver respuesta».
    - Descartada CC8-B: una tarjeta en el hilo, debajo del último resumen.
