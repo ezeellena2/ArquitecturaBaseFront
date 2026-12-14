@@ -66,8 +66,11 @@ privado y puede cambiar fuera de Git. El ejemplo es «Reporte de incidencia», d
    - Mientras atiende el asistente: «Carga en curso: *Reporte de incidencia* · 4 de 4 obligatorias · falta que confirme ·
      vence 14/12/2026 14:52», con «Ver la carga».
    - Con atención manual (CC-D9): «Carga en pausa: …», con «Ver la carga» y «Descartar la carga». El toque de la persona queda
-     en el hilo como «Tocó «Confirmar» del resumen de las 14:52», con «La carga está en pausa: no se guardó».
-   - «Ver la carga» abre un diálogo de lectura con los datos de la última revisión, como el resumen: el operador no la edita ni
+     en el hilo como «Tocó «Confirmar» del resumen de las 14:52», con «La carga está en pausa: no se guardó» (o «no se canceló» o «no se aplicó», según el botón).
+     Con la confirmación sin terminar, la franja dice «la confirmación no terminó», sin vencimiento, y descartar avisa que la
+     respuesta puede estar guardada. Sin `formrecords.read`, lo que el asistente repite de la carga sale sin su texto.
+   - «Ver la carga» abre un diálogo de lectura con los datos de la última revisión, como el resumen (por sus títulos de sección,
+     con «(revisá)» y «(por defecto)»): el operador no la edita ni
      la confirma («Sólo la persona puede confirmarla. Descartarla no le manda nada.»). Descartar pide la confirmación de siempre.
    - Permisos: la franja sale con `whatsapp.read` y sin valores. «Ver la carga» aparece sólo con `formrecords.read`, como los
      valores de una respuesta en el hilo, y «Descartar la carga» sólo con `whatsapp.send`. Si se revocan con el diálogo
