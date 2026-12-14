@@ -13,7 +13,7 @@ const agent: AssistantAgent = {
   ],
   fallback: none,
   limits: { blockedTopics: ["Precios"], cannotPromise: "", maxReplyLength: 400, dailyReplyLimit: 10, dailyOfferLimit: 2, allowedActions: ["SendForm", "ExactText", "DraftedReply", "AskButtons", "Handoff", "NoReply"],
-    maxSpreadsheetLoads: 3, maxDocumentPages: 10, declinedReofferDays: null },
+    maxSpreadsheetLoads: 3, maxDocumentPages: 10, declinedReofferDays: null, maxLoadInterpreted: 20 },
   forms: [{ definitionId: form, name: "Registrar visita", offerWhen: "Cuando terminó una visita." }, { definitionId: "0199a0c0-0000-7000-8000-0000000000f2", name: "Pedir repuesto", offerWhen: null }],
   knowledge: { availability: "Available", revision: 1, unansweredQuestions: 0, sections: [] },
   assistantAvailability: { state: "available" },
@@ -23,7 +23,8 @@ const t = ((key: string, values?: Record<string, unknown>) => values ? key + JSO
 describe("the draft of the assistant agent", () => {
   it("sends back what it read, with the revision and the original language", () => {
     const draft = draftFromAgent(configOf(agent));
-    expect(saveRequest(draft, configOf(agent))).toEqual({ expectedRevision: 2, originalCulture: "es", profile: agent.profile, cases: agent.cases, fallback: agent.fallback, limits: agent.limits });
+    const { maxLoadInterpreted: _, ...limits } = agent.limits;
+    expect(saveRequest(draft, configOf(agent))).toStrictEqual({ expectedRevision: 2, originalCulture: "es", profile: agent.profile, cases: agent.cases, fallback: agent.fallback, limits });
   });
 
   it("sends only what the chosen action uses and trims what was typed", () => {
@@ -89,7 +90,9 @@ describe("what Guardar checks", () => {
     draft.limits.declinedReofferDays = " 30 ";
     draft.limits.maxSpreadsheetLoads = "6";
     draft.limits.maxDocumentPages = "5";
-    expect(saveRequest(draft, configOf(agent)).limits).toEqual({ ...agent.limits, maxSpreadsheetLoads: 6, maxDocumentPages: 5, declinedReofferDays: 30 });
+    // The PUT body is closed: the load's limit is read and never sent.
+    const { maxLoadInterpreted: _, ...saved } = agent.limits;
+    expect(saveRequest(draft, configOf(agent)).limits).toStrictEqual({ ...saved, maxSpreadsheetLoads: 6, maxDocumentPages: 5, declinedReofferDays: 30 });
   });
 
   it("says that a case uses an action turned off in Límites, and checks each button", () => {

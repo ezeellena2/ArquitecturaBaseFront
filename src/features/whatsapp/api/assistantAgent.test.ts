@@ -16,13 +16,14 @@ const agent: AssistantAgent = {
   ],
   fallback: { kind: "NoReply", formDefinitionId: null, text: null, instructions: null, question: null, buttons: null, handoffReason: null },
   limits: { blockedTopics: ["Precios"], cannotPromise: "Plazos", maxReplyLength: 400, dailyReplyLimit: 10, dailyOfferLimit: 2, allowedActions: ["SendForm", "ExactText", "AskButtons", "Handoff", "NoReply"],
-    maxSpreadsheetLoads: 3, maxDocumentPages: 10, declinedReofferDays: null },
+    maxSpreadsheetLoads: 3, maxDocumentPages: 10, declinedReofferDays: null, maxLoadInterpreted: 20 },
   forms: [{ definitionId: form, name: "Registrar visita", offerWhen: "Cuando terminó una visita." }],
   knowledge: { availability: "Available", revision: 2, unansweredQuestions: 1,
     sections: [{ key: "Details", state: "Loaded", facts: [{ id: "details.name", label: "Nombre", text: "Tu negocio" }] }, { key: "Location", state: "LegacyUnreviewed", facts: [] }, { key: "Answers", state: "Empty", facts: [] }] },
   assistantAvailability: { state: "available" },
 };
-const save: AssistantAgentSaveRequest = { expectedRevision: 3, originalCulture: "es", profile: agent.profile, cases: agent.cases, fallback: agent.fallback, limits: agent.limits };
+const save: AssistantAgentSaveRequest = { expectedRevision: 3, originalCulture: "es", profile: agent.profile, cases: agent.cases, fallback: agent.fallback,
+  limits: (({ maxLoadInterpreted: _, ...limits }) => limits)(agent.limits) };
 
 describe("the assistant agent contract", () => {
   it("reads the agent with its forms, its knowledge and the availability of the assistant", async () => {

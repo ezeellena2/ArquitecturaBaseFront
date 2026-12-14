@@ -9,77 +9,77 @@
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/WhatsAppAssistantAgentContractCapture.cs"
     }
   ],
-  "repositoryHead": "d4eb3d45527de8c8f9bac045359fd0d02defafd9",
+  "repositoryHead": "cae2d69573433d0bde8842b4cb14df735e303492",
   "captures": [
     {
       "length": 297,
       "name": "agent-conflict.json",
-      "sha256": "2cfc1cd317a2ded07e327a43d2d4cea39e307861d580558cb31a0e801167753f"
+      "sha256": "9068c66226d6ed684c5ceb7950aa0d8ae5ebf408fee0475433590a08614ea648"
     },
     {
-      "length": 1035,
+      "length": 1059,
       "name": "agent-defaults.json",
-      "sha256": "4a091e7e513886d5b3cc157da705086da4bf89df155351a9e6dce691468728a6"
+      "sha256": "ea9b3040b9cba1379803eab7501cc0e416186dd0821e392d30d416668f748c5d"
     },
     {
       "length": 370,
       "name": "agent-invalid.json",
-      "sha256": "bdd4f034bd6333a14cd2e0550193f2b38236b119016914c66962b3ecba4072ca"
+      "sha256": "bf1511b74ba3ff127c9c660e2b29efc4321210b1690e0ba261ab1dbf68e62d23"
     },
     {
-      "length": 1426,
+      "length": 1450,
       "name": "agent-saved.json",
-      "sha256": "ec8058acd2b8b5c82f1982df02771bd41c239877c4d50cdfc08833cadebc52db"
+      "sha256": "9a1b47d7f1f28689b11b75d27cc51302965ab43d04b2dd727d9ecfef138d5739"
     },
     {
-      "length": 1321,
+      "length": 1345,
       "name": "agent-support-saved.json",
-      "sha256": "b8ee1cee3aa051dcdd7c6c724da9842b2264c7fb39bfa7f58298b942f37076f0"
+      "sha256": "17e5e72ea1edc55c272699c1010685302b70d686de5779b91e11f9e81591886d"
     },
     {
-      "length": 945,
+      "length": 969,
       "name": "agent-without-support.json",
-      "sha256": "fb648a930f34b5c9ca5b16cba83aa61c56295ad04df20ad18d2d2327e1a03927"
+      "sha256": "0b43accb1899d0001dc1377237b24dca0ad5a38c9240cacf6fcbc4188a2c99b5"
     },
     {
       "length": 474,
       "name": "chats-needs-person.json",
-      "sha256": "a9a50ba641348efc5aeb73ad4742a60692508d82dee66a95289d45bf4ed26626"
+      "sha256": "03fcb545d84dc808559b1dc81ab3a6f0d49168f01b5458347a1083c412fd44b3"
     },
     {
       "length": 269,
       "name": "suggestion-text-ready.json",
-      "sha256": "84db069bde9a0d32ad1aa984ee04a327ad083b8a666e7caca58f6ff03dd52314"
+      "sha256": "5d44d19823bb45ad6b6053cd5b1c06f9ba747c5826f62b7be3059fd4f3bbfa47"
     },
     {
       "length": 70,
       "name": "test-accepted.json",
-      "sha256": "07e5999bd01acbe93494c30f564c99326a35b42b4d018866e16d37f26b20b28e"
+      "sha256": "0833c8d03ba7c99f65bd5e379b4c1c3d2606611068a67ac083d93798ea0a7ac7"
     },
     {
       "length": 324,
       "name": "test-completed.json",
-      "sha256": "3cc0bb9d16d589fec2316bb320f3989af56d8ecb1e62a7001d474bc1e5449e6b"
+      "sha256": "99834840179276d56f14e29f143d58da4e061ab2ceb454a9377e480f8ab638f0"
     },
     {
       "length": 102,
       "name": "test-pending.json",
-      "sha256": "f08d59645a62630135f237c31e1ad351176d8b56bd5d1aaf4a57497fd712e968"
+      "sha256": "c2d800b975c3b2f9f7fcf61ac2ce6ac9ed46718e1b5a89e86c6f38dad64f31bf"
     },
     {
       "length": 121,
       "name": "test-recipients.json",
-      "sha256": "8d4b8a8c986530e948da5d6e823e0e4a8cb9a81e7398dbdfeef20b031b8f72b6"
+      "sha256": "b1be9372f51bd137b8941e69e2c11c435558a7a9bc76bd16391038e3f507d676"
     },
     {
       "length": 493,
       "name": "test-support-completed.json",
-      "sha256": "65de70484c1e659f7bee081ffe02c8e17c4ff12e015d41aa64fc7a5ff64fccdb"
+      "sha256": "ef13b906c52bcccdf81ac5fb87108f182f6b30bf075c2934ea4b03cf3af807b8"
     },
     {
       "length": 2827,
       "name": "thread-agent.json",
-      "sha256": "86657f91e4a8d2f3084eddc9883ab3be16f8a794d59f7d8825143ac11f9531ce"
+      "sha256": "edd533fb9b59a6a065be91ac46a23b57e15218aa6418e096bd3049ea1311956e"
     }
   ],
   "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",

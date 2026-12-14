@@ -46,7 +46,7 @@ function saved(): AssistantAgent {
     ],
     fallback: { ...none, kind: "DraftedReply", instructions: "Respondé breve con la información del negocio." },
     limits: { blockedTopics: ["Precios"], cannotPromise: "", maxReplyLength: 400, dailyReplyLimit: 10, dailyOfferLimit: 2, allowedActions: [...allowed],
-      maxSpreadsheetLoads: 3, maxDocumentPages: 10, declinedReofferDays: null },
+      maxSpreadsheetLoads: 3, maxDocumentPages: 10, declinedReofferDays: null, maxLoadInterpreted: 20 },
     forms: [{ definitionId: visit, name: "Registrar visita", offerWhen: "Cuando avisa que terminó una visita." }, { definitionId: part, name: "Pedir repuesto", offerWhen: null }],
     knowledge: { availability: "Available", revision: 2, unansweredQuestions: 1, sections: [
       { key: "Details", state: "Loaded", facts: [{ id: "details.name", label: "Nombre", text: "Tu negocio" }] },
@@ -58,7 +58,7 @@ function saved(): AssistantAgent {
     assistantAvailability: { state: "available" },
   };
 }
-const asSaved = (request: AssistantAgentSaveRequest): AssistantAgent => ({ ...current, revision: current.revision + 1, originalCulture: request.originalCulture, profile: request.profile, cases: request.cases, fallback: request.fallback, limits: request.limits });
+const asSaved = (request: AssistantAgentSaveRequest): AssistantAgent => ({ ...current, revision: current.revision + 1, originalCulture: request.originalCulture, profile: request.profile, cases: request.cases, fallback: request.fallback, limits: { ...request.limits, maxLoadInterpreted: 20 } });
 
 beforeEach(() => {
   queryClient.clear(); writes = []; current = saved();
@@ -152,7 +152,8 @@ describe("the screen «Asistente»", () => {
     await userEvent.type(offers, "4");
     await userEvent.click(save());
     await waitFor(() => expect(writes).toHaveLength(1));
-    expect(writes[0]!.limits).toEqual({ ...saved().limits, dailyOfferLimit: 4 });
+    const { maxLoadInterpreted: _, ...sent } = saved().limits;
+    expect(writes[0]!.limits).toStrictEqual({ ...sent, dailyOfferLimit: 4 });
   });
 
   // RC2-B (2026-11-22): whether a declined form is offered again, under the offers, and «Planillas y documentos» with the forms a
@@ -186,7 +187,8 @@ describe("the screen «Asistente»", () => {
     await userEvent.type(reofferDays, "30");
     await userEvent.click(save());
     await waitFor(() => expect(writes).toHaveLength(1));
-    expect(writes[0]!.limits).toEqual({ ...saved().limits, maxSpreadsheetLoads: 6, maxDocumentPages: 5, declinedReofferDays: 30 });
+    const { maxLoadInterpreted: _, ...sent } = saved().limits;
+    expect(writes[0]!.limits).toStrictEqual({ ...sent, maxSpreadsheetLoads: 6, maxDocumentPages: 5, declinedReofferDays: 30 });
   });
 
   it("saves the four tabs with the revision read and only what each action uses", async () => {
@@ -206,7 +208,7 @@ describe("the screen «Asistente»", () => {
     expect(screen.getByRole("textbox", { name: "Nombre del asistente" })).toBeDisabled();
     await act(async () => release());
     await waitFor(() => expect(writes).toHaveLength(1));
-    const { profile, cases, fallback, limits, revision, originalCulture } = saved();
+    const { profile, cases, fallback, limits: { maxLoadInterpreted: _, ...limits }, revision, originalCulture } = saved();
     expect(writes[0]).toEqual({ expectedRevision: revision, originalCulture, profile: { ...profile, name: "Asistente nuevo" }, cases, fallback, limits });
     expect(await screen.findByText("Guardamos el asistente.")).toBeInTheDocument();
     await waitFor(() => expect(save()).toBeDisabled());

@@ -23,7 +23,7 @@ const profile = z.strictObject({ name: z.string(), introduction: z.string(), ton
 // RC2-B: forms per spreadsheet, pages of a PDF and the days to offer a declined form again (null: never).
 const limits = z.strictObject({ blockedTopics: z.array(z.string()), cannotPromise: z.string(), maxReplyLength: z.number().int(),
   dailyReplyLimit: z.number().int(), dailyOfferLimit: z.number().int(), allowedActions: z.array(configurableActionKind), maxSpreadsheetLoads: z.number().int(),
-  maxDocumentPages: z.number().int(), declinedReofferDays: z.number().int().nullable() });
+  maxDocumentPages: z.number().int(), declinedReofferDays: z.number().int().nullable(), maxLoadInterpreted: z.number().int() });
 /** A published form the assistant can send; with `offerWhen`, it is a case of the forms block. */
 const form = z.strictObject({ definitionId: guid, name: z.string(), offerWhen: z.string().nullable() });
 const fact = z.strictObject({ id: z.string(), label: z.string(), text: z.string() });
@@ -64,7 +64,8 @@ export interface AssistantAgentSaveRequest {
   cases: AgentCase[];
   supportCaseActive?: boolean;
   fallback: AgentAction;
-  limits: AgentLimits;
+  /** Without `maxLoadInterpreted`: the PUT body is closed and does not take it (AB-368); its field waits for CC9. */
+  limits: Omit<AgentLimits, "maxLoadInterpreted">;
 }
 
 const testAction = z.strictObject({
