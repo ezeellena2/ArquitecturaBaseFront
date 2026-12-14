@@ -53,6 +53,13 @@ privado y puede cambiar fuera de Git. El ejemplo es «Reporte de incidencia», d
      «pasaron 48 horas»). Los tableros muestran el de por defecto.
    - Archivo que la retención borró: «La foto de las 10:40 ya no está guardada. Mandala de nuevo si la querés sumar.». Es un
      texto de la revisión del 2026-12-13 y ningún tablero lo dibuja.
+   - Agregados del 2026-12-14 (revisión del segundo corte de E4), que ningún tablero dibuja: una foto o un documento obligatorio
+     que falta se pide con «Mandame *Comprobante* por acá.», y el resumen con «Confirmar» no sale mientras falte una obligatoria.
+     Con la confirmación anterior sin terminar, la carga no cambia nada: «Todavía no sé si se guardó la confirmación anterior, así
+     que no cambio nada. Tocá «Confirmar» para terminarla o pedí hablar con una persona.», con el resumen tal como quedó; cancelarla
+     dice «Cancelé la carga. La confirmación anterior no terminó: la respuesta puede haberse guardado; revisala en la app.». Los
+     valores del resumen no se formatean (`*`, `_`, `~` y `` ` `` se muestran tal cual) y las líneas de un texto largo van con
+     sangría.
 3. **CC8-A · La carga en una franja arriba del hilo.** Como «Necesita una persona», va entre el encabezado de la conversación
    y los mensajes, y se ve aunque el resumen haya quedado arriba en el historial:
    - Mientras atiende el asistente: «Carga en curso: *Reporte de incidencia* · 4 de 4 obligatorias · falta que confirme ·
