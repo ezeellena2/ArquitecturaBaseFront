@@ -83,4 +83,4 @@ alcanza.
 Elegido el 2026-12-13 (AB-338). El editor y el diálogo de publicar se programaron en la etapa E3 (2026-12-13), ocultos hasta
 E6 por `form-conversation`. El aviso sale enseguida del borrador que se edita; sólo el peso de la lectura viene del servidor, al
 guardar (`conversationProblems`). Con sólo la conversación y preguntas que no entran, «Publicar» queda apagado con ese motivo.
-El chat del operador sigue en la E4 del plan. Al programar, abrir los tableros y comparar la pantalla con ellos, no sólo con este documento.
+El chat del operador (CC8-A) se programó en la etapa E4 (2026-12-14, AB-367), sin ofrecer: el toque en pausa va en una burbuja gris, no punteada, porque la burbuja común no tiene ese borde. Al programar, abrir los tableros y comparar la pantalla con ellos, no sólo con este documento.

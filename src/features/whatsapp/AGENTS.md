@@ -17,6 +17,7 @@ Tres rutas: `/whatsapp/chat` (`whatsapp.read`), la bandeja y la conversación, c
 - **Modo compartido.** Manual es el inicial y el único en que el operador responde; Assistant es una elección explícita: el asistente sólo ofrece formularios y aclaraciones con botones, y en Manual deja sugerencias para revisar. Bot y Manage están retirados, sin alias.
 - **Frontera.** No importa `business-forms`, IA ni otra feature: formularios, metadata y sugerencias tienen contratos propios en `api`. No se agrega otra cola ni otra caché; el hilo, las salidas y el gate de lectura existentes alcanzan.
 - **Privado en memoria.** Borradores, intentos de formularios y sugerencias, propuestas y bytes de audio pertenecen a su dueño, fuera de MutationCache, URL, storage y logs; las lecturas se particionan por actor, cultura y permisos y se retiran al cambiar ese contexto.
+- **Carga conversacional (CC8-A).** `ChatLoad` es la franja y «Ver la carga»: la franja viene con el hilo y sin valores; el diálogo los lee al abrirse (`api/loads`, `gcTime` 0) y se cierra si se pierde el permiso. «Descartar la carga» manda la revisión que se vio. La respuesta guardada llega como `formReply` conversacional sobre el toque que confirmó.
 - **Textos y fechas.** Namespace `whatsapp` en es/en (`whatsappAssistant` para el asistente), piezas de `shared/ui` y zona horaria del perfil con `shared/lib/dateTime`.
 
 ## Temas
