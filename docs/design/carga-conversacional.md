@@ -1,4 +1,4 @@
-# Carga conversacional por WhatsApp: CC1-A a CC8-A
+# Carga conversacional por WhatsApp: CC1-A a CC9-A
 
 Elegidas por el usuario el 2026-12-13, las recomendadas en CC-D1 a CC-D10 («Sí, las A») y en CC8 («Sí, la A»). Este documento congela lo elegido
 para las pantallas: el editor de formularios, el chat del operador y lo que ve la persona en WhatsApp cuando completa un formulario conversando, sin
@@ -19,6 +19,7 @@ privado y puede cambiar fuera de Git. El ejemplo es «Reporte de incidencia», d
 | CC6 | Estados límite: resumen anterior, carga vencida, permiso que cambió, otra versión, confirmar dos veces y atención manual |
 | CC7 | Las etapas E0 a E6 y lo que tiene que estar antes |
 | CC8 | El chat del operador: la franja con el asistente atendiendo y en pausa, «Ver la carga», la respuesta guardada y B (descartada) |
+| CC9 | El tope de una carga en «Límites» del agente: A con los otros topes, B en una sección propia (descartada) |
 
 ## Lo elegido
 
@@ -74,6 +75,12 @@ privado y puede cambiar fuera de Git. El ejemplo es «Reporte de incidencia», d
    - Guardada, la franja se va y la respuesta aparece en el hilo como las del formulario de WhatsApp, con «Cargada
      conversando», su estado y «Ver respuesta».
    - Descartada CC8-B: una tarjeta en el hilo, debajo del último resumen.
+4. **CC9-A · El tope de una carga, en «Límites» del agente** (elegido el 2026-12-14). «Tope de una carga conversando»,
+   obligatorio, va en la columna de los topes, debajo de «Tope de ofrecimientos de formularios», con «mensajes por carga» al
+   lado: 20 por defecto, de 1 a 100. La ayuda (ⓘ): «Cuántos mensajes de la persona interpreta el asistente mientras carga un
+   formulario conversando. Al pasarlo, deriva a una persona con la carga a la vista. Estos mensajes no cuentan en el tope de
+   respuestas.». Se ve sólo con `form-conversation`, como las casillas del editor. Descartada CC9-B: una sección propia
+   «Carga conversando».
 
 **Lo que ya estaba decidido** y los tableros muestran: los botones del último resumen como en armar formularios y en el pedido
 al soporte; la derivación y «Necesita una persona»; el formulario de WhatsApp con «Abrir formulario» cuando la conversación no
