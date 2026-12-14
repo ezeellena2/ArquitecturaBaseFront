@@ -38,6 +38,9 @@ privado y puede cambiar fuera de Git. El ejemplo es «Reporte de incidencia», d
    pregunta en negrita:
    - Faltantes: «Vamos a cargar *Reporte de incidencia*. Falta *Prioridad* y *Cuándo pasó*. Podés sumar hasta 3 fotos y el
      comprobante.», con botones si la pregunta tiene hasta 3 opciones y una lista si tiene hasta 10.
+   - La pregunta de lo que falta, cambio elegido el 2026-12-14: un texto fijo por tipo, «Elegí *Prioridad*.» para las opciones y
+     «Decime *Cuándo pasó*.» para el resto, en lugar del «¿Qué prioridad tiene?» del tablero CC2. Lo deducido repite las palabras
+     («revisá: dijiste «urgente»») sólo si están tal cual en el mensaje; si no, «(revisá)».
    - Resumen: «*Reporte de incidencia* · revisá antes de confirmar», una línea por pregunta visible, «—» en las vacías,
      «(cambió)», «(revisá: dijiste «urgente»)» y los adjuntos contados. Botones «Confirmar», «Cambiar algo» y «Cancelar».
    - Resumen largo: «… · resumen (1 de 2)» en mensajes de texto y la pregunta final «¿Guardo *…* con estos N datos y M
