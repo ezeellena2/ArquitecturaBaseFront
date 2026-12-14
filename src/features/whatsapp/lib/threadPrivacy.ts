@@ -14,10 +14,10 @@ export function withoutFormReplyValues(thread: Thread): Thread {
   return { ...thread, canReadFormRecords: false, messages: thread.messages.map(({ prefill: _prefill, ...message }) => {
     const reply = message.formReply;
     return { ...message, assistant: null,
-      body: message.kind === "FlowReply" || message.origin === "FormAction" || message.loadsFile === true ? null : message.body,
+      body: message.kind === "FlowReply" || message.origin === "FormAction" || message.loadsFile === true || message.loadValues === true ? null : message.body,
       ...(reply !== null && typeof reply === "object" && !Array.isArray(reply)
         ? { formReply: { ...reply, values: null } } : {}),
       ...(message.document === undefined ? {} : { document: withoutReadValues(message.document) }),
     };
-  }), outgoing: thread.outgoing.map(({ prefill: _prefill, ...operation }) => ({ ...operation, assistant: null, ...(operation.origin === "FormAction" || operation.loadsFile === true ? { body: null } : {}) })) };
+  }), outgoing: thread.outgoing.map(({ prefill: _prefill, ...operation }) => ({ ...operation, assistant: null, ...(operation.origin === "FormAction" || operation.loadsFile === true || operation.loadValues === true ? { body: null } : {}) })) };
 }

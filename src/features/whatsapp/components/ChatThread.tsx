@@ -96,7 +96,7 @@ export function ChatThread({ id, actor, readPermissions, timeZone, canSend, canC
       </header>
       {contact.needsPerson ? <div className="p-3"><NeedsPersonBanner needsPerson={contact.needsPerson} /></div> : null}
       {load ? <div className="p-3"><ChatLoadBanner load={load} timeZone={timeZone} onView={canViewLoad ? () => setViewingLoad(true) : undefined}
-        onDiscard={canDiscardLoad ? () => setDiscard({ loadId: load.loadId, revision: load.revision, form: load.form }) : undefined} /></div> : null}
+        onDiscard={canDiscardLoad ? () => setDiscard({ loadId: load.loadId, revision: load.revision, form: load.form, uncertain: load.uncertain }) : undefined} /></div> : null}
       {latest.isError ? <div className="flex items-center justify-between gap-2 p-3 text-sm text-[var(--color-content-muted)]"><span>{t(forbidden ? "send.forbidden" : "stale")}</span>{retryAction}</div> : null}
       <ChatTimeline contactId={id} readOwner={readOwner} opensReceivedDocuments={readPermissions.includes("formdocuments.read")} onAudioForbidden={denyRead} onResendForm={canOpenForm&&canSend&&!latest.isError ? resendForm : undefined} items={items} formValuesRevoked={formValuesRevoked} actor={actor} timeZone={timeZone} canSend={canSend && !latest.isError}
         canReuse={!draft.attempt && !draft.form?.attempt && !draft.body} reviewing={reviewing.isPending ? reviewing.variables?.id : undefined} onReview={setReview}
@@ -116,7 +116,7 @@ export function ChatThread({ id, actor, readPermissions, timeZone, canSend, canC
         contactId={id} load={load} timeZone={timeZone} open onOpenChange={setViewingLoad} focusFallback={heading}
         onDiscard={canSend ? next => { setViewingLoad(false); setDiscard(next); } : undefined} /> : null}
       <ConfirmDialog focusFallback={heading} open={Boolean(discard)} onOpenChange={open => { if (!open) setDiscard(undefined); }} title={t("load.discard")}
-        description={t("load.discardDescription", { form: discard?.form ?? "" })} confirmLabel={t("load.discard")} destructive
+        description={discard?.uncertain ? t("load.uncertainNote") : t("load.discardDescription", { form: discard?.form ?? "" })} confirmLabel={t("load.discard")} destructive
         pending={discarding.isPending} pendingLabel={t("load.discarding")}
         onConfirm={() => { if (discard && canSend) discarding.mutate(discard); else setDiscard(undefined); }} />
       <ConfirmDialog open={Boolean(review)} onOpenChange={open => { if (!open) setReview(undefined); }} title={t("review.title")} description={t("review.confirmDescription")}

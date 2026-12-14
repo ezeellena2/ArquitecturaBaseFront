@@ -26,15 +26,15 @@ export function createChatLoadVisualFixtures(language: "es" | "en") {
   const summary = message(2, at("17:52:20"), { direction: "Outbound", kind: "Interactive", inboundSequence: 0, origin: "Assistant", status: "Read",
     body: text(`${form} · revisá antes de confirmar`, `${form} · check before confirming`),
     quickReplies: language === "es" ? ["Confirmar", "Cambiar algo", "Cancelar"] : ["Confirm", "Change something", "Cancel"] });
-  const load = (state: "InProgress" | "Paused") => ({ loadId: guid(100), revision: 1, state, form, requiredFilled: 4, requiredTotal: 4, expiresAtUtc: "2026-12-14T17:52:00Z" });
+  const load = (state: "InProgress" | "Paused") => ({ loadId: guid(100), revision: 1, state, form, requiredFilled: 4, requiredTotal: 4, expiresAtUtc: "2026-12-14T17:52:00Z", uncertain: false });
   const what = text("Se rompió la persiana del depósito y no cierra", "The warehouse shutter broke and won't close");
   const detail = (state: "InProgress" | "Paused"): ChatLoadDetail => ({ loadId: guid(100), revision: 1, state, form, startedAtUtc: at("17:52:00"),
-    expiresAtUtc: "2026-12-14T17:52:00Z", canReadFormRecords: true, questions: [
+    expiresAtUtc: "2026-12-14T17:52:00Z", uncertain: false, canReadFormRecords: true, questions: [
       { fieldId: guid(200), key: "que", type: "longText", label: text("Qué pasó", "What happened"), value: what },
       { fieldId: guid(201), key: "lugar", type: "shortText", label: text("Lugar", "Place"), value: text("Depósito", "Warehouse") },
-      { fieldId: guid(202), key: "prioridad", type: "choice", label: text("Prioridad", "Priority"), value: { choiceId: guid(210), label: text("Alta", "High") } },
-      { fieldId: guid(203), key: "cuando", type: "date", label: text("Cuándo pasó", "When it happened"), value: "2026-12-12" },
-      { fieldId: guid(204), key: "costo", type: "decimal", label: text("Costo estimado", "Estimated cost"), value: null },
+      { fieldId: guid(202), key: "prioridad", type: "choice", label: text("Prioridad", "Priority"), value: { choiceId: guid(210), label: text("Alta", "High") }, section: text("Detalle", "Details"), review: true },
+      { fieldId: guid(203), key: "cuando", type: "date", label: text("Cuándo pasó", "When it happened"), value: "2026-12-12", section: text("Detalle", "Details"), isDefault: true },
+      { fieldId: guid(204), key: "costo", type: "decimal", label: text("Costo estimado", "Estimated cost"), value: null, section: text("Detalle", "Details") },
       { fieldId: guid(205), key: "fotos", type: "photo", label: text("Fotos", "Photos"), value: null, files: [{ receivedAtUtc: at("17:53:00") }] },
       { fieldId: guid(206), key: "comprobante", type: "document", label: text("Comprobante", "Receipt"), value: null, files: [] },
     ] });
@@ -46,7 +46,7 @@ export function createChatLoadVisualFixtures(language: "es" | "en") {
       message(3, at("18:04:00"), { direction: "Outbound", inboundSequence: 0, operatorUserId: "visual-test", status: "Read",
         body: text("Hola, soy Laura, de administración. ¿La persiana quedó abierta o cerrada?", "Hi, this is Laura from the office. Was the shutter left open or closed?") }),
       message(4, at("18:05:00"), { body: text("Cerrada, pero no traba", "Closed, but it doesn't lock") }),
-      message(5, at("18:06:00"), { kind: "ButtonReply", body: text("Confirmar", "Confirm"), loadTap: { summaryAtUtc: at("17:52:00") } }),
+      message(5, at("18:06:00"), { kind: "ButtonReply", body: text("Confirmar", "Confirm"), loadTap: { action: "confirm", summaryAtUtc: at("17:52:00") } }),
     ], { load: load("Paused") }),
     "chat-marta": () => thread(marta, [said, summary,
       message(6, at("17:53:00"), { kind: "ButtonReply", body: text("Confirmar", "Confirm"), formReply: { state: "Completed", definitionId: guid(500), versionId: guid(501), versionNumber: 2,

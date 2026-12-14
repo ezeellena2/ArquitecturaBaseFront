@@ -488,6 +488,15 @@
     "document": "Documento del {{date}}",
     "tap": "Tocó «{{button}}» del resumen de las {{time}}",
     "tapNoTime": "Tocó «{{button}}» de un resumen",
-    "tapPaused": "La carga está en pausa: no se guardó"
+    "tapPaused": {
+      "confirm": "La carga está en pausa: no se guardó",
+      "cancel": "La carga está en pausa: no se canceló",
+      "change": "La carga está en pausa: no se aplicó"
+    },
+    "unfinished": "la confirmación no terminó",
+    "uncertainNote": "La confirmación no terminó: la respuesta puede estar guardada. Revisala en Formularios antes de descartar. Descartarla no le manda nada a la persona.",
+    "hidden": "Mensaje con datos de un formulario",
+    "review": "(revisá)",
+    "byDefault": "(por defecto)"
   }
 }

@@ -9,11 +9,13 @@ const state = z.enum(["InProgress", "Paused", "Confirming"]);
 const revision = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
 export const loadStripSchema = z.strictObject({ loadId: z.string().uuid(), revision, state, form: z.string().min(1),
   requiredFilled: z.number().int().min(0), requiredTotal: z.number().int().min(0),
-  /** Null when its confirmation gave up: it does not expire. */
-  expiresAtUtc: instant.nullable() }).refine(load => load.requiredFilled <= load.requiredTotal);
+  /** Null while it confirms and once its confirmation gave up: it does not expire. */
+  expiresAtUtc: instant.nullable(),
+  /** Its confirmation gave up: the response may be saved. */
+  uncertain: z.boolean() }).refine(load => load.requiredFilled <= load.requiredTotal);
 export type ChatLoad = z.infer<typeof loadStripSchema>;
 export const loadDetailSchema = z.strictObject({ loadId: z.string().uuid(), revision, state, form: z.string().min(1), startedAtUtc: instant,
-  expiresAtUtc: instant.nullable(), canReadFormRecords: z.boolean(), questions: z.array(loadQuestionSchema).nullable() })
+  expiresAtUtc: instant.nullable(), uncertain: z.boolean(), canReadFormRecords: z.boolean(), questions: z.array(loadQuestionSchema).nullable() })
   .refine(load => load.canReadFormRecords === (load.questions !== null));
 export type ChatLoadDetail = z.infer<typeof loadDetailSchema>;
 export type ChatLoadQuestion = z.infer<typeof loadQuestionSchema>;

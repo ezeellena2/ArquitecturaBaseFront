@@ -49,7 +49,9 @@ interface TimelineContent {
   location: MapPoint | null;
   formReply: FormReplyPresentation | null;
   /** CC-D9: a tap on a load's summary that was only marked, or null. */
-  loadTap: { summaryAtUtc?: string } | null;
+  loadTap: ChatMessage["loadTap"] | null;
+  /** A text of a load that says values of the form: without `formrecords.read` it has no body. */
+  loadValues: boolean;
   origin: MessageOrigin;
   purpose: MessagePurpose;
   accessEventKind: AccessEventKind | null;
@@ -85,6 +87,7 @@ export function buildTimeline(messages: readonly ChatMessage[], outgoing: readon
     location: message.kind === "Location" ? message.location ?? null : null,
     formReply: (message.kind === "FlowReply" || message.formReply?.state === "Completed" && message.formReply.conversational) && message.purpose !== "Access" ? toFormReplyPresentation(message.formReply ?? null) : null,
     loadTap: message.purpose === "Access" ? null : message.loadTap ?? null,
+    loadValues: message.loadValues === true,
     origin: message.origin,
     purpose: message.purpose ?? "Unclassified", accessEventKind: message.accessEventKind ?? null,
     operatorUserId: message.operatorUserId,
@@ -105,7 +108,7 @@ export function buildTimeline(messages: readonly ChatMessage[], outgoing: readon
     failureCode: operation.failureCode ?? null,
     source: "outgoing", operation, key: `outgoing:${operation.id}`, occurredAtUtc: operation.requestedAtUtc,
     direction: "outgoing", body: operation.body, kind: operation.kind ?? "Text", form: operation.kind === "Flow" || operation.kind === "LocationRequest" ? readFormMetadata(operation.form) : null, location: null, author: operation.origin === "Assistant" ? "assistant" : operation.origin === "FormAction" || !operation.operatorUserId ? "automatic" : "operator", operatorUserId: operation.operatorUserId,
-    origin: operation.origin, purpose: "Business", accessEventKind: null, formReply: null, loadTap: null,
+    origin: operation.origin, purpose: "Business", accessEventKind: null, formReply: null, loadTap: null, loadValues: operation.loadValues === true,
     delivery: deliveryStatus(operation.state),
   });
   items.sort(byInstant);

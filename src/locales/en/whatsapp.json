@@ -488,6 +488,15 @@
     "document": "Document from {{date}}",
     "tap": "Tapped «{{button}}» on the {{time}} summary",
     "tapNoTime": "Tapped «{{button}}» on a summary",
-    "tapPaused": "The entry is on hold: nothing was saved"
+    "tapPaused": {
+      "confirm": "The entry is on hold: nothing was saved",
+      "cancel": "The entry is on hold: it was not cancelled",
+      "change": "The entry is on hold: nothing was applied"
+    },
+    "unfinished": "the confirmation did not finish",
+    "uncertainNote": "The confirmation did not finish: the response may be saved. Check it in Forms before discarding. Discarding it sends the person nothing.",
+    "hidden": "Message with data from a form",
+    "review": "(check)",
+    "byDefault": "(default)"
   }
 }

@@ -14,7 +14,7 @@ import { chatLoadKey, getLoad, type ChatLoad, type ChatLoadQuestion } from "../a
 import { formatFormReplyValue, type FormReplyDisplayValue } from "../lib/formReplyValue";
 
 /** What a discard sends: the load and the revision the operator saw. */
-export interface LoadDiscard { loadId: string; revision: number; form: string }
+export interface LoadDiscard { loadId: string; revision: number; form: string; uncertain: boolean }
 
 /**
  * CC8-A (AB-338): the load a person has in course, in a strip above the thread like «Necesita una persona», so it is seen although its
@@ -26,8 +26,9 @@ export function ChatLoadBanner({ load, timeZone, onView, onDiscard }: {
 }) {
   const { t, i18n } = useTranslation("whatsapp");
   const paused = load.state === "Paused";
-  const details = [
-    t("load.required", { filled: load.requiredFilled, total: load.requiredTotal }),
+  // Once its confirmation gave up, only that is said: the response may be saved.
+  const details = load.uncertain ? t("load.unfinished") : [
+    load.requiredTotal ? t("load.required", { filled: load.requiredFilled, total: load.requiredTotal }) : null,
     load.state === "InProgress" && load.requiredFilled === load.requiredTotal ? t("load.awaitingConfirm") : null,
     load.expiresAtUtc ? t("load.expires", { date: formatDateTimeInZone(load.expiresAtUtc, i18n.resolvedLanguage ?? "es", timeZone) }) : null,
   ].filter(Boolean).join(" · ");
@@ -37,7 +38,7 @@ export function ChatLoadBanner({ load, timeZone, onView, onDiscard }: {
     {onDiscard ? <Button type="button" variant="outline" size="sm" onClick={onDiscard}>{t("load.discard")}</Button> : null}
   </div> : undefined;
   return <Banner tone="info" action={actions}>
-    <span className="font-semibold">{t(paused ? "load.paused" : "load.inCourse", { form: load.form })}</span>{" · "}{details}
+    <span className="font-semibold">{t(paused ? "load.paused" : "load.inCourse", { form: load.form })}</span>{details ? " · " + details : null}
   </Banner>;
 }
 
@@ -71,6 +72,18 @@ export function ChatLoadDialog({ readRoot, contactId, load, timeZone, open, onOp
     }
     return <span className="whitespace-pre-wrap">{formatFormReplyValue(display(question), language, labels) ?? "—"}</span>;
   }
+  // As the summary: the questions under the title of their section, in the version's order.
+  const sections: { title?: string; questions: ChatLoadQuestion[] }[] = [];
+  for (const question of data?.questions ?? []) {
+    const last = sections.at(-1);
+    if (last && last.title === question.section) last.questions.push(question);
+    else sections.push({ title: question.section, questions: [question] });
+  }
+  function row(question: ChatLoadQuestion) {
+    const marks = [question.review ? t("load.review") : null, question.isDefault ? t("load.byDefault") : null].filter(Boolean).join(" ");
+    return { key: question.fieldId, label: question.label,
+      value: marks ? <>{value(question)} <span className="text-[var(--color-content-muted)]">{marks}</span></> : value(question) };
+  }
   return <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent onCloseAutoFocus={restoreFocus} {...(subtitle ? {} : { "aria-describedby": undefined })}>
       <DialogHeader>
@@ -82,13 +95,16 @@ export function ChatLoadDialog({ readRoot, contactId, load, timeZone, open, onOp
         {query.isPending ? <div role="status" className="flex items-center gap-2 text-sm text-[var(--color-content-muted)]"><Spinner decorative />{t("load.loading")}</div>
           : ended ? <p className="text-sm text-[var(--color-content-muted)]">{t("load.ended")}</p>
           : query.isError ? <Banner tone="danger" action={<Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>{t("retry")}</Button>}>{readErrorMessage(query.error, t)}</Banner>
-          : data?.questions ? <DataList items={data.questions.map(question => ({ key: question.fieldId, label: question.label, value: value(question) }))} />
+          : data?.questions ? <div className="space-y-3">{sections.map((section, index) => <section key={index} className="space-y-1" aria-label={section.title}>
+              {section.title ? <h3 className="text-sm font-semibold">{section.title}</h3> : null}
+              <DataList items={section.questions.map(row)} />
+            </section>)}</div>
           : <p className="text-sm text-[var(--color-content-muted)]">{t("forms.reply.noPermission")}</p>}
       </div>
-      <p className="text-sm text-[var(--color-content-muted)]">{t("load.onlyPerson")}</p>
+      <p className="text-sm text-[var(--color-content-muted)]">{t(data?.uncertain ?? load.uncertain ? "load.uncertainNote" : "load.onlyPerson")}</p>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{common("actions.close")}</Button>
-        {onDiscard && data?.state === "Paused" ? <Button type="button" variant="outline" onClick={() => onDiscard({ loadId: data.loadId, revision: data.revision, form: data.form })}>{t("load.discard")}</Button> : null}
+        {onDiscard && data?.state === "Paused" ? <Button type="button" variant="outline" onClick={() => onDiscard({ loadId: data.loadId, revision: data.revision, form: data.form, uncertain: data.uncertain })}>{t("load.discard")}</Button> : null}
       </DialogFooter>
     </DialogContent>
   </Dialog>;

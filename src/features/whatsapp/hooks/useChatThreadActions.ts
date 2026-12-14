@@ -18,7 +18,7 @@ export function useChatThreadActions(id: string, refresh: () => Promise<unknown>
   const [review, setReviewReference] = useState<Pick<Outgoing, "id">>();
   const setReview = useCallback((operation: Pick<Outgoing, "id"> | undefined) => setReviewReference(operation ? { id: operation.id } : undefined), []);
   // CC8-A: «Descartar la carga» goes with the revision the operator saw; another one is a 409, shown like any other.
-  const [discard, setDiscard] = useState<{ loadId: string; revision: number; form: string }>();
+  const [discard, setDiscard] = useState<{ loadId: string; revision: number; form: string; uncertain: boolean }>();
   function feedback(error: unknown, uncertain: "mode.uncertain" | "review.uncertain" | "load.uncertain") {
     const result = errorFeedback(error, { writing: true });
     if (active.current && !["session", "cancelled"].includes(result.kind)) notify({ id: feedbackId, kind: "error", message: result.kind === "uncertain" ? t(uncertain) : result.detail ?? t("actionFailed") });

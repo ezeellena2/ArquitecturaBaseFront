@@ -79,7 +79,8 @@ const spreadsheetRowsSchema = z.strictObject({
   return keys.size === listed.length && repeats.every(row => keys.has(rowKey(row))) && (named.every(Boolean) || !named.some(Boolean));
 });
 export type SpreadsheetRows = z.infer<typeof spreadsheetRowsSchema>;
-const loadTapSchema = z.strictObject({ summaryAtUtc: instant.optional() });
+const loadTapSchema = z.strictObject({ action: z.enum(["confirm", "change", "cancel"]), summaryAtUtc: instant.optional() });
+const loadValuesSchema = z.literal(true).optional();
 export type MessagePurpose = "Unclassified" | "Business" | "Access";
 export type AccessEventKind = "SignInCode" | "VerifyPhoneCode" | "Invitation" | "AccessRequested" | "AccessInstructions";
 export type OutgoingState = "Pending" | "Sending" | "Accepted" | "Failed" | "Uncertain" | "Reviewed";
@@ -120,7 +121,9 @@ export interface ChatMessage {
   /** Task 9: the Flow the assistant sent for a file the person sent; its body, which may say what it read, needs formrecords.read. */
   loadsFile?: true;
   /** CC-D9 (AB-338): a tap on a load's summary while a person had the conversation: it was only marked. */
-  loadTap?: { summaryAtUtc?: string };
+  loadTap?: z.infer<typeof loadTapSchema>;
+  /** AB-338: a text of a load that says values of the form; its body needs `formrecords.read`. */
+  loadValues?: true;
 }
 export interface Outgoing {
   assistant: AssistantExplanation | null; quickReplies: string[] | null; origin: MessageOrigin; kind?: "Text" | "Flow" | "Document" | "QuickReplies" | "LocationRequest"; form?: ChatFormMetadata | null; recoveryPath?: string | null;
@@ -139,6 +142,8 @@ export interface Outgoing {
   /** Task 9 of the documents: as in the messages, the label of the button of a list and the mark of a Flow sent for a file. */
   listButton?: string;
   loadsFile?: true;
+  /** As in the messages: a queued text of a load that says values of the form. */
+  loadValues?: true;
 }
 /** `assistantEvents` (AS4): what the assistant decided without a message in the page's span, oldest first. */
 export interface Thread { assistantSuggestion: AssistantSuggestionPointer | null; assistantAvailability: AssistantAvailability; contact: Chat; messages: ChatMessage[]; outgoing: Outgoing[]; beforeAtUtc: string | null; beforeId: string | null; canReadFormRecords?: boolean; assistantEvents?: AssistantEvent[];
@@ -178,6 +183,7 @@ export const getThread = async (id: string, cursor?: { at: string; id: string },
   // «Por qué lo propuso» is no value of a response: it is checked for every reader, and `withoutFormReplyValues` keeps it.
   if ([...thread.messages, ...thread.outgoing].some(row => !spreadsheetRowsSchema.optional().safeParse(row.spreadsheetRows).success)) return unsupported();
   if (!loadStripSchema.optional().safeParse(thread.load).success
+    || [...thread.messages, ...thread.outgoing].some(row => !loadValuesSchema.safeParse(row.loadValues).success)
     || thread.messages.some(row => !loadTapSchema.optional().safeParse(row.loadTap).success)) return unsupported();
   return readThreadFormReplies({ ...thread, assistantAvailability: availability.data });
 };

@@ -63,13 +63,16 @@ const schema = z.discriminatedUnion('state', [
 ]);
 // A question of a load (CC8-A) reads like the value of a saved response; one of files lists the chat's copies instead.
 const loadFile = z.strictObject({ name: text.optional(), receivedAtUtc: z.iso.datetime({ offset: true }) });
-const loadFiles = { ...field, value: z.null(), files: z.array(loadFile).max(10) };
+// As the summary shows it: its section, «(por defecto)» and «(revisá)», each absent when it does not apply.
+const summary = { section: text.optional(), isDefault: z.literal(true).optional(), review: z.literal(true).optional() };
+const loadFiles = { ...field, ...summary, value: z.null(), files: z.array(loadFile).max(10) };
 export const loadQuestionSchema = z.discriminatedUnion('type', [
   z.strictObject({ ...loadFiles, type: z.literal('photo') }),
   z.strictObject({ ...loadFiles, type: z.literal('document') }),
-  ...scalars,
-  z.strictObject({ ...field, type: z.literal('multiChoice'), value: z.array(choice).max(20).nullable() }),
-  z.strictObject({ ...field, type: z.literal('location'), value: z.strictObject({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180),
+  scalars[0].extend(summary), scalars[1].extend(summary), scalars[2].extend(summary), scalars[3].extend(summary), scalars[4].extend(summary),
+  scalars[5].extend(summary),
+  z.strictObject({ ...field, ...summary, type: z.literal('multiChoice'), value: z.array(choice).max(20).nullable() }),
+  z.strictObject({ ...field, ...summary, type: z.literal('location'), value: z.strictObject({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180),
     accuracyMeters: z.number().int().min(0).max(100_000).optional() }).nullable() }),
 ]);
 export type FormReply = z.infer<typeof schema>;

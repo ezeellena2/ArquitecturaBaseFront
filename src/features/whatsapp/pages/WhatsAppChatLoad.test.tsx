@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -24,9 +24,9 @@ let permissions: string[];
 let discards: unknown[];
 const message = (extra: Partial<ChatMessage>): ChatMessage => ({ audio: null, quickReplies: null, assistant: null, origin: "Conversation", id: "message-1", direction: "Inbound",
   body: "Confirmar", kind: "ButtonReply", occurredAtUtc: "2026-12-13T15:06:00Z", inboundSequence: 1, operatorUserId: null, status: null, errorCode: null, ...extra });
-const load = { loadId, revision: 3, state: "Paused" as const, form: "Reporte de incidencia", requiredFilled: 4, requiredTotal: 4, expiresAtUtc: "2026-12-14T17:52:00Z" };
+const load = { loadId, revision: 3, state: "Paused" as const, form: "Reporte de incidencia", requiredFilled: 4, requiredTotal: 4, expiresAtUtc: "2026-12-14T17:52:00Z", uncertain: false };
 const detail = (canRead: boolean) => ({ loadId, revision: 3, state: "Paused", form: "Reporte de incidencia", startedAtUtc: "2026-12-13T17:52:00Z",
-  expiresAtUtc: "2026-12-14T17:52:00Z", canReadFormRecords: canRead, questions: canRead ? [
+  expiresAtUtc: "2026-12-14T17:52:00Z", uncertain: false, canReadFormRecords: canRead, questions: canRead ? [
     { fieldId, key: "what", type: "longText", label: "Qué pasó", value: "Se rompió la persiana" },
     { fieldId: photosId, key: "photos", type: "photo", label: "Fotos", value: null, files: [] },
   ] : null });
@@ -34,7 +34,7 @@ const detail = (canRead: boolean) => ({ loadId, revision: 3, state: "Paused", fo
 beforeEach(() => {
   queryClient.clear(); discards = []; permissions = ["whatsapp.read", "whatsapp.send", "formrecords.read"];
   contact = { id: "chat-1", profileName: "Ana", phoneNumber: "+54 9 351 555-1234", mode: "Manual", modeRevision: 2, lastInboundAtUtc: new Date().toISOString(), lastInboundSequence: 1, unreadCount: 0, preview: "Hola" };
-  thread = { assistantSuggestion: null, assistantAvailability: { state: "notInstalled" }, contact, messages: [message({ loadTap: { summaryAtUtc: "2026-12-13T17:52:00Z" } })],
+  thread = { assistantSuggestion: null, assistantAvailability: { state: "notInstalled" }, contact, messages: [message({ loadTap: { action: "confirm", summaryAtUtc: "2026-12-13T17:52:00Z" } })],
     outgoing: [], beforeAtUtc: null, beforeId: null, canReadFormRecords: true, load: { ...load } };
   server.use(http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions })),
     http.get("/api/whatsapp/chats", () => HttpResponse.json({ items: [contact], page: 1, pageSize: 20, hasNext: false })),
@@ -107,4 +107,100 @@ it("shows the saved response on the tap that confirmed it, with its approval and
   expect(within(card).getByRole("link", { name: "Ver respuesta" })).toHaveAttribute("href", `/formularios/${definitionId}/respuestas/${recordId}`);
   // The button's title stays in its bubble.
   expect(screen.getByText("Confirmar")).toBeInTheDocument();
+});
+
+const openDialog = async () => {
+  await open();
+  await userEvent.click(screen.getByRole("button", { name: "Ver la carga" }));
+  return screen.findByRole("dialog", { name: "Carga en curso · Reporte de incidencia" });
+};
+
+it("closes the reading dialog when the permission of reading responses is revoked between reads", async () => {
+  const dialog = await openDialog();
+  expect(await within(dialog).findByText("Se rompió la persiana")).toBeInTheDocument();
+
+  permissions = ["whatsapp.read", "whatsapp.send"];
+  thread = { ...thread, canReadFormRecords: false };
+  await act(() => queryClient.invalidateQueries());
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(screen.queryByRole("button", { name: "Ver la carga" })).not.toBeInTheDocument();
+  expect(screen.queryByText("Se rompió la persiana")).not.toBeInTheDocument();
+});
+
+it("offers discarding a paused load to who sends without reading responses, and says the refusal of a discard", async () => {
+  permissions = ["whatsapp.read", "whatsapp.send"];
+  thread = { ...thread, canReadFormRecords: false };
+  server.use(http.post("/api/whatsapp/chats/:id/load/:loadId/discard", () => HttpResponse.json({ code: "Authorization.Forbidden", detail: "No tenés permiso para esta acción." }, { status: 403 })));
+  await open();
+  expect(screen.queryByRole("button", { name: "Ver la carga" })).not.toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("button", { name: "Descartar la carga" }));
+  await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Descartar la carga" }));
+
+  expect(await screen.findByText("No tenés permiso para esta acción.")).toBeInTheDocument();
+  expect(screen.getByText("Carga en pausa: Reporte de incidencia")).toBeInTheDocument();
+});
+
+it("says that the confirmation did not finish, in the strip, the dialog and before discarding", async () => {
+  const note = "La confirmación no terminó: la respuesta puede estar guardada. Revisala en Formularios antes de descartar. Descartarla no le manda nada a la persona.";
+  thread = { ...thread, load: { ...load, uncertain: true, expiresAtUtc: null } };
+  server.use(http.get("/api/whatsapp/chats/:id/load", () => HttpResponse.json({ ...detail(true), uncertain: true, expiresAtUtc: null })));
+  await open();
+  expect(screen.getByText(/· la confirmación no terminó/)).toBeInTheDocument();
+  expect(screen.queryByText(/obligatorias|vence/)).not.toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("button", { name: "Ver la carga" }));
+  const dialog = await screen.findByRole("dialog", { name: "Carga en curso · Reporte de incidencia" });
+  expect(await within(dialog).findByText("Se rompió la persiana")).toBeInTheDocument();
+  expect(within(dialog).getByText(note)).toBeInTheDocument();
+
+  await userEvent.click(within(dialog).getByRole("button", { name: "Descartar la carga" }));
+  expect(await screen.findByRole("dialog", { name: "Descartar la carga" })).toHaveAccessibleDescription(note);
+});
+
+it("groups the data by its sections and marks what to check and what came by default", async () => {
+  server.use(http.get("/api/whatsapp/chats/:id/load", () => HttpResponse.json({ ...detail(true), questions: [
+    { fieldId, key: "what", type: "longText", label: "Qué pasó", value: "Se rompió la persiana" },
+    { fieldId: photosId, key: "priority", type: "shortText", label: "Prioridad", value: "Alta", section: "Detalle", review: true },
+    { fieldId: definitionId, key: "place", type: "shortText", label: "Lugar", value: "Depósito", section: "Detalle", isDefault: true },
+  ] })));
+  const dialog = await openDialog();
+
+  const section = await within(dialog).findByRole("region", { name: "Detalle" });
+  expect(within(section).getByText("Prioridad").closest("[data-slot=data-list-row]")).toHaveTextContent("Alta (revisá)");
+  expect(within(section).getByText("Lugar").closest("[data-slot=data-list-row]")).toHaveTextContent("Depósito (por defecto)");
+  expect(within(section).queryByText("Qué pasó")).not.toBeInTheDocument();
+});
+
+it("says what each ignored button did not do, and shows no count without required questions", async () => {
+  thread = { ...thread, load: { ...load, requiredFilled: 0, requiredTotal: 0 }, messages: [
+    message({ body: "Cancelar", loadTap: { action: "cancel" } }),
+    message({ id: "message-2", body: "Cambiar algo", loadTap: { action: "change" }, inboundSequence: 2 })] };
+  await open();
+
+  expect(screen.getByText("La carga está en pausa: no se canceló")).toBeInTheDocument();
+  expect(screen.getByText("La carga está en pausa: no se aplicó")).toBeInTheDocument();
+  expect(screen.queryByText(/obligatorias/)).not.toBeInTheDocument();
+});
+
+it("shows the saved response without its values or link to who does not read responses", async () => {
+  permissions = ["whatsapp.read", "whatsapp.send"];
+  thread = { ...thread, load: undefined, canReadFormRecords: false, messages: [message({ formReply: { state: "Completed", definitionId,
+    versionId: "0193a5c2-0000-7000-8000-0000000003c6", versionNumber: 2, name: "Reporte de incidencia", recordId, number: "REP-000042", values: null, conversational: true } })] };
+  renderRouteWithProviders("/whatsapp/chat"); await userEvent.click(await screen.findByRole("button", { name: "Ana" }));
+
+  const card = await screen.findByRole("group", { name: "Respuesta del formulario Reporte de incidencia, guardada como REP-000042" });
+  expect(within(card).queryByRole("link", { name: "Ver respuesta" })).not.toBeInTheDocument();
+  expect(within(card).queryByText("Se rompió la persiana")).not.toBeInTheDocument();
+});
+
+it("shows a text of a load with values as hidden, never as a removed one, without reading responses", async () => {
+  permissions = ["whatsapp.read", "whatsapp.send"];
+  thread = { ...thread, load: undefined, canReadFormRecords: false, messages: [message({ kind: "Interactive", direction: "Outbound", origin: "Assistant",
+    body: "Reporte · revisá antes de confirmar: Se rompió la persiana", status: "Read", loadValues: true })] };
+  renderRouteWithProviders("/whatsapp/chat"); await userEvent.click(await screen.findByRole("button", { name: "Ana" }));
+
+  expect(await screen.findByText("Mensaje con datos de un formulario")).toBeInTheDocument();
+  expect(screen.queryByText(/Se rompió la persiana/)).not.toBeInTheDocument();
 });
