@@ -40,6 +40,8 @@ forms-lifecycle-http exige treinta cuerpos es/en de FormDeactivationHttpTests, F
 
 `recordRequests` (`src/test/mocks/requestRecorder.ts`) cuenta los pedidos que llegan a MSW, por método y ruta, con los ids plegados en `{id}` (R2, paso 16 de la revisión integral del 12/12 del backend). Una pantalla con 15 elementos repetidos tiene que hacer los mismos pedidos que con 2: un `GET` por elemento suma uno por cada uno y la comparación falla. Así lo prueba `CatalogEditorPage.test.tsx` con 2 y 15 campos de catálogo; `requestRecorder.test.ts` es el control del contador.
 
+R7, sin releer en cada foco: `src/test/queryDiscipline.test.ts` envejece las consultas, devuelve el foco y, con `recordRequests`, exige que el tablero de respuestas y el editor de catálogos relean sólo lo chico del caparazón o su deuda con ticket. R5, desplegables de a 20: `src/test/architecture/pickerPagination.test.ts`, en `npm run lint`.
+
 ## La corrida conjunta
 
 Las cohortes de Etapa4 y acciones de WhatsApp usan `httpCohort`: verifica bytes/SHA256 y procedencia de la única corrida backend, con el mismo runId/HEAD en todos sus destinos. Los nuevos consumidores *HttpContract de Etapa4 y stage4HttpProvenance se ejecutan sólo después de exportar; no crear fixtures ni normalizar cuerpos para hacerlos pasar. Los binarios PDF usan los companions .http.json del productor para status y headers reales.
