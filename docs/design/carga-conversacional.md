@@ -78,5 +78,6 @@ alcanza.
 
 ## Estado
 
-Elegido el 2026-12-13 (AB-338). Falta todo el código: el editor y el diálogo se programan en la etapa E3 y el chat del operador en la
-E4 del plan. Al programar, abrir los tableros y comparar la pantalla con ellos, no sólo con este documento.
+Elegido el 2026-12-13 (AB-338). El editor y el diálogo de publicar se programaron en la etapa E3 (2026-12-13), ocultos hasta
+E6 por `form-conversation`; el aviso sale de las preguntas del borrador guardado (`conversationProblems`). El chat del operador
+sigue en la E4 del plan. Al programar, abrir los tableros y comparar la pantalla con ellos, no sólo con este documento.

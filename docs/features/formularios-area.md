@@ -4,7 +4,7 @@ Es el detalle de la guía [`src/features/business-forms/AGENTS.md`](../../src/fe
 
 ## La raíz
 
-- Raíz: lógica pura con su test al lado. Borrador (`model`, `draftSession`, `editorModel`, `validationPaths`, `fileQuestions`, `rowsQuestions`, `sectionTitles`, `missingFormSeed`) catálogos (`catalogDraft`, `catalogItemEdits`, `catalogFilterDraft`, `catalogDeletion`, `catalogOrigin` y `catalogPartyLookup`, CA1 y BC1-A) y la carga desde la app (`entryForm`, `entryHandoff`) se explican en `hooks`; `responses`, `rules`, `suggestions`, `pdfDesign`, `approvals`, `workflow*`, `issuance` (la zona «Comprobante») y las presentaciones de publicación y ciclo de vida, en `components`.
+- Raíz: lógica pura con su test al lado. Borrador (`model`, `draftSession`, `editorModel`, `validationPaths`, `fileQuestions`, `rowsQuestions`, `sectionTitles`, `missingFormSeed`, `completion`: «Dónde se completa» con sus modos y el aviso de lo que no se carga conversando, CC1-A) catálogos (`catalogDraft`, `catalogItemEdits`, `catalogFilterDraft`, `catalogDeletion`, `catalogOrigin` y `catalogPartyLookup`, CA1 y BC1-A) y la carga desde la app (`entryForm`, `entryHandoff`) se explican en `hooks`; `responses`, `rules`, `suggestions`, `pdfDesign`, `approvals`, `workflow*`, `issuance` (la zona «Comprobante») y las presentaciones de publicación y ciclo de vida, en `components`.
 
 ## Guardar y recuperar
 
