@@ -28,7 +28,7 @@ export function Surface({ title, titleRef, headingLevel = 2, titleVariant = "sec
     className={cn("font-semibold text-[var(--color-surface-header-foreground)] outline-none",
       titleVariant === "record" ? "min-w-0 break-words text-sm" : "text-[length:var(--text-caption)] tracking-[0.06em] uppercase")}>{title}</Heading>;
   return (
-    <section aria-labelledby={title ? id : undefined} data-slot="surface" className="flex min-w-0 shrink-0 flex-col overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)]">
+    <section aria-labelledby={title ? id : undefined} data-slot="surface" className="flex min-w-0 shrink-0 flex-col overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-panel-border)] bg-[var(--color-surface)]">
       {title ? (
         <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-[var(--color-surface-header-border)] bg-[var(--color-surface-header)] px-4 py-2">
           {help || status ? <span className={cn("flex items-center gap-1", status && "min-w-0 flex-wrap gap-x-2")}>

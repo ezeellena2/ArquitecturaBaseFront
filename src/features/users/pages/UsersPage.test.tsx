@@ -358,6 +358,15 @@ describe("UsersPage", () => {
     expect(cellUnder(table, rows[2], "Roles")).toHaveTextContent(/^—$/);
   });
 
+  it("shows multiple roles as readable text in the same cell", async () => {
+    server.use(...listHandlers(pageOf([{ ...ana, roles: ["Admin", "Supervisor"] }])));
+    renderRouteWithProviders("/usuarios");
+
+    const table = await screen.findByRole("table");
+    const row = within(table).getAllByRole("row")[1];
+    expect(cellUnder(table, row, "Roles")).toHaveTextContent("Admin, Supervisor");
+  });
+
   it("offers Editar first, and names every action with the email or, without one, the number", async () => {
     server.use(...adminHandlers([ana, juan]));
 

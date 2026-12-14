@@ -27,9 +27,12 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
     await expect(page.getByRole("button", { name: es ? "Publicar en WhatsApp" : "Publish on WhatsApp" })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     const preview = page.getByRole("region", { name: es ? "Vista previa" : "Preview", exact: true });
-    const box = await preview.boundingBox();
-    expect(box!.x).toBeGreaterThanOrEqual(0);
-    expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    await expect(async () => {
+      const box = await preview.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    }).toPass();
     await page.screenshot({ path: `test-results/forms-editor-${language}-${width}.png`, fullPage: true });
     await preview.scrollIntoViewIfNeeded();
     await preview.screenshot({ path: `test-results/forms-preview-${language}-${width}.png` });

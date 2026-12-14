@@ -78,7 +78,7 @@ function NavItem({
       aria-current={isCurrent ? "page" : undefined}
       onClick={() => { item.onSelect?.(); onNavigate?.(); }}
       className={cn(
-          "relative flex min-h-7.5 items-center gap-2 rounded-[var(--radius-control)] px-2 py-1 text-sm transition-colors",
+          "relative flex min-h-7.5 items-center gap-2 rounded-[var(--radius-control)] px-2 py-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand-500)]",
           isCurrent
             ? "bg-[var(--color-surface-muted)] font-medium text-[var(--color-current-item,var(--color-content))] before:absolute before:top-1/2 before:left-0 before:h-4 before:w-[2px] before:-translate-y-1/2 before:bg-[var(--color-brand-600)]"
             : "text-[var(--color-content-muted)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-content)]",
@@ -137,7 +137,7 @@ function NavBranch({
       aria-controls={open ? listId : undefined}
       onClick={() => controls.toggle(labelKey)}
       className={cn(
-        "flex min-h-7.5 items-center gap-2 rounded-[var(--radius-control)] px-2 py-1 text-sm text-[var(--color-content-muted)] transition-colors hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-content)]",
+        "flex min-h-7.5 items-center gap-2 rounded-[var(--radius-control)] px-2 py-1 text-sm text-[var(--color-content-muted)] transition-colors hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-content)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand-500)]",
         actions ? "min-w-0 flex-1" : "w-full",
       )}
     >
@@ -164,7 +164,7 @@ function NavBranch({
         <ul
           id={listId}
           className={cn(
-            "mt-1 flex flex-col gap-1 border-l border-[var(--color-border)] pl-3",
+            "mt-1 flex flex-col gap-1 border-l border-[var(--color-menu-guide)] pl-3",
             showIcon ? "ml-5.5" : "ml-3",
           )}
         >

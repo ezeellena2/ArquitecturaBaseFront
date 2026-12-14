@@ -45,7 +45,7 @@ describe("el set de íconos", () => {
 
     // Un ícono con otro trazo se nota al lado de los demás, y es lo primero que se cuela cuando alguien copia
     // uno de otra librería.
-    expect(container.querySelector("svg")).toHaveAttribute("stroke-width", "1.75");
+    expect(container.querySelector("svg")).toHaveAttribute("stroke-width", "1.5");
   });
 
   it.each(conRelleno)("%s es un relleno, sin trazo", (_nombre, Icono) => {

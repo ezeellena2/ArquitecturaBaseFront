@@ -1,6 +1,26 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { closingLine, expectColumnLines, expectRightAligned, expectWordsWhole } from "./tableColumns";
 
+test("keyboard focus in the menu stays visible and distinct from the current page", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openScreen(page, "/usuarios");
+  const menu = page.getByRole("navigation", { name: "Administración" });
+  const current = menu.getByRole("link", { name: "Usuarios", exact: true });
+  const next = menu.getByRole("link", { name: "Roles y permisos", exact: true });
+  await expect(current).toHaveAttribute("aria-current", "page");
+  await current.focus();
+  await page.keyboard.press("Tab");
+  await expect(next).toBeFocused();
+  await expect(next).not.toHaveAttribute("aria-current", "page");
+  const outline = await next.evaluate(element => {
+    const style = getComputedStyle(element);
+    return { style: style.outlineStyle, width: style.outlineWidth, offset: style.outlineOffset };
+  });
+  expect(outline.style).toBe("solid");
+  expect(parseFloat(outline.width)).toBeGreaterThanOrEqual(2);
+  expect(parseFloat(outline.offset)).toBeGreaterThan(0);
+});
+
 for (const width of [1440, 320]) {
   test(`an operational notice remains accessible above an open dialog at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });

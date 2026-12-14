@@ -1,5 +1,14 @@
 # Fundamento visual de ArquitecturaBaseFront
 
+## Refinamiento de contornos y navegación — 2026-12-14
+
+El titular aprobó una mejora general sobre la composición existente: superficies y filtros separados con
+contornos suaves, divisiones visibles entre columnas, íconos de trazo delicado y los roles de usuarios como
+texto, sin etiquetas. Los submenús desplegados conservan su sangría y llevan una guía corta y tenue por grupo;
+el foco de teclado se distingue de la selección. Se mantienen la paleta Campo, la densidad y los controles.
+La comparación de Usuarios, Configuración y WhatsApp fue una ilustración para elegir la dirección, no una
+especificación de textos o funcionalidades nuevas.
+
 Estado: **vigente**. Contrato visual versionado que comparten Codex y Claude. No repite las
 [premisas](../guides/premisas-de-desarrollo.md) (interacción), el [estándar aplicado](../guides/estandar-visual.md)
 (piezas, medidas, catálogo y controles) ni el [contrato de mensajes](../guides/mensajes-y-estados.md).
@@ -300,7 +309,7 @@ diálogo o panel) y **grupo** (rotula una lista sin caja, como una sección del 
 ## Íconos y acciones
 
 - 16 px en línea y navegación, 18 px en acciones de fila, 14 px el volver de `Page`.
-- Grilla de 24, trazo aproximado de 1.75, puntas redondeadas. Sin emoji. Los controles de un video van rellenos, como en
+- Grilla de 24, trazo aproximado de 1,5, puntas redondeadas. Sin emoji. Los controles de un video van rellenos, como en
   un reproductor: ▶, el punto rojo de «Grabando» y el cuadrado de «Detener»
   ([SO30-B, SO31-A y SO32](soporte.md#la-fase-3-video-y-borrar-pedidos-so30-b-so31-a-y-so32-a-so35)), que
   `icons.test.tsx` lista aparte.

@@ -2,6 +2,9 @@
 
 Es el detalle de la guía [`src/test/visual/AGENTS.md`](../../src/test/visual/AGENTS.md). La guía es el índice: tiene las reglas que cruzan todo y, por tema, un resumen con el enlace a su sección de acá. Antes de tocar ese código, leé la sección de cada tema que toca el cambio; si cambia una regla, se actualiza acá en el mismo cambio.
 
+`design` comprueba que el foco de teclado del menú tenga contorno visible y se distinga de la página actual.
+`forms` espera una medición visible de la vista previa después de guardar antes de comprobar que entra en pantalla.
+
 ## Escenas por área
 
 | Área | Specs | Qué recorren |

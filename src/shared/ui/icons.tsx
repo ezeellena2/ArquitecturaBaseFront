@@ -21,7 +21,7 @@ function Icon({ className, children }: IconProps & { children: ReactNode }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.75}
+      strokeWidth={1.5}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -404,17 +404,17 @@ export { EllipsisVertical as MoreVerticalIcon } from "lucide-react";
 export { MapPin as MapPinIcon } from "lucide-react";
 
 /// The generic icons of a folder of the side menu (CM1, 2026-11-20), with the stroke of the set; «users» is `UsersIcon`.
-export function FolderIcon({ className }: IconProps) { return <Folder className={className} strokeWidth={1.75} aria-hidden="true" />; }
-export function TruckIcon({ className }: IconProps) { return <Truck className={className} strokeWidth={1.75} aria-hidden="true" />; }
-export function PackageIcon({ className }: IconProps) { return <Package className={className} strokeWidth={1.75} aria-hidden="true" />; }
-export function ReceiptIcon({ className }: IconProps) { return <Receipt className={className} strokeWidth={1.75} aria-hidden="true" />; }
-export function CalendarIcon({ className }: IconProps) { return <Calendar className={className} strokeWidth={1.75} aria-hidden="true" />; }
-export function ClipboardIcon({ className }: IconProps) { return <Clipboard className={className} strokeWidth={1.75} aria-hidden="true" />; }
-export function ChartIcon({ className }: IconProps) { return <ChartColumn className={className} strokeWidth={1.75} aria-hidden="true" />; }
-export function WrenchIcon({ className }: IconProps) { return <Wrench className={className} strokeWidth={1.75} aria-hidden="true" />; }
-export function StoreIcon({ className }: IconProps) { return <Store className={className} strokeWidth={1.75} aria-hidden="true" />; }
-export function LeafIcon({ className }: IconProps) { return <Leaf className={className} strokeWidth={1.75} aria-hidden="true" />; }
-export function FileIcon({ className }: IconProps) { return <File className={className} strokeWidth={1.75} aria-hidden="true" />; }
+export function FolderIcon({ className }: IconProps) { return <Folder className={className} strokeWidth={1.5} aria-hidden="true" />; }
+export function TruckIcon({ className }: IconProps) { return <Truck className={className} strokeWidth={1.5} aria-hidden="true" />; }
+export function PackageIcon({ className }: IconProps) { return <Package className={className} strokeWidth={1.5} aria-hidden="true" />; }
+export function ReceiptIcon({ className }: IconProps) { return <Receipt className={className} strokeWidth={1.5} aria-hidden="true" />; }
+export function CalendarIcon({ className }: IconProps) { return <Calendar className={className} strokeWidth={1.5} aria-hidden="true" />; }
+export function ClipboardIcon({ className }: IconProps) { return <Clipboard className={className} strokeWidth={1.5} aria-hidden="true" />; }
+export function ChartIcon({ className }: IconProps) { return <ChartColumn className={className} strokeWidth={1.5} aria-hidden="true" />; }
+export function WrenchIcon({ className }: IconProps) { return <Wrench className={className} strokeWidth={1.5} aria-hidden="true" />; }
+export function StoreIcon({ className }: IconProps) { return <Store className={className} strokeWidth={1.5} aria-hidden="true" />; }
+export function LeafIcon({ className }: IconProps) { return <Leaf className={className} strokeWidth={1.5} aria-hidden="true" />; }
+export function FileIcon({ className }: IconProps) { return <File className={className} strokeWidth={1.5} aria-hidden="true" />; }
 /// The viewer of a document (DOC5-A, `DocumentViewer`): bring a photo closer, take it away and turn it a quarter clockwise.
 export function ZoomInIcon(props: IconProps) { return <Icon {...props}><circle cx="11" cy="11" r="6.5"/><path d="m16 16 3.5 3.5M8.5 11h5M11 8.5v5"/></Icon>; }
 export function ZoomOutIcon(props: IconProps) { return <Icon {...props}><circle cx="11" cy="11" r="6.5"/><path d="m16 16 3.5 3.5M8.5 11h5"/></Icon>; }
@@ -423,8 +423,8 @@ export function RotateIcon(props: IconProps) { return <Icon {...props}><path d="
 export function ImageIcon(props: IconProps) { return <Icon {...props}><rect x="4" y="5" width="16" height="14" rx="1"/><circle cx="9" cy="10" r="1.5"/><path d="m20 16-4.5-4.5L7 19"/></Icon>; }
 /// The icons of a table row that used to be text buttons (2026-11-20): «Armar con la IA» in a topic of «Formularios que
 /// faltan», and «Restaurar» an option that would be deleted on Save.
-export function SparklesIcon({ className }: IconProps) { return <Sparkles className={className} strokeWidth={1.75} aria-hidden="true" />; }
-export function UndoIcon({ className }: IconProps) { return <Undo2 className={className} strokeWidth={1.75} aria-hidden="true" />; }
+export function SparklesIcon({ className }: IconProps) { return <Sparkles className={className} strokeWidth={1.5} aria-hidden="true" />; }
+export function UndoIcon({ className }: IconProps) { return <Undo2 className={className} strokeWidth={1.5} aria-hidden="true" />; }
 /// Play indicator on a video thumbnail (SO30-B, SO32, SO34).
 export function PlayIcon({ className }: IconProps) {
   return (

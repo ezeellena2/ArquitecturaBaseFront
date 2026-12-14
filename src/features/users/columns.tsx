@@ -3,7 +3,6 @@ import type { UserListItem } from "./api/users";
 import { userIdentifier } from "./identity";
 import { formatDateInZone } from "@/shared/lib/dateTime";
 import { cn } from "@/shared/lib/utils";
-import { Badge } from "@/shared/ui/badge";
 import type { Column } from "@/shared/ui/DataTable";
 import { CheckIcon, PencilIcon, PowerIcon, TrashIcon } from "@/shared/ui/icons";
 import { RowActions } from "@/shared/ui/RowActions";
@@ -79,15 +78,7 @@ function rolesCell(roles: readonly string[]) {
     return "—";
   }
 
-  return (
-    <span className="flex flex-wrap gap-1">
-      {roles.map((role) => (
-        <Badge key={role} variant="outline" className="text-[length:var(--text-caption)] font-medium text-[var(--color-content-muted)]">
-          {role}
-        </Badge>
-      ))}
-    </span>
-  );
+  return roles.join(", ");
 }
 
 /// Toda columna con un dato ordena (OT1-C, 2026-11-22) y su `id` es el campo de la lista blanca del backend

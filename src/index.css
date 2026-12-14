@@ -29,6 +29,7 @@
   --color-surface-header-foreground: #000000;
   --color-surface-header-border: var(--color-border);
   --color-border: #879786;
+  --color-menu-guide: color-mix(in srgb, var(--color-border) 60%, var(--color-surface));
 
   --color-content: #1e2b21;
 
@@ -408,6 +409,7 @@
     --color-content: var(--color-nav-foreground);
     --color-content-muted: var(--color-nav-muted);
     --color-border: var(--color-nav-border);
+    --color-menu-guide: color-mix(in srgb, var(--color-border) 60%, var(--color-surface));
     --color-brand-500: var(--color-nav-accent);
     --color-brand-600: var(--color-nav-accent);
     --color-brand-ink: var(--color-nav-ink);
@@ -421,6 +423,19 @@
   .subnavigation-surface {
     --color-surface: var(--color-subnav-surface);
     --color-surface-muted: var(--color-subnav-hover);
+    --color-menu-guide: color-mix(in srgb, var(--color-border) 60%, var(--color-surface));
+  }
+
+  /* Resolve the mix on each panel so an appearance preview can override its own palette. */
+  :is([data-slot="surface"], [data-slot="filter-bar"], .conversation-workspace) {
+    --color-panel-border: color-mix(in srgb, var(--color-border) 75%, var(--color-surface));
+  }
+
+  /* A short divider separates an expanded group from its next sibling without boxing the menu in. */
+  :is(.navigation-surface, .subnavigation-surface) li:has(> button[aria-expanded="true"]) + li {
+    margin-top: 0.25rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--color-menu-guide);
   }
 
   /* `--accent`, el fondo de los bloques de carga, se resuelve donde se declara: el de :root es el tono apagado de la
@@ -689,7 +704,7 @@ table {
 .assistant-proposal:not(:has(> .assistant-proposal-foot)) .assistant-proposal-body > .assistant-proposal-table:last-child tbody > tr:last-child { border-bottom: 0; }
 
 /* Internal assistant history, approved 2026-10-05. Native thread-list primitives use global tokens. */
-.conversation-workspace { display:flex; flex:1; min-height:0; min-width:0; border:1px solid var(--color-border); border-radius:var(--radius-card); overflow:hidden; }
+.conversation-workspace { display:flex; flex:1; min-height:0; min-width:0; border:1px solid var(--color-panel-border); border-radius:var(--radius-card); overflow:hidden; }
 .conversation-desktop-panel { flex:0 0 16rem; min-width:0; border-right:1px solid var(--color-border); background:var(--color-muted); }
 .conversation-panel-body { display:flex; height:100%; min-height:0; flex-direction:column; }
 .conversation-panel-heading { display:flex; height:3rem; padding:0 0.75rem 0 1rem; align-items:center; justify-content:space-between; }
