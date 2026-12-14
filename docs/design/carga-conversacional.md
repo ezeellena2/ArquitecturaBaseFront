@@ -29,6 +29,8 @@ privado y puede cambiar fuera de Git. El ejemplo es «Reporte de incidencia», d
    - Las preguntas que no se cargan conversando se nombran debajo de las casillas, en un aviso, con su motivo. El aviso
      también nombra las que más pesan cuando el formulario lleno no entra en la lectura del asistente (regla 7 del plan).
      Con el formulario de WhatsApp marcado se publica igual; sin él, «Publicar» queda apagado con ese motivo.
+   - Las dos casillas con su descripción a la vista son una excepción elegida en CC1-A a la regla de `visual-baseline.md`
+     («nunca una lista de casillas»).
    - Con sólo la conversación, el botón dice «Publicar» y el diálogo de siempre (PU1-A) muestra «Dónde se completa: En la app
      y conversando por WhatsApp» y «Se publica enseguida: la conversación no espera a Meta.».
    - Descartada CC1-B: un selector con cuatro modos.
@@ -79,5 +81,6 @@ alcanza.
 ## Estado
 
 Elegido el 2026-12-13 (AB-338). El editor y el diálogo de publicar se programaron en la etapa E3 (2026-12-13), ocultos hasta
-E6 por `form-conversation`; el aviso sale de las preguntas del borrador guardado (`conversationProblems`). El chat del operador
-sigue en la E4 del plan. Al programar, abrir los tableros y comparar la pantalla con ellos, no sólo con este documento.
+E6 por `form-conversation`. El aviso sale enseguida del borrador que se edita; sólo el peso de la lectura viene del servidor, al
+guardar (`conversationProblems`). Con sólo la conversación y preguntas que no entran, «Publicar» queda apagado con ese motivo.
+El chat del operador sigue en la E4 del plan. Al programar, abrir los tableros y comparar la pantalla con ellos, no sólo con este documento.
