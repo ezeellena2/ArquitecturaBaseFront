@@ -242,7 +242,10 @@
       "downloadingCount_one": "Received {{count}} file. Downloading it from WhatsApp and saving the response.",
       "downloadingCount_other": "Received {{count}} files. Downloading them from WhatsApp and saving the response.",
       "filesRejectedQuestion": "Could not save the file for “{{label}}”. The response was not saved.",
-      "alreadySaved": "Not saved: the send already has its response, <number>{{number}}.</number>"
+      "alreadySaved": "Not saved: the send already has its response, <number>{{number}}.</number>",
+      "conversational": "Version {{version}} · Completed by chat",
+      "open": "View response",
+      "approval": {"PendingApproval": "Waiting for approval", "Approved": "Approved", "Rejected": "Rejected"}
     },
     "catalogs": {
       "loading": "Preparing options for this person…",
@@ -462,5 +465,29 @@
       "keepMine": "Keep my changes",
       "same": "What is saved is the same as your draft."
     }
+  },
+  "load": {
+    "inCourse": "Entry in progress: {{form}}",
+    "paused": "Entry on hold: {{form}}",
+    "required": "{{filled}} of {{total}} required",
+    "awaitingConfirm": "waiting for confirmation",
+    "expires": "expires {{date}}",
+    "view": "View entry",
+    "discard": "Discard entry",
+    "discarding": "Discarding…",
+    "discardDescription": "The entry for {{form}} is discarded: no response is saved and the person gets no message.",
+    "uncertain": "We couldn't confirm the entry was discarded. Refresh the chat and check it before trying again.",
+    "dialogTitle": "Entry in progress · {{form}}",
+    "revision": "Revision {{revision}}",
+    "started": "started {{date}}",
+    "statePaused": "on hold",
+    "onlyPerson": "Only the person can confirm it. Discarding it sends them nothing.",
+    "loading": "Loading the data…",
+    "ended": "This entry has already ended.",
+    "photo": "Photo from {{date}}",
+    "document": "Document from {{date}}",
+    "tap": "Tapped «{{button}}» on the {{time}} summary",
+    "tapNoTime": "Tapped «{{button}}» on a summary",
+    "tapPaused": "The entry is on hold: nothing was saved"
   }
 }

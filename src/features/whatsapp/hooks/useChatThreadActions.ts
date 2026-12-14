@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { errorFeedback } from "@/shared/api/errorFeedback";
 import { dismissNotification, notify } from "@/shared/ui/notifications";
 import { changeMode, chatKey, reviewOutgoingById, type ChatMode, type Outgoing } from "../api/chat";
+import { discardLoad } from "../api/loads";
 
 // Thread writes and their confirmations stay separate from message presentation and the read queries.
 export function useChatThreadActions(id: string, refresh: () => Promise<unknown>) {
@@ -16,7 +17,9 @@ export function useChatThreadActions(id: string, refresh: () => Promise<unknown>
   // H2: the review goes by the id of the send, so another operator who can send reviews it too.
   const [review, setReviewReference] = useState<Pick<Outgoing, "id">>();
   const setReview = useCallback((operation: Pick<Outgoing, "id"> | undefined) => setReviewReference(operation ? { id: operation.id } : undefined), []);
-  function feedback(error: unknown, uncertain: "mode.uncertain" | "review.uncertain") {
+  // CC8-A: «Descartar la carga» goes with the revision the operator saw; another one is a 409, shown like any other.
+  const [discard, setDiscard] = useState<{ loadId: string; revision: number; form: string }>();
+  function feedback(error: unknown, uncertain: "mode.uncertain" | "review.uncertain" | "load.uncertain") {
     const result = errorFeedback(error, { writing: true });
     if (active.current && !["session", "cancelled"].includes(result.kind)) notify({ id: feedbackId, kind: "error", message: result.kind === "uncertain" ? t(uncertain) : result.detail ?? t("actionFailed") });
     if (active.current) void refresh();
@@ -31,5 +34,7 @@ export function useChatThreadActions(id: string, refresh: () => Promise<unknown>
     }, onError: error => feedback(error, "mode.uncertain"), onSettled: () => setMode(undefined) });
   const reviewing = useMutation({ retry: false, mutationFn: (operation: Pick<Outgoing, "id">) => reviewOutgoingById(id, operation.id),
     onSuccess: () => client.invalidateQueries({ queryKey: chatKey }), onError: error => feedback(error, "review.uncertain"), onSettled: () => setReviewReference(undefined) });
-  return { mode, setMode, review, setReview, changing, reviewing };
+  const discarding = useMutation({ retry: false, mutationFn: (next: { loadId: string; revision: number }) => discardLoad(id, next.loadId, next.revision),
+    onSuccess: () => client.invalidateQueries({ queryKey: chatKey }), onError: error => feedback(error, "load.uncertain"), onSettled: () => setDiscard(undefined) });
+  return { mode, setMode, review, setReview, changing, reviewing, discard, setDiscard, discarding };
 }

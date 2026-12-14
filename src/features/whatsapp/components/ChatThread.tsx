@@ -10,6 +10,8 @@ import { ApiError } from "@/shared/api/ApiError";
 import { useChatAudioTranscription } from "../hooks/useChatAudioTranscription";
 import { useChatThread } from "../hooks/useChatThread";
 import { useChatThreadActions } from "../hooks/useChatThreadActions";
+import { chatReadScopeKey } from "../hooks/useChatReadScope";
+import { ChatLoadBanner, ChatLoadDialog } from "./ChatLoad";
 import { buildTimeline, withAssistantEvents } from "../lib/timeline";
 import { ChatComposer, type ChatDraft } from "./ChatComposer";
 import { NeedsPersonBadge, NeedsPersonBanner } from "./ChatNeedsPerson";
@@ -29,7 +31,8 @@ export function ChatThread({ id, actor, readPermissions, timeZone, canSend, canC
   const { latest, history, messages, assistantEvents, read, formValuesRevoked, denyRead } = useChatThread(id, { actor, culture: i18n.resolvedLanguage ?? "es", permissions: readPermissions }, atBottom);
   const readOwner = JSON.stringify([actor, id, i18n.resolvedLanguage, [...new Set(readPermissions)].sort()]);
   useChatAudioTranscription({ owner: readOwner, contactId: id, enabled: readPermissions.includes("whatsapp.read") && latest.data?.contact.mode === "Manual", messages, onForbidden: denyRead });
-  const { mode, setMode, review, setReview, changing, reviewing } = useChatThreadActions(id, latest.refetch);
+  const { mode, setMode, review, setReview, changing, reviewing, discard, setDiscard, discarding } = useChatThreadActions(id, latest.refetch);
+  const [viewingLoad, setViewingLoad] = useState(false);
   const items = useMemo(() => withAssistantEvents(buildTimeline(messages, latest.data?.outgoing ?? []), assistantEvents), [messages, latest.data?.outgoing, assistantEvents]);
   // The history is memoized: its callbacks keep their identity while the reply is typed.
   const resendForm = useCallback(() => setFormOpenRequest(value => value + 1), []);
@@ -69,6 +72,11 @@ export function ChatThread({ id, actor, readPermissions, timeZone, canSend, canC
   const assistantOwner = JSON.stringify([actor, id, i18n.resolvedLanguage, [...new Set(readPermissions)].sort(), contact.modeRevision, sourceMessageId, contact.formEligibility?.recipientContextRevision]);
   const assistantContext = sourceMessageId ? { owner: assistantOwner, sourceMessageId, pointer: pointer?.sourceMessageId === sourceMessageId ? pointer : null, available: availability === "available" } : undefined;
   const mayReadEmail = readPermissions.includes("users.read");
+  // CC8-A: the values only with formrecords.read, like those of a response in the thread; a revocation closes the dialog.
+  const load = latest.data?.load;
+  const canViewLoad = latest.data?.canReadFormRecords === true && !latest.isError;
+  const canDiscardLoad = canSend && load?.state === "Paused" && !latest.isError;
+  if (viewingLoad && (!load || !canViewLoad)) setViewingLoad(false);
   const visibleEmail = mayReadEmail ? linkedAccount?.email : null;
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -87,6 +95,8 @@ export function ChatThread({ id, actor, readPermissions, timeZone, canSend, canC
         </div>
       </header>
       {contact.needsPerson ? <div className="p-3"><NeedsPersonBanner needsPerson={contact.needsPerson} /></div> : null}
+      {load ? <div className="p-3"><ChatLoadBanner load={load} timeZone={timeZone} onView={canViewLoad ? () => setViewingLoad(true) : undefined}
+        onDiscard={canDiscardLoad ? () => setDiscard({ loadId: load.loadId, revision: load.revision, form: load.form }) : undefined} /></div> : null}
       {latest.isError ? <div className="flex items-center justify-between gap-2 p-3 text-sm text-[var(--color-content-muted)]"><span>{t(forbidden ? "send.forbidden" : "stale")}</span>{retryAction}</div> : null}
       <ChatTimeline contactId={id} readOwner={readOwner} opensReceivedDocuments={readPermissions.includes("formdocuments.read")} onAudioForbidden={denyRead} onResendForm={canOpenForm&&canSend&&!latest.isError ? resendForm : undefined} items={items} formValuesRevoked={formValuesRevoked} actor={actor} timeZone={timeZone} canSend={canSend && !latest.isError}
         canReuse={!draft.attempt && !draft.form?.attempt && !draft.body} reviewing={reviewing.isPending ? reviewing.variables?.id : undefined} onReview={setReview}
@@ -102,6 +112,13 @@ export function ChatThread({ id, actor, readPermissions, timeZone, canSend, canC
         description={t(mode?.mode === "Assistant" ? "mode.assistantDescription" : "mode.manualDescription", { name: contact.profileName ?? contact.phoneNumber ?? t("unnamed") })} confirmLabel={t(mode?.mode === "Assistant" ? "mode.enableConfirm" : "mode.take")}
         pending={changing.isPending} pendingLabel={t(mode?.mode === "Assistant" ? "mode.enabling" : "mode.taking")}
         onConfirm={() => { if (mode && !forbidden && (mode.mode === "Manual" ? canSend : canEnableAssistant)) changing.mutate(mode); else setMode(undefined); }} />
+      {load && viewingLoad ? <ChatLoadDialog readRoot={[...chatReadScopeKey({ actor, culture: i18n.resolvedLanguage ?? "es", permissions: readPermissions }), "conversation", id]}
+        contactId={id} load={load} timeZone={timeZone} open onOpenChange={setViewingLoad} focusFallback={heading}
+        onDiscard={canSend ? next => { setViewingLoad(false); setDiscard(next); } : undefined} /> : null}
+      <ConfirmDialog focusFallback={heading} open={Boolean(discard)} onOpenChange={open => { if (!open) setDiscard(undefined); }} title={t("load.discard")}
+        description={t("load.discardDescription", { form: discard?.form ?? "" })} confirmLabel={t("load.discard")} destructive
+        pending={discarding.isPending} pendingLabel={t("load.discarding")}
+        onConfirm={() => { if (discard && canSend) discarding.mutate(discard); else setDiscard(undefined); }} />
       <ConfirmDialog open={Boolean(review)} onOpenChange={open => { if (!open) setReview(undefined); }} title={t("review.title")} description={t("review.confirmDescription")}
         confirmLabel={t("review.confirm")} pending={reviewing.isPending} pendingLabel={t("review.confirming")} onConfirm={() => { if (review) reviewing.mutate(review); }} />
     </div>

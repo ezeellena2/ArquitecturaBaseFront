@@ -3,6 +3,7 @@ import { readErrorMessage } from "@/shared/api/errorFeedback";
 import { notify } from "@/shared/ui/notifications";
 import { useCallback, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { Button } from "@/shared/ui/button";
 import { MessageCard } from "@/shared/ui/MessageCard";
 import { AlertTriangleIcon, CheckIcon, ClockIcon, FormIcon, InfoIcon } from "@/shared/ui/icons";
@@ -35,6 +36,7 @@ export function FormReplyCard({ reply, preserveViewport, onResend, actor="", tim
   const name = reply.name ?? t(["Downloading","RetryingFiles"].includes(reply.state)?"forms.reply.receiving":"forms.formLabel");
   const receivedDate=reply.receivedAtUtc?formatDateTimeInZone(reply.receivedAtUtc,i18n.resolvedLanguage??"es",timeZone):undefined;
   const completed = reply.state === "Completed";
+  const conversational = reply.state === "Completed" ? reply.conversational : undefined;
   const label = completed ? t("forms.reply.savedName", { name, number: reply.recordNumber }) : t("forms.reply.stateName", { name });
   const inactive = reply.state === "Rejected" && reply.rejectionCode === "Forms.Record.CatalogItemInactive";
   const fileRejection=reply.state==="Rejected"?fileRejectionText(reply.rejectionCode):undefined;
@@ -42,10 +44,13 @@ export function FormReplyCard({ reply, preserveViewport, onResend, actor="", tim
   const kept = reply.state === "Rejected" ? reply.savedNumber : undefined;
   const StateIcon = ["Pending","Downloading","RetryingFiles"].includes(reply.state) ? ClockIcon : reply.state === "Rejected" ? AlertTriangleIcon : InfoIcon;
   return <div ref={focusFallback} tabIndex={-1} role="group" aria-label={label}>
-    <MessageCard icon={<FormIcon className="size-4" />} title={name} description={t("forms.reply.label")}>
+    <MessageCard icon={<FormIcon className="size-4" />} title={name} description={conversational ? t("forms.reply.conversational", { version: conversational.versionNumber }) : t("forms.reply.label")}>
       {completed ? <>
         {reply.values !== null && !filePermissionLost ? <FormReplyValues rows={reply.values} actor={actor} recordId={reply.recordId} onForbidden={loseFilePermission} onFileError={reportFileError} focusFallback={focusFallback} date={receivedDate} preserveViewport={preserveViewport} /> : null}
         <p className="flex items-start gap-2 border-t border-[var(--color-border)] bg-[var(--color-success-50)] px-3 py-2 text-sm text-[var(--color-success-700)]"><CheckIcon className="mt-0.5 size-4 shrink-0" /><span><Trans t={t} i18nKey="forms.reply.saved" values={{ number: reply.recordNumber }} components={recordNumber} /></span></p>
+        {conversational?.approval ? <p className="flex items-start gap-2 border-t border-[var(--color-border)] px-3 py-2 text-sm">{conversational.approval === "PendingApproval" ? <ClockIcon className="mt-0.5 size-4 shrink-0" /> : <InfoIcon className="mt-0.5 size-4 shrink-0" />}{t(`forms.reply.approval.${conversational.approval}`)}</p> : null}
+        {/* CC8-A: «Ver respuesta», only for whoever reads its values. */}
+        {conversational && reply.recordId && reply.values !== null && !filePermissionLost ? <div className="flex justify-end border-t border-[var(--color-border)] px-3 py-2"><Button asChild variant="outline" size="sm"><Link to={`/formularios/${conversational.definitionId}/respuestas/${reply.recordId}`}>{t("forms.reply.open")}</Link></Button></div> : null}
         {/* What arrived stays as it was; the mark says it was later corrected or voided (CW10-A, CW11-A). */}
         {reply.amendment ? <p className="flex items-start gap-2 border-t border-[var(--color-border)] px-3 py-2 text-sm text-[var(--color-content-muted)]"><InfoIcon className="mt-0.5 size-4 shrink-0" />{t(reply.amendment === "Replaced" ? "forms.reply.corrected" : "forms.reply.voided", { number: reply.recordNumber })}</p> : null}
         {reply.values === null || filePermissionLost ? <p className="flex items-start gap-2 border-t border-[var(--color-border)] px-3 py-2 text-sm"><InfoIcon className="mt-0.5 size-4 shrink-0" />{t(reply.valuesRevoked || filePermissionLost ? "forms.reply.revoked" : "forms.reply.noPermission")}</p> : null}

@@ -48,6 +48,8 @@ interface TimelineContent {
   /** W1-A: the point of a received location, or null once the history was cleared. */
   location: MapPoint | null;
   formReply: FormReplyPresentation | null;
+  /** CC-D9: a tap on a load's summary that was only marked, or null. */
+  loadTap: { summaryAtUtc?: string } | null;
   origin: MessageOrigin;
   purpose: MessagePurpose;
   accessEventKind: AccessEventKind | null;
@@ -81,7 +83,8 @@ export function buildTimeline(messages: readonly ChatMessage[], outgoing: readon
     direction: message.direction === "Outbound" ? "outgoing" : "incoming", body: message.purpose === "Access" || message.kind === "FlowReply" ? null : message.body, kind: message.kind,
     form: (message.kind === "Flow" || message.kind === "LocationRequest") && message.purpose !== "Access" ? readFormMetadata(message.form) : null,
     location: message.kind === "Location" ? message.location ?? null : null,
-    formReply: message.kind === "FlowReply" && message.purpose !== "Access" ? toFormReplyPresentation(message.formReply ?? null) : null,
+    formReply: (message.kind === "FlowReply" || message.formReply?.state === "Completed" && message.formReply.conversational) && message.purpose !== "Access" ? toFormReplyPresentation(message.formReply ?? null) : null,
+    loadTap: message.purpose === "Access" ? null : message.loadTap ?? null,
     origin: message.origin,
     purpose: message.purpose ?? "Unclassified", accessEventKind: message.accessEventKind ?? null,
     operatorUserId: message.operatorUserId,
@@ -102,7 +105,7 @@ export function buildTimeline(messages: readonly ChatMessage[], outgoing: readon
     failureCode: operation.failureCode ?? null,
     source: "outgoing", operation, key: `outgoing:${operation.id}`, occurredAtUtc: operation.requestedAtUtc,
     direction: "outgoing", body: operation.body, kind: operation.kind ?? "Text", form: operation.kind === "Flow" || operation.kind === "LocationRequest" ? readFormMetadata(operation.form) : null, location: null, author: operation.origin === "Assistant" ? "assistant" : operation.origin === "FormAction" || !operation.operatorUserId ? "automatic" : "operator", operatorUserId: operation.operatorUserId,
-    origin: operation.origin, purpose: "Business", accessEventKind: null, formReply: null,
+    origin: operation.origin, purpose: "Business", accessEventKind: null, formReply: null, loadTap: null,
     delivery: deliveryStatus(operation.state),
   });
   items.sort(byInstant);

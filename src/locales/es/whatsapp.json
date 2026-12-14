@@ -242,7 +242,10 @@
       "downloadingCount_one": "Recibimos {{count}} archivo. Lo estamos bajando de WhatsApp y guardando la respuesta.",
       "downloadingCount_other": "Recibimos {{count}} archivos. Los estamos bajando de WhatsApp y guardando la respuesta.",
       "filesRejectedQuestion": "No pudimos guardar el archivo de «{{label}}». No se guardó la respuesta.",
-      "alreadySaved": "No se guardó: el envío ya tiene su respuesta, <number>{{number}}.</number>"
+      "alreadySaved": "No se guardó: el envío ya tiene su respuesta, <number>{{number}}.</number>",
+      "conversational": "Versión {{version}} · Cargada conversando",
+      "open": "Ver respuesta",
+      "approval": {"PendingApproval": "Queda por aprobar", "Approved": "Aprobada", "Rejected": "Rechazada"}
     },
     "catalogs": {
       "loading": "Preparando las opciones para esta persona…",
@@ -462,5 +465,29 @@
       "keepMine": "Conservar mis cambios",
       "same": "Lo guardado es igual a tu borrador."
     }
+  },
+  "load": {
+    "inCourse": "Carga en curso: {{form}}",
+    "paused": "Carga en pausa: {{form}}",
+    "required": "{{filled}} de {{total}} obligatorias",
+    "awaitingConfirm": "falta que confirme",
+    "expires": "vence {{date}}",
+    "view": "Ver la carga",
+    "discard": "Descartar la carga",
+    "discarding": "Descartando…",
+    "discardDescription": "Se descarta la carga de {{form}}: no se guarda ninguna respuesta y no le llega ningún mensaje a la persona.",
+    "uncertain": "No se pudo confirmar si la carga se descartó. Actualizá el chat y revisala antes de volver a intentarlo.",
+    "dialogTitle": "Carga en curso · {{form}}",
+    "revision": "Revisión {{revision}}",
+    "started": "empezó {{date}}",
+    "statePaused": "en pausa",
+    "onlyPerson": "Sólo la persona puede confirmarla. Descartarla no le manda nada.",
+    "loading": "Cargando los datos…",
+    "ended": "Esta carga ya terminó.",
+    "photo": "Foto del {{date}}",
+    "document": "Documento del {{date}}",
+    "tap": "Tocó «{{button}}» del resumen de las {{time}}",
+    "tapNoTime": "Tocó «{{button}}» de un resumen",
+    "tapPaused": "La carga está en pausa: no se guardó"
   }
 }

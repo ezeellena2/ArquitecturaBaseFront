@@ -6,6 +6,8 @@ import type { FormReplyDisplayRow, FormReplyDisplayValue } from './formReplyValu
 export type FormReplyPresentation = { readonly fileCount?:number; readonly receivedAtUtc?:string } & (
   | { readonly state: 'Pending' | 'Downloading' | 'RetryingFiles' | 'Rejected' | 'Unrecognized' | 'Unavailable'; readonly name: string | null; readonly rejectionCode?: string | null; readonly rejectedQuestion?: string | null; readonly savedNumber?: string }
   | { readonly state: 'Completed'; readonly name: string; readonly recordNumber: string; readonly recordId?:string; readonly amendment?: 'Replaced' | 'Voided';
+      /** CC8-A: «Cargada conversando», its approval and «Ver respuesta», which opens the form's response. */
+      readonly conversational?: { readonly definitionId: string; readonly versionNumber: number; readonly approval?: 'PendingApproval' | 'Approved' | 'Rejected' };
       readonly values: readonly FormReplyDisplayRow[] | null; readonly valuesRevoked?: boolean; readonly messageRemoved?: boolean });
 
 function answer(row: FormReplyValue): FormReplyDisplayValue {
@@ -22,5 +24,6 @@ export function toFormReplyPresentation(reply: FormReply | null): FormReplyPrese
   const metadata={...(reply.fileCount===undefined?{}:{fileCount:reply.fileCount}),...(reply.receivedAtUtc===undefined?{}:{receivedAtUtc:reply.receivedAtUtc})};
   if (reply.state !== 'Completed') return reply.state==='Rejected' ? { ...metadata,state:reply.state,name:reply.name,rejectionCode:reply.rejectionCode,rejectedQuestion:reply.rejectedQuestion,...(reply.savedNumber===undefined?{}:{savedNumber:reply.savedNumber}) } : {...metadata,state:reply.state,name:reply.name};
   return { ...metadata,state: 'Completed', name: reply.name, recordNumber: reply.number, recordId:reply.recordId, ...(reply.amendment ? { amendment: reply.amendment } : {}),
+    ...(reply.conversational ? { conversational: { definitionId: reply.definitionId, versionNumber: reply.versionNumber, ...(reply.approval ? { approval: reply.approval } : {}) } } : {}),
     values: reply.values?.map(row => ({ id: row.fieldId, label: row.label, answer: answer(row) })) ?? null };
 }

@@ -3,6 +3,7 @@ import { chatAudioSchema, type ChatAudio } from "./audio";
 import { api } from "@/shared/api/httpClient";
 import { formRecordNumberSchema, readThreadFormReplies, type FormReply } from "./formReplies";
 import type { ChatFormMetadata, FormEligibility, LinkedAccount } from "./forms";
+import { loadStripSchema, type ChatLoad } from "./loads";
 import { assistantExplanationSchema, assistantFieldsSchema, assistantListButtonSchema, assistantListRowsSchema, assistantSuggestionPointerSchema, assistantQuickRepliesSchema,
   type AssistantExplanation, type AssistantSuggestionPointer } from "./assistant";
 
@@ -78,6 +79,7 @@ const spreadsheetRowsSchema = z.strictObject({
   return keys.size === listed.length && repeats.every(row => keys.has(rowKey(row))) && (named.every(Boolean) || !named.some(Boolean));
 });
 export type SpreadsheetRows = z.infer<typeof spreadsheetRowsSchema>;
+const loadTapSchema = z.strictObject({ summaryAtUtc: instant.optional() });
 export type MessagePurpose = "Unclassified" | "Business" | "Access";
 export type AccessEventKind = "SignInCode" | "VerifyPhoneCode" | "Invitation" | "AccessRequested" | "AccessInstructions";
 export type OutgoingState = "Pending" | "Sending" | "Accepted" | "Failed" | "Uncertain" | "Reviewed";
@@ -117,6 +119,8 @@ export interface ChatMessage {
   listButton?: string;
   /** Task 9: the Flow the assistant sent for a file the person sent; its body, which may say what it read, needs formrecords.read. */
   loadsFile?: true;
+  /** CC-D9 (AB-338): a tap on a load's summary while a person had the conversation: it was only marked. */
+  loadTap?: { summaryAtUtc?: string };
 }
 export interface Outgoing {
   assistant: AssistantExplanation | null; quickReplies: string[] | null; origin: MessageOrigin; kind?: "Text" | "Flow" | "Document" | "QuickReplies" | "LocationRequest"; form?: ChatFormMetadata | null; recoveryPath?: string | null;
@@ -137,7 +141,9 @@ export interface Outgoing {
   loadsFile?: true;
 }
 /** `assistantEvents` (AS4): what the assistant decided without a message in the page's span, oldest first. */
-export interface Thread { assistantSuggestion: AssistantSuggestionPointer | null; assistantAvailability: AssistantAvailability; contact: Chat; messages: ChatMessage[]; outgoing: Outgoing[]; beforeAtUtc: string | null; beforeId: string | null; canReadFormRecords?: boolean; assistantEvents?: AssistantEvent[] }
+export interface Thread { assistantSuggestion: AssistantSuggestionPointer | null; assistantAvailability: AssistantAvailability; contact: Chat; messages: ChatMessage[]; outgoing: Outgoing[]; beforeAtUtc: string | null; beforeId: string | null; canReadFormRecords?: boolean; assistantEvents?: AssistantEvent[];
+  /** CC8-A: the load in course of the conversation; absent when there is none. */
+  load?: ChatLoad }
 /** A page of the inbox and whether another one follows: the server reads it without counting every contact (A2, 2026-12-12). */
 export interface Chats { items: Chat[]; page: number; pageSize: number; hasNext: boolean }
 /** The quick filter of the inbox: all, the unread ones or the ones that need a person (AS4). */
@@ -171,6 +177,8 @@ export const getThread = async (id: string, cursor?: { at: string; id: string },
   if (thread.messages.some(row => !receivedDocumentSchema.optional().safeParse(thread.canReadFormRecords === true ? row.document : withoutReadFields(row.document)).success)) return unsupported();
   // «Por qué lo propuso» is no value of a response: it is checked for every reader, and `withoutFormReplyValues` keeps it.
   if ([...thread.messages, ...thread.outgoing].some(row => !spreadsheetRowsSchema.optional().safeParse(row.spreadsheetRows).success)) return unsupported();
+  if (!loadStripSchema.optional().safeParse(thread.load).success
+    || thread.messages.some(row => !loadTapSchema.optional().safeParse(row.loadTap).success)) return unsupported();
   return readThreadFormReplies({ ...thread, assistantAvailability: availability.data });
 };
 export const markRead = (id: string, throughSequence: number) => api.put<void>(`${base}/${id}/read`, { throughSequence });

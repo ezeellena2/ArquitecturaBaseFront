@@ -51,13 +51,26 @@ const noRecord = { recordId: z.null(), number: z.null(), values: z.null() };
 const schema = z.discriminatedUnion('state', [
   // A response later corrected («Replaced») or voided («Voided») keeps what arrived and says so (CW10-A, CW11-A).
   z.strictObject({ state: z.literal('Completed'), ...historical, ...fileMetadata, recordId: guid, number, values: values.nullable(),
-    amendment: z.enum(['Replaced', 'Voided']).optional() }),
+    amendment: z.enum(['Replaced', 'Voided']).optional(),
+    // CC8-A (AB-338): the response of a load conversed with the assistant, on the tap that confirmed it, with its approval.
+    conversational: z.literal(true).optional(), approval: z.enum(['PendingApproval', 'Approved', 'Rejected']).optional() }),
   z.strictObject({ state: z.literal('Pending'), ...optionalHistorical, ...fileMetadata, ...noRecord }),
   z.strictObject({ state: z.literal('Downloading'), ...optionalHistorical, ...fileMetadata, ...noRecord }),
   z.strictObject({ state: z.literal('RetryingFiles'), ...optionalHistorical, ...fileMetadata, ...noRecord }),
   // W3: the second response of a send is not saved (`Forms.Record.ReplayConflict`) and says the number of the one that was kept.
   z.strictObject({ state: z.literal('Rejected'), ...optionalHistorical, ...fileMetadata, ...noRecord, rejectionCode:text.optional(), rejectedQuestion:text.optional(), savedNumber: number.optional() }),
   z.strictObject({ state: z.literal('Unrecognized'), definitionId: z.null(), versionId: z.null(), versionNumber: z.null(), name: z.null(), ...fileMetadata, ...noRecord }),
+]);
+// A question of a load (CC8-A) reads like the value of a saved response; one of files lists the chat's copies instead.
+const loadFile = z.strictObject({ name: text.optional(), receivedAtUtc: z.iso.datetime({ offset: true }) });
+const loadFiles = { ...field, value: z.null(), files: z.array(loadFile).max(10) };
+export const loadQuestionSchema = z.discriminatedUnion('type', [
+  z.strictObject({ ...loadFiles, type: z.literal('photo') }),
+  z.strictObject({ ...loadFiles, type: z.literal('document') }),
+  ...scalars,
+  z.strictObject({ ...field, type: z.literal('multiChoice'), value: z.array(choice).max(20).nullable() }),
+  z.strictObject({ ...field, type: z.literal('location'), value: z.strictObject({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180),
+    accuracyMeters: z.number().int().min(0).max(100_000).optional() }).nullable() }),
 ]);
 export type FormReply = z.infer<typeof schema>;
 export type FormReplyValue = z.infer<typeof value>;
@@ -76,6 +89,9 @@ export function readThreadFormReplies(thread: Thread): Thread {
   const safeThread = allowed ? thread : withoutFormReplyValues(thread);
   return { ...safeThread, canReadFormRecords: allowed, messages: safeThread.messages.map(message => {
     const { formReply: discarded, ...safe } = message;
+    // A load's response comes on the tap that confirmed it, which keeps its button's title.
+    if (message.kind !== 'FlowReply' && message.direction === 'Inbound' && message.purpose !== 'Access' && discarded?.state === 'Completed'
+      && discarded.conversational === true) return { ...safe, formReply: readFormReply(discarded, allowed) };
     if (message.kind !== 'FlowReply') return safe;
     return { ...safe, body: null, formReply: message.direction === 'Inbound' && message.purpose !== 'Access' ? readFormReply(discarded, allowed) : null };
   }) };
