@@ -58,20 +58,40 @@ it("requires at least one of the two before saving", async () => {
   expect(store.writes).toHaveLength(writes);
 });
 
-it("names the saved questions that are not loaded conversing, with why, while the conversation is checked", async () => {
+it("names a question that does not load by chatting before saving, and keeps «Publicar» off with the conversation alone", async () => {
   const definition = store.definitions.get(fixtureFormId)!;
   const detail = await (await store.handle(new Request("http://localhost/api/forms/definitions/" + fixtureFormId))).json();
   const fieldId = definition.draft.fields[0]!.fieldId;
+  const stored = { ...definition, draft: { ...definition.draft, channelModes: ["conversation" as const] } };
   server.use(http.get("/api/forms/definitions/" + fixtureFormId, () => HttpResponse.json({ ...detail,
-    definition: { ...wireDefinition(definition), conversationProblems: [{ fieldId, code: "Forms.Conversation.Rows" }] } })));
+    definition: { ...wireDefinition(stored), conversationProblems: [{ fieldId, code: "Forms.Conversation.ReadingTooLarge" }] } })));
   renderRouteWithProviders("/formularios/" + fixtureFormId);
   const group = await screen.findByRole("group", { name: "Por WhatsApp, se completa" });
-  expect(within(group).queryByRole("status")).not.toBeInTheDocument();
-  await userEvent.click(within(group).getByRole("checkbox", { name: "Conversando con el asistente" }));
   const notice = within(group).getByRole("status");
-  expect(notice).toHaveTextContent("1 pregunta no se puede cargar conversando");
-  expect(notice).toHaveTextContent("tiene renglones.");
-  expect(notice).toHaveTextContent("Se publica igual: el asistente ofrece el formulario de WhatsApp.");
-  await userEvent.click(within(group).getByRole("checkbox", { name: "En el formulario de WhatsApp" }));
-  expect(notice).toHaveTextContent("no se puede publicar");
+  expect(notice).toHaveTextContent("hace que el formulario lleno no entre en la lectura del asistente");
+  expect(notice).toHaveTextContent("Con el formulario de WhatsApp marcado, se publica igual");
+  expect(screen.getByRole("button", { name: "Publicar" })).toHaveAttribute("aria-disabled", "true");
+  expect(screen.getByRole("button", { name: "Publicar" })).toHaveAccessibleDescription("Marcá «En el formulario de WhatsApp» o cambiá las preguntas que no se cargan conversando.");
+});
+
+it("shows a reason of type as soon as the question is edited, before saving", async () => {
+  renderRouteWithProviders("/formularios/" + fixtureFormId);
+  const group = await screen.findByRole("group", { name: "Por WhatsApp, se completa" });
+  await userEvent.click(within(group).getByRole("checkbox", { name: "Conversando con el asistente" }));
+  expect(within(group).queryByRole("status")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Agregar bloque" }));
+  expect(within(group).getByRole("status")).toHaveTextContent("tiene renglones.");
+});
+
+it("leaves no modes when «Sólo en la app» is chosen", async () => {
+  renderRouteWithProviders("/formularios/" + fixtureFormId);
+  const group = await screen.findByRole("group", { name: "Por WhatsApp, se completa" });
+  await userEvent.click(within(group).getByRole("checkbox", { name: "Conversando con el asistente" }));
+  const button = screen.getByRole("button", { name: "Dónde se completa En la app y por WhatsApp" });
+  await act(async () => { button.focus(); });
+  await userEvent.keyboard("{Enter}");
+  await userEvent.click(within(await screen.findByRole("listbox")).getByRole("option", { name: "Sólo en la app" }));
+  await act(async () => { await userEvent.click(screen.getByRole("button", { name: "Guardar borrador" })); });
+  expect(store.writes.at(-1)?.draft.appOnly).toBe(true);
+  expect(store.writes.at(-1)?.draft).not.toHaveProperty("channelModes");
 });

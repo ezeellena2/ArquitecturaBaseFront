@@ -69,18 +69,19 @@
   "conversationNotice": {
     "title_one": "{{count}} question cannot be loaded by chatting",
     "title_other": "{{count}} questions cannot be loaded by chatting",
-    "stillPublishes": "It publishes anyway: the assistant offers the WhatsApp form.",
-    "blocksPublishing": "Without the WhatsApp form checked, it cannot be published.",
-    "list": "{{list}}: {{reason}}",
+    "note": "With the WhatsApp form checked, it publishes anyway and the assistant offers the form. Without it, “Publish” stays off for this reason.",
+    "publishReason": "Check “In the WhatsApp form” or change the questions that cannot be loaded by chatting.",
+    "quoted": "“{{name}}”",
     "reasons": {
-      "Forms.Conversation.Rows": "has rows.",
-      "Forms.Conversation.CameraOnly": "asks for the camera, and in the chat a photo's source is unknown.",
-      "Forms.Conversation.MultipleChoice": "takes several choices.",
-      "Forms.Conversation.Location": "asks for the location.",
-      "Forms.Conversation.DependentList": "has a list that depends on another answer.",
-      "Forms.Conversation.ChooseFirst": "is chosen first by a field.",
-      "Forms.Conversation.ReadingTooLarge": "is too large for the assistant to read: lower its maximum length."
-    }
+      "Forms.Conversation.Rows": "“{{name}}” has rows.",
+      "Forms.Conversation.CameraOnly": "“{{name}}” asks for the camera, and in the chat a photo's source is unknown.",
+      "Forms.Conversation.MultipleChoice": "“{{name}}” takes several choices.",
+      "Forms.Conversation.Location": "“{{name}}” asks for the location.",
+      "Forms.Conversation.DependentList": "“{{name}}” has a list that depends on another answer.",
+      "Forms.Conversation.ChooseFirst": "“{{name}}” is chosen first by a field."
+    },
+    "tooLarge_one": "{{list}} keeps the filled form from fitting in what the assistant reads: shorten its text, options or files.",
+    "tooLarge_other": "{{list}} keep the filled form from fitting in what the assistant reads: shorten their texts, options or files."
   },
   "appPreviewHint": "Illustrative preview of loading in the app. Catalog questions bring their options when loading.",
   "appPreviewCatalog": "The catalog options show when loading.",
@@ -1507,7 +1508,9 @@
     "deleted": "Deleted",
     "deletedHint": "This form was deleted. Remove the suggestion to save.",
     "appOnly": "Only in the app",
-    "appOnlyHint": "This form is completed only in the app and WhatsApp doesn't suggest it. Remove the suggestion to save."
+    "appOnlyHint": "This form is completed only in the app and WhatsApp doesn't suggest it. Remove the suggestion to save.",
+    "conversationOnly": "Chatting only",
+    "conversationOnlyHint": "This form is completed by chatting only and WhatsApp does not suggest it. Remove the suggestion to save."
   },
   "missing": {
     "title": "Missing forms",

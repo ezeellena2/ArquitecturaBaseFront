@@ -59,3 +59,17 @@ it("publishes the conversation alone at once, saying where, without Meta (CC1-A)
   expect(row("Dónde se completa")).toHaveTextContent("En la app y conversando por WhatsApp");
   expect(screen.getByText("Se publica enseguida: la conversación no espera a Meta.")).toBeInTheDocument();
 });
+
+it("says both ways only when nothing keeps the conversation out (regla 8)", async () => {
+  const both = { ...value, draft: { ...value.draft, channelModes: ["channelForm" as const, "conversation" as const] } };
+  current = byWhatsApp;
+  await mount({ channels: true }, both);
+  expect(row("Dónde se completa")).toHaveTextContent("En la app, con el formulario y conversando");
+});
+
+it("says the WhatsApp form alone when a question does not load by chatting", async () => {
+  const both = { ...value, draft: { ...value.draft, channelModes: ["channelForm" as const, "conversation" as const] } };
+  current = { ...byWhatsApp, warnings: [{ fieldId: value.draft.fields[0]!.fieldId!, path: "draft.fields[0]", code: "Forms.Conversation.Rows", message: "Todavía no." }] };
+  await mount({ channels: true }, both);
+  expect(row("Dónde se completa")).toHaveTextContent("En la app y por WhatsApp");
+});

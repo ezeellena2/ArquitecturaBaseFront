@@ -32,7 +32,7 @@ import { RevisionHistoryButton,RevisionHistoryPanel } from "./RevisionHistory";
 export interface FormSuggestionsSectionProps { readonly definitionId:string;readonly definitionRevision:number;readonly publishedVersionId?:string|null;readonly scope:FormReadScope;readonly timeZoneId?:string;readonly onDirtyChange:(dirty:boolean)=>void }
 // What an unavailable target says by its state: its badge and, with «Hint», why Save stays off until it is removed (BA6). One
 // that moved to «Sólo en la app» is not offered by WhatsApp either (SA4-A).
-const unavailableKeys={Deactivated:"suggestions.deactivated",Deleted:"suggestions.deleted",AppOnly:"suggestions.appOnly"} as const;
+const unavailableKeys={Deactivated:"suggestions.deactivated",Deleted:"suggestions.deleted",AppOnly:"suggestions.appOnly",ConversationOnly:"suggestions.conversationOnly"} as const;
 
 export function FormSuggestionsSection(props:FormSuggestionsSectionProps) {
   const {t}=useTranslation("forms");

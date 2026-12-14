@@ -101,6 +101,8 @@ export function PublicationCheckDialog({ scope, id, revision, value, dirty, canS
   // CC1-A: with the conversation alone the version is published at once, without Meta, like «Sólo en la app».
   const completion = appOnly ? "app" : completionOf(value.draft);
   const atOnce = completion === "app" || completion === "conversation";
+  // With both checked and a question that does not load by chatting, the version keeps only the WhatsApp form (regla 8).
+  const shownCompletion = completion === "both" && check.result?.warnings.some(warning => warning.code.startsWith("Forms.Conversation.")) ? "channels" : completion;
   const publishedCultures = atOnce ? (result?.cultures ?? []).filter(culture => culture.isComplete).sort((a, b) => Number(b.isOriginal) - Number(a.isOriginal)).map(culture => culture.culture)
     : [...new Set(result?.channels.flatMap(channel => channel.cultures) ?? [])];
   const untranslated = result?.cultures.filter(culture => !culture.isOriginal && !culture.isComplete) ?? [];
@@ -147,7 +149,7 @@ export function PublicationCheckDialog({ scope, id, revision, value, dirty, canS
     // RG6-A: the published questions that entered the block are new ones, not removed and added.
     ...diff?.baseVersionId && diff.movedToRows?.length ? [row("movedToRows", t("publication.movedToRowsRow"), currentNames(diff.movedToRows))] : [],
     // SA3-A: where the new version is completed; without a channel there is nothing to say (SA5).
-    ...channels ? [row("completedIn", t("completedIn.label"), t(completionKey[completion]))] : [],
+    ...channels ? [row("completedIn", t("completedIn.label"), t(completionKey[shownCompletion]))] : [],
   ];
   const languageRows = (): DataListItem[] => !publishedCultures.length || monolingual ? [] : [
     row("languages", t("publication.languagesRow"), <span className="flex flex-wrap items-center gap-x-1">
@@ -181,6 +183,7 @@ export function PublicationCheckDialog({ scope, id, revision, value, dirty, canS
             ...!monolingual ? [row("languages", t("publication.languagesRow"), skeleton("w-52"))] : [],
             ...!prefixLocked ? [row("prefix", t("publication.prefixRow"), skeleton("w-36"))] : [],
           ]} />
+          {completion === "conversation" ? <div className="mt-4">{skeleton("w-72")}</div> : null}
         </div>
       </div>
     </Surface>
@@ -213,7 +216,7 @@ export function PublicationCheckDialog({ scope, id, revision, value, dirty, canS
       <Surface title={t("publication.summary")} headingLevel={3} padded>
         <DataList items={[...summaryRows(result.diff), ...languageRows(), ...prefixRows()]} />
       </Surface>
-      {completion === "conversation" ? <p className={muted}>{t("publication.conversationAtOnce")}</p> : null}
+      {completion === "conversation" && !result.issues.length ? <p className={muted}>{t("publication.conversationAtOnce")}</p> : null}
     </div> : null;
   // Why Publish is off is its reason: a problem, the expired check, a publication in progress or a channel not available.
   const publishReason = !result || accepting ? null : expired ? t("publication.expired") : result.issues.length ? t("publication.fixFirst", { count: result.issues.length })

@@ -1,5 +1,5 @@
 import { ConversationCompletion } from "../components/ConversationCompletion";
-import { channelModesOf, completionOf } from "../completion";
+import { channelModesOf, completionOf, conversationNotices } from "../completion";
 import { useQueryClient } from "@tanstack/react-query";
 import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -97,6 +97,7 @@ export function FormEditorPage() {
   const { data: user } = useCurrentUser();
   const scope: FormReadScope = { actorId: user?.id ?? null, culture: i18n.language.startsWith("en") ? "en" : "es", permissions: user?.permissions ?? [] };
   const detail = useFormDefinition(scope, formId);
+  const presentation = useSystemPresentation();
   // Changing the menu language reads the detail again under its own key. Meanwhile, or if that read fails, the editor keeps
   // the last one of the same actor, permissions and form read in the other language, and its draft: translating is editing
   // the same form. In the same language nothing is retained: a removed detail (a deleted form) leaves the editor as before.
@@ -113,7 +114,8 @@ export function FormEditorPage() {
     notify({ id: detailFeedbackId, kind: "error", message: readErrorMessage(detail.error, t) });
   }, [detail.error, detailFeedbackId, t]);
   useEffect(() => { if (reactivateOnOpen && detail.data && detail.isFetchedAfterMount && !detail.isError) void navigate(location.pathname + location.search, { replace: true, state: null }); }, [reactivateOnOpen, detail.data, detail.isFetchedAfterMount, detail.isError, navigate, location.pathname, location.search]);
-  if (!user || formId && (detail.isPending && !loaded || reactivateOnOpen && !detail.isFetchedAfterMount)) return <Page title={t(formId ? "title" : "new")}><Spinner /></Page>;
+  // The installed features decide what the form card shows: waiting for them keeps the checkboxes of WhatsApp from pushing it down.
+  if (!user || presentation.isPending || formId && (detail.isPending && !loaded || reactivateOnOpen && !detail.isFetchedAfterMount)) return <Page title={t(formId ? "title" : "new")}><Spinner /></Page>;
   if (!scope.permissions.includes("formtemplates.read") || detail.error instanceof ApiError && detail.error.status === 403) return <ForbiddenPage title={t("title")} />;
   if (formId && (!loaded || reactivateOnOpen && detail.isError)) return <Page title={t("title")} backTo={{ to: "/formularios", label: t("title") }}><EmptyState title={t(detail.error instanceof ApiError && detail.error.status === 404 ? "notFound" : "detailFailed")} action={<Button type="button" variant="outline" onClick={() => void detail.refetch()}>{t("common:actions.retry")}</Button>} /></Page>;
   // The menu language is not part of the key: the editor shows the same draft in the new language.
@@ -224,6 +226,8 @@ function FormEditor({ scope, initial, timeZoneId, onPublicationChanged, reactiva
     ? presentation.data.installedFeatures.includes("form-channels") && presentation.data.installedFeatures.includes("assistant") : true);
   // Off, the zone shows only its switch: a problem of what it hides goes to the common notice.
   const readingOn = readingShown && !!value?.draft.documentReading?.enabled;
+  // «Por WhatsApp, se completa» shows while a channel carries the conversation; hidden, an error of it goes to the common notice.
+  const conversationShown = !!value && value.draft.appOnly !== true && (presentation.data?.installedFeatures?.includes("form-conversation") ?? false);
   // Once a question is drawn, focuses the control `control` picks inside it.
   const focusQuestion = useCallback((localId: string, control: (container: HTMLElement | undefined) => HTMLElement | null | undefined) => requestAnimationFrame(() => {
     if (!active.current) return;
@@ -278,7 +282,7 @@ function FormEditor({ scope, initial, timeZoneId, onPublicationChanged, reactiva
     const visiblePaths = issue.fields?.filter(field => /^(name(?:\.(es|en))?|prefix|offerWhen|draft\.fields|draft\.submitLabel(?:\.(es|en))?)$/.test(field.path)
       || /\.(calculation|showWhen)(?:\.|$)/.test(field.path) || /^draft\.fields\[\d+\]$/.test(field.path)
       || /\.(label|help)(?:\.(es|en))?$/.test(field.path) || /\.(type|required|maxLength|options|selection(?:\.(?:minSelected|maxSelected))?)$/.test(field.path) || /\.source(?:\.|$)/.test(field.path)
-      || !!field.sectionLocalId || readingShown && field.path === "draft.documentReading" || readingOn && field.path.startsWith("draft.documentReading.")).map(field => field.path) ?? [];
+      || conversationShown && field.path === "draft.channelModes" || !!field.sectionLocalId || readingShown && field.path === "draft.documentReading" || readingOn && field.path.startsWith("draft.documentReading.")).map(field => field.path) ?? [];
     const feedback = errorFeedback(issue.error, { writing: session?.phase === "Unconfirmed", fields: visiblePaths });
     if (issue.kind === "validation" && visiblePaths.length) {
       const first = issue.fields?.find(field => visiblePaths.includes(field.path));
@@ -297,7 +301,7 @@ function FormEditor({ scope, initial, timeZoneId, onPublicationChanged, reactiva
     notify({ id: feedbackId, kind: feedback.kind === "wait" ? "warning" : "error", message,
       description: feedback.traceId && issue.kind !== "uncertain" ? t("common:errors.traceId", { traceId: feedback.traceId }) : undefined,
       action: conflict ? { label: t("review"), onClick: () => { if (active.current) { reviewReturnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; void readCurrent.current().then(success => { if (success && active.current) setReviewOpen(true); }); } } } : undefined });
-  }, [editor.issue, feedbackId, t, session?.phase, restartCooldown, readingShown, readingOn]);
+  }, [editor.issue, feedbackId, t, session?.phase, restartCooldown, readingShown, readingOn, conversationShown]);
   // Save stays enabled with an invalid range: trying it opens the first question with one and focuses its first marked control, without sending.
   // A calculation or a condition still to complete stops it the same way, and says so from then on (CA1-A, CO1-A).
   const invalidRangeQuestion = () => value?.draft.fields.find(q => hasInvalidFileCounts([q]) || hasInvalidSelectionCounts([q]) || calculationIncomplete(q) || conditionIncomplete(q));
@@ -348,6 +352,10 @@ function FormEditor({ scope, initial, timeZoneId, onPublicationChanged, reactiva
   const conversationOffered = installedFeatures?.includes("form-conversation") ?? false;
   const completion = appOnly ? "app" : completionOf(value.draft);
   const channelForm = !appOnly && channelModesOf(value.draft).includes("channelForm");
+  // CC1-A: with the conversation alone, a question that does not load by chatting keeps «Publicar» off. With unsaved changes the
+  // dialog asks to save first.
+  const conversationBlocks = conversationOffered && !dirty && completion === "conversation"
+    && conversationNotices(value, session.confirmed?.conversationProblems ?? [], contentCulture).count > 0;
   const visibleIssues = [...(editor.issue?.fields ?? []), ...publicationFieldIssues(value, [...publication.status?.issues ?? [], ...locatedIssue ? [locatedIssue] : []])];
   const errorFor = (path: string) => visibleIssues.find(issue => issue.path === path || path !== "draft.fields" && issue.path.startsWith(`${path}.`))?.messages[0];
   // The name and the final button show an error of either language under the visible field.
@@ -456,7 +464,7 @@ function FormEditor({ scope, initial, timeZoneId, onPublicationChanged, reactiva
     {scope.permissions.includes("formtemplates.manage") ? <DisabledReason reason={saveEnabled ? waitReason : null}><Button ref={saveButton} type="button" variant={scope.permissions.includes("formtemplates.publish") && session.confirmed ? "outline" : "default"} disabled={!saveEnabled || cooldown.isRunning} pending={saving} onClick={() => void operate(editor.save)}>{t(saving ? "saving" : "save")}</Button></DisabledReason> : null}
     {canPublish && session.confirmed ? <PublicationActions publication={publication} progress={progress} onReplay={() => void publication.replay()} /> : null}
     {/* While a publication goes on, Publish says why it is off; its other reasons (saving, a review) stay silent. */}
-    {canPublish && session.confirmed ? <DisabledReason reason={publicationBlocks ? progress.publishReason : null}><Button ref={publicationAction} type="button" disabled={knownDeleted || deactivated && !lifecycle?.canReactivate || frozen || editor.busy || publicationBlocks} onClick={() => openPublication(publicationAction.current)}>{t(deactivated ? "lifecycle.reactivate" : appOnly || completion === "conversation" ? "publication.publish" : "publication.title")}</Button></DisabledReason> : null}
+    {canPublish && session.confirmed ? <DisabledReason reason={publicationBlocks ? progress.publishReason : conversationBlocks ? t("conversationNotice.publishReason") : null}><Button ref={publicationAction} type="button" disabled={knownDeleted || deactivated && !lifecycle?.canReactivate || frozen || editor.busy || publicationBlocks || conversationBlocks} onClick={() => openPublication(publicationAction.current)}>{t(deactivated ? "lifecycle.reactivate" : appOnly || completion === "conversation" ? "publication.publish" : "publication.title")}</Button></DisabledReason> : null}
     {"definition" in initial && initial.capabilities.canPreview && projection?.activeVersion && !appOnly ? <Button type="button" variant="outline" onClick={() => setPreviewOpen(true)}>{t("publication.previewAction")}</Button> : null}
     {/* AC1-A: after the task and what leads elsewhere, the ⋮ with «Carpetas…» of a saved form (CP2-A) and its lifecycle. */}
     {lifecycle && (scope.permissions.includes("formtemplates.publish") || scope.permissions.includes("formtemplates.manage")) ? <FormLifecycleMenu canManage={scope.permissions.includes("formtemplates.manage")} canPublish={canPublish} onDelete={() => { deletionFallback.current = lifecycleAction.current; setDeletionOpen(true); }} onFolders={"definition" in initial && scope.permissions.includes("formtemplates.manage") && !knownDeleted ? () => setFoldersOpen(true) : undefined} triggerRef={lifecycleAction} lifecycle={lifecycle} blocked={knownDeleted || frozen || editor.busy || publicationPending} onDeactivate={() => setDeactivationOpen(true)} onReactivate={() => openPublication(lifecycleAction.current)} /> : null}
@@ -502,7 +510,7 @@ function FormEditor({ scope, initial, timeZoneId, onPublicationChanged, reactiva
               }} />
           </FormField> : null}
           {!appOnly && conversationOffered ? <div className="sm:col-span-2" data-completion><ConversationCompletion value={value} culture={contentCulture} disabled={readOnly}
-            problems={session.confirmed?.conversationProblems ?? []} error={incompleteShown && completion === "none" ? t("completedIn.chooseOne") : undefined}
+            problems={session.confirmed?.conversationProblems ?? []} error={incompleteShown && completion === "none" ? t("completedIn.chooseOne") : errorFor("draft.channelModes")}
             onChange={next => change(channelModesOf(next.draft).includes("channelForm") ? next : withoutIncompleteLookups(next))} /></div> : null}
           {/* SA2-A: completed only in the app, the assistant does not offer it; what was written stays saved. */}
           {!appOnly ? <div className="sm:col-span-2"><FormField label={t("offerWhen")} help={t("offerWhenHint")} error={errorFor("offerWhen")}><Textarea readOnly={readOnly} maxLength={1000} value={value.offerWhen ?? ""} onChange={event => change({ ...value, offerWhen: event.target.value || null })} /></FormField></div> : null}
@@ -562,7 +570,7 @@ function FormEditor({ scope, initial, timeZoneId, onPublicationChanged, reactiva
   </Page>
 
   {previewOpen && "definition" in initial && initial.capabilities.canPreview && projection?.activeVersion ? <OfficialFormPreview key={projection.activeVersion.versionId} definitionId={initial.definition.id} versionId={projection.activeVersion.versionId} versionNumber={projection.activeVersion.versionNumber} cultures={projection.activeVersion.cultures} culture={scope.culture} originalCulture={value.draft.culture} onClose={() => setPreviewOpen(false)} /> : null}
-  {deactivationOpen && scope.permissions.includes("formtemplates.publish") && session.confirmed ? <FormDeactivationDialog id={session.confirmed.id} name={confirmedName} focusFallback={lifecycleAction} timeZoneId={timeZoneId} scope={scope} appOnly={projection?.activeVersion?.appOnly === true} expectedRevision={session.confirmed.revision} onRevisionMismatch={() => { setDeactivationOpen(false); editor.requireReview(new ApiError(409, { code: "Forms.Draft.RevisionConflict" })); }} onComplete={confirmDeactivation} onObserved={() => Promise.all([queryClient.invalidateQueries({ queryKey: formActorKey(scope.actorId) }), queryClient.invalidateQueries({ queryKey: folderActorKey(scope.actorId) }), queryClient.invalidateQueries({ queryKey: ["form-overview", overviewScope.owner] }), queryClient.invalidateQueries({ queryKey: ["form-responses", responseScope.owner] })]).then(() => undefined)} onClose={() => setDeactivationOpen(false)} /> : null}
+  {deactivationOpen && scope.permissions.includes("formtemplates.publish") && session.confirmed ? <FormDeactivationDialog id={session.confirmed.id} name={confirmedName} focusFallback={lifecycleAction} timeZoneId={timeZoneId} scope={scope} appOnly={projection?.activeVersion?.appOnly === true || projection?.activeVersion?.channelModes?.includes("channelForm") === false} expectedRevision={session.confirmed.revision} onRevisionMismatch={() => { setDeactivationOpen(false); editor.requireReview(new ApiError(409, { code: "Forms.Draft.RevisionConflict" })); }} onComplete={confirmDeactivation} onObserved={() => Promise.all([queryClient.invalidateQueries({ queryKey: formActorKey(scope.actorId) }), queryClient.invalidateQueries({ queryKey: folderActorKey(scope.actorId) }), queryClient.invalidateQueries({ queryKey: ["form-overview", overviewScope.owner] }), queryClient.invalidateQueries({ queryKey: ["form-responses", responseScope.owner] })]).then(() => undefined)} onClose={() => setDeactivationOpen(false)} /> : null}
   {foldersOpen && "definition" in initial ? <ItemFoldersDialog kind="definitions" id={initial.definition.id} name={displayName} focusFallback={lifecycleAction} onClose={() => setFoldersOpen(false)} /> : null}
   {deletionOpen && session.confirmed && scope.permissions.includes("formtemplates.manage") ? <FormDeletionDialog id={session.confirmed.id} name={confirmedName} prefix={session.confirmed.prefix} hasPublishedVersion={!!projection?.activeVersion && !lifecycle?.publishedOnlyInApp} revision={session.confirmed.revision} scope={scope} focusFallback={deletionFallback} onChanged={() => { deletionFallback.current = host.current?.querySelector<HTMLElement>('[data-form-text="name"]') ?? null; void queryClient.invalidateQueries({ queryKey: formActorKey(scope.actorId) }); void queryClient.invalidateQueries({ queryKey: folderActorKey(scope.actorId) }); }} onClose={() => { if (!deletionFallback.current?.isConnected) deletionFallback.current = lifecycleAction.current ?? host.current?.querySelector<HTMLElement>('[data-form-text="name"]') ?? null; setDeletionOpen(false); }} onDeleted={() => { guard.allowNextNavigation(); void queryClient.invalidateQueries({ queryKey: folderActorKey(scope.actorId) }); void navigate("/formularios", { replace: true }); queryClient.removeQueries({ queryKey: formDetailKey(scope, session.confirmed!.id) }); void queryClient.invalidateQueries({ queryKey: formActorKey(scope.actorId) }); void queryClient.invalidateQueries({ queryKey: ["form-overview", overviewScope.owner] }); void queryClient.invalidateQueries({ queryKey: ["form-responses", responseScope.owner] }); }} /> : null}
   {publicationOpen && session.confirmed && scope.permissions.includes("formtemplates.publish") ? <PublicationCheckDialog onCloseAutoFocus={event => { if (publicationLeadsToRange.current) { publicationLeadsToRange.current = false; event.preventDefault(); return; } const target = [publicationReturnFocus.current, publicationAction.current, lifecycleAction.current].find(node => node?.isConnected && !node.matches(':disabled, [aria-disabled="true"]')); if (target) { event.preventDefault(); target.focus(); } }} key={session.confirmed.revision + ":" + [...scope.permissions].sort().join(",")} scope={scope} id={session.confirmed.id} revision={session.confirmed.revision} reactivation={deactivated && lifecycle ? { name: confirmedName, nextRecordNumber: lifecycle.nextRecordNumber } : undefined} savedAt={"definition" in initial ? formatDateTimeInZone(initial.audit.lastChangedAtUtc, scope.culture, timeZoneId) : undefined} prefixLocked={session.confirmed.prefixLocked} appOnly={appOnly} channels={channels} leavesChannels={appOnly && channels && !!projection?.activeVersion && !projection.activeVersion.appOnly} value={value} dirty={dirty} canSave={editor.canSave && !cooldown.isRunning} accepting={publication.busy} onAccept={(body, checked) => {

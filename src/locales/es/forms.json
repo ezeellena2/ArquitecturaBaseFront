@@ -69,18 +69,19 @@
   "conversationNotice": {
     "title_one": "{{count}} pregunta no se puede cargar conversando",
     "title_other": "{{count}} preguntas no se pueden cargar conversando",
-    "stillPublishes": "Se publica igual: el asistente ofrece el formulario de WhatsApp.",
-    "blocksPublishing": "Mientras no esté marcado el formulario de WhatsApp, no se puede publicar.",
-    "list": "{{list}}: {{reason}}",
+    "note": "Con el formulario de WhatsApp marcado, se publica igual y el asistente ofrece el formulario. Sin él, «Publicar» queda apagado con este motivo.",
+    "publishReason": "Marcá «En el formulario de WhatsApp» o cambiá las preguntas que no se cargan conversando.",
+    "quoted": "«{{name}}»",
     "reasons": {
-      "Forms.Conversation.Rows": "tiene renglones.",
-      "Forms.Conversation.CameraOnly": "pide la cámara, y en el chat no se sabe de dónde salió una foto.",
-      "Forms.Conversation.MultipleChoice": "es de elegir varias.",
-      "Forms.Conversation.Location": "pide la ubicación.",
-      "Forms.Conversation.DependentList": "tiene una lista que depende de otra respuesta.",
-      "Forms.Conversation.ChooseFirst": "se elige primero por un campo.",
-      "Forms.Conversation.ReadingTooLarge": "pesa demasiado para la lectura del asistente: bajá su largo máximo."
-    }
+      "Forms.Conversation.Rows": "«{{name}}» tiene renglones.",
+      "Forms.Conversation.CameraOnly": "«{{name}}» pide la cámara, y en el chat no se sabe de dónde salió una foto.",
+      "Forms.Conversation.MultipleChoice": "«{{name}}» es de elegir varias.",
+      "Forms.Conversation.Location": "«{{name}}» pide la ubicación.",
+      "Forms.Conversation.DependentList": "«{{name}}» tiene una lista que depende de otra respuesta.",
+      "Forms.Conversation.ChooseFirst": "«{{name}}» se elige primero por un campo."
+    },
+    "tooLarge_one": "{{list}} hace que el formulario lleno no entre en la lectura del asistente: achicá su texto, sus opciones o sus archivos.",
+    "tooLarge_other": "{{list}} hacen que el formulario lleno no entre en la lectura del asistente: achicá sus textos, opciones o archivos."
   },
   "appPreviewHint": "Vista previa orientativa de la carga en la app. Las preguntas de catálogo traen sus opciones al cargar.",
   "appPreviewCatalog": "Las opciones del catálogo se ven al cargar.",
@@ -1507,7 +1508,9 @@
     "deleted": "Eliminado",
     "deletedHint": "Este formulario fue eliminado. Quitá la sugerencia para guardar.",
     "appOnly": "Sólo en la app",
-    "appOnlyHint": "Este formulario se completa sólo en la app y WhatsApp no lo sugiere. Quitá la sugerencia para guardar."
+    "appOnlyHint": "Este formulario se completa sólo en la app y WhatsApp no lo sugiere. Quitá la sugerencia para guardar.",
+    "conversationOnly": "Sólo conversando",
+    "conversationOnlyHint": "Este formulario se completa sólo conversando y WhatsApp no lo sugiere. Quitá la sugerencia para guardar."
   },
   "missing": {
     "title": "Formularios que faltan",

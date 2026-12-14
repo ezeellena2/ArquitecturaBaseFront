@@ -138,11 +138,15 @@ export function createFormFixtureStore(culture: FormCulture = "es", scenario = "
   }
   // SA1-A: the visit completed only in the app, still a draft.
   if (scenario === "forms-publication-app-only") { const original = definitions.get(fixtureFormId)!; definitions.set(fixtureFormId, { ...original, draft: { ...original.draft, appOnly: true } }); }
-  // CC1-A: the visit also loaded by chatting, with a question the saved draft says does not load.
-  if (scenario === "forms-conversation") {
+  // CC1-A: the visit also completed by chatting. «forms-conversation» adds a block of items, which does not load by chatting;
+  // «forms-conversation-only» leaves the conversation alone.
+  if (scenario === "forms-conversation" || scenario === "forms-conversation-only") {
     const original = definitions.get(fixtureFormId)!;
-    definitions.set(fixtureFormId, { ...original, conversationProblems: [{ fieldId: original.draft.fields[0]!.fieldId, code: "Forms.Conversation.Rows" }],
-      draft: { ...original.draft, channelModes: ["channelForm", "conversation"] } });
+    const block = scenario === "forms-conversation";
+    definitions.set(fixtureFormId, { ...original, draft: { ...original.draft, channelModes: block ? ["channelForm", "conversation"] : ["conversation"],
+      fields: block ? [...original.draft.fields,
+        { fieldId: guid(181), key: key(guid(181)), type: "group", label: { es: "Artículos", en: "Items" }, help: null, required: false, rows: { minRows: 0, maxRows: 5 } },
+        { fieldId: guid(183), key: key(guid(183)), type: "decimal", label: { es: "Cantidad", en: "Quantity" }, help: null, required: true, repeated: true }] : original.draft.fields } });
   }
   // CA1-A, CO1-A and BI1-A: an invoice copied from the library, with a condition, the amount of each item and the total.
   if (scenario === "forms-library-engine") definitions.set(fixtureFormId, engineDefinition(culture));
@@ -326,13 +330,16 @@ export function createFormFixtureStore(culture: FormCulture = "es", scenario = "
         message: culture === "es" ? "El texto supera el límite del componente. Revisá el texto indicado." : "The text exceeds the component limit. Review the indicated text.", limit: 20, culture: definition.draft.culture }] : [];
       const warnings = blocked && !minimum ? [{ fieldId: definition.draft.fields[0]!.fieldId, path: "draft.fields[0].source.match", code: "Forms.Publication.OptionsPerRecipientHigh",
         message: culture === "es" ? "Revisá el máximo de opciones por persona frente al límite de WhatsApp." : "Review the maximum options per person against the WhatsApp limit.", limit: 200, maximum: 230 }] : [];
-      const available = !blocked && (scenario.startsWith("forms-publication") || scenario.startsWith("forms-languages-") || scenario.startsWith("forms-lifecycle"));
+      const conversation = scenario.startsWith("forms-conversation");
+      if (conversation && group >= 0) warnings.push({ fieldId: definition.draft.fields[group]!.fieldId, path: "draft.fields[" + group + "]", code: "Forms.Conversation.Rows" as never,
+        message: culture === "es" ? "Los bloques de renglones todavía no se cargan conversando." : "Blocks of rows are not loaded by chatting yet.", limit: undefined as never, maximum: undefined as never });
+      const available = !blocked && (conversation || scenario.startsWith("forms-publication") || scenario.startsWith("forms-languages-") || scenario.startsWith("forms-lifecycle"));
       const cultures = fixturePublicationCultures(definition);
       const complete = cultures.filter(item => item.isComplete).map(item => item.culture);
       const activeVersion = overview(definition.id).activeVersion;
       const previousCultures = activeVersion?.cultures ?? [];
       return json({ definitionId: definition.id, draftRevision: definition.revision, nextVersionNumber: nextVersionNumber(definition.id), compatibility: blocked ? "Blocked" : "LocallyValidated",
-        canAccept: available, acceptanceAvailability: available || blocked ? "Available" : "Unavailable", cultures, channels: [{ channelId: "phone", profileRevision: "fixture-v1", compatibility: blocked ? "Blocked" : "LocallyValidated", externalEvidence: "Pending", cultures: complete }], issues, warnings,
+        canAccept: available, acceptanceAvailability: available || blocked ? "Available" : "Unavailable", cultures, channels: definition.draft.channelModes?.includes("channelForm") === false ? [] : [{ channelId: "phone", profileRevision: "fixture-v1", compatibility: blocked ? "Blocked" : "LocallyValidated", externalEvidence: "Pending", cultures: complete }], issues, warnings,
         checkToken: available ? "fixture-publication-ticket" : null, checkExpiresAtUtc: available ? "2099-10-10T16:00:00Z" : null,
         diff: { baseVersionId: activeVersion?.versionId ?? null, added: activeVersion ? [] : definition.draft.fields.map(q => q.fieldId), changed: [], removed: [], addedCultures: complete.filter(value => !previousCultures.includes(value)), removedCultures: previousCultures.filter(value => !complete.includes(value)) } });
     }

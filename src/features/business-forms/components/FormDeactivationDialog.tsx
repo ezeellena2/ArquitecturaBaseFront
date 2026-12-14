@@ -21,7 +21,7 @@ import type { FormDeactivation } from "../api/response";
 import { administrativeName } from "../editorModel";
 import { formScopeKey, usePrivateQueryCleanup, type FormReadScope } from "../hooks/useFormQueries";
 export function FormDeactivationDialog({ id, name, scope, appOnly = false, expectedRevision, onRevisionMismatch, onComplete, onObserved, onClose, focusFallback, timeZoneId }: {
- timeZoneId?: string; id: string; name: string; scope: FormReadScope; /** The active version is completed only in the app (SA3-A). */ appOnly?: boolean; expectedRevision?: number; onRevisionMismatch?: () => void;
+ timeZoneId?: string; id: string; name: string; scope: FormReadScope; /** The active version has no form in WhatsApp: only in the app (SA3-A) or only conversing (CC1-A). */ appOnly?: boolean; expectedRevision?: number; onRevisionMismatch?: () => void;
  onComplete: (result: FormDeactivation, expectedRevision: number) => void | Promise<void>; onObserved: () => void | Promise<void>; onClose: () => void; focusFallback?: RefObject<HTMLElement | null>;
 }) {
  const { t } = useTranslation("forms");

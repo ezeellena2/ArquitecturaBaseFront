@@ -1,5 +1,5 @@
 import { localizedValue } from "./editorModel";
-import type { ChannelMode, ConversationProblem, DraftEditorValue, FormCulture } from "./model";
+import type { ChannelMode, ConversationProblem, DraftEditorValue, DraftQuestion, FormCulture } from "./model";
 
 type Draft = DraftEditorValue["draft"];
 const modes: readonly ChannelMode[] = ["channelForm", "conversation"];
@@ -27,15 +27,30 @@ export function withChannelMode(draft: Draft, mode: ChannelMode, checked: boolea
   return next.length === 1 && next[0] === "channelForm" ? rest : { ...rest, channelModes: next };
 }
 
-/** The saved questions that are not loaded conversing, by reason, with the names the editor shows now. */
-export function conversationNotices(problems: readonly ConversationProblem[], value: DraftEditorValue, culture: FormCulture) {
-  const reasons = new Map<ConversationProblem["code"], string[]>();
-  let count = 0;
-  for (const problem of problems) {
-    const question = value.draft.fields.find(item => item.fieldId?.toLowerCase() === problem.fieldId.toLowerCase());
-    if (!question) continue;
-    count++;
-    reasons.set(problem.code, [...reasons.get(problem.code) ?? [], localizedValue(question.label, culture, value.draft.culture)]);
+// Why a question of the draft being edited is not loaded conversing, by its type and origin (the server's rule, so it shows before
+// saving). Only the size of the reading needs the server.
+function exclusion(question: DraftQuestion): ConversationProblem["code"] | null {
+  if (question.type === "group") return "Forms.Conversation.Rows";
+  if (question.type === "multiChoice") return "Forms.Conversation.MultipleChoice";
+  if (question.type === "location") return "Forms.Conversation.Location";
+  if (question.type === "photo" && question.files.photoSource === "camera") return "Forms.Conversation.CameraOnly";
+  const source = question.type === "choice" ? question.source : null;
+  if (source?.groupBy) return "Forms.Conversation.ChooseFirst";
+  if (source?.match?.some(match => "questionId" in match && !!match.questionId)) return "Forms.Conversation.DependentList";
+  return null;
+}
+
+/** The questions that are not loaded conversing, with their names now; `serverProblems` are those of the saved draft. */
+export function conversationNotices(value: DraftEditorValue, serverProblems: readonly ConversationProblem[], culture: FormCulture) {
+  const name = (question: DraftQuestion) => localizedValue(question.label, culture, value.draft.culture);
+  const excluded: { code: ConversationProblem["code"]; name: string; key: string }[] = [];
+  const tooLarge: string[] = [];
+  const saved = new Set(serverProblems.filter(problem => problem.code === "Forms.Conversation.ReadingTooLarge").map(problem => problem.fieldId.toLowerCase()));
+  for (const question of value.draft.fields) {
+    if ("repeated" in question && question.repeated) continue;
+    const code = exclusion(question);
+    if (code) excluded.push({ code, name: name(question), key: question.localId });
+    else if (question.fieldId && saved.has(question.fieldId.toLowerCase())) tooLarge.push(name(question));
   }
-  return { count, reasons: [...reasons].map(([code, names]) => ({ code, names })) };
+  return { count: excluded.length + tooLarge.length, excluded, tooLarge };
 }
