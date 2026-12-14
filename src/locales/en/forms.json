@@ -56,7 +56,31 @@
     "label": "Where it is completed",
     "channels": "In the app and on WhatsApp",
     "app": "Only in the app",
-    "hint": "With “Only in the app” it is loaded from “Forms” and does not appear on WhatsApp. What is completed on WhatsApp can also be loaded in the app. It applies from the version you publish."
+    "hint": "With “Only in the app” it is loaded from “Forms” and does not appear on WhatsApp. What is completed on WhatsApp can also be loaded in the app. It applies from the version you publish.",
+    "conversation": "In the app and by chatting on WhatsApp",
+    "both": "In the app, with the form and by chatting",
+    "byChannel": "On WhatsApp, it is completed",
+    "channelForm": "In the WhatsApp form",
+    "channelFormDescription": "It opens with «Open form». Publishing waits for Meta's approval.",
+    "conversationMode": "Chatting with the assistant",
+    "conversationDescription": "The person tells it by text, audio, photos or documents and confirms a summary. It does not wait for Meta.",
+    "chooseOne": "Check at least one."
+  },
+  "conversationNotice": {
+    "title_one": "{{count}} question cannot be loaded by chatting",
+    "title_other": "{{count}} questions cannot be loaded by chatting",
+    "stillPublishes": "It publishes anyway: the assistant offers the WhatsApp form.",
+    "blocksPublishing": "Without the WhatsApp form checked, it cannot be published.",
+    "list": "{{list}}: {{reason}}",
+    "reasons": {
+      "Forms.Conversation.Rows": "has rows.",
+      "Forms.Conversation.CameraOnly": "asks for the camera, and in the chat a photo's source is unknown.",
+      "Forms.Conversation.MultipleChoice": "takes several choices.",
+      "Forms.Conversation.Location": "asks for the location.",
+      "Forms.Conversation.DependentList": "has a list that depends on another answer.",
+      "Forms.Conversation.ChooseFirst": "is chosen first by a field.",
+      "Forms.Conversation.ReadingTooLarge": "is too large for the assistant to read: lower its maximum length."
+    }
   },
   "appPreviewHint": "Illustrative preview of loading in the app. Catalog questions bring their options when loading.",
   "appPreviewCatalog": "The catalog options show when loading.",
@@ -193,6 +217,7 @@
   "languageMissing_one": "{{count}} untranslated",
   "languageMissing_other": "{{count}} untranslated",
   "publication": {
+    "conversationAtOnce": "It publishes at once: chatting does not wait for Meta.",
     "title": "Publish on WhatsApp",
     "publish": "Publish",
     "saveFirst": "Save your changes first",

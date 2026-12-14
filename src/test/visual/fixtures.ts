@@ -433,7 +433,7 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
       ...scenario === "forms-files" ? ["form-files"] : [],
       ...assistantFixture || aiScenario || businessScenario || scenario?.startsWith("forms-library-reading") || usageFixture ? ["assistant"] : [],
       ...businessScenario ? ["place-search"] : [], ...helpdeskFixture ? ["helpdesk"] : [],
-      ...whatsappInstalled ? ["form-channels", "whatsapp"] : [], ...externalDatabasesFixture?.installed || mcpFixture ? ["external-databases"] : [],
+      ...whatsappInstalled ? ["form-channels", "whatsapp"] : [], ...scenario === "forms-conversation" ? ["form-conversation"] : [], ...externalDatabasesFixture?.installed || mcpFixture ? ["external-databases"] : [],
       ...mcpFixture?.installed ? ["mcp"] : []] });
     if (path === "/api/settings") return json(settings);
     if (scenario === "dark-palette" && path === "/api/forms/person-attributes") return json({ items: [] });

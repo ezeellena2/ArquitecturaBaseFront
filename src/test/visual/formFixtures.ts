@@ -138,6 +138,12 @@ export function createFormFixtureStore(culture: FormCulture = "es", scenario = "
   }
   // SA1-A: the visit completed only in the app, still a draft.
   if (scenario === "forms-publication-app-only") { const original = definitions.get(fixtureFormId)!; definitions.set(fixtureFormId, { ...original, draft: { ...original.draft, appOnly: true } }); }
+  // CC1-A: the visit also loaded by chatting, with a question the saved draft says does not load.
+  if (scenario === "forms-conversation") {
+    const original = definitions.get(fixtureFormId)!;
+    definitions.set(fixtureFormId, { ...original, conversationProblems: [{ fieldId: original.draft.fields[0]!.fieldId, code: "Forms.Conversation.Rows" }],
+      draft: { ...original.draft, channelModes: ["channelForm", "conversation"] } });
+  }
   // CA1-A, CO1-A and BI1-A: an invoice copied from the library, with a condition, the amount of each item and the total.
   if (scenario === "forms-library-engine") definitions.set(fixtureFormId, engineDefinition(culture));
   // DOC1: «Pagos de clientes», a copy of «Comprobante de transferencia» that reads documents, with a lookup in «Clientes».

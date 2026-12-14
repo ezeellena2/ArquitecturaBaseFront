@@ -1,3 +1,5 @@
+import { ConversationCompletion } from "../components/ConversationCompletion";
+import { channelModesOf, completionOf } from "../completion";
 import { useQueryClient } from "@tanstack/react-query";
 import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -218,7 +220,7 @@ function FormEditor({ scope, initial, timeZoneId, onPublicationChanged, reactiva
   const value = session?.value;
   // DOC1: «Lectura de documentos» shows where WhatsApp completes the form, as «Dónde se completa» says (SA2-A), and with the AI that
   // reads (the assistant's module); hidden, it keeps what was saved and an error of it goes to the common notice.
-  const readingShown = !!value && value.draft.appOnly !== true && (presentation.data?.installedFeatures
+  const readingShown = !!value && channelModesOf(value.draft).includes("channelForm") && (presentation.data?.installedFeatures
     ? presentation.data.installedFeatures.includes("form-channels") && presentation.data.installedFeatures.includes("assistant") : true);
   // Off, the zone shows only its switch: a problem of what it hides goes to the common notice.
   const readingOn = readingShown && !!value?.draft.documentReading?.enabled;
@@ -303,6 +305,12 @@ function FormEditor({ scope, initial, timeZoneId, onPublicationChanged, reactiva
   const standard = session?.confirmed?.standard;
   const standardTitle = useFormStandardName(scope, standard);
   async function operate(action: () => Promise<FormDefinitionSnapshot | undefined>) {
+    // CC1-A: with WhatsApp chosen, at least one of its two ways; the server requires it too.
+    if (action === editor.save && value && completionOf(value.draft) === "none") {
+      setIncompleteShown(true);
+      requestAnimationFrame(() => host.current?.querySelector<HTMLElement>("[data-completion] [role='checkbox']")?.focus());
+      return;
+    }
     const invalidRange = action === editor.save ? invalidRangeQuestion() : undefined;
     if (invalidRange) {
       setIncompleteShown(true);
@@ -335,6 +343,11 @@ function FormEditor({ scope, initial, timeZoneId, onPublicationChanged, reactiva
   const installedFeatures = presentation.data?.installedFeatures;
   const channels = installedFeatures ? installedFeatures.includes("form-channels") : true;
   const appOnly = !channels || value.draft.appOnly === true;
+  // CC1-A: the checkboxes show only while a channel carries the conversation. The Flow's limits, preview and zones are of the form of
+  // WhatsApp; with the conversation alone the version is published at once, like «Sólo en la app».
+  const conversationOffered = installedFeatures?.includes("form-conversation") ?? false;
+  const completion = appOnly ? "app" : completionOf(value.draft);
+  const channelForm = !appOnly && channelModesOf(value.draft).includes("channelForm");
   const visibleIssues = [...(editor.issue?.fields ?? []), ...publicationFieldIssues(value, [...publication.status?.issues ?? [], ...locatedIssue ? [locatedIssue] : []])];
   const errorFor = (path: string) => visibleIssues.find(issue => issue.path === path || path !== "draft.fields" && issue.path.startsWith(`${path}.`))?.messages[0];
   // The name and the final button show an error of either language under the visible field.
@@ -443,7 +456,7 @@ function FormEditor({ scope, initial, timeZoneId, onPublicationChanged, reactiva
     {scope.permissions.includes("formtemplates.manage") ? <DisabledReason reason={saveEnabled ? waitReason : null}><Button ref={saveButton} type="button" variant={scope.permissions.includes("formtemplates.publish") && session.confirmed ? "outline" : "default"} disabled={!saveEnabled || cooldown.isRunning} pending={saving} onClick={() => void operate(editor.save)}>{t(saving ? "saving" : "save")}</Button></DisabledReason> : null}
     {canPublish && session.confirmed ? <PublicationActions publication={publication} progress={progress} onReplay={() => void publication.replay()} /> : null}
     {/* While a publication goes on, Publish says why it is off; its other reasons (saving, a review) stay silent. */}
-    {canPublish && session.confirmed ? <DisabledReason reason={publicationBlocks ? progress.publishReason : null}><Button ref={publicationAction} type="button" disabled={knownDeleted || deactivated && !lifecycle?.canReactivate || frozen || editor.busy || publicationBlocks} onClick={() => openPublication(publicationAction.current)}>{t(deactivated ? "lifecycle.reactivate" : appOnly ? "publication.publish" : "publication.title")}</Button></DisabledReason> : null}
+    {canPublish && session.confirmed ? <DisabledReason reason={publicationBlocks ? progress.publishReason : null}><Button ref={publicationAction} type="button" disabled={knownDeleted || deactivated && !lifecycle?.canReactivate || frozen || editor.busy || publicationBlocks} onClick={() => openPublication(publicationAction.current)}>{t(deactivated ? "lifecycle.reactivate" : appOnly || completion === "conversation" ? "publication.publish" : "publication.title")}</Button></DisabledReason> : null}
     {"definition" in initial && initial.capabilities.canPreview && projection?.activeVersion && !appOnly ? <Button type="button" variant="outline" onClick={() => setPreviewOpen(true)}>{t("publication.previewAction")}</Button> : null}
     {/* AC1-A: after the task and what leads elsewhere, the ⋮ with «Carpetas…» of a saved form (CP2-A) and its lifecycle. */}
     {lifecycle && (scope.permissions.includes("formtemplates.publish") || scope.permissions.includes("formtemplates.manage")) ? <FormLifecycleMenu canManage={scope.permissions.includes("formtemplates.manage")} canPublish={canPublish} onDelete={() => { deletionFallback.current = lifecycleAction.current; setDeletionOpen(true); }} onFolders={"definition" in initial && scope.permissions.includes("formtemplates.manage") && !knownDeleted ? () => setFoldersOpen(true) : undefined} triggerRef={lifecycleAction} lifecycle={lifecycle} blocked={knownDeleted || frozen || editor.busy || publicationPending} onDeactivate={() => setDeactivationOpen(true)} onReactivate={() => openPublication(lifecycleAction.current)} /> : null}
@@ -484,10 +497,13 @@ function FormEditor({ scope, initial, timeZoneId, onPublicationChanged, reactiva
               onChange={key => {
                 if ((key === "app") === appOnly) return;
                 // DOC1: the reading does not show in the app, so a lookup left half chosen goes with it; what was saved stays.
-                const { appOnly: _chosen, ...draft } = value.draft;
+                const { appOnly: _chosen, channelModes: _modes, ...draft } = value.draft;
                 change(key === "app" ? withoutIncompleteLookups({ ...value, draft: { ...draft, appOnly: true } }) : { ...value, draft });
               }} />
           </FormField> : null}
+          {!appOnly && conversationOffered ? <div className="sm:col-span-2" data-completion><ConversationCompletion value={value} culture={contentCulture} disabled={readOnly}
+            problems={session.confirmed?.conversationProblems ?? []} error={incompleteShown && completion === "none" ? t("completedIn.chooseOne") : undefined}
+            onChange={next => change(channelModesOf(next.draft).includes("channelForm") ? next : withoutIncompleteLookups(next))} /></div> : null}
           {/* SA2-A: completed only in the app, the assistant does not offer it; what was written stays saved. */}
           {!appOnly ? <div className="sm:col-span-2"><FormField label={t("offerWhen")} help={t("offerWhenHint")} error={errorFor("offerWhen")}><Textarea readOnly={readOnly} maxLength={1000} value={value.offerWhen ?? ""} onChange={event => change({ ...value, offerWhen: event.target.value || null })} /></FormField></div> : null}
         </div></Surface>
@@ -508,7 +524,7 @@ function FormEditor({ scope, initial, timeZoneId, onPublicationChanged, reactiva
                 { question: () => localId, choice: () => crypto.randomUUID(), block: () => crypto.randomUUID() }) } });
               setExpanded(q.fieldId ? localId : q.localId);
             };
-            const editorFor = (q: DraftQuestion, index: number) => <QuestionEditor key={q.localId} questions={fields} catalogScope={scope} catalogName={(q.type === "choice" || q.type === "multiChoice") && q.source?.catalog ? catalogNames?.[q.source.catalog] : undefined} definitionId={session.confirmed?.id ?? null} previewCulture={contentCulture !== value.draft.culture && missingFormTexts(value, contentCulture) ? value.draft.culture : contentCulture} onPreviewChange={observeCatalogPreview} filesAvailable={presentation.data?.installedFeatures?.includes("form-files") ?? false} appOnly={appOnly} question={q} number={numbers[index]} position={inBlock(index) ? index - block!.index : listPosition(fields, sections, q.localId).position} total={inBlock(index) ? block!.end - block!.index - 1 : listPosition(fields, sections, q.localId).total} rowCount={q.type === "group" && block ? block.end - block.index - 1 : 0} onRepeatedChange={readOnly ? undefined : repeated => markQuestion(q, repeated)} culture={contentCulture} original={value.draft.culture} expanded={expanded === q.localId || expanded === null && firstInvalidId === q.localId} readOnly={readOnly} issues={visibleIssues.filter(issue => issue.fieldLocalId === q.localId)} onChange={question => updateQuestion(q.localId, question)} onExpand={open => setExpanded(open ? q.localId : null)} onMove={delta => change({ ...value, draft: { ...value.draft, ...inBlock(index) ? { fields: moveInRows(fields, q.localId, delta) } : moveListEntry(fields, sections, q.localId, delta) } })} onRemove={() => { if (q.fieldId || Object.values(q.label).some(Boolean)) setRemoveId(q.localId); else removeQuestion(q.localId); }}
+            const editorFor = (q: DraftQuestion, index: number) => <QuestionEditor key={q.localId} questions={fields} catalogScope={scope} catalogName={(q.type === "choice" || q.type === "multiChoice") && q.source?.catalog ? catalogNames?.[q.source.catalog] : undefined} definitionId={session.confirmed?.id ?? null} previewCulture={contentCulture !== value.draft.culture && missingFormTexts(value, contentCulture) ? value.draft.culture : contentCulture} onPreviewChange={observeCatalogPreview} filesAvailable={presentation.data?.installedFeatures?.includes("form-files") ?? false} appOnly={!channelForm} question={q} number={numbers[index]} position={inBlock(index) ? index - block!.index : listPosition(fields, sections, q.localId).position} total={inBlock(index) ? block!.end - block!.index - 1 : listPosition(fields, sections, q.localId).total} rowCount={q.type === "group" && block ? block.end - block.index - 1 : 0} onRepeatedChange={readOnly ? undefined : repeated => markQuestion(q, repeated)} culture={contentCulture} original={value.draft.culture} expanded={expanded === q.localId || expanded === null && firstInvalidId === q.localId} readOnly={readOnly} issues={visibleIssues.filter(issue => issue.fieldLocalId === q.localId)} onChange={question => updateQuestion(q.localId, question)} onExpand={open => setExpanded(open ? q.localId : null)} onMove={delta => change({ ...value, draft: { ...value.draft, ...inBlock(index) ? { fields: moveInRows(fields, q.localId, delta) } : moveListEntry(fields, sections, q.localId, delta) } })} onRemove={() => { if (q.fieldId || Object.values(q.label).some(Boolean)) setRemoveId(q.localId); else removeQuestion(q.localId); }}
               bound={isBoundQuestion(q, bound)} showIncomplete={incompleteShown}
               removeReason={removesBoundQuestion(fields, q.localId, bound) ? t(isBoundQuestion(q, bound) ? "standard.lockedRemove" : "standard.lockedBlock") : null} />;
             const titleFor = (section: DraftSection) => <SectionTitleEditor key={section.localId} section={section} {...listPosition(fields, sections, section.localId)} culture={contentCulture} original={value.draft.culture}
@@ -534,10 +550,10 @@ function FormEditor({ scope, initial, timeZoneId, onPublicationChanged, reactiva
           culture={contentCulture} timeZoneId={timeZoneId} issues={visibleIssues} showIncomplete={incompleteShown} /> : null}
         {/* W3 (UC1-A): after «Lectura de documentos», saved with the draft on each question; only where WhatsApp completes the form, and
             hidden it keeps what was saved. */}
-        {!appOnly ? <FormLocationContactZone value={value} onChange={change} readOnly={viewOnly} disabled={readOnly} culture={contentCulture} /> : null}
+        {channelForm ? <FormLocationContactZone value={value} onChange={change} readOnly={viewOnly} disabled={readOnly} culture={contentCulture} /> : null}
       </div>
       {/* SA2-A: the preview of where it is completed: the app's «Nueva respuesta», or the WhatsApp phone. */}
-      {appOnly ? <FormAppPreview key={session.scope.editorId} value={value} culture={contentCulture} />
+      {appOnly || completion === "conversation" ? <FormAppPreview key={session.scope.editorId} value={value} culture={contentCulture} />
         : <FormPreview key={session.scope.editorId} value={value} culture={contentCulture} openQuestion={expanded} catalogPreviews={catalogPreviews.owner === previewOwner ? catalogPreviews.items : {}} />}
     </div>
     {session.confirmed && scope.permissions.includes("formsuggestions.manage") && !appOnly ? <Suspense fallback={<Spinner />}><FormSuggestionsSection publishedVersionId={projection?.activeVersion?.versionId??null} timeZoneId={timeZoneId} definitionId={session.confirmed.id} definitionRevision={session.confirmed.revision} scope={scope} onDirtyChange={setSuggestionsDirty} /></Suspense> : null}

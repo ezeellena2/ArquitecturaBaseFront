@@ -1,3 +1,4 @@
+import { completionOf } from "./completion";
 import { normalizeCatalogQuestionSource } from "./catalogQuestionSource";
 import { openDraftSession } from "./draftSession";
 import { locationContactAssignment, withLocationContactAssignment, type LocationContactAssignment } from "./locationContact";
@@ -106,7 +107,7 @@ export function createDraftReview(mine: DraftEditorValue, definition: FormDefini
   localizedRows("submit", "submit", mine.draft.submitLabel, saved.draft.submitLabel);
   if (mine.prefix !== saved.prefix) rows.push({ id: "prefix", kind: "prefix", mine: mine.prefix, current: saved.prefix, canKeep: !definition.prefixLocked });
   // SA1-A: «Dónde se completa» is one value, next to the prefix as in the editor, compared and kept as a whole.
-  const completedIn = (value: DraftEditorValue) => value.draft.appOnly ? "app" : "channels";
+  const completedIn = (value: DraftEditorValue) => completionOf(value.draft);
   if (completedIn(mine) !== completedIn(saved)) rows.push({ id: "appOnly", kind: "appOnly", mine: completedIn(mine), current: completedIn(saved), canKeep: true });
   if (mine.offerWhen !== saved.offerWhen) rows.push({ id: "offerWhen", kind: "offerWhen", mine: mine.offerWhen, current: saved.offerWhen, canKeep: true });
   const theirs = new Map(saved.draft.fields.map(q => [fieldIdentity(q), q]));
@@ -209,10 +210,11 @@ export function resolveDraftReview(review: DraftReview, choices: Readonly<Record
     const { documentReading: _current, ...draft } = result.draft;
     result.draft = review.mine.draft.documentReading ? { ...result.draft, documentReading: review.mine.draft.documentReading } : draft;
   }
-  // SA1-A: «Dónde se completa» as chosen; «En la app y por WhatsApp» has no key.
+  // SA1-A and CC1-A: «Dónde se completa» as chosen, with its modes; the channel form alone has no key.
   if (choices.appOnly === "mine") {
-    const { appOnly: _current, ...draft } = result.draft;
-    result.draft = review.mine.draft.appOnly ? { ...draft, appOnly: true } : draft;
+    const { appOnly: _current, channelModes: _modes, ...draft } = result.draft;
+    const { appOnly, channelModes } = review.mine.draft;
+    result.draft = { ...draft, ...appOnly ? { appOnly } : {}, ...channelModes ? { channelModes } : {} };
   }
   // W3: each question kept receives what it received in the version chosen for the zone, whichever was chosen for the question; one
   // that no longer fits (gone into the block, or the location beside a question «Ubicación») goes when the editor takes the result.

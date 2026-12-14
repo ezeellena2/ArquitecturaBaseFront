@@ -1,3 +1,4 @@
+import { completionKey, completionOf } from "../completion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "@/shared/api/ApiError";
@@ -97,7 +98,10 @@ export function PublicationCheckDialog({ scope, id, revision, value, dirty, canS
   const missingList = (missing: readonly PublicationIssue[]) => t("publication.missingList", { count: missing.length,
     list: list.format([...missing.slice(0, 3).map(missingTextName), ...missing.length > 3 ? [t("publication.moreMissing", { count: missing.length - 3 })] : []]) });
   // Published only in the app, the version seals the original and a complete translation; no channel tells them (SA3-A).
-  const publishedCultures = appOnly ? (result?.cultures ?? []).filter(culture => culture.isComplete).sort((a, b) => Number(b.isOriginal) - Number(a.isOriginal)).map(culture => culture.culture)
+  // CC1-A: with the conversation alone the version is published at once, without Meta, like «Sólo en la app».
+  const completion = appOnly ? "app" : completionOf(value.draft);
+  const atOnce = completion === "app" || completion === "conversation";
+  const publishedCultures = atOnce ? (result?.cultures ?? []).filter(culture => culture.isComplete).sort((a, b) => Number(b.isOriginal) - Number(a.isOriginal)).map(culture => culture.culture)
     : [...new Set(result?.channels.flatMap(channel => channel.cultures) ?? [])];
   const untranslated = result?.cultures.filter(culture => !culture.isOriginal && !culture.isComplete) ?? [];
   const removedCultures = result?.diff.baseVersionId ? result.diff.removedCultures : [];
@@ -143,7 +147,7 @@ export function PublicationCheckDialog({ scope, id, revision, value, dirty, canS
     // RG6-A: the published questions that entered the block are new ones, not removed and added.
     ...diff?.baseVersionId && diff.movedToRows?.length ? [row("movedToRows", t("publication.movedToRowsRow"), currentNames(diff.movedToRows))] : [],
     // SA3-A: where the new version is completed; without a channel there is nothing to say (SA5).
-    ...channels ? [row("completedIn", t("completedIn.label"), t(appOnly ? "completedIn.app" : "completedIn.channels"))] : [],
+    ...channels ? [row("completedIn", t("completedIn.label"), t(completionKey[completion]))] : [],
   ];
   const languageRows = (): DataListItem[] => !publishedCultures.length || monolingual ? [] : [
     row("languages", t("publication.languagesRow"), <span className="flex flex-wrap items-center gap-x-1">
@@ -199,7 +203,9 @@ export function PublicationCheckDialog({ scope, id, revision, value, dirty, canS
           })}
           {result.warnings.map((warning, index) => <Finding key={warning.path + ":" + index} tone="warning" title={questionName(warning.fieldId)}
             action={warning.code === "Forms.Publication.RowsOverChannelLimit" ? goTo({ channelId: null, fieldId: warning.fieldId, choiceId: null, path: warning.path, code: warning.code, message: warning.message, limit: warning.limit, culture: null }) : undefined}>
-            <WithHelp label={t("publication.warningHelpLabel")} help={warning.message}>{warningDetails(warning)}</WithHelp>
+            {/* CC1-A: a question that is not loaded conversing says why in its own words. */}
+            {warning.code.startsWith("Forms.Conversation.") ? <p className={muted}>{warning.message}</p>
+              : <WithHelp label={t("publication.warningHelpLabel")} help={warning.message}>{warningDetails(warning)}</WithHelp>}
             {warning.code === "Forms.Publication.RecipientsWithoutData" && warning.people.length ? <p>{warning.people.join(", ")}</p> : null}
           </Finding>)}
         </ul>
@@ -207,13 +213,14 @@ export function PublicationCheckDialog({ scope, id, revision, value, dirty, canS
       <Surface title={t("publication.summary")} headingLevel={3} padded>
         <DataList items={[...summaryRows(result.diff), ...languageRows(), ...prefixRows()]} />
       </Surface>
+      {completion === "conversation" ? <p className={muted}>{t("publication.conversationAtOnce")}</p> : null}
     </div> : null;
   // Why Publish is off is its reason: a problem, the expired check, a publication in progress or a channel not available.
   const publishReason = !result || accepting ? null : expired ? t("publication.expired") : result.issues.length ? t("publication.fixFirst", { count: result.issues.length })
     : result.acceptanceAvailability === "InProgress" ? t("publication.inProgress") : !result.canAccept ? t("publication.unavailable") : null;
   // No description: with unsaved changes the title says it all.
   return <Dialog open onOpenChange={onOpenChange}><DialogContent mobileFullscreen={!!reactivation} className={reactivation ? "flex flex-col sm:max-w-2xl" : "sm:max-w-2xl"} onCloseAutoFocus={onCloseAutoFocus} aria-describedby={undefined}>
-    <DialogHeader><DialogTitle className="pr-6">{reactivation && !dirty ? t("lifecycle.reactivateTitle", { name: reactivation.name }) : t(dirty ? "publication.saveFirst" : check.result ? appOnly ? "publication.versionTitleInApp" : "publication.versionTitle" : appOnly ? "publication.publish" : "publication.title", { version: check.result?.nextVersionNumber })}</DialogTitle></DialogHeader>
+    <DialogHeader><DialogTitle className="pr-6">{reactivation && !dirty ? t("lifecycle.reactivateTitle", { name: reactivation.name }) : t(dirty ? "publication.saveFirst" : check.result ? atOnce ? "publication.versionTitleInApp" : "publication.versionTitle" : atOnce ? "publication.publish" : "publication.title", { version: check.result?.nextVersionNumber })}</DialogTitle></DialogHeader>
     {reactivation ? <div className="min-h-0 flex-1 overflow-y-auto">{content}</div> : content}
     <DialogFooter className={reactivation ? "shrink-0" : undefined}>
       <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{t("common:actions.cancel")}</Button>

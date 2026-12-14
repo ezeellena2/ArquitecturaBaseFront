@@ -117,7 +117,15 @@ export interface FormDraft<TQuestion, TSection = FormSection> {
   readonly appOnly?: true;
   // DOC1: the reading of documents; like `appOnly`, it is omitted without it and travels with the draft.
   readonly documentReading?: FormDocumentReading;
+  // CC1-A: how a channel completes it. Omitted for the channel form alone (the default) and only in the app; empty only in the
+  // editor, until one is checked.
+  readonly channelModes?: readonly ChannelMode[];
 }
+export type ChannelMode = "channelForm" | "conversation";
+export const conversationProblemCodes = ["Forms.Conversation.MultipleChoice", "Forms.Conversation.Location", "Forms.Conversation.DependentList",
+  "Forms.Conversation.ChooseFirst", "Forms.Conversation.Rows", "Forms.Conversation.CameraOnly", "Forms.Conversation.ReadingTooLarge"] as const;
+// A question of the saved draft that is not loaded conversing, with why (CC-D2 and the size of the reading).
+export interface ConversationProblem { readonly fieldId: string; readonly code: typeof conversationProblemCodes[number] }
 export interface DraftEditorValue {
   readonly offerWhen: string | null;
   readonly name: LocalizedText;
@@ -132,6 +140,8 @@ export interface FormDefinitionSnapshot {
   readonly prefixLocked: boolean;
   readonly revision: number;
   readonly draft: FormDraft<CanonicalQuestion>;
+  // Sent only while a channel carries the conversation (CC1-A): the saved questions that are not loaded conversing.
+  readonly conversationProblems?: readonly ConversationProblem[];
   // BI1-A: only a form added from the library has it.
   readonly standard?: FormDefinitionStandard;
 }

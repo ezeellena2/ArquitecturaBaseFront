@@ -56,7 +56,31 @@
     "label": "Dónde se completa",
     "channels": "En la app y por WhatsApp",
     "app": "Sólo en la app",
-    "hint": "Con «Sólo en la app» se carga desde «Formularios» y no aparece en WhatsApp. Lo que se completa por WhatsApp también se carga en la app. Rige desde la versión que publiques."
+    "hint": "Con «Sólo en la app» se carga desde «Formularios» y no aparece en WhatsApp. Lo que se completa por WhatsApp también se carga en la app. Rige desde la versión que publiques.",
+    "conversation": "En la app y conversando por WhatsApp",
+    "both": "En la app, con el formulario y conversando",
+    "byChannel": "Por WhatsApp, se completa",
+    "channelForm": "En el formulario de WhatsApp",
+    "channelFormDescription": "Se abre con «Abrir formulario». Publicar espera la aprobación de Meta.",
+    "conversationMode": "Conversando con el asistente",
+    "conversationDescription": "La persona lo cuenta por texto, audio, fotos o documentos y confirma un resumen. No espera a Meta.",
+    "chooseOne": "Marcá al menos una."
+  },
+  "conversationNotice": {
+    "title_one": "{{count}} pregunta no se puede cargar conversando",
+    "title_other": "{{count}} preguntas no se pueden cargar conversando",
+    "stillPublishes": "Se publica igual: el asistente ofrece el formulario de WhatsApp.",
+    "blocksPublishing": "Mientras no esté marcado el formulario de WhatsApp, no se puede publicar.",
+    "list": "{{list}}: {{reason}}",
+    "reasons": {
+      "Forms.Conversation.Rows": "tiene renglones.",
+      "Forms.Conversation.CameraOnly": "pide la cámara, y en el chat no se sabe de dónde salió una foto.",
+      "Forms.Conversation.MultipleChoice": "es de elegir varias.",
+      "Forms.Conversation.Location": "pide la ubicación.",
+      "Forms.Conversation.DependentList": "tiene una lista que depende de otra respuesta.",
+      "Forms.Conversation.ChooseFirst": "se elige primero por un campo.",
+      "Forms.Conversation.ReadingTooLarge": "pesa demasiado para la lectura del asistente: bajá su largo máximo."
+    }
   },
   "appPreviewHint": "Vista previa orientativa de la carga en la app. Las preguntas de catálogo traen sus opciones al cargar.",
   "appPreviewCatalog": "Las opciones del catálogo se ven al cargar.",
@@ -193,6 +217,7 @@
   "languageMissing_one": "{{count}} sin traducir",
   "languageMissing_other": "{{count}} sin traducir",
   "publication": {
+    "conversationAtOnce": "Se publica enseguida: la conversación no espera a Meta.",
     "title": "Publicar en WhatsApp",
     "publish": "Publicar",
     "saveFirst": "Primero guardá los cambios",

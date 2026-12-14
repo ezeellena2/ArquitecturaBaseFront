@@ -49,7 +49,7 @@ export function publicationIssueNames(value: DraftEditorValue, culture: FormCult
   return option ? localizedValue(option.label, culture, value.draft.culture) : null;
  };
  const issueName = (issue: Issue) => {
-  const name = questionName(issue.fieldId) ?? sectionName(issue.path)
+  const name = questionName(issue.fieldId) ?? sectionName(issue.path) ?? (issue.path === "draft.channelModes" ? t("completedIn.label") : null)
    ?? (issue.path.startsWith("name") ? t("name") : issue.path.startsWith("draft.submitLabel") ? t("submitLabel") : issue.channelId || issue.path === "channel" ? t("publication.channelIssue") : t("publication.formIssue"));
   // NI1-A (2026-11-03): a problem names its language only when it is not the menu's.
   return issue.culture && issue.culture !== culture ? t("localizedChange", { name, language: t("cultures." + issue.culture) }) : name;

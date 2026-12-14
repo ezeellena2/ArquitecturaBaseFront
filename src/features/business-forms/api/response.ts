@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { PagedResult } from "@/shared/api/pagedResult";
-import type { DraftQuestion, CanonicalQuestion, FormDefinitionSnapshot, FormDraftSaveResult } from "../model";
+import { conversationProblemCodes, type DraftQuestion, type CanonicalQuestion, type FormDefinitionSnapshot, type FormDraftSaveResult } from "../model";
 
 /** An identity of the server: a guid, never the empty one. */
 export const guid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i).refine(value => !/^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(value));
@@ -70,6 +70,7 @@ export const canonicalFormFieldSchema = z.strictObject({ fieldId: guid, key: z.s
 const documentReading = z.strictObject({ enabled: z.boolean(), recognition: z.string().max(1000).refine(value => value === value.trim()),
   lookups: z.array(z.strictObject({ questionId: guid, sourceQuestionId: guid, field: z.union([z.enum(["code", "text"]), guid]) })).max(5) })
   .refine(reading => !reading.enabled || reading.recognition.length > 0);
+const channelMode = z.enum(["channelForm", "conversation"]);
 const definition = z.strictObject({ id: guid, name: nameText, prefix: z.string().regex(/^[A-Z][A-Z0-9]{0,11}$/), prefixLocked: z.boolean(), revision, offerWhen: z.string().min(1).max(1000).refine(value => value === value.trim()).nullable(),
   draft: z.strictObject({ format: z.literal(1), culture: z.enum(["es", "en"]), submitLabel: text, fields: z.array(canonicalFormFieldSchema).max(41),
     // Section titles (CW15-B): omitted without them; each says how many questions go before it.
@@ -77,7 +78,11 @@ const definition = z.strictObject({ id: guid, name: nameText, prefix: z.string()
     // «Dónde se completa» (SA1-A): true is «Sólo en la app»; completed also by a channel, it is omitted.
     appOnly: z.literal(true).optional(),
     // The reading of documents (DOC1): omitted without it.
-    documentReading: documentReading.optional() }),
+    documentReading: documentReading.optional(),
+    // CC1-A: how a channel completes it; omitted for the channel form alone and only in the app.
+    channelModes: z.array(channelMode).min(1).max(2).optional() }),
+  // The saved questions that are not loaded conversing, only while a channel carries the conversation.
+  conversationProblems: z.array(z.strictObject({ fieldId: guid, code: z.enum(conversationProblemCodes) })).min(1).optional(),
   // BI1-A: a form added from the library says its standard, its version and which question holds each datum it needs.
   standard: z.strictObject({ key: z.string().min(1).max(64), version: z.number().int().positive(), bound: z.record(z.string().min(1), guid) }).optional(),
 }).superRefine((value, context) => {
@@ -114,7 +119,9 @@ const displayState = z.enum(["Draft", "Accepted", "Preparing", "Publishing", "Un
 // A version published only in the app says so (SA3-A); one published by a channel omits it. So does one published with the reading
 // of documents (DOC1).
 const activeVersion = z.strictObject({ versionId: guid, versionNumber: revision, draftRevision: revision, cultures: z.array(z.enum(["es", "en"])).min(1), appOnly: z.literal(true).optional(),
-  documentReading: z.literal(true).optional() });
+  documentReading: z.literal(true).optional(),
+  // CC1-A: omitted for the channel form alone and only in the app.
+  channelModes: z.array(channelMode).min(1).max(2).optional() });
 const currentOperation = z.strictObject({ versionId: guid, versionNumber: revision, draftRevision: revision, state: publicationState, stage: z.string().min(1), requiresReview: z.boolean(), canRetry: z.literal(false), requestId: guid.nullable(), recoveryPath: z.string().nullable() });
 const publicationProjection = z.strictObject({ activeVersion: activeVersion.nullable(), currentOperation: currentOperation.nullable(), displayState });
 const lifecycle = z.strictObject({ deprecationState: z.enum(["Pending", "Uncertain", "Deprecated", "NeedsAttention"]).nullable(), deprecatedAtUtc: utc.nullable(), lastOpenSessionExpiresAtUtc: utc.nullable(), canDelete: z.boolean(), deletionUnavailableReason: z.enum(["PublicationInProgress", "HasResponses", "OpenSends"]).nullable(), revision, deactivatedAtUtc: utc.nullable(), deactivatedBy: author.nullable(),
@@ -195,6 +202,7 @@ const publicationWarning = z.discriminatedUnion("code", [
   z.strictObject({ ...warningTarget, code: z.literal("Forms.Publication.RecipientsWithoutData"), count: warningCount.min(1), people: z.array(z.string().min(1)).max(5) }),
   z.strictObject({ ...warningTarget, code: z.literal("Forms.Publication.DependsOnAnswer") }),
   z.strictObject({ ...warningTarget, code: z.literal("Forms.Publication.RowsOverChannelLimit"), limit: z.number().int().min(1), maximum: z.number().int().min(1).max(100) }),
+  ...conversationProblemCodes.map(code => z.strictObject({ ...warningTarget, code: z.literal(code) })),
 ]);
 const publicationCheck = z.strictObject({ definitionId: guid, draftRevision: revision, nextVersionNumber: revision, compatibility: publicationCompatibility,
   canAccept: z.boolean(), acceptanceAvailability: z.enum(["Available", "Unavailable", "InProgress"]),
