@@ -1,42 +1,42 @@
 {
-  "sources": [
-    {
-      "sha256": "3eb0378b106875cd9df2041030dd343cea65cfa0821738081e3f0c479205d296",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppFormActionHttpTests.cs"
-    },
-    {
-      "sha256": "f185b90e2648ab92e3b4c0f2d5c998f9c9135228dba94d8b7bc7d55cf8ba85ea",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/WhatsAppFormActionContractCapture.cs"
-    },
-    {
-      "sha256": "d2b97936596b25ed84a14f0b281d7cbd817021f573f9c2482b6324dfc069c874",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/WhatsAppFormActionScenario.cs"
-    }
-  ],
-  "repositoryHead": "d4eb3d45527de8c8f9bac045359fd0d02defafd9",
+  "repositoryHead": "2c1882b28db6ca4fd3ffefec108984427bf34c45",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
+  "schemaVersion": 1,
   "captures": [
     {
       "length": 404,
-      "name": "chats-form-actions.json",
-      "sha256": "f050e346e83d589c73c0a2f89d73bb14104f2cb93b47112f214aaa25b80ee54c"
+      "sha256": "2a1746f80c7bc51a9e7e7cf72dc0f920bc9447945d675b4b8e22a4481f8f82a9",
+      "name": "chats-form-actions.json"
     },
     {
       "length": 1599,
-      "name": "thread-form-actions-restricted.json",
-      "sha256": "06378bfc5af7f7ebcf06bd5efae118ea2b1864000a9f4574a8d27fb50ad5ae47"
+      "sha256": "fb774346572e1995d4eac4c522fadd8d23ee3e1417ded2dccac8e69e8d66ef12",
+      "name": "thread-form-actions-restricted.json"
     },
     {
       "length": 1757,
-      "name": "thread-form-actions.json",
-      "sha256": "0192b8d25493bc66b5bbc7fe4f5e7207236207321c9b229dea0950a2966f0ea4"
+      "sha256": "0eaffe2cafa3d29b4bd01d583325d8520729427cab80a19a66fe558da37aba9a",
+      "name": "thread-form-actions.json"
     }
   ],
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "artifactSet": "whatsapp-actions",
-  "schemaVersion": 1,
-  "generatedAtUtc": "2026-12-12T19:59:26.6123430Z",
-  "runId": "20261212-190808-98202c6ac4c7426e9640410bc12f1db2",
   "sourceState": [],
+  "sources": [
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppFormActionHttpTests.cs",
+      "sha256": "3eb0378b106875cd9df2041030dd343cea65cfa0821738081e3f0c479205d296"
+    },
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/WhatsAppFormActionContractCapture.cs",
+      "sha256": "f185b90e2648ab92e3b4c0f2d5c998f9c9135228dba94d8b7bc7d55cf8ba85ea"
+    },
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/WhatsAppFormActionScenario.cs",
+      "sha256": "d2b97936596b25ed84a14f0b281d7cbd817021f573f9c2482b6324dfc069c874"
+    }
+  ],
   "producer": "WhatsAppFormActionHttpTests and WhatsAppFormActionContractCapture and WhatsAppFormActionScenario",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files"
+  "generatedAtUtc": "2026-12-15T02:11:44.8997613Z",
+  "runId": "20261215-015035-26060930be264d58b13ce07436173cb7",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj --no-build --no-restore -- --filter-class *.AiAssistantHttpContractTests *.ExternalDatabaseEndpointsTests *.FormAssistantProposalHttpTests *.FormCalculationHttpTests *.FormCatalogAssistantImportHttpTests *.FormCatalogDeletionIntegrationTests *.FormCatalogEndpointsTests *.FormCatalogFieldInUseIntegrationTests *.FormCatalogFieldsCapacityIntegrationTests *.FormCatalogFieldsPdfTests *.FormCatalogFiltersEndpointsTests *.FormCatalogProposalHttpTests *.FormCatalogValuePdfTests *.FormConditionHttpTests *.FormDashboardHttpTests *.FormDashboardQueryTests *.FormDocumentProposalHttpTests *.FormDraftEndpointsTests *.FormEntryDependentListHttpTests *.FormEntryGroupByHttpTests *.FormEntryHttpTests *.FormEntryRowsHttpTests *.FormEntrySectionHttpTests *.FormFolderHttpTests *.FormLocationHttpTests *.FormLocationRenderingTests *.FormMissingRequestHttpTests *.FormMultipleChoiceRenderingTests *.FormPdfRendererTests *.FormPersonDataHttpTests *.FormPublicationEndpointsTests *.FormReceivedDocumentHttpTests *.FormReceivedDocumentRowHttpTests *.FormRecipientFilterIntegrationTests *.FormRecordAmendmentHttpTests *.FormResponseEndpointsTests *.FormResponseEntryHttpTests *.FormRuleEndpointsTests *.HelpdeskConfirmationTests *.HelpdeskJoinTests *.HelpdeskReplyTests *.HelpdeskRequestDetailTests *.HelpdeskRequestEndpointsTests *.HelpdeskRequestListTests *.HelpdeskSettingsEndpointsTests *.HelpdeskSimilarRequestsTests *.HelpdeskSyncTests *.HelpdeskSystemRequestTests *.McpEndpointsTests *.WhatsAppAssistantAgentEndpointsTests *.WhatsAppAssistantDocumentIntegrationTests *.WhatsAppAssistantHttpTests *.WhatsAppAssistantIsolationIntegrationTests *.WhatsAppAssistantLatencyIntegrationTests *.WhatsAppAssistantSpreadsheetLoadTests *.WhatsAppChatTests *.WhatsAppConnectionEndpointsTests *.WhatsAppFormActionHttpTests *.WhatsAppFormSendingTests *.WhatsAppRoleNoticeQueueTests",
+  "artifactSet": "whatsapp-actions"
 }

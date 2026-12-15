@@ -1,1 +1,1 @@
-{"title":"Demasiadas solicitudes","status":429,"detail":"Hiciste demasiadas solicitudes. Esperá un momento y volvé a intentar.","code":"Http.TooManyRequests","retryAfter":30,"traceId":"00-16ef5d082001b7f940a84df78c4a10b0-4f416072f1b6b3c8-01"}
+{"title":"Demasiadas solicitudes","status":429,"detail":"Hiciste demasiadas solicitudes. Esperá un momento y volvé a intentar.","code":"Http.TooManyRequests","retryAfter":30,"traceId":"00-19d718e0164160897745a8e91f294113-b88fa7cba6ccb1ff-01"}

@@ -1,1 +1,1 @@
-{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.4","title":"Acceso denegado","status":403,"detail":"No podés decidir una respuesta que cargaste vos.","traceId":"00-f23b634fbb069f164fc447eb5ed08571-820dba5957e03a66-01","code":"Forms.Approval.OwnResponse"}
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.4","title":"Acceso denegado","status":403,"detail":"No podés decidir una respuesta que cargaste vos.","traceId":"00-267f2fc72d7987a07c8152d6795c6b49-81d6a4315acc5b18-01","code":"Forms.Approval.OwnResponse"}

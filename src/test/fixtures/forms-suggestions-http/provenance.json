@@ -1,63 +1,63 @@
 {
-  "sources": [
-    {
-      "sha256": "63ed2bffd3a1da1818b6c43d06a78d89eeb4525ae6c1fdbbf56a6ec1ff0e0d30",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormSuggestionHttpTests.cs"
-    },
-    {
-      "sha256": "282934f48206ca0fbfbf7e82b08277b941f67c490eeb82bb8b45ee555b37fdec",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormSuggestionContractCapture.cs"
-    }
-  ],
-  "repositoryHead": "d4eb3d45527de8c8f9bac045359fd0d02defafd9",
+  "repositoryHead": "2c1882b28db6ca4fd3ffefec108984427bf34c45",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
+  "schemaVersion": 1,
   "captures": [
     {
       "length": 276,
-      "name": "conflict-es.json",
-      "sha256": "99d6ec3341e0c63922e9896737fb2f224813a213c1413b4fdae3944de66448b1"
+      "sha256": "2cd8d0622fd0dba4a3ccf421db015a83136fc4bd9ae5e26abc2548052a9f1e86",
+      "name": "conflict-es.json"
     },
     {
       "length": 152,
-      "name": "empty-es.json",
-      "sha256": "0b667a78ad66914d195fd5ce32e5c0a495af748293f7b1e0dd4d70353d1c9d05"
+      "sha256": "ac59f83b0f64c5678f82aca97b2e5e9d88f7340b5fe539426d90b25a9f0b55f8",
+      "name": "empty-es.json"
     },
     {
       "length": 373,
-      "name": "history-es.json",
-      "sha256": "9ac65dc44a7196559c4aa10f84f729854c3857fd89dac4c7583dc624f168a66c"
+      "sha256": "f835d50d546a5476c3c0441f7b1d7648ebbd1eeda10d8acaa5ea2d9a36e7b3ef",
+      "name": "history-es.json"
     },
     {
-      "length": 61083,
-      "name": "options-en.json",
-      "sha256": "8930e2ec51e29d025119e408feae65c332fdfb3e7a494987e86d26e9d6832f66"
+      "length": 42115,
+      "sha256": "f74d0954fdf3fa147a39b77bca2528e49f6ae45631f4f45438256c08adfa8722",
+      "name": "options-en.json"
     },
     {
-      "length": 61083,
-      "name": "options-es.json",
-      "sha256": "8930e2ec51e29d025119e408feae65c332fdfb3e7a494987e86d26e9d6832f66"
-    },
-    {
-      "length": 680,
-      "name": "revision-es.json",
-      "sha256": "02064d5448ac0cd37bee0bcbc079314885f70da771e6c5ac2645c539bac35680"
+      "length": 42115,
+      "sha256": "f74d0954fdf3fa147a39b77bca2528e49f6ae45631f4f45438256c08adfa8722",
+      "name": "options-es.json"
     },
     {
       "length": 680,
-      "name": "saved-es.json",
-      "sha256": "02064d5448ac0cd37bee0bcbc079314885f70da771e6c5ac2645c539bac35680"
+      "sha256": "3aceed4154be6c84def070ad567ad32513c4928dc45df5fdaa265e0e32f9ec27",
+      "name": "revision-es.json"
+    },
+    {
+      "length": 680,
+      "sha256": "3aceed4154be6c84def070ad567ad32513c4928dc45df5fdaa265e0e32f9ec27",
+      "name": "saved-es.json"
     },
     {
       "length": 285,
-      "name": "source-unpublished-es.json",
-      "sha256": "261803f62c2df540844acab7fb2a2ef46da08fb5bcb74a9a729ecb18dbf1edc0"
+      "sha256": "af41674f55190795763ee0abeaaf6cc6af344010ce34d7f76b8979d63e35a5f6",
+      "name": "source-unpublished-es.json"
     }
   ],
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "artifactSet": "suggestions",
-  "schemaVersion": 1,
-  "generatedAtUtc": "2026-12-12T19:59:26.6123430Z",
-  "runId": "20261212-190808-98202c6ac4c7426e9640410bc12f1db2",
   "sourceState": [],
+  "sources": [
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormSuggestionHttpTests.cs",
+      "sha256": "63ed2bffd3a1da1818b6c43d06a78d89eeb4525ae6c1fdbbf56a6ec1ff0e0d30"
+    },
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormSuggestionContractCapture.cs",
+      "sha256": "282934f48206ca0fbfbf7e82b08277b941f67c490eeb82bb8b45ee555b37fdec"
+    }
+  ],
   "producer": "FormSuggestionHttpTests and FormSuggestionContractCapture",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files"
+  "generatedAtUtc": "2026-12-15T02:11:44.8997613Z",
+  "runId": "20261215-015035-26060930be264d58b13ce07436173cb7",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj --no-build --no-restore -- --filter-class *.AiAssistantHttpContractTests *.ExternalDatabaseEndpointsTests *.FormAssistantProposalHttpTests *.FormCalculationHttpTests *.FormCatalogAssistantImportHttpTests *.FormCatalogDeletionIntegrationTests *.FormCatalogEndpointsTests *.FormCatalogFieldInUseIntegrationTests *.FormCatalogFieldsCapacityIntegrationTests *.FormCatalogFieldsPdfTests *.FormCatalogFiltersEndpointsTests *.FormCatalogProposalHttpTests *.FormCatalogValuePdfTests *.FormConditionHttpTests *.FormDashboardHttpTests *.FormDashboardQueryTests *.FormDocumentProposalHttpTests *.FormDraftEndpointsTests *.FormEntryDependentListHttpTests *.FormEntryGroupByHttpTests *.FormEntryHttpTests *.FormEntryRowsHttpTests *.FormEntrySectionHttpTests *.FormFolderHttpTests *.FormLocationHttpTests *.FormLocationRenderingTests *.FormMissingRequestHttpTests *.FormMultipleChoiceRenderingTests *.FormPdfRendererTests *.FormPersonDataHttpTests *.FormPublicationEndpointsTests *.FormReceivedDocumentHttpTests *.FormReceivedDocumentRowHttpTests *.FormRecipientFilterIntegrationTests *.FormRecordAmendmentHttpTests *.FormResponseEndpointsTests *.FormResponseEntryHttpTests *.FormRuleEndpointsTests *.HelpdeskConfirmationTests *.HelpdeskJoinTests *.HelpdeskReplyTests *.HelpdeskRequestDetailTests *.HelpdeskRequestEndpointsTests *.HelpdeskRequestListTests *.HelpdeskSettingsEndpointsTests *.HelpdeskSimilarRequestsTests *.HelpdeskSyncTests *.HelpdeskSystemRequestTests *.McpEndpointsTests *.WhatsAppAssistantAgentEndpointsTests *.WhatsAppAssistantDocumentIntegrationTests *.WhatsAppAssistantHttpTests *.WhatsAppAssistantIsolationIntegrationTests *.WhatsAppAssistantLatencyIntegrationTests *.WhatsAppAssistantSpreadsheetLoadTests *.WhatsAppChatTests *.WhatsAppConnectionEndpointsTests *.WhatsAppFormActionHttpTests *.WhatsAppFormSendingTests *.WhatsAppRoleNoticeQueueTests",
+  "artifactSet": "suggestions"
 }

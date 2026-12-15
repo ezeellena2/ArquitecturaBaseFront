@@ -1,111 +1,111 @@
 {
-  "sources": [
-    {
-      "sha256": "b1bfd04d431d5ae8765df06ecda5b9b54a9fe89d126c2133690b2e38aff80c36",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormAssistantProposalHttpTests.cs"
-    },
-    {
-      "sha256": "df838c41f025fad96a25a448353b7e5d8c844142da3af859eb0660cb55b000cd",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormAssistantProposalScenario.cs"
-    },
-    {
-      "sha256": "eba994bf96531f8275f3f128f31db80f525f1ce370e3a087232221d8c1378b4a",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/ScriptedAssistantProposalLookup.cs"
-    },
-    {
-      "sha256": "a7d3d7b5803672ba82c895f6e0501ea25a405ef0efb48cfdb785a1e498d2b1f4",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormAssistantProposalContractCapture.cs"
-    }
-  ],
-  "repositoryHead": "d4eb3d45527de8c8f9bac045359fd0d02defafd9",
+  "repositoryHead": "2c1882b28db6ca4fd3ffefec108984427bf34c45",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
+  "schemaVersion": 1,
   "captures": [
     {
       "length": 1991,
-      "name": "catalog-approved.json",
-      "sha256": "ae0c8c9e9594a63e486a1794076b4a282ab4c87450e8842ad40ded3b46aa0e20"
+      "sha256": "a2fddf12d3387ea3fa2ae378caaca368818f79db011a7008604f7ee8278896a4",
+      "name": "catalog-approved.json"
     },
     {
       "length": 104,
-      "name": "catalog-created.json",
-      "sha256": "9ac5d2fc447b526ef31bd00d8cdcab11940852db14540cc7db2570cff72c30a2"
+      "sha256": "56ab09078dfb5817d954e781b1d78d3bf154c9c41c1250710ecd39dab6d2ee49",
+      "name": "catalog-created.json"
     },
     {
       "length": 1773,
-      "name": "catalog-detail-pending.json",
-      "sha256": "c6dc16ab93d59f308a601edbc61b8137602d28ec27ea5a8aee297942fdca79ef"
+      "sha256": "14423fd031471231971bd13d7955133bd3be5a98547244b9e53c9104583ec870",
+      "name": "catalog-detail-pending.json"
     },
     {
       "length": 104,
-      "name": "catalog-mapped-created.json",
-      "sha256": "74152ead21c1489165eb521c470c53817db4ebe48bdd8e98421c0d35e3b777f3"
+      "sha256": "ac99d81a6db39ed838800ed2fc88759ebe460ecaebc12ac7bd9910015d4b803e",
+      "name": "catalog-mapped-created.json"
     },
     {
       "length": 1761,
-      "name": "catalog-mapped-detail-pending.json",
-      "sha256": "1bd36af4f37bb89b3ed9ceb7876675d2a6dd666b9d48e371bf77d748c6248303"
+      "sha256": "69222973ee7e6bf4ddff47758746c3646fa80ab039fd47487e842762bbce5fce",
+      "name": "catalog-mapped-detail-pending.json"
     },
     {
       "length": 307,
-      "name": "catalog-name-taken.json",
-      "sha256": "e9ec3ae2dbd6fb49ec510abc594cf26abf3d51ca6831cf0b48af57b3e7ca10c6"
+      "sha256": "7546a9846c062010da05dad70c92bc7ab46ba934c1c0f5a811e71dfb1181bba8",
+      "name": "catalog-name-taken.json"
     },
     {
       "length": 257,
-      "name": "catalog-replaced.json",
-      "sha256": "037b5cecf7852ff9eb1f5b95b338b17b31c8d774722ea9e3c8b4595fb7835f64"
+      "sha256": "62299fec86a6eaf822d1c7a060ab72577880258729b1833fc1a41a20cfcb1339",
+      "name": "catalog-replaced.json"
     },
     {
       "length": 104,
-      "name": "catalog-status-created.json",
-      "sha256": "9ac5d2fc447b526ef31bd00d8cdcab11940852db14540cc7db2570cff72c30a2"
+      "sha256": "56ab09078dfb5817d954e781b1d78d3bf154c9c41c1250710ecd39dab6d2ee49",
+      "name": "catalog-status-created.json"
     },
     {
       "length": 107,
-      "name": "draft-created.json",
-      "sha256": "639071a11c2b1b25525f62d05467ccd7c8d6e000b2e1e4ebcd832d01c876c813"
+      "sha256": "b5cb34c51f930620e7ec670cdf54e4dea0350d29e719d35e6f7e1f01f8abd02b",
+      "name": "draft-created.json"
     },
     {
       "length": 360,
-      "name": "draft-invalid.json",
-      "sha256": "7af89287c0605360601369e8fa302a432fc50b235c9f97fccca2e2e13ef7cb2e"
+      "sha256": "23b001be21b2fdd4c615eb7fd0906bf6b44e09455c20694c9506ebe5edc2d7d0",
+      "name": "draft-invalid.json"
     },
     {
       "length": 312,
-      "name": "draft-name-taken.json",
-      "sha256": "2b43fce2dc8c45904d576c4993c653ff212910420cdfb34b078c302d99498dee"
+      "sha256": "fbe93d64142098c299d20f5bb01aac0cdb9b29ff24715fc1ec9ead4149e49bd9",
+      "name": "draft-name-taken.json"
     },
     {
       "length": 300,
-      "name": "draft-prefix-taken.json",
-      "sha256": "3873fdb02a927c6265b3683b0d8ace8cf4b2d9f709a09337b058cb401152efd6"
+      "sha256": "267b5bda2894479f672b0887b6e485df3168d8e1d5e58c3a56aa7c0fe3707cff",
+      "name": "draft-prefix-taken.json"
     },
     {
       "length": 260,
-      "name": "draft-replaced.json",
-      "sha256": "754eeb726cb9974d8b6fa4cfcff50e1eca4a6f620236b1a84706cb6d8d8950d0"
+      "sha256": "dbea856e210620eea56a10717e95cbbed922c99b60626a141f1097c29b4b444b",
+      "name": "draft-replaced.json"
     },
     {
       "length": 107,
-      "name": "draft-status-created.json",
-      "sha256": "639071a11c2b1b25525f62d05467ccd7c8d6e000b2e1e4ebcd832d01c876c813"
+      "sha256": "b5cb34c51f930620e7ec670cdf54e4dea0350d29e719d35e6f7e1f01f8abd02b",
+      "name": "draft-status-created.json"
     },
     {
       "length": 73,
-      "name": "draft-status-not-created.json",
-      "sha256": "b18425cd0169d6ad5f0109158b20bd8296421802455c9a7c2517d16ea1f973f3"
+      "sha256": "05d8fe451ae36c3623ed788fe9198c90d03fff5c8d4a65cf2cb3f10467029b54",
+      "name": "draft-status-not-created.json"
     },
     {
       "length": 290,
-      "name": "draft-unavailable.json",
-      "sha256": "4fc2f2c039e9212802028ba30645502faa56e494ae2914cf2d1b584211dd0a62"
+      "sha256": "e163e8c70c6b18b0ce4bcb7f431691a6a7e6c25f1ac88429d7901890a5fa91dd",
+      "name": "draft-unavailable.json"
     }
   ],
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "artifactSet": "assistant-proposals",
-  "schemaVersion": 1,
-  "generatedAtUtc": "2026-12-12T19:59:26.6123430Z",
-  "runId": "20261212-190808-98202c6ac4c7426e9640410bc12f1db2",
   "sourceState": [],
+  "sources": [
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormAssistantProposalHttpTests.cs",
+      "sha256": "b1bfd04d431d5ae8765df06ecda5b9b54a9fe89d126c2133690b2e38aff80c36"
+    },
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormAssistantProposalScenario.cs",
+      "sha256": "df838c41f025fad96a25a448353b7e5d8c844142da3af859eb0660cb55b000cd"
+    },
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/ScriptedAssistantProposalLookup.cs",
+      "sha256": "eba994bf96531f8275f3f128f31db80f525f1ce370e3a087232221d8c1378b4a"
+    },
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormAssistantProposalContractCapture.cs",
+      "sha256": "a7d3d7b5803672ba82c895f6e0501ea25a405ef0efb48cfdb785a1e498d2b1f4"
+    }
+  ],
   "producer": "FormAssistantProposalHttpTests and FormAssistantProposalScenario and ScriptedAssistantProposalLookup and FormAssistantProposalContractCapture",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files"
+  "generatedAtUtc": "2026-12-15T02:11:44.8997613Z",
+  "runId": "20261215-015035-26060930be264d58b13ce07436173cb7",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj --no-build --no-restore -- --filter-class *.AiAssistantHttpContractTests *.ExternalDatabaseEndpointsTests *.FormAssistantProposalHttpTests *.FormCalculationHttpTests *.FormCatalogAssistantImportHttpTests *.FormCatalogDeletionIntegrationTests *.FormCatalogEndpointsTests *.FormCatalogFieldInUseIntegrationTests *.FormCatalogFieldsCapacityIntegrationTests *.FormCatalogFieldsPdfTests *.FormCatalogFiltersEndpointsTests *.FormCatalogProposalHttpTests *.FormCatalogValuePdfTests *.FormConditionHttpTests *.FormDashboardHttpTests *.FormDashboardQueryTests *.FormDocumentProposalHttpTests *.FormDraftEndpointsTests *.FormEntryDependentListHttpTests *.FormEntryGroupByHttpTests *.FormEntryHttpTests *.FormEntryRowsHttpTests *.FormEntrySectionHttpTests *.FormFolderHttpTests *.FormLocationHttpTests *.FormLocationRenderingTests *.FormMissingRequestHttpTests *.FormMultipleChoiceRenderingTests *.FormPdfRendererTests *.FormPersonDataHttpTests *.FormPublicationEndpointsTests *.FormReceivedDocumentHttpTests *.FormReceivedDocumentRowHttpTests *.FormRecipientFilterIntegrationTests *.FormRecordAmendmentHttpTests *.FormResponseEndpointsTests *.FormResponseEntryHttpTests *.FormRuleEndpointsTests *.HelpdeskConfirmationTests *.HelpdeskJoinTests *.HelpdeskReplyTests *.HelpdeskRequestDetailTests *.HelpdeskRequestEndpointsTests *.HelpdeskRequestListTests *.HelpdeskSettingsEndpointsTests *.HelpdeskSimilarRequestsTests *.HelpdeskSyncTests *.HelpdeskSystemRequestTests *.McpEndpointsTests *.WhatsAppAssistantAgentEndpointsTests *.WhatsAppAssistantDocumentIntegrationTests *.WhatsAppAssistantHttpTests *.WhatsAppAssistantIsolationIntegrationTests *.WhatsAppAssistantLatencyIntegrationTests *.WhatsAppAssistantSpreadsheetLoadTests *.WhatsAppChatTests *.WhatsAppConnectionEndpointsTests *.WhatsAppFormActionHttpTests *.WhatsAppFormSendingTests *.WhatsAppRoleNoticeQueueTests",
+  "artifactSet": "assistant-proposals"
 }

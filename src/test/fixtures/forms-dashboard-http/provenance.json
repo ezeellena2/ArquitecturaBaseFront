@@ -1,81 +1,81 @@
 {
-  "sources": [
-    {
-      "sha256": "98841d6853ad2e6c063e98db37b200027e368af49356da564f13999137893735",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormDashboardHttpTests.cs"
-    },
-    {
-      "sha256": "a9956b3114b544197066a1f88ee07d642d873816628d2efad717f789cd6013ff",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormDashboardScenario.cs"
-    },
-    {
-      "sha256": "a6cb5ba36602cfb81893010d43e74916a9f65e1f1945c1b02fea56f49f7b8adb",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormDashboardContractCapture.cs"
-    },
-    {
-      "sha256": "8f60f6f05890c1e5a59abfe6095b55c42e94784b6178668a7dc8fee07414ce81",
-      "path": "src/ArquitecturaBase.Application/Modules/BusinessForms/Models/FormDashboardModels.cs"
-    }
-  ],
-  "repositoryHead": "d4eb3d45527de8c8f9bac045359fd0d02defafd9",
+  "repositoryHead": "2c1882b28db6ca4fd3ffefec108984427bf34c45",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
+  "schemaVersion": 1,
   "captures": [
     {
       "length": 2830,
-      "name": "dashboard-catalog-en.json",
-      "sha256": "94dd0a30a8e9fce315791772053aa02f0a94594c9e3f11aa107601cf6c7b0b4d"
+      "sha256": "a2e9df5964f18c60960d7bcebdf749d914e4c116cdccc7db74ae163d31ac588a",
+      "name": "dashboard-catalog-en.json"
     },
     {
       "length": 11763,
-      "name": "dashboard-day-es.json",
-      "sha256": "52e02b347c5e2c52b4265b8f2adff1aeea589849aaabe1bbeb9873a2171be6c3"
+      "sha256": "005a59952c69a3ee503099344893570492db0105048d5336b885e86869b17c1a",
+      "name": "dashboard-day-es.json"
     },
     {
       "length": 1230,
-      "name": "dashboard-empty-es.json",
-      "sha256": "9d2a946aa6def5f77325b33cba8291f80f8fddabaef98a04858fdabece3dfd67"
+      "sha256": "4f1d0587b42594c13bfa3ff03213a190a8f003c7716f9ad3f6b5bc6bdba5bd1a",
+      "name": "dashboard-empty-es.json"
     },
     {
       "length": 6912,
-      "name": "dashboard-filtered-es.json",
-      "sha256": "eaf4dfe64b30a76dd40b9994e0cada45ebc03a0a8aeec91b4632b6c9037962ec"
+      "sha256": "9592f36980f328d244a66407e707def3ed04fe6d4a29edf62f5c7ac6233ef670",
+      "name": "dashboard-filtered-es.json"
     },
     {
       "length": 281,
-      "name": "dashboard-invalid-period-es.json",
-      "sha256": "e33ec3325171f01a5c0bf0282855371e87772061f49a550b0690178cd548122c"
+      "sha256": "0dce4439083417c29fb372aa0506c52bb72b85b8051ad21735f36771f1e72207",
+      "name": "dashboard-invalid-period-es.json"
     },
     {
       "length": 3571,
-      "name": "dashboard-month-es.json",
-      "sha256": "a45b85664c748a315580c8b79cd6ce1120d64c2d9c7a1f407ee89800ea07d2f7"
+      "sha256": "44984f5249c027910c9a9ecd3e7e8a9f15fb899e320f8a9be2e8f044cc10a3c1",
+      "name": "dashboard-month-es.json"
     },
     {
       "length": 8943,
-      "name": "dashboard-overflow-es.json",
-      "sha256": "4db5d6aa147de81af8413bf7d53fee0d5f5f1140662a5c71a9f6a8a796b7b1e1"
+      "sha256": "8aff96a6ce4e43207dd8c21c9f02debeb8376124d2d10058432d2eca18f56dde",
+      "name": "dashboard-overflow-es.json"
     },
     {
       "length": 6912,
-      "name": "dashboard-own-es.json",
-      "sha256": "aa849468df28f7df6ae602b3306039965928e56a1c0e499f74251cbc049788a3"
+      "sha256": "b60bb25dc3400e3c613773d8a1061d9614ef5bd0defaa1b017d45cfbfac4a4de",
+      "name": "dashboard-own-es.json"
     },
     {
       "length": 3315,
-      "name": "dashboard-people-es.json",
-      "sha256": "46982ce74e131be4792527123cbc9e42e775423202ea57da38e8039a9544d799"
+      "sha256": "38cada5b6208d384c4e46266cbf0b3bad2742dd1a9a839bf40831655250edf93",
+      "name": "dashboard-people-es.json"
     },
     {
       "length": 4015,
-      "name": "dashboard-week-en.json",
-      "sha256": "badcc2a8182af13e3a8493d64e086af63d8fa184728b3505116c2f89c441f8b7"
+      "sha256": "f92793556029cf856eb8a7a17c4af877f81785f72620d13c27fea68175e34ab4",
+      "name": "dashboard-week-en.json"
     }
   ],
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "artifactSet": "dashboard",
-  "schemaVersion": 1,
-  "generatedAtUtc": "2026-12-12T19:59:26.6123430Z",
-  "runId": "20261212-190808-98202c6ac4c7426e9640410bc12f1db2",
   "sourceState": [],
+  "sources": [
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormDashboardHttpTests.cs",
+      "sha256": "98841d6853ad2e6c063e98db37b200027e368af49356da564f13999137893735"
+    },
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormDashboardScenario.cs",
+      "sha256": "a9956b3114b544197066a1f88ee07d642d873816628d2efad717f789cd6013ff"
+    },
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormDashboardContractCapture.cs",
+      "sha256": "a6cb5ba36602cfb81893010d43e74916a9f65e1f1945c1b02fea56f49f7b8adb"
+    },
+    {
+      "path": "src/ArquitecturaBase.Application/Modules/BusinessForms/Models/FormDashboardModels.cs",
+      "sha256": "8f60f6f05890c1e5a59abfe6095b55c42e94784b6178668a7dc8fee07414ce81"
+    }
+  ],
   "producer": "FormDashboardHttpTests and FormDashboardScenario and FormDashboardContractCapture and FormDashboardModels",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files"
+  "generatedAtUtc": "2026-12-15T02:11:44.8997613Z",
+  "runId": "20261215-015035-26060930be264d58b13ce07436173cb7",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj --no-build --no-restore -- --filter-class *.AiAssistantHttpContractTests *.ExternalDatabaseEndpointsTests *.FormAssistantProposalHttpTests *.FormCalculationHttpTests *.FormCatalogAssistantImportHttpTests *.FormCatalogDeletionIntegrationTests *.FormCatalogEndpointsTests *.FormCatalogFieldInUseIntegrationTests *.FormCatalogFieldsCapacityIntegrationTests *.FormCatalogFieldsPdfTests *.FormCatalogFiltersEndpointsTests *.FormCatalogProposalHttpTests *.FormCatalogValuePdfTests *.FormConditionHttpTests *.FormDashboardHttpTests *.FormDashboardQueryTests *.FormDocumentProposalHttpTests *.FormDraftEndpointsTests *.FormEntryDependentListHttpTests *.FormEntryGroupByHttpTests *.FormEntryHttpTests *.FormEntryRowsHttpTests *.FormEntrySectionHttpTests *.FormFolderHttpTests *.FormLocationHttpTests *.FormLocationRenderingTests *.FormMissingRequestHttpTests *.FormMultipleChoiceRenderingTests *.FormPdfRendererTests *.FormPersonDataHttpTests *.FormPublicationEndpointsTests *.FormReceivedDocumentHttpTests *.FormReceivedDocumentRowHttpTests *.FormRecipientFilterIntegrationTests *.FormRecordAmendmentHttpTests *.FormResponseEndpointsTests *.FormResponseEntryHttpTests *.FormRuleEndpointsTests *.HelpdeskConfirmationTests *.HelpdeskJoinTests *.HelpdeskReplyTests *.HelpdeskRequestDetailTests *.HelpdeskRequestEndpointsTests *.HelpdeskRequestListTests *.HelpdeskSettingsEndpointsTests *.HelpdeskSimilarRequestsTests *.HelpdeskSyncTests *.HelpdeskSystemRequestTests *.McpEndpointsTests *.WhatsAppAssistantAgentEndpointsTests *.WhatsAppAssistantDocumentIntegrationTests *.WhatsAppAssistantHttpTests *.WhatsAppAssistantIsolationIntegrationTests *.WhatsAppAssistantLatencyIntegrationTests *.WhatsAppAssistantSpreadsheetLoadTests *.WhatsAppChatTests *.WhatsAppConnectionEndpointsTests *.WhatsAppFormActionHttpTests *.WhatsAppFormSendingTests *.WhatsAppRoleNoticeQueueTests",
+  "artifactSet": "dashboard"
 }

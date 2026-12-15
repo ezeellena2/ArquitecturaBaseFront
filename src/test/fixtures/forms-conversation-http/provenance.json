@@ -1,0 +1,53 @@
+{
+  "repositoryHead": "2c1882b28db6ca4fd3ffefec108984427bf34c45",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
+  "schemaVersion": 1,
+  "captures": [
+    {
+      "length": 432,
+      "sha256": "f2ce9bfe8f81a01a1d80969a0ba6443d3882b00d39ad17804079719dba68fbdf",
+      "name": "accepted.json"
+    },
+    {
+      "length": 1050,
+      "sha256": "58fa6d20b58f26333b218eba8304f95066bb6fb63c430358c128779dd9f6c1c7",
+      "name": "created-too-large.json"
+    },
+    {
+      "length": 961,
+      "sha256": "5ce9a800a80664a7d2cae0498fd99908f44b088ffb7f9d5dc11e60bfc43c62c9",
+      "name": "created.json"
+    },
+    {
+      "length": 1856,
+      "sha256": "e5e130c62dca22a98a9f639dcc4bed661317d33992066706d7e5859be5567e2d",
+      "name": "detail-es.json"
+    },
+    {
+      "length": 459,
+      "sha256": "973b650fa67317bb34e8550b45b828867cbe4192a0f9ad4797aca713d4b1cade",
+      "name": "status-es.json"
+    },
+    {
+      "length": 9216,
+      "sha256": "c89ba070804ec36a5ad5ccac1c29fd9f71e5abfcd083796307aebe57237a1e78",
+      "name": "suggestion-options-es.json"
+    }
+  ],
+  "sourceState": [],
+  "sources": [
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormConversationPublicationTests.cs",
+      "sha256": "aafdb36b4f25ffe29789bc23198d0e980ea3cb8ab877d9ada09ccbba003c8651"
+    },
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/TestConversationChannel.cs",
+      "sha256": "9044ac78427f01f0ccb78fca45896c1a79c62d39ab0bbd394643b01f6e02c17a"
+    }
+  ],
+  "producer": "FormConversationPublicationTests and TestConversationChannel",
+  "generatedAtUtc": "2026-12-15T02:11:44.8997613Z",
+  "runId": "20261215-015035-26060930be264d58b13ce07436173cb7",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj --no-build --no-restore -- --filter-class *.AiAssistantHttpContractTests *.ExternalDatabaseEndpointsTests *.FormAssistantProposalHttpTests *.FormCalculationHttpTests *.FormCatalogAssistantImportHttpTests *.FormCatalogDeletionIntegrationTests *.FormCatalogEndpointsTests *.FormCatalogFieldInUseIntegrationTests *.FormCatalogFieldsCapacityIntegrationTests *.FormCatalogFieldsPdfTests *.FormCatalogFiltersEndpointsTests *.FormCatalogProposalHttpTests *.FormCatalogValuePdfTests *.FormConditionHttpTests *.FormDashboardHttpTests *.FormDashboardQueryTests *.FormDocumentProposalHttpTests *.FormDraftEndpointsTests *.FormEntryDependentListHttpTests *.FormEntryGroupByHttpTests *.FormEntryHttpTests *.FormEntryRowsHttpTests *.FormEntrySectionHttpTests *.FormFolderHttpTests *.FormLocationHttpTests *.FormLocationRenderingTests *.FormMissingRequestHttpTests *.FormMultipleChoiceRenderingTests *.FormPdfRendererTests *.FormPersonDataHttpTests *.FormPublicationEndpointsTests *.FormReceivedDocumentHttpTests *.FormReceivedDocumentRowHttpTests *.FormRecipientFilterIntegrationTests *.FormRecordAmendmentHttpTests *.FormResponseEndpointsTests *.FormResponseEntryHttpTests *.FormRuleEndpointsTests *.HelpdeskConfirmationTests *.HelpdeskJoinTests *.HelpdeskReplyTests *.HelpdeskRequestDetailTests *.HelpdeskRequestEndpointsTests *.HelpdeskRequestListTests *.HelpdeskSettingsEndpointsTests *.HelpdeskSimilarRequestsTests *.HelpdeskSyncTests *.HelpdeskSystemRequestTests *.McpEndpointsTests *.WhatsAppAssistantAgentEndpointsTests *.WhatsAppAssistantDocumentIntegrationTests *.WhatsAppAssistantHttpTests *.WhatsAppAssistantIsolationIntegrationTests *.WhatsAppAssistantLatencyIntegrationTests *.WhatsAppAssistantSpreadsheetLoadTests *.WhatsAppChatTests *.WhatsAppConnectionEndpointsTests *.WhatsAppFormActionHttpTests *.WhatsAppFormSendingTests *.WhatsAppRoleNoticeQueueTests",
+  "artifactSet": "conversation"
+}

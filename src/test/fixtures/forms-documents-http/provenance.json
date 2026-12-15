@@ -1,220 +1,220 @@
 {
-  "sources": [
-    {
-      "sha256": "b0de5f633202abb34ed207e6ce058288295d3d3ae89ec91937f68c056cf6ef14",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormReceivedDocumentHttpTests.cs"
-    },
-    {
-      "sha256": "ec70b0dbeb3bbf108092982fe97fe87359ed6a64648d5d084e135031c9e4ea0d",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormReceivedDocumentScenario.cs"
-    },
-    {
-      "sha256": "cf72943bb00050c15099be4832386a29b13fb5305e63a515c30f6dbc69c35270",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormReceivedDocumentRowHttpTests.cs"
-    },
-    {
-      "sha256": "1d9cfdaab4f3cd2668a99e56ec8fe9a15581ad3f70dc79b36107643daa4f7db7",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormReceivedDocumentRowScenario.cs"
-    },
-    {
-      "sha256": "c293dc0776668ba88e5eb41f55c5491bf05e3149787e3318378ed42eb1110a19",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormReceivedDocumentContractCapture.cs"
-    },
-    {
-      "sha256": "bf2b7a1c10f52455fea56135ac29270b5fa6a6ee0ead053d4f452a6087129266",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/ScriptedDocumentOperations.cs"
-    },
-    {
-      "sha256": "b33d663b1622f53dd8b4e07615d6f3c0e37c0cf7121b06e2c8b00d28ac3abe43",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormDocumentProposalHttpTests.cs"
-    },
-    {
-      "sha256": "e4d0d8f077855cfa8442319779b527b3a86ce0fb51b0ef5d5b04bffdb9b27d4c",
-      "path": "src/ArquitecturaBase.Application/Modules/BusinessForms/Models/FormReceivedDocumentModels.cs"
-    },
-    {
-      "sha256": "43e526c6d3ef890ed26858c22e2fb4911f755c49c84f3099ae1ce4bcf33bcea9",
-      "path": "src/ArquitecturaBase.Application/Models/StructuredData/StructuredRecordOrigin.cs"
-    },
-    {
-      "sha256": "7b4eda80b5f2427fb6726c17d5c955fdb8d011dad2e038d3a15699a2a6834351",
-      "path": "src/ArquitecturaBase.Application/Modules/BusinessForms/Models/FormDocumentProposalModels.cs"
-    }
-  ],
-  "repositoryHead": "d4eb3d45527de8c8f9bac045359fd0d02defafd9",
+  "repositoryHead": "2c1882b28db6ca4fd3ffefec108984427bf34c45",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
+  "schemaVersion": 1,
   "captures": [
     {
       "length": 312,
-      "name": "document-awaiting-sender-es.json",
-      "sha256": "428adb36d7153b3e65263db79f848d6b28c6045f798c43b61223ada1e8fe8040"
+      "sha256": "160962330d136616f16d6927e13765cc0d9167ba25939f201675f29392ad68da",
+      "name": "document-awaiting-sender-es.json"
     },
     {
-      "length": 3998,
-      "name": "document-detail-choices-es.json",
-      "sha256": "a81661942c62d7c4162b34c47880b4c73937a58fb782c94fcd86b768a81a6d6a"
+      "length": 5064,
+      "sha256": "e55a6d3d90b1ef8caf3a49d6cc9da723f82917dc1aa7b92738967afd40db0363",
+      "name": "document-detail-choices-es.json"
     },
     {
-      "length": 4679,
-      "name": "document-detail-en.json",
-      "sha256": "935b22a7e84e5a5fc5dbd2f3731bdc07312948c95b574df40b7782e24d91249d"
+      "length": 4169,
+      "sha256": "2795136b17237e242f3cfc5fe5f726db43bafbd7d69132d2b6a0cf11c03c401c",
+      "name": "document-detail-en.json"
     },
     {
-      "length": 4589,
-      "name": "document-detail-es.json",
-      "sha256": "0f0cfdd17690c492eea2fdc087ba7d7716bcae7978d856c8f3f8466ae1f96879"
+      "length": 4097,
+      "sha256": "935fa19af480bae76fc7bdf8240f93ed8e61d369636a10036ae3763846d58c8d",
+      "name": "document-detail-es.json"
     },
     {
-      "length": 2708,
-      "name": "document-discarded-es.json",
-      "sha256": "b6921e94c3a43016b61cb96ae53d4f00c729d611962d63015d09d74443318ec3"
+      "length": 4763,
+      "sha256": "a0213a3e7374b9a01e8ee939aaa825a7e40130f04a56d6fed7eb849f6d956983",
+      "name": "document-discarded-es.json"
     },
     {
       "length": 89,
-      "name": "document-extraction-accepted-es.json",
-      "sha256": "855527d95043ff3c96af1bb90ed40c36c37843d27d748051f4079ef24c05db4b"
+      "sha256": "b3534f6089be3b57790687a27662fdfd9107f56648ad27fd4c8904ab8cc93d09",
+      "name": "document-extraction-accepted-es.json"
     },
     {
       "length": 91,
-      "name": "document-extraction-completed-es.json",
-      "sha256": "3d54b68ea93528b747d49ed9719f2566c482856c00145e2417f4d8860c33b25b"
+      "sha256": "b1364169d5864df79a9425c3b2d3a39807357bffdb4b82f30a83e5d1fb9a4ddf",
+      "name": "document-extraction-completed-es.json"
     },
     {
       "length": 121,
-      "name": "document-extraction-failed-es.json",
-      "sha256": "023cb3f32363913dcd6ab3771293466609f9cc215c04f1d05a46b3276536fb6d"
+      "sha256": "65380d69eb2d07f7d4f4729588621d526210826bb3534d7049be1a5e732d7570",
+      "name": "document-extraction-failed-es.json"
     },
     {
       "length": 89,
-      "name": "document-extraction-pending-es.json",
-      "sha256": "855527d95043ff3c96af1bb90ed40c36c37843d27d748051f4079ef24c05db4b"
+      "sha256": "b3534f6089be3b57790687a27662fdfd9107f56648ad27fd4c8904ab8cc93d09",
+      "name": "document-extraction-pending-es.json"
     },
     {
       "length": 315,
-      "name": "document-extraction-unavailable-es.json",
-      "sha256": "ceb5b4b75f30fd773473b934b0626e50e64c63dd4efc9fe829e8368dd460aa32"
+      "sha256": "ff0799274eaa7b32262770a93420c46604f7bed4c59a3bfc0091ef25c74df87b",
+      "name": "document-extraction-unavailable-es.json"
     },
     {
       "length": 4128,
-      "name": "document-options-es.json",
-      "sha256": "a7bfc2a3539b712f0db55c814f61ba49df74feb09b67387151b90f92a6864076"
+      "sha256": "84c7c64f0563ed72b05c539dc580e0a413928eab182ae187a3c72b20081f4cf3",
+      "name": "document-options-es.json"
     },
     {
       "length": 3586,
-      "name": "document-record-detail-es.json",
-      "sha256": "d6779d3a44a2cbe8e59885dd50bdd615b64584578ae442c06676f662a179b758"
+      "sha256": "ed24c22a1930cb61359ee4e945d5a78677efb89d5ce92b7361314ac7c1c19dec",
+      "name": "document-record-detail-es.json"
     },
     {
       "length": 150,
-      "name": "document-record-es.json",
-      "sha256": "25f3a154e5fec89ae8919c6e56b8869e8bc7f39dcac14e5da7939ae1acd247c4"
+      "sha256": "df0d18cd8644595826b1a56622c81b43dd837d1757b3e10e9bb8bd03a30a01df",
+      "name": "document-record-es.json"
     },
     {
       "length": 274,
-      "name": "document-revision-conflict-es.json",
-      "sha256": "6dc5359950cbcfaf7a0e6aeee333027c9e520484787b16e83c3732652eee6df8"
+      "sha256": "c7693dbb7b932fc65893218c7ad0d9a4a53145ddf6123a10caad8d43daf0091b",
+      "name": "document-revision-conflict-es.json"
     },
     {
       "length": 312,
-      "name": "document-row-awaiting-sender-es.json",
-      "sha256": "ed81e52ea8dfe76da7ca6e73c3f22a13c74a07d3ec1e9affc583ab6492582a8d"
+      "sha256": "e61b194d2005702da2593d086ebbb95fa91266f6852776e99b36a31e23177f4d",
+      "name": "document-row-awaiting-sender-es.json"
     },
     {
-      "length": 2165,
-      "name": "document-row-detail-es.json",
-      "sha256": "fa80f12d916e440d59a9242e157a3a66d60eabb8ed0b3884a639887f2c66f922"
+      "length": 2489,
+      "sha256": "a49fbd1a9f0b8d6253c9653eef4ba49e813b09b79658418410391fc43e5b94be",
+      "name": "document-row-detail-es.json"
     },
     {
       "length": 3314,
-      "name": "document-row-record-detail-es.json",
-      "sha256": "a0df6e877174f28f75e882aee80aae55337b536ea89f35f21aa3c361f44240ce"
+      "sha256": "c6517efa6c186fc982a8eef8531fea781c8149be74814962151370dcb5dfbd76",
+      "name": "document-row-record-detail-es.json"
     },
     {
-      "length": 2168,
-      "name": "document-row-repeated-es.json",
-      "sha256": "4b65f7632d766664b991c6ecff29f937d214bba72b3b1ba1a960bb23c548f6e9"
+      "length": 2492,
+      "sha256": "5238c3346b9125dce07404ed749bdcfe8eae8e0a61b9c84f8647571dc9667e1a",
+      "name": "document-row-repeated-es.json"
     },
     {
-      "length": 2655,
-      "name": "document-row-repeated-record-es.json",
-      "sha256": "e4d1f58641bee45e2e6ff4df7f4dc39232282c1d9e2422f5d9087dbdc8f853f3"
+      "length": 2979,
+      "sha256": "209e1a313419dcfda096d3fb9ff6327acd15ff9bcd4499a320d160eb273edada",
+      "name": "document-row-repeated-record-es.json"
     },
     {
       "length": 267,
-      "name": "document-sender-inactive-es.json",
-      "sha256": "69de54715ef4762624f0ab765fc2006b2f7bdfd8538eeb65e471ae23beac0b24"
+      "sha256": "36c6275e56f044e14724c8492a81fbe751ccf3b8dd2768608dd1c4c057eb48b5",
+      "name": "document-sender-inactive-es.json"
     },
     {
       "length": 44,
-      "name": "documents-counts-es.json",
-      "sha256": "930e72bca4e104ffd916ef835e5ad59c518a66b47233c9e9f2b62b447fef924c"
+      "sha256": "21f5e6d7b319028f26a7a6030e60eb58217f1d63a35b7d17d5e07546bcd7776b",
+      "name": "documents-counts-es.json"
     },
     {
-      "length": 6251,
-      "name": "documents-groups-es.json",
-      "sha256": "eebb24dea43b627c5c3c6894c4b4bb54b0155f6bbb54c4d1ccff637890c4dda9"
+      "length": 6433,
+      "sha256": "c44cfea24b4692bbc3e56851e1c9527598c28c021f06a697c9bf881144fa8369",
+      "name": "documents-groups-es.json"
     },
     {
       "length": 339,
-      "name": "documents-invalid-search-es.json",
-      "sha256": "d18f302071a6c51ac7a3b3a7e3eea0b8cd532a27a66a6192b901626a35c2c552"
+      "sha256": "4ac84fd155b24461c0f1434397c212b0e116c9c5315aa9561f9d4b7ef1465ada",
+      "name": "documents-invalid-search-es.json"
     },
     {
       "length": 3509,
-      "name": "documents-list-es.json",
-      "sha256": "0a8c4e9dc958949361b1f9390de37b829845622d7c220aa61663e349fee41b49"
+      "sha256": "3a6a97313d4b0911cfca085e46129b353a5ed74bb9d86a83f1bfdc13ad6b25f8",
+      "name": "documents-list-es.json"
     },
     {
-      "length": 14069,
-      "name": "documents-rows-es.json",
-      "sha256": "d9c1e079cef4dcd23f7c30a9f986fe8af734d8076c05883c5d49c0e6d83ef92d"
+      "length": 15027,
+      "sha256": "99055575c59689c84984b0acbe40348f71e7de1557d4be759328cc5085dfaa90",
+      "name": "documents-rows-es.json"
     },
     {
       "length": 825,
-      "name": "form-proposal-accepted-es.json",
-      "sha256": "0c199afa92478e89556d0074448836bcb9342d9918a14ee733eb15e3b50c2bcb"
+      "sha256": "85cbace5ad57934baac808bf1a2128f3e22ba5cdcd7cda237a7c4b227ebe390e",
+      "name": "form-proposal-accepted-es.json"
     },
     {
       "length": 1424,
-      "name": "form-proposal-completed-es.json",
-      "sha256": "13ab2607791bbbd0d97d86b8b14a0adad1c3c26933bd2f411033a8c010b6e327"
+      "sha256": "f8a30f837eea14bec1b56c41e5a0a6ac4487ebc72ea2087fc68bb2465c8179c9",
+      "name": "form-proposal-completed-es.json"
     },
     {
       "length": 107,
-      "name": "form-proposal-draft-created-es.json",
-      "sha256": "9c6c5c7d3b46b0a5942b6ea0259415ce7f3b43401e489588b88090c49321d0c2"
+      "sha256": "d76e8b5998a89fb035e91f1f56234b2e101263c2121e77a794ba5deb0edb6dae",
+      "name": "form-proposal-draft-created-es.json"
     },
     {
       "length": 361,
-      "name": "form-proposal-draft-invalid-es.json",
-      "sha256": "dd6dbfbfba4b23551cc58fe95f92f173600262357911e38d304f85a5020dcda8"
+      "sha256": "2c48e15214c09513482ad902b97699823158cc156568bca43f7bd1b1e6484a93",
+      "name": "form-proposal-draft-invalid-es.json"
     },
     {
       "length": 2871,
-      "name": "form-proposal-drafted-es.json",
-      "sha256": "bcd786244a759b999dfb28882460bb639471005a858ecf98c3e72ce399655c10"
+      "sha256": "951edf469d22642129047b2f7cce02aa8e96db71b7d88d5aafcdf47eeb2f0ea9",
+      "name": "form-proposal-drafted-es.json"
     },
     {
       "length": 854,
-      "name": "form-proposal-failed-es.json",
-      "sha256": "601d91277bfce8e95a58b7d58c5e4a11a27c160212b3ce7147401d4da01c1ef5"
+      "sha256": "dba9abbbc0fcfafdf2eda44a0c1093b64efa2ee3c1603504aa2080cb1207a0a4",
+      "name": "form-proposal-failed-es.json"
     },
     {
       "length": 825,
-      "name": "form-proposal-pending-es.json",
-      "sha256": "0c199afa92478e89556d0074448836bcb9342d9918a14ee733eb15e3b50c2bcb"
+      "sha256": "85cbace5ad57934baac808bf1a2128f3e22ba5cdcd7cda237a7c4b227ebe390e",
+      "name": "form-proposal-pending-es.json"
     },
     {
       "length": 333,
-      "name": "form-proposal-unavailable-es.json",
-      "sha256": "8fed1d95baacd0bc84291f4e968183129ab22d94453db59f1b2229da8cf827eb"
+      "sha256": "403f2dbe65ab245b590132e39b1cb2b236d1706d2d1f70afb60b351d33ee0704",
+      "name": "form-proposal-unavailable-es.json"
     }
   ],
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "artifactSet": "documents",
-  "schemaVersion": 1,
-  "generatedAtUtc": "2026-12-12T19:59:26.6123430Z",
-  "runId": "20261212-190808-98202c6ac4c7426e9640410bc12f1db2",
   "sourceState": [],
+  "sources": [
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormReceivedDocumentHttpTests.cs",
+      "sha256": "b0de5f633202abb34ed207e6ce058288295d3d3ae89ec91937f68c056cf6ef14"
+    },
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormReceivedDocumentScenario.cs",
+      "sha256": "ec70b0dbeb3bbf108092982fe97fe87359ed6a64648d5d084e135031c9e4ea0d"
+    },
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormReceivedDocumentRowHttpTests.cs",
+      "sha256": "cf72943bb00050c15099be4832386a29b13fb5305e63a515c30f6dbc69c35270"
+    },
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormReceivedDocumentRowScenario.cs",
+      "sha256": "1d9cfdaab4f3cd2668a99e56ec8fe9a15581ad3f70dc79b36107643daa4f7db7"
+    },
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormReceivedDocumentContractCapture.cs",
+      "sha256": "c293dc0776668ba88e5eb41f55c5491bf05e3149787e3318378ed42eb1110a19"
+    },
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/ScriptedDocumentOperations.cs",
+      "sha256": "bf2b7a1c10f52455fea56135ac29270b5fa6a6ee0ead053d4f452a6087129266"
+    },
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormDocumentProposalHttpTests.cs",
+      "sha256": "b33d663b1622f53dd8b4e07615d6f3c0e37c0cf7121b06e2c8b00d28ac3abe43"
+    },
+    {
+      "path": "src/ArquitecturaBase.Application/Modules/BusinessForms/Models/FormReceivedDocumentModels.cs",
+      "sha256": "f0c440d138c1cdd6afd1aa8e781d6dd3a2d91035755adadfeb01af5e385b67e9"
+    },
+    {
+      "path": "src/ArquitecturaBase.Application/Models/StructuredData/StructuredRecordOrigin.cs",
+      "sha256": "43e526c6d3ef890ed26858c22e2fb4911f755c49c84f3099ae1ce4bcf33bcea9"
+    },
+    {
+      "path": "src/ArquitecturaBase.Application/Modules/BusinessForms/Models/FormDocumentProposalModels.cs",
+      "sha256": "7b4eda80b5f2427fb6726c17d5c955fdb8d011dad2e038d3a15699a2a6834351"
+    }
+  ],
   "producer": "FormReceivedDocumentHttpTests and FormReceivedDocumentScenario and FormReceivedDocumentRowHttpTests and FormReceivedDocumentRowScenario and FormReceivedDocumentContractCapture and ScriptedDocumentOperations and FormDocumentProposalHttpTests and FormReceivedDocumentModels and StructuredRecordOrigin and FormDocumentProposalModels",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files"
+  "generatedAtUtc": "2026-12-15T02:11:44.8997613Z",
+  "runId": "20261215-015035-26060930be264d58b13ce07436173cb7",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj --no-build --no-restore -- --filter-class *.AiAssistantHttpContractTests *.ExternalDatabaseEndpointsTests *.FormAssistantProposalHttpTests *.FormCalculationHttpTests *.FormCatalogAssistantImportHttpTests *.FormCatalogDeletionIntegrationTests *.FormCatalogEndpointsTests *.FormCatalogFieldInUseIntegrationTests *.FormCatalogFieldsCapacityIntegrationTests *.FormCatalogFieldsPdfTests *.FormCatalogFiltersEndpointsTests *.FormCatalogProposalHttpTests *.FormCatalogValuePdfTests *.FormConditionHttpTests *.FormDashboardHttpTests *.FormDashboardQueryTests *.FormDocumentProposalHttpTests *.FormDraftEndpointsTests *.FormEntryDependentListHttpTests *.FormEntryGroupByHttpTests *.FormEntryHttpTests *.FormEntryRowsHttpTests *.FormEntrySectionHttpTests *.FormFolderHttpTests *.FormLocationHttpTests *.FormLocationRenderingTests *.FormMissingRequestHttpTests *.FormMultipleChoiceRenderingTests *.FormPdfRendererTests *.FormPersonDataHttpTests *.FormPublicationEndpointsTests *.FormReceivedDocumentHttpTests *.FormReceivedDocumentRowHttpTests *.FormRecipientFilterIntegrationTests *.FormRecordAmendmentHttpTests *.FormResponseEndpointsTests *.FormResponseEntryHttpTests *.FormRuleEndpointsTests *.HelpdeskConfirmationTests *.HelpdeskJoinTests *.HelpdeskReplyTests *.HelpdeskRequestDetailTests *.HelpdeskRequestEndpointsTests *.HelpdeskRequestListTests *.HelpdeskSettingsEndpointsTests *.HelpdeskSimilarRequestsTests *.HelpdeskSyncTests *.HelpdeskSystemRequestTests *.McpEndpointsTests *.WhatsAppAssistantAgentEndpointsTests *.WhatsAppAssistantDocumentIntegrationTests *.WhatsAppAssistantHttpTests *.WhatsAppAssistantIsolationIntegrationTests *.WhatsAppAssistantLatencyIntegrationTests *.WhatsAppAssistantSpreadsheetLoadTests *.WhatsAppChatTests *.WhatsAppConnectionEndpointsTests *.WhatsAppFormActionHttpTests *.WhatsAppFormSendingTests *.WhatsAppRoleNoticeQueueTests",
+  "artifactSet": "documents"
 }

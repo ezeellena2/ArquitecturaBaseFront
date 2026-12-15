@@ -1,74 +1,74 @@
 {
-  "sources": [
-    {
-      "sha256": "64253c3f37f185fbd3f12c3ca258644676a57bceec6d5eebbe559806892c24cd",
-      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormPublicationCheckTests.cs"
-    }
-  ],
-  "repositoryHead": "d4eb3d45527de8c8f9bac045359fd0d02defafd9",
+  "repositoryHead": "2c1882b28db6ca4fd3ffefec108984427bf34c45",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
+  "schemaVersion": 1,
   "captures": [
     {
       "length": 858,
-      "name": "active-catalog-created.json",
-      "sha256": "cee5b291fafda6f35639bc2aaef959e2da9d82ac997d005f6f1231982189fb8c"
+      "sha256": "0d836aff8b1320f970fa35815513283dc99e99060e6ff291079c5bd1e43d4dc7",
+      "name": "active-catalog-created.json"
     },
     {
       "length": 841,
-      "name": "active-catalog-list-usage.json",
-      "sha256": "31ced5357ddb2c325f703d37f0ca2f2ca9e276b619205a8c756ca17cadc9f06f"
+      "sha256": "ccdd5d483113c5fb280dc21940cf7dff7d944fe3372b59ef674a417cdecbb5f0",
+      "name": "active-catalog-list-usage.json"
     },
     {
       "length": 841,
-      "name": "catalog-choice-check-invalid.json",
-      "sha256": "6b744a4da9f0b5d0f09d7b1c4bb8d9a40792fbf1c476d6bbc8de6547d7ff4593"
+      "sha256": "2ac277bead06967b53e70197c944ce17b735c88daf1eb9c27f5f37fdb256a59b",
+      "name": "catalog-choice-check-invalid.json"
     },
     {
       "length": 757,
-      "name": "catalog-choice-check-valid.json",
-      "sha256": "f68de2947d32f778b3ef224351e9d7742192f3922f23e7c46c77ee068040ffe3"
+      "sha256": "a1b8e7af642c74f65b44d2a06462fc7564ef6fa18c08903614a1c06a749c6b4e",
+      "name": "catalog-choice-check-valid.json"
     },
     {
       "length": 1535,
-      "name": "catalog-choice-create-receipt.json",
-      "sha256": "091dd2fb4174ea3996c9d595e1f14cee279ccd92ee9578906d44813883896803"
+      "sha256": "e21e22289fc6e029a553e9bb0d32cc3d93dd560bd0e826c3f7ba1bed8d0ef71e",
+      "name": "catalog-choice-create-receipt.json"
     },
     {
       "length": 1376,
-      "name": "catalog-choice-created.json",
-      "sha256": "b16736edf873265b5db178c54b594678fb76b4ce58641197a3bcc6acad52509c"
+      "sha256": "0c528dc32865826b939579877c2a2b8510215b40e3b4e64dc3c4735fd6818e15",
+      "name": "catalog-choice-created.json"
     },
     {
       "length": 1583,
-      "name": "catalog-choice-detail.json",
-      "sha256": "2f9aa15aa60c5ea0aabdd63bf83c7ce377dba5d414be3c85b4b3e2e42a3892bf"
+      "sha256": "0d0ccb6b9a1ae861ebc7a96a06de059aa018d3dc538cf5ce5fb34465d9d1a10b",
+      "name": "catalog-choice-detail.json"
     },
     {
       "length": 924,
-      "name": "catalog-choice-invalid-created.json",
-      "sha256": "7b12897d8b24446f0f178273ac432aa7686858e42bef52359b1b837398e06335"
+      "sha256": "f8142623f85e1c5893bbc331776498aa6114f2e3faa4a287be5c8fc4126a955a",
+      "name": "catalog-choice-invalid-created.json"
     },
     {
       "length": 1613,
-      "name": "catalog-choice-reloaded.json",
-      "sha256": "52120acfe2dcf8ed8357b9427fc0be30227c54c553f1dc1f2ae943c94105ff19"
+      "sha256": "ca72b528f178bdb0715d1ec2e2647e2a68e5aad57506449a7c4ddd261e17133b",
+      "name": "catalog-choice-reloaded.json"
     },
     {
       "length": 1518,
-      "name": "catalog-choice-update-receipt.json",
-      "sha256": "0a63f44b25dcf269083ff744ada95ea7a12061704015456c57894c61ad2c0e8d"
+      "sha256": "fe50edb3bdd9e2c7c2f68edd08947c2ccc2451466b8ffdbbb0618134f998c257",
+      "name": "catalog-choice-update-receipt.json"
     },
     {
       "length": 1359,
-      "name": "catalog-choice-updated.json",
-      "sha256": "e0b21341d1afe3fe577fe96d9358d72d68fafc8e11b957afe285e8acbd7b9b1c"
+      "sha256": "c16487d9b21a7806aa76aedfe7bd0b3eff1e38525de20cb3c6c38a404bd92e24",
+      "name": "catalog-choice-updated.json"
     }
   ],
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --no-build --no-restore",
-  "artifactSet": "catalog-source",
-  "schemaVersion": 1,
-  "generatedAtUtc": "2026-12-12T19:59:26.6123430Z",
-  "runId": "20261212-190808-98202c6ac4c7426e9640410bc12f1db2",
   "sourceState": [],
+  "sources": [
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormPublicationCheckTests.cs",
+      "sha256": "64253c3f37f185fbd3f12c3ca258644676a57bceec6d5eebbe559806892c24cd"
+    }
+  ],
   "producer": "FormPublicationCheckTests",
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files"
+  "generatedAtUtc": "2026-12-15T02:11:44.8997613Z",
+  "runId": "20261215-015035-26060930be264d58b13ce07436173cb7",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj --no-build --no-restore -- --filter-class *.AiAssistantHttpContractTests *.ExternalDatabaseEndpointsTests *.FormAssistantProposalHttpTests *.FormCalculationHttpTests *.FormCatalogAssistantImportHttpTests *.FormCatalogDeletionIntegrationTests *.FormCatalogEndpointsTests *.FormCatalogFieldInUseIntegrationTests *.FormCatalogFieldsCapacityIntegrationTests *.FormCatalogFieldsPdfTests *.FormCatalogFiltersEndpointsTests *.FormCatalogProposalHttpTests *.FormCatalogValuePdfTests *.FormConditionHttpTests *.FormDashboardHttpTests *.FormDashboardQueryTests *.FormDocumentProposalHttpTests *.FormDraftEndpointsTests *.FormEntryDependentListHttpTests *.FormEntryGroupByHttpTests *.FormEntryHttpTests *.FormEntryRowsHttpTests *.FormEntrySectionHttpTests *.FormFolderHttpTests *.FormLocationHttpTests *.FormLocationRenderingTests *.FormMissingRequestHttpTests *.FormMultipleChoiceRenderingTests *.FormPdfRendererTests *.FormPersonDataHttpTests *.FormPublicationEndpointsTests *.FormReceivedDocumentHttpTests *.FormReceivedDocumentRowHttpTests *.FormRecipientFilterIntegrationTests *.FormRecordAmendmentHttpTests *.FormResponseEndpointsTests *.FormResponseEntryHttpTests *.FormRuleEndpointsTests *.HelpdeskConfirmationTests *.HelpdeskJoinTests *.HelpdeskReplyTests *.HelpdeskRequestDetailTests *.HelpdeskRequestEndpointsTests *.HelpdeskRequestListTests *.HelpdeskSettingsEndpointsTests *.HelpdeskSimilarRequestsTests *.HelpdeskSyncTests *.HelpdeskSystemRequestTests *.McpEndpointsTests *.WhatsAppAssistantAgentEndpointsTests *.WhatsAppAssistantDocumentIntegrationTests *.WhatsAppAssistantHttpTests *.WhatsAppAssistantIsolationIntegrationTests *.WhatsAppAssistantLatencyIntegrationTests *.WhatsAppAssistantSpreadsheetLoadTests *.WhatsAppChatTests *.WhatsAppConnectionEndpointsTests *.WhatsAppFormActionHttpTests *.WhatsAppFormSendingTests *.WhatsAppRoleNoticeQueueTests",
+  "artifactSet": "catalog-source"
 }
