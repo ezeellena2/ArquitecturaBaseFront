@@ -60,6 +60,12 @@ export function createSubmission(
     ...(documentRequestId ? { documentRequestId } : {}),
   });
 }
+export function stripInlineMarkdown(value: string): string {
+  return value
+    .replace(/\*\*([^*\n]+)\*\*/g, "$1")
+    .replace(/__([^_\n]+)__/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "");
+}
 export function projectMessages(
   turns: readonly AssistantTurn[],
 ): ThreadMessageLike[] {
@@ -79,7 +85,7 @@ export function projectMessages(
       result.push({
         id: `${turn.turnId}:assistant`,
         role: "assistant",
-        content: [{ type: "text", text: turn.answer.text }],
+        content: [{ type: "text", text: stripInlineMarkdown(turn.answer.text) }],
         createdAt: new Date(turn.submittedAtUtc),
         metadata: { custom: { requestId: turn.requestId } },
       });

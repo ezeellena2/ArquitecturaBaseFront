@@ -54,6 +54,12 @@ describe("assistant confirmed state", () => {
       ),
     ).toEqual(["user"]);
   });
+  it("strips raw Markdown emphasis and headings from the assistant's plain-text answer (AB-331)", () => {
+    const formatted = projectMessages([
+      { ...base, answer: { kind: "answer", text: "### Resumen\n**Idioma:** Español\n__Zona:__ UTC", evidenceIds: [] } },
+    ]);
+    expect(formatted[1]?.content).toEqual([{ type: "text", text: "Resumen\nIdioma: Español\nZona: UTC" }]);
+  });
   it("freezes a normalized body with one logical request identity", () => {
     const body = createSubmission("r1", "  hola\r\nmundo  ", 8, {
       id: "c1",
