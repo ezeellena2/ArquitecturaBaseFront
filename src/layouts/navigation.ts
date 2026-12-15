@@ -78,6 +78,7 @@ export const administration: NavigationPanel = {
     { labelKey: "navigation.settings", icon: SettingsIcon, children: [
       { labelKey: "navigation.settingsGeneral", to: "/configuracion", exact: true, icon: PreferencesIcon, permission: "settings.manage" },
       { labelKey: "navigation.appearance", to: "/configuracion/apariencia", icon: PaletteIcon, permission: "settings.manage" },
+      { labelKey: "navigation.automaticTasks", to: "/configuracion/tareas-automaticas", icon: PreferencesIcon, permission: "settings.manage" },
       { labelKey: "navigation.ai", to: "/configuracion/ia", icon: PreferencesIcon, permission: "ai.read", feature: "assistant" },
       { labelKey: "navigation.businessInformation", to: "/configuracion/negocio", icon: PreferencesIcon, permission: "ai.business.read", feature: "assistant" },
       { labelKey: "navigation.arca", to: "/configuracion/arca", icon: PreferencesIcon, permission: "arca.read", feature: "arca" },

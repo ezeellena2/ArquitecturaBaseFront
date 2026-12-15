@@ -163,6 +163,10 @@ const branches: RouteObject[] = [
                     path: "/configuracion/apariencia",
                     lazy: async () => ({ Component: (await import("@/features/settings/pages/AppearancePage")).AppearancePage }),
                   },
+                  {
+                    path: "/configuracion/tareas-automaticas",
+                    lazy: async () => ({ Component: (await import("@/features/settings/pages/CleanupSettingsPage")).CleanupSettingsPage }),
+                  },
                   ...["idioma", "zona-horaria", "listados", "registro"].map(topic => ({
                     path: `/configuracion/${topic}`, element: <Navigate to="/configuracion" replace />,
                   })),

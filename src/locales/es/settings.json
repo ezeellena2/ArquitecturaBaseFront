@@ -1,4 +1,100 @@
 {
+  "cleanup": {
+    "title": "Tareas automáticas",
+    "mode": "Modo",
+    "frequency": "Frecuencia",
+    "modes": {
+      "Automatic": "Automático",
+      "Manual": "Manual",
+      "Disabled": "Desactivado"
+    },
+    "frequencies": {
+      "Original": "Horario original",
+      "EveryFiveMinutes": "Cada 5 minutos",
+      "EveryFifteenMinutes": "Cada 15 minutos",
+      "EveryThirtyMinutes": "Cada 30 minutos",
+      "Hourly": "Cada hora",
+      "Daily": "Todos los días a las 03:15 UTC",
+      "Weekly": "Los lunes a las 03:15 UTC"
+    },
+    "run": "Ejecutar ahora",
+    "queued": "La tarea quedó en cola.",
+    "saveBeforeRun": "Guardá los cambios antes de ejecutar.",
+    "disabled": "La tarea está desactivada.",
+    "runFailed": "No se pudo confirmar la ejecución.",
+    "reviewRequired": "Revisá la configuración actual antes de seguir.",
+    "next": "Próxima",
+    "last": "Última",
+    "cron": {
+      "minuteInterval_one": "Cada minuto",
+      "minuteInterval_other": "Cada {{count}} minutos",
+      "hourly": "Cada hora en el minuto {{minute}}",
+      "hourInterval_one": "Cada hora en el minuto {{minute}}",
+      "hourInterval_other": "Cada {{count}} horas en el minuto {{minute}}",
+      "expression": "Horario de Hangfire {{cron}} (UTC)",
+      "dailyLocal": "Todos los días a las {{time}}"
+    },
+    "jobs": {
+      "queued-deliveries-retention": {
+        "name": "Limpieza de envíos vencidos",
+        "help": "Elimina los envíos de la cola cuya fecha límite ya pasó."
+      },
+      "identity-retention": {
+        "name": "Retención de datos de acceso",
+        "help": "Quita datos antiguos de los registros de acceso y limpia códigos e invitaciones según los plazos configurados."
+      },
+      "private-file-cleanup": {
+        "name": "Limpieza de archivos huérfanos",
+        "help": "Borra archivos privados sin referencia que cumplieron su plazo de limpieza. Conserva los adjuntos en uso."
+      },
+      "whatsapp-message-retention": {
+        "name": "Retención de mensajes de WhatsApp",
+        "help": "Vacía el texto vencido de los mensajes y limpia las sesiones vencidas."
+      },
+      "ai-assistant-retention": {
+        "name": "Retención del asistente de IA",
+        "help": "Limpia el contenido vencido de las conversaciones del asistente."
+      },
+      "arca-certificate-notice": {
+        "name": "Avisos de certificados de ARCA",
+        "help": "Revisa el vencimiento del certificado y prepara los avisos correspondientes."
+      },
+      "helpdesk-jira-sync": {
+        "name": "Sincronización de soporte con Jira",
+        "help": "Actualiza las solicitudes de soporte vinculadas a Jira."
+      },
+      "helpdesk-closed-request-retention": {
+        "name": "Retención de solicitudes cerradas",
+        "help": "Limpia los datos de solicitudes de soporte cerradas que cumplieron su plazo de retención."
+      },
+      "form-catalog-feeds": {
+        "name": "Actualización de catálogos de formularios",
+        "help": "Revisa los catálogos con fuente externa y actualiza los que tienen una consulta pendiente."
+      },
+      "form-draft-retention": {
+        "name": "Retención de borradores de formularios",
+        "help": "Limpia los borradores de formularios que cumplieron su plazo de retención."
+      },
+      "form-received-document-retention": {
+        "name": "Retención de documentos recibidos",
+        "help": "Limpia los documentos recibidos por formularios que cumplieron su plazo de retención."
+      }
+    },
+    "task": "Tarea",
+    "actions": "Acciones",
+    "edit": "Editar",
+    "editTask": "Editar {{name}}",
+    "anyMode": "Cualquier modo",
+    "empty": "No hay tareas programadas",
+    "noMatches": "No hay tareas con ese modo",
+    "showAll": "Mostrar todas",
+    "schedule": "Programación",
+    "executions": "Ejecuciones",
+    "runTitle": "Ejecutar esta tarea",
+    "runDescription": "Se agregará a la cola para ejecutarla una vez.",
+    "reviewMatches": "Los valores guardados coinciden con tus cambios.",
+    "taskUnavailable": "Esta tarea ya no está disponible."
+  },
   "title": "Configuración",
   "sections": {
     "regional": "Preferencias regionales",

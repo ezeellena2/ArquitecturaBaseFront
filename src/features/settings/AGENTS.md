@@ -9,6 +9,8 @@ Muestra y modifica los ajustes funcionales publicados por el backend.
 - Conservá nombres de enum y validación del contrato; los defaults de configuración no reemplazan la política persistida.
 - La mutación invalida la consulta correspondiente y muestra éxito o error traducido. No escribir reglas de registro solo en el front.
 
+Tareas automáticas usa la [tabla compacta y diálogo corto elegidos](../../../docs/design/tareas-automaticas.md). El modo y el orden del listado van en la URL. El diálogo guarda una tarea por vez, conserva el borrador en caso de revisión y usa el mismo permiso de Configuración.
+
 ## Referencias
 
 - [Consultas, permisos y errores](../../../docs/architecture.md).

@@ -1,4 +1,100 @@
 {
+  "cleanup": {
+    "title": "Scheduled tasks",
+    "mode": "Mode",
+    "frequency": "Frequency",
+    "modes": {
+      "Automatic": "Automatic",
+      "Manual": "Manual",
+      "Disabled": "Disabled"
+    },
+    "frequencies": {
+      "Original": "Original schedule",
+      "EveryFiveMinutes": "Every 5 minutes",
+      "EveryFifteenMinutes": "Every 15 minutes",
+      "EveryThirtyMinutes": "Every 30 minutes",
+      "Hourly": "Every hour",
+      "Daily": "Daily at 03:15 UTC",
+      "Weekly": "Mondays at 03:15 UTC"
+    },
+    "run": "Run now",
+    "queued": "The task was queued.",
+    "saveBeforeRun": "Save your changes before running cleanup.",
+    "disabled": "The task is disabled.",
+    "runFailed": "The run request could not be confirmed.",
+    "reviewRequired": "Review the current settings before continuing.",
+    "next": "Next",
+    "last": "Last",
+    "cron": {
+      "minuteInterval_one": "Every minute",
+      "minuteInterval_other": "Every {{count}} minutes",
+      "hourly": "Every hour at minute {{minute}}",
+      "hourInterval_one": "Every hour at minute {{minute}}",
+      "hourInterval_other": "Every {{count}} hours at minute {{minute}}",
+      "expression": "Hangfire schedule {{cron}} (UTC)",
+      "dailyLocal": "Daily at {{time}}"
+    },
+    "jobs": {
+      "queued-deliveries-retention": {
+        "name": "Expired delivery cleanup",
+        "help": "Removes deliveries whose deadline has passed from the queue."
+      },
+      "identity-retention": {
+        "name": "Sign-in data retention",
+        "help": "Clears old sign-in details, codes and invitations according to the configured retention periods."
+      },
+      "private-file-cleanup": {
+        "name": "Orphaned file cleanup",
+        "help": "Deletes unreferenced private files that have reached their cleanup deadline. Attachments still in use are kept."
+      },
+      "whatsapp-message-retention": {
+        "name": "WhatsApp message retention",
+        "help": "Clears expired message text and cleans up expired sessions."
+      },
+      "ai-assistant-retention": {
+        "name": "AI assistant retention",
+        "help": "Clears expired content from assistant conversations."
+      },
+      "arca-certificate-notice": {
+        "name": "ARCA certificate notices",
+        "help": "Checks when the certificate expires and prepares the corresponding notices."
+      },
+      "helpdesk-jira-sync": {
+        "name": "Support sync with Jira",
+        "help": "Updates support requests linked to Jira."
+      },
+      "helpdesk-closed-request-retention": {
+        "name": "Closed support request retention",
+        "help": "Cleans up data from closed support requests past their retention deadline."
+      },
+      "form-catalog-feeds": {
+        "name": "Form catalog refresh",
+        "help": "Checks externally sourced catalogs and updates those due for a refresh."
+      },
+      "form-draft-retention": {
+        "name": "Form draft retention",
+        "help": "Cleans up form drafts past their retention deadline."
+      },
+      "form-received-document-retention": {
+        "name": "Received document retention",
+        "help": "Cleans up documents received through forms that are past their retention deadline."
+      }
+    },
+    "task": "Task",
+    "actions": "Actions",
+    "edit": "Edit",
+    "editTask": "Edit {{name}}",
+    "anyMode": "Any mode",
+    "empty": "There are no scheduled tasks",
+    "noMatches": "No tasks use that mode",
+    "showAll": "Show all",
+    "schedule": "Schedule",
+    "executions": "Runs",
+    "runTitle": "Run this task",
+    "runDescription": "It will be queued to run once.",
+    "reviewMatches": "The saved settings match your changes.",
+    "taskUnavailable": "This task is no longer available."
+  },
   "title": "Settings",
   "sections": {
     "regional": "Regional preferences",

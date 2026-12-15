@@ -439,6 +439,23 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
       ...businessScenario ? ["place-search"] : [], ...helpdeskFixture ? ["helpdesk"] : [],
       ...whatsappInstalled ? ["form-channels", "whatsapp"] : [], ...scenario?.startsWith("forms-conversation") ? ["form-conversation"] : [], ...externalDatabasesFixture?.installed || mcpFixture ? ["external-databases"] : [],
       ...mcpFixture?.installed ? ["mcp"] : []] });
+    if (path === "/api/settings/jobs" && request.method === "GET") {
+      const defaults = [
+        ["queued-deliveries-retention","0 * * * *"],
+        ["identity-retention","0 0 * * *"],
+        ["private-file-cleanup","15 * * * *"],
+        ["whatsapp-message-retention","30 2 * * *"],
+        ["ai-assistant-retention","10 * * * *"],
+        ["arca-certificate-notice","5 * * * *"],
+        ["helpdesk-jira-sync","*/2 * * * *"],
+        ["helpdesk-closed-request-retention","45 2 * * *"],
+        ["form-catalog-feeds","*/5 * * * *"],
+        ["form-draft-retention","*/15 * * * *"],
+        ["form-received-document-retention","20 * * * *"],
+      ];
+      return json({ revision: 1, jobs: defaults.map(([id, defaultCron]) => ({ id, defaultCron, mode: "Automatic", frequency: "Original",
+        lastExecutionUtc: "2026-12-14T11:15:00Z", nextExecutionUtc: "2026-12-14T12:15:00Z" })) });
+    }
     if (path === "/api/settings") return json(settings);
     if (scenario === "dark-palette" && path === "/api/forms/person-attributes") return json({ items: [] });
     if (scenario === "dark-palette" && path.startsWith("/api/forms/person-data/"))

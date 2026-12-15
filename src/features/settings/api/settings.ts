@@ -77,3 +77,32 @@ export function uploadBrandImage(kind: BrandImageKind, file: File, expectedRevis
 export function removeBrandImage(kind: BrandImageKind, expectedRevision: number): Promise<BrandImageResult> {
   return api.delete<BrandImageResult>(`/api/settings/brand/${kind}?${new URLSearchParams({ expectedRevision: String(expectedRevision) })}`);
 }
+
+export const scheduledJobModes = ["Automatic", "Manual", "Disabled"] as const;
+export const scheduledJobFrequencies = [
+  "Original", "EveryFiveMinutes", "EveryFifteenMinutes", "EveryThirtyMinutes", "Hourly", "Daily", "Weekly",
+] as const;
+
+export interface ScheduledJobChange {
+  readonly id: string;
+  readonly mode: (typeof scheduledJobModes)[number];
+  readonly frequency: (typeof scheduledJobFrequencies)[number];
+}
+
+export interface ScheduledJob extends ScheduledJobChange {
+  readonly defaultCron: string;
+  readonly lastExecutionUtc: string | null;
+  readonly nextExecutionUtc: string | null;
+}
+
+export interface ScheduledJobsSettings {
+  readonly revision: number;
+  readonly jobs: readonly ScheduledJob[];
+}
+
+const jobsPath = "/api/settings/jobs";
+export const scheduledJobsQueryKey = ["settings", "scheduled-jobs"] as const;
+export const fetchScheduledJobs = () => api.get<ScheduledJobsSettings>(jobsPath);
+export const saveScheduledJobs = (expectedRevision: number, changes: readonly ScheduledJobChange[]) =>
+  api.put<void>(jobsPath, { expectedRevision, changes });
+export const runScheduledJob = (id: string) => api.post<void>(jobsPath + "/" + encodeURIComponent(id) + "/run");
