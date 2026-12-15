@@ -42,11 +42,7 @@ const FOCUS_REREADS_ALLOWED: Readonly<Record<Screen, Readonly<Record<string, str
 };
 
 const KNOWN_FOCUS_DEBT: Readonly<Record<Screen, Readonly<Record<string, `AB-${number}`>>>> = {
-  dashboard: {
-    // La planilla de «Todas» y la lista de «Por aprobar», pestañas ocultas detrás del tablero.
-    "POST /api/forms/definitions/{id}/records/search": "AB-333",
-    "GET /api/forms/approvals": "AB-333",
-  },
+  dashboard: {},
   catalogEditor: {
     // `useCatalogDetail` y `useCatalogItems` con `staleTime: 0`: el detalle, con el chequeo de presentación sobre todas las
     // opciones, y la página de opciones de la revisión se releen en cada foco.

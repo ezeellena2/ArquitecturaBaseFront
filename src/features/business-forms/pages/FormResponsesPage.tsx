@@ -58,7 +58,9 @@ export function FormResponsesPage() {
   const { formId = "" } = useParams();
   const { t, i18n } = useTranslation(["forms", "formEntries"]);
   const route = useResponseRouteQuery(formId);
-  const { query, scope } = useResponseSheet(formId, route.query, route.ready);
+  const activeView = useRef<string | undefined>(undefined);
+  const { query, scope } = useResponseSheet(formId, route.query, route.ready,
+    () => activeView.current === "all" || activeView.current === "unresolved");
   const mobile = useMediaQuery("(width < 640px)");
   const baseMatch = useMatch("/formularios/:formId/respuestas");
   // «nueva» is the loading panel (CW2-B), not a response.
@@ -101,12 +103,14 @@ export function FormResponsesPage() {
   // resolving the last one shows its empty state. It is never where the sheet opens.
   const decide = !!scope.user?.permissions.includes("formapprovals.decide");
   const pending = useFormPendingApprovals(formId, Math.max(1, Number(route.params.get("approvalPage") ?? 1) || 1),
-    Math.max(1, Number(route.params.get("approvalPageSize") ?? 20) || 20), route.params.get("approval") ?? undefined, decide);
+    Math.max(1, Number(route.params.get("approvalPageSize") ?? 20) || 20), route.params.get("approval") ?? undefined, decide,
+    () => activeView.current === "pending");
   const pendingCount = pending.query.data?.totalCount;
   const tabs = decide && !pending.forbidden;
   const chosen = route.params.get("view");
   const view = chosen === "dashboard" || chosen === "unresolved" ? chosen : !tabs ? "all"
     : chosen ?? (route.params.get("approval") ? "pending" : pendingCount !== undefined ? pendingCount > 0 ? "pending" : "all" : pending.query.isError ? "all" : undefined);
+  useLayoutEffect(() => { activeView.current = view; }, [view]);
   const unresolvedCount = query.data?.unresolvedActionCount;
   const unresolvedTab = view === "unresolved" || unresolvedCount !== undefined && unresolvedCount > 0;
   // «Respuestas (N)» counts every response with the bar's filters. In «Por resolver» the sheet counts only those: the tab keeps the

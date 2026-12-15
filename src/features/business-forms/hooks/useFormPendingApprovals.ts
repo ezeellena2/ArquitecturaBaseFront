@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchApprovalTasks } from "../api/approvals";
 import { useApprovalScope, approvalForbidden } from "./useApprovalQueries";
-export function useFormPendingApprovals(formId: string, page: number, pageSize: number, selectedTaskId?: string, enabled = true) {
+export function useFormPendingApprovals(formId: string, page: number, pageSize: number, selectedTaskId?: string, enabled = true,
+  refetchOnWindowFocus: boolean | (() => boolean) = true) {
   const originalScope = useApprovalScope();
   const [deniedOwner, setDeniedOwner] = useState<string | null>(null);
   const client = useQueryClient();
@@ -11,7 +12,7 @@ export function useFormPendingApprovals(formId: string, page: number, pageSize: 
   const filter = { definitionId: formId, onlyMine: true, page, pageSize };
   const query = useQuery({ queryKey: ["form-approvals", scope.owner, "list", filter],
     queryFn: ({ signal }) => fetchApprovalTasks(filter, signal),
-    enabled: scope.allowed && !!formId, gcTime: 0, meta: { errorOwner: "local" },
+    enabled: scope.allowed && !!formId, refetchOnWindowFocus, gcTime: 0, meta: { errorOwner: "local" },
     placeholderData: (previous, previousQuery) => previousQuery?.queryKey[1] === scope.owner &&
       (previousQuery.queryKey[3] as typeof filter | undefined)?.definitionId === formId ? keepPreviousData(previous) : undefined });
   const forbidden = deniedOwner === scope.owner || approvalForbidden(query.error);

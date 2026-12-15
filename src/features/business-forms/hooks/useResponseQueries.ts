@@ -79,6 +79,7 @@ export function useResponseSheet(
   id: string,
   filter: ResponseQuery,
   enabled = true,
+  refetchOnWindowFocus: boolean | (() => boolean) = true,
 ) {
   const scope = useResponseScope();
   useUnobservedQueryCleanup(["form-responses", scope.owner]);
@@ -91,6 +92,7 @@ export function useResponseSheet(
     queryKey: [...responseSheetKeyRoot(scope.owner, id), filter],
     queryFn: ({ signal }) => fetchResponseSheet(id, filter, signal),
     enabled: enabled && scope.allowed && !!id,
+    refetchOnWindowFocus,
     gcTime: 0,
     meta: { errorOwner: "local" },
     placeholderData: (previous, previousQuery) =>
