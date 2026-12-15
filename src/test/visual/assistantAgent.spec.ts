@@ -4,11 +4,11 @@ import { expect, test, type Page } from "@playwright/test";
 // Soporte · 1» and the editor at the side (including «Qué hacer» with «Pedir al soporte»), a new agent in Perfil with its notice,
 // Límites, Conocimiento and Probar with a result, in es/en at 1440, 390 and 320. The clock is fixed: the times of a test do not change.
 const words = {
-  es: { title: "Agente principal", cases: "Casos", profile: "Perfil", limits: "Límites", knowledge: "Conocimiento", add: "Nuevo caso", newEditor: "Nuevo caso",
+  es: { loadCap: /Tope de una carga conversando/, title: "Agente principal", cases: "Casos", profile: "Perfil", limits: "Límites", knowledge: "Conocimiento", add: "Nuevo caso", newEditor: "Nuevo caso",
     whatToDo: "Qué hacer", askSupport: "Pedir al soporte", supportCases: "De Soporte · 1", supportLock: "Viene con Soporte", edit: "Editar el caso 3", editor: "Caso 3", done: "Listo",
     test: "Probar", panel: "Probar el asistente", recipient: "Como si escribiera", messages: "Mensajes", actions: "Acciones, en orden (3)", notice: "El agente principal todavía no tiene perfil.",
     save: "Guardar", discard: "Descartar", tabs: "Partes del agente principal", menu: "Menú de Ana Pérez" },
-  en: { title: "Main agent", cases: "Cases", profile: "Profile", limits: "Limits", knowledge: "Knowledge", add: "New case", newEditor: "New case",
+  en: { loadCap: /Limit of a conversational entry/, title: "Main agent", cases: "Cases", profile: "Profile", limits: "Limits", knowledge: "Knowledge", add: "New case", newEditor: "New case",
     whatToDo: "What to do", askSupport: "Ask support", supportCases: "From Support · 1", supportLock: "Comes with Support", edit: "Edit case 3", editor: "Case 3", done: "Done",
     test: "Test", panel: "Test the assistant", recipient: "As if written by", messages: "Messages", actions: "Actions, in order (3)", notice: "The main agent doesn't have a profile yet.",
     save: "Save", discard: "Discard", tabs: "Parts of the main agent", menu: "Ana Pérez's menu" },
@@ -99,6 +99,14 @@ for (const language of ["es", "en"] as const) {
       await expect(page.getByRole("tab", { name: text.limits })).toHaveAttribute("aria-selected", "true");
       expect(await fitsWidth(page)).toBe(true);
       await expect(page).toHaveScreenshot(`assistant-agent-limits-${language}-${width}.png`, { fullPage: true });
+    });
+
+    // CC9-A: with loading by conversation installed, the cap of a load goes under the offers.
+    test(`assistant limits with conversation in ${language} at ${width}px`, async ({ page }) => {
+      await open(page, language, width, "agent-conversation", "limites");
+      await expect(page.getByRole("spinbutton", { name: text.loadCap })).toBeVisible();
+      expect(await fitsWidth(page)).toBe(true);
+      await expect(page).toHaveScreenshot(`assistant-agent-limits-conversation-${language}-${width}.png`, { fullPage: true });
     });
 
     test(`assistant knowledge in ${language} at ${width}px`, async ({ page }) => {

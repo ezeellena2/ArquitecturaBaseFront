@@ -13,7 +13,7 @@ export interface DraftCase { id: string; when: string; inputType: AgentInputType
 export interface DraftProfile { name: string; introduction: string; tone: string; does: string; doesNot: string; handoffMessage: DraftTexts }
 /** The numbers stay as typed until they are saved; `declinedReofferDays` null is «Nunca» (RC2-B). */
 export interface DraftLimits { blockedTopics: string[]; cannotPromise: string; maxReplyLength: string; dailyReplyLimit: string; dailyOfferLimit: string; allowedActions: AgentConfigurableActionKind[];
-  maxSpreadsheetLoads: string; maxDocumentPages: string; declinedReofferDays: string | null }
+  maxSpreadsheetLoads: string; maxDocumentPages: string; declinedReofferDays: string | null; maxLoadInterpreted: string }
 export interface AgentDraft { profile: DraftProfile; cases: DraftCase[]; supportCaseActive?: boolean; fallback: DraftAction; limits: DraftLimits }
 /** What was last read or saved: the draft starts from it and Guardar sends its revision and its original language. */
 export type AgentConfig = Pick<AssistantAgent, "revision" | "originalCulture" | "profile" | "cases" | "fallback" | "limits" | "supportCase">;
@@ -27,6 +27,7 @@ export const agentLimits = {
   minSpreadsheetLoads: 1, maxSpreadsheetLoads: 10, minDocumentPages: 1, maxDocumentPages: 10, minDeclinedReofferDays: 1, maxDeclinedReofferDays: 365,
   /** What «A los N días» starts with when it is chosen. */
   defaultDeclinedReofferDays: 7,
+  minLoadInterpreted: 1, maxLoadInterpreted: 100,
 } as const;
 
 export const caseKey = (id: string) => "case:" + id;
@@ -64,7 +65,8 @@ export function draftFromAgent(agent: AgentConfig): AgentDraft {
     fallback: draftAction(agent.fallback),
     limits: { blockedTopics: [...limits.blockedTopics], cannotPromise: limits.cannotPromise, maxReplyLength: String(limits.maxReplyLength), dailyReplyLimit: String(limits.dailyReplyLimit),
       dailyOfferLimit: String(limits.dailyOfferLimit), allowedActions: [...limits.allowedActions], maxSpreadsheetLoads: String(limits.maxSpreadsheetLoads),
-      maxDocumentPages: String(limits.maxDocumentPages), declinedReofferDays: limits.declinedReofferDays === null ? null : String(limits.declinedReofferDays) },
+      maxDocumentPages: String(limits.maxDocumentPages), declinedReofferDays: limits.declinedReofferDays === null ? null : String(limits.declinedReofferDays),
+      maxLoadInterpreted: String(limits.maxLoadInterpreted) },
   };
 }
 
@@ -101,7 +103,8 @@ export function saveRequest(draft: AgentDraft, baseline: AgentConfig): Assistant
     limits: { blockedTopics: limits.blockedTopics.map(topic => topic.trim()), cannotPromise: limits.cannotPromise.trim(), maxReplyLength: Number(limits.maxReplyLength.trim()),
       dailyReplyLimit: Number(limits.dailyReplyLimit.trim()), dailyOfferLimit: Number(limits.dailyOfferLimit.trim()), allowedActions: ordered(limits.allowedActions),
       maxSpreadsheetLoads: Number(limits.maxSpreadsheetLoads.trim()), maxDocumentPages: Number(limits.maxDocumentPages.trim()),
-      declinedReofferDays: limits.declinedReofferDays === null ? null : Number(limits.declinedReofferDays.trim()) },
+      declinedReofferDays: limits.declinedReofferDays === null ? null : Number(limits.declinedReofferDays.trim()),
+      maxLoadInterpreted: Number(limits.maxLoadInterpreted.trim()) },
   };
 }
 
@@ -118,9 +121,10 @@ const parts = (draft: AgentDraft) => ({
   "limits.dailyOfferLimit": draft.limits.dailyOfferLimit.trim(), "limits.declinedReofferDays": draft.limits.declinedReofferDays?.trim() ?? null,
   "limits.allowedActions": ordered(draft.limits.allowedActions),
   "limits.maxSpreadsheetLoads": draft.limits.maxSpreadsheetLoads.trim(), "limits.maxDocumentPages": draft.limits.maxDocumentPages.trim(),
+  "limits.maxLoadInterpreted": draft.limits.maxLoadInterpreted.trim(),
 });
 type Part = keyof ReturnType<typeof parts>;
-const emptyDraft: AgentDraft = { profile: { name: "", introduction: "", tone: "", does: "", doesNot: "", handoffMessage: emptyTexts() }, cases: [], fallback: emptyAction(), limits: { blockedTopics: [], cannotPromise: "", maxReplyLength: "", dailyReplyLimit: "", dailyOfferLimit: "", allowedActions: [], maxSpreadsheetLoads: "", maxDocumentPages: "", declinedReofferDays: null } };
+const emptyDraft: AgentDraft = { profile: { name: "", introduction: "", tone: "", does: "", doesNot: "", handoffMessage: emptyTexts() }, cases: [], fallback: emptyAction(), limits: { blockedTopics: [], cannotPromise: "", maxReplyLength: "", dailyReplyLimit: "", dailyOfferLimit: "", allowedActions: [], maxSpreadsheetLoads: "", maxDocumentPages: "", declinedReofferDays: null, maxLoadInterpreted: "" } };
 export const draftSnapshot = (draft: AgentDraft) => JSON.stringify(parts(draft));
 export const caseSnapshot = (item: DraftCase) => JSON.stringify(parts({ ...emptyDraft, cases: [item] }).cases);
 export const actionSnapshotText = (action: DraftAction) => JSON.stringify(actionSnapshot(action));
@@ -139,7 +143,8 @@ export function mergeDrafts(mine: AgentDraft, base: AgentDraft, theirs: AgentDra
       maxReplyLength: from("limits.maxReplyLength").limits.maxReplyLength, dailyReplyLimit: from("limits.dailyReplyLimit").limits.dailyReplyLimit,
       dailyOfferLimit: from("limits.dailyOfferLimit").limits.dailyOfferLimit, allowedActions: from("limits.allowedActions").limits.allowedActions,
       maxSpreadsheetLoads: from("limits.maxSpreadsheetLoads").limits.maxSpreadsheetLoads, maxDocumentPages: from("limits.maxDocumentPages").limits.maxDocumentPages,
-      declinedReofferDays: from("limits.declinedReofferDays").limits.declinedReofferDays },
+      declinedReofferDays: from("limits.declinedReofferDays").limits.declinedReofferDays,
+      maxLoadInterpreted: from("limits.maxLoadInterpreted").limits.maxLoadInterpreted },
   };
 }
 /** The parts that differ between two versions, in the order of the screen. */
@@ -253,11 +258,12 @@ export function validateDraft(draft: AgentDraft, original: AgentCulture, support
     integer(issues, "limits.declinedReofferDays", limits.declinedReofferDays, agentLimits.minDeclinedReofferDays, agentLimits.maxDeclinedReofferDays);
   integer(issues, "limits.maxSpreadsheetLoads", limits.maxSpreadsheetLoads, agentLimits.minSpreadsheetLoads, agentLimits.maxSpreadsheetLoads);
   integer(issues, "limits.maxDocumentPages", limits.maxDocumentPages, agentLimits.minDocumentPages, agentLimits.maxDocumentPages);
+  integer(issues, "limits.maxLoadInterpreted", limits.maxLoadInterpreted, agentLimits.minLoadInterpreted, agentLimits.maxLoadInterpreted);
   if (!limits.allowedActions.length) issues["limits.allowedActions"] = { key: "validation.actionsRequired" };
   return issues;
 }
 
-const profileOrLimits = /^(profile\.(name|introduction|tone|does|doesNot|handoffMessage)|limits\.(blockedTopics(\[\d+\])?|cannotPromise|maxReplyLength|dailyReplyLimit|dailyOfferLimit|allowedActions|declinedReofferDays|maxSpreadsheetLoads|maxDocumentPages))$/;
+const profileOrLimits = /^(profile\.(name|introduction|tone|does|doesNot|handoffMessage)|limits\.(blockedTopics(\[\d+\])?|cannotPromise|maxReplyLength|dailyReplyLimit|dailyOfferLimit|allowedActions|declinedReofferDays|maxSpreadsheetLoads|maxDocumentPages|maxLoadInterpreted))$/;
 /**
  * The 400 of a save, at the screen's keys: `cases[2].when` becomes the key of the case that was third when it was sent. What has no
  * place on the screen (a count of cases, the revision) goes apart, to say it once.
@@ -331,6 +337,9 @@ export function handoffReasonText(t: TFunction<"whatsappAssistant">, code: strin
     case "documentNotAllowed": return t("test.handoff.documentNotAllowed");
     // H5: the engine failed, or the request expired without its answer.
     case "assistantFailed": return t("test.handoff.assistantFailed");
+    // CC-D7: a load over its cap, or a person asked for in the middle of one.
+    case "loadInterpretedLimit": return t("test.handoff.loadInterpretedLimit");
+    case "loadAskedPerson": return t("test.handoff.loadAskedPerson");
     default: return t("test.handoff.other");
   }
 }

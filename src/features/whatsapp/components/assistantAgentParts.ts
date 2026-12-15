@@ -12,6 +12,6 @@ export const actionIcons: Record<AgentActionKind, ComponentType<{ className?: st
 export const profileFieldId = (field: keyof DraftProfile) => "agent-profile-" + field;
 export const limitsFieldId = { topics: "agent-limits-topics", cannotPromise: "agent-limits-cannot-promise", maxReplyLength: "agent-limits-max-length",
   dailyReplyLimit: "agent-limits-daily", dailyOfferLimit: "agent-limits-offers", declinedReofferDays: "agent-limits-reoffer-days", allowedActions: "agent-limits-action-" + agentConfigurableActionKinds[0],
-  maxSpreadsheetLoads: "agent-limits-loads", maxDocumentPages: "agent-limits-pages" } as const;
+  maxSpreadsheetLoads: "agent-limits-loads", maxDocumentPages: "agent-limits-pages", maxLoadInterpreted: "agent-limits-load-messages" } as const;
 export const caseRowId = (id: string) => "agent-case-" + id;
 export const fallbackRowId = "agent-case-fallback";

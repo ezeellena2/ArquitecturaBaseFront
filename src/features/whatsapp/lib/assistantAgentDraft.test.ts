@@ -23,8 +23,7 @@ const t = ((key: string, values?: Record<string, unknown>) => values ? key + JSO
 describe("the draft of the assistant agent", () => {
   it("sends back what it read, with the revision and the original language", () => {
     const draft = draftFromAgent(configOf(agent));
-    const { maxLoadInterpreted: _, ...limits } = agent.limits;
-    expect(saveRequest(draft, configOf(agent))).toStrictEqual({ expectedRevision: 2, originalCulture: "es", profile: agent.profile, cases: agent.cases, fallback: agent.fallback, limits });
+    expect(saveRequest(draft, configOf(agent))).toStrictEqual({ expectedRevision: 2, originalCulture: "es", profile: agent.profile, cases: agent.cases, fallback: agent.fallback, limits: agent.limits });
   });
 
   it("sends only what the chosen action uses and trims what was typed", () => {
@@ -90,9 +89,7 @@ describe("what Guardar checks", () => {
     draft.limits.declinedReofferDays = " 30 ";
     draft.limits.maxSpreadsheetLoads = "6";
     draft.limits.maxDocumentPages = "5";
-    // The PUT body is closed: the load's limit is read and never sent.
-    const { maxLoadInterpreted: _, ...saved } = agent.limits;
-    expect(saveRequest(draft, configOf(agent)).limits).toStrictEqual({ ...saved, maxSpreadsheetLoads: 6, maxDocumentPages: 5, declinedReofferDays: 30 });
+    expect(saveRequest(draft, configOf(agent)).limits).toStrictEqual({ ...agent.limits, maxSpreadsheetLoads: 6, maxDocumentPages: 5, declinedReofferDays: 30 });
   });
 
   it("says that a case uses an action turned off in Límites, and checks each button", () => {

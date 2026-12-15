@@ -226,6 +226,9 @@
     "maxDocumentPages": "Páginas de un PDF",
     "maxDocumentPagesHelp": "Cuántas páginas lee de un PDF que recibe. Con más, contesta que no lo lee. Cada página suma al costo de la IA.",
     "pagesAtMost": "páginas como máximo",
+    "maxLoadInterpreted": "Tope de una carga conversando",
+    "maxLoadInterpretedHelp": "Cuántos mensajes de la persona interpreta el asistente mientras carga un formulario conversando. Al pasarlo, deriva a una persona con la carga a la vista. Estos mensajes no cuentan en el tope de respuestas.",
+    "perLoad": "mensajes por carga",
     "allowedActions": "Acciones que puede usar",
     "allowedActionsHelp": "Lo que se apaga no aparece en el editor de casos: un negocio puede quedarse, por ejemplo, solo con textos exactos."
   },
@@ -274,6 +277,8 @@
       "unknown": "No encontró la respuesta en lo cargado",
       "documentNotAllowed": "La cuenta no puede cargar documentos",
       "assistantFailed": "El asistente no pudo responder",
+      "loadInterpretedLimit": "Pasó el tope de mensajes de una carga",
+      "loadAskedPerson": "Pidió hablar con una persona durante una carga",
       "button": "Tocó «{{title}}»",
       "other": "Lo derivó el asistente"
     }

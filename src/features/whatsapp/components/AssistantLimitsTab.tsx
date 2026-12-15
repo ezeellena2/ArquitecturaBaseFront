@@ -1,5 +1,6 @@
 import { useId, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { useSystemPresentation } from "@/shared/api/presentation";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { DisabledReason } from "@/shared/ui/DisabledReason";
@@ -17,7 +18,7 @@ import { agentConfigurableActionKinds } from "../api/assistantAgent";
 import { agentLimits, type AgentIssue, type DraftLimits } from "../lib/assistantAgentDraft";
 import { actionIcons, limitsFieldId } from "./assistantAgentParts";
 
-type NumberLimit = "maxReplyLength" | "dailyReplyLimit" | "dailyOfferLimit" | "maxSpreadsheetLoads" | "maxDocumentPages";
+type NumberLimit = "maxReplyLength" | "dailyReplyLimit" | "dailyOfferLimit" | "maxSpreadsheetLoads" | "maxDocumentPages" | "maxLoadInterpreted";
 
 /**
  * Límites (AS5): topics it does not answer, what it cannot promise, the longest reply, the daily replies and offers, whether a declined form
@@ -29,6 +30,8 @@ export function AssistantLimitsTab({ limits, errors, locked, message, onChange }
   limits: DraftLimits; errors: Readonly<Record<string, string>>; locked: boolean; message: (issue: AgentIssue) => string; onChange: (next: Partial<DraftLimits>) => void;
 }) {
   const { t } = useTranslation("whatsappAssistant");
+  // CC9-A: as the boxes of the editor, only where loading a form by conversation is installed.
+  const conversation = useSystemPresentation().data?.installedFeatures?.includes("form-conversation") ?? false;
   const ids = useId();
   const [topic, setTopic] = useState("");
   const [topicIssue, setTopicIssue] = useState<AgentIssue | null>(null);
@@ -93,6 +96,7 @@ export function AssistantLimitsTab({ limits, errors, locked, message, onChange }
           {number("maxReplyLength", agentLimits.minReplyLength, agentLimits.maxReplyLength, t("limits.characters"))}
           {number("dailyReplyLimit", agentLimits.minDailyReplies, agentLimits.maxDailyReplies, t("limits.perDay"))}
           {number("dailyOfferLimit", agentLimits.minDailyOffers, agentLimits.maxDailyOffers, t("limits.perDay"))}
+          {conversation ? number("maxLoadInterpreted", agentLimits.minLoadInterpreted, agentLimits.maxLoadInterpreted, t("limits.perLoad")) : null}
           {reoffer}
         </div>
       </div>

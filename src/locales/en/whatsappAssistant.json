@@ -226,6 +226,9 @@
     "maxDocumentPages": "Pages of a PDF",
     "maxDocumentPagesHelp": "How many pages of a PDF it receives it reads. With more, it answers that it can't read it. Each page adds to the cost of the AI.",
     "pagesAtMost": "pages at most",
+    "maxLoadInterpreted": "Limit of a conversational entry",
+    "maxLoadInterpretedHelp": "How many of the person's messages the assistant interprets while they fill in a form by conversation. Past it, it hands them to a person with the entry in view. These messages do not count toward the reply limit.",
+    "perLoad": "messages per entry",
     "allowedActions": "Actions it can use",
     "allowedActionsHelp": "What is turned off doesn't show in the case editor: a business can keep, for example, only exact texts."
   },
@@ -274,6 +277,8 @@
       "unknown": "It didn't find the answer in what is loaded",
       "documentNotAllowed": "The account can't load documents",
       "assistantFailed": "The assistant couldn't reply",
+      "loadInterpretedLimit": "It went over the message limit of an entry",
+      "loadAskedPerson": "Asked for a person during an entry",
       "button": "They tapped «{{title}}»",
       "other": "The assistant handed it off"
     }

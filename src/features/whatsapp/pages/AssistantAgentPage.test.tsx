@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import { queryClient } from "@/shared/api/queryClient";
-import { currentUser } from "@/test/mocks/handlers";
+import { currentUser, systemPresentation } from "@/test/mocks/handlers";
 import { server } from "@/test/mocks/server";
 import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
 import type { AgentAction, AgentTestResult, AssistantAgent, AssistantAgentSaveRequest } from "../api/assistantAgent";
@@ -58,7 +58,7 @@ function saved(): AssistantAgent {
     assistantAvailability: { state: "available" },
   };
 }
-const asSaved = (request: AssistantAgentSaveRequest): AssistantAgent => ({ ...current, revision: current.revision + 1, originalCulture: request.originalCulture, profile: request.profile, cases: request.cases, fallback: request.fallback, limits: { ...request.limits, maxLoadInterpreted: 20 } });
+const asSaved = (request: AssistantAgentSaveRequest): AssistantAgent => ({ ...current, revision: current.revision + 1, originalCulture: request.originalCulture, profile: request.profile, cases: request.cases, fallback: request.fallback, limits: request.limits });
 
 beforeEach(() => {
   queryClient.clear(); writes = []; current = saved();
@@ -134,6 +134,37 @@ describe("the screen «Asistente»", () => {
   });
 
   // TO1-A (2026-11-21): how many forms it offers a day is set in Límites, under the reply limit, and saved with the rest.
+  // CC9-A: the cap of a load shows only where loading by conversation is installed; without it, it goes back as read.
+  it("edits the cap of a conversational load where that capability is installed", async () => {
+    server.use(http.get("/api/settings/presentation", () => HttpResponse.json({ ...systemPresentation, installedFeatures: [...systemPresentation.installedFeatures, "form-conversation"] })));
+    await open("/whatsapp/asistente?pestana=limites");
+    const cap = await screen.findByRole("spinbutton", { name: /Tope de una carga conversando/ });
+    expect(cap).toHaveValue(20);
+    expect(screen.getByText("mensajes por carga")).toBeInTheDocument();
+    await userEvent.clear(cap);
+    await userEvent.type(cap, "101");
+    await userEvent.click(save());
+    await waitFor(() => expect(cap).toHaveAccessibleDescription(expect.stringContaining("Elegí un número entre 1 y 100.")));
+    expect(writes).toHaveLength(0);
+    await userEvent.clear(cap);
+    await userEvent.type(cap, "35");
+    await userEvent.click(save());
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]!.limits.maxLoadInterpreted).toBe(35);
+  });
+
+  it("hides the cap of a conversational load without the capability and sends it back as read", async () => {
+    current = { ...current, limits: { ...current.limits, maxLoadInterpreted: 33 } };
+    await open("/whatsapp/asistente?pestana=limites");
+    const offers = screen.getByRole("spinbutton", { name: /Tope de ofrecimientos de formularios/ });
+    expect(screen.queryByRole("spinbutton", { name: /Tope de una carga conversando/ })).not.toBeInTheDocument();
+    await userEvent.clear(offers);
+    await userEvent.type(offers, "4");
+    await userEvent.click(save());
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]!.limits.maxLoadInterpreted).toBe(33);
+  });
+
   it("edits the form offer limit in Límites and saves it with the other limits", async () => {
     server.use(http.put("/api/whatsapp/assistant-agent", async ({ request }) => {
       const body = await request.json() as AssistantAgentSaveRequest; writes.push(body);
@@ -152,8 +183,7 @@ describe("the screen «Asistente»", () => {
     await userEvent.type(offers, "4");
     await userEvent.click(save());
     await waitFor(() => expect(writes).toHaveLength(1));
-    const { maxLoadInterpreted: _, ...sent } = saved().limits;
-    expect(writes[0]!.limits).toStrictEqual({ ...sent, dailyOfferLimit: 4 });
+    expect(writes[0]!.limits).toStrictEqual({ ...saved().limits, dailyOfferLimit: 4 });
   });
 
   // RC2-B (2026-11-22): whether a declined form is offered again, under the offers, and «Planillas y documentos» with the forms a
@@ -187,8 +217,7 @@ describe("the screen «Asistente»", () => {
     await userEvent.type(reofferDays, "30");
     await userEvent.click(save());
     await waitFor(() => expect(writes).toHaveLength(1));
-    const { maxLoadInterpreted: _, ...sent } = saved().limits;
-    expect(writes[0]!.limits).toStrictEqual({ ...sent, maxSpreadsheetLoads: 6, maxDocumentPages: 5, declinedReofferDays: 30 });
+    expect(writes[0]!.limits).toStrictEqual({ ...saved().limits, maxSpreadsheetLoads: 6, maxDocumentPages: 5, declinedReofferDays: 30 });
   });
 
   it("saves the four tabs with the revision read and only what each action uses", async () => {
@@ -208,7 +237,7 @@ describe("the screen «Asistente»", () => {
     expect(screen.getByRole("textbox", { name: "Nombre del asistente" })).toBeDisabled();
     await act(async () => release());
     await waitFor(() => expect(writes).toHaveLength(1));
-    const { profile, cases, fallback, limits: { maxLoadInterpreted: _, ...limits }, revision, originalCulture } = saved();
+    const { profile, cases, fallback, limits, revision, originalCulture } = saved();
     expect(writes[0]).toEqual({ expectedRevision: revision, originalCulture, profile: { ...profile, name: "Asistente nuevo" }, cases, fallback, limits });
     expect(await screen.findByText("Guardamos el asistente.")).toBeInTheDocument();
     await waitFor(() => expect(save()).toBeDisabled());

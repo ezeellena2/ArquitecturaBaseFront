@@ -64,8 +64,7 @@ export interface AssistantAgentSaveRequest {
   cases: AgentCase[];
   supportCaseActive?: boolean;
   fallback: AgentAction;
-  /** Without `maxLoadInterpreted`: the PUT body is closed and does not take it (AB-368); its field waits for CC9. */
-  limits: Omit<AgentLimits, "maxLoadInterpreted">;
+  limits: AgentLimits;
 }
 
 const testAction = z.strictObject({
