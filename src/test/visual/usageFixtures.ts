@@ -15,7 +15,10 @@ import unconfigured from "../fixtures/usage-http/whatsapp-usage-unconfigured.jso
  */
 export function createUsageVisualFixtures(language: "es" | "en", scenario: string) {
   const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
-  let ai: AiUsage = { ...aiUsage, openAiProjectCost: { amountUsd: 3.9876, checkedAtUtc: "2026-11-27T15:00:00Z" } };
+  let ai: AiUsage = { ...aiUsage, providerCosts: [
+    { provider: "OpenRouter", amountUsd: 0.0182, checkedAtUtc: "2026-11-27T15:00:00Z" },
+    { provider: "OpenAI", amountUsd: 3.9876, checkedAtUtc: "2026-11-27T15:00:00Z" },
+  ] };
   return {
     permissions: ["ai.read", "ai.manage", "settings.manage"],
     async handle(request: Request): Promise<Response | undefined> {

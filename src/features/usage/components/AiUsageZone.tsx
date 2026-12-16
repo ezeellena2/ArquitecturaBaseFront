@@ -64,7 +64,7 @@ export function AiUsageZone({ query, month, monthLabel, canManagePrices }: {
     const note = [
       ...usage.unpricedModels > 0 ? [t("ai.unpriced", { count: usage.unpricedModels })] : [],
       ...usage.unknownUsageRequests > 0 ? [t("ai.unknownUsage", { count: usage.unknownUsageRequests })] : [],
-      usage.openAiProjectCost ? t("ai.projectNote") : t("ai.providerPanel"),
+      usage.providerCosts || usage.openAiProjectCost ? t("ai.projectNote") : t("ai.providerPanel"),
     ].join(" ");
     body = <>
       <Surface>

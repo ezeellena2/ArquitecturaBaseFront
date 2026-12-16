@@ -24,14 +24,17 @@ const aiModelUsage = z.object({
   estimatedCostUsd: amount.nullable(),
 });
 
+const projectCost = z.object({
+  amountUsd: z.number().nullable(),
+  checkedAtUtc: z.iso.datetime({ offset: true }).nullable(),
+});
+
 const aiUsage = z.object({
   month,
   models: z.array(aiModelUsage),
   totalEstimatedCostUsd: amount,
-  openAiProjectCost: z.object({
-    amountUsd: z.number().nullable(),
-    checkedAtUtc: z.iso.datetime({ offset: true }).nullable(),
-  }).nullish(),
+  openAiProjectCost: projectCost.nullish(),
+  providerCosts: z.array(projectCost.extend({ provider: z.enum(["OpenAI", "OpenRouter"]) })).nullish(),
   unpricedModels: count,
   unknownUsageRequests: count,
 });

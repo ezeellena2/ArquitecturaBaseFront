@@ -9,7 +9,7 @@
 - FormData viaja como multipart sin fijar Content-Type: el navegador agrega su boundary. Conserva sesión, idioma, cancelación y la única renovación; JSON mantiene su tratamiento. El transporte no importa ninguna feature.
 - El `traceId` W3C de un error queda en `shared/lib/supportContext` para el pedido al soporte (AB-163); el transporte no guarda nada más.
 - Conservá tratamiento de respuestas sin cuerpo, errores de red, renovación única y expiración de sesión; no duplicar `fetch` en una pantalla. El cierre de sesión espera la renovación en vuelo con `waitForSessionRenewal`, que nunca falla.
-- `aiUsage` comparte el contrato, la clave y la lectura mensual entre Consumo y el selector de modelo de IA.
+- `aiUsage` valida los reportes de costos por proveedor (nulo si está desactivado, lista vacía si falló el servicio) y comparte el contrato, la clave y la lectura mensual entre Consumo y el selector de modelo de IA.
 - Un endpoint usado por varias features vive acá; uno exclusivo queda en `features/<área>/api`.
 - Mantené claves de consultas e invalidaciones coherentes con listas, conteos, detalle y usuario actual.
 - El transporte no notifica. La interpretación técnica y el dueño global/local de consultas

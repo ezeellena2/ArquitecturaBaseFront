@@ -62,6 +62,33 @@ async function openPrices(model: string) {
 }
 
 describe("UsagePage", () => {
+  it.each([true, false])("distinguishes OpenRouter alone from an unavailable billing service (%s)", async (online) => {
+    const costs = online ? [{ provider: "OpenRouter", amountUsd: 0, checkedAtUtc: "2026-11-27T15:03:00Z" }] : [];
+    serve(() => HttpResponse.json({ ...aiUsage, providerCosts: costs }), () => HttpResponse.json(whatsAppUsage));
+    renderRouteWithProviders("/configuracion/consumo");
+    await aiTable();
+    await whatsAppTable();
+    const summary = screen.getByRole("region", { name: "Resumen de 11/2026" });
+    expect(summary).toHaveTextContent(online ? "OpenRouter · Créditos consumidosUSD 0,00" : "No se pudo consultar el gasto");
+    expect(summary).not.toHaveTextContent("OpenAI · Proyecto");
+    expect(summary).not.toHaveTextContent("Total del mes");
+  });
+
+  it("keeps OpenRouter credits separate from direct charges, including a partial outage", async () => {
+    const checkedAtUtc = "2026-11-27T15:03:00Z";
+    serve(() => HttpResponse.json({ ...aiUsage, providerCosts: [
+      { provider: "OpenAI", amountUsd: null, checkedAtUtc },
+      { provider: "OpenRouter", amountUsd: 0.0019475, checkedAtUtc },
+    ] }), () => HttpResponse.json(whatsAppUsage));
+    renderRouteWithProviders("/configuracion/consumo");
+    await aiTable();
+    await whatsAppTable();
+    const summary = screen.getByRole("region", { name: "Resumen de 11/2026" });
+    expect(summary).toHaveTextContent("OpenRouter · Créditos consumidosUSD 0,0019475");
+    expect(summary).toHaveTextContent("No se pudo consultar OpenAI");
+    expect(summary).not.toHaveTextContent("Total del mes");
+  });
+
   it.each([[0.0019475, "USD 0,0019475"], [0, "USD 0,00"], [null, "No se pudo consultar OpenAI"]])(
     "separates OpenAI project costs (%s) from the estimate and WhatsApp",
     async (amountUsd, expected) => {

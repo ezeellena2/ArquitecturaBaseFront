@@ -10,7 +10,7 @@ import { amountText } from "../usageFormat";
 import { aiEstimatedCost, monthTotal } from "../usageModel";
 import { zoneLoading } from "../zoneState";
 
-const columns = ["", "sm:grid-cols-1", "sm:grid-cols-2", "sm:grid-cols-3"];
+const columns = ["", "sm:grid-cols-1", "sm:grid-cols-2", "sm:grid-cols-3", "sm:grid-cols-2 lg:grid-cols-4"];
 
 /**
  * «Resumen de 11/2026» (CO1-B): a number per zone in sight and «Total del mes» only when both arrived and go in dollars. A zone
@@ -27,13 +27,18 @@ export function UsageSummary({ monthLabel, ai, whatsapp }: {
   const aiCost = ai?.data ? aiEstimatedCost(ai.data) : null;
   const whatsappData = whatsapp?.data;
   const total = monthTotal(ai?.data, whatsappData);
-  const project = ai?.data?.openAiProjectCost;
+  const legacy = ai?.data?.openAiProjectCost;
+  const reports = ai?.data?.providerCosts ?? (legacy ? [{ provider: "OpenAI" as const, ...legacy }] : undefined);
   const cells = [
-    ...project ? [<StatCard key="project" flush label={t("summary.project")}
-      value={project.amountUsd === null ? "—" : t("usd", { amount: formatNumber(project.amountUsd, i18n.language,
-        { minimumFractionDigits: 2, maximumFractionDigits: 8 }) })}
-      detail={project.amountUsd === null || !project.checkedAtUtc ? t("summary.unavailable")
-        : t("summary.report", { date: formatDateTimeInZone(project.checkedAtUtc, i18n.language, "UTC") })} />] : [],
+    ...reports?.length === 0 ? [<StatCard key="offline" flush label={t("summary.providers")} value="—"
+      detail={t("summary.offline")} />] : [],
+    ...(reports ?? []).map(({ provider, amountUsd, checkedAtUtc }) => (
+      <StatCard key={provider} flush label={t(provider === "OpenAI" ? "summary.project" : "summary.router")}
+        value={amountUsd === null ? "—" : t("usd", { amount: formatNumber(amountUsd, i18n.language,
+          { minimumFractionDigits: 2, maximumFractionDigits: 8 }) })}
+        detail={amountUsd === null || !checkedAtUtc ? t("summary.unavailable", { provider })
+          : t("summary.report", { date: formatDateTimeInZone(checkedAtUtc, i18n.language, "UTC") })} />
+    )),
     ...ai ? [<StatCard key="ai" flush label={t("summary.ai")} loading={zoneLoading(ai)} detail={t("summary.aiDetail")}
       value={ai.data ? aiCost === null ? t("ai.noPrice") : usd(aiCost) : "—"} />] : [],
     ...whatsapp ? [<StatCard key="whatsapp" flush label={t("summary.whatsapp")} loading={zoneLoading(whatsapp)}

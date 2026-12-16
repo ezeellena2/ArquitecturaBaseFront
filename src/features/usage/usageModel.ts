@@ -48,7 +48,7 @@ export function aiEstimatedCost(usage: AiUsage): number | null {
 
 /** «Total del mes»: only with both zones read, WhatsApp in dollars and an estimate of the AI; otherwise it is not shown. */
 export function monthTotal(ai: AiUsage | undefined, whatsapp: WhatsAppUsage | undefined): number | null {
-  if (!ai || ai.openAiProjectCost || !whatsapp || !whatsapp.configured || whatsapp.currency !== "USD") return null;
+  if (!ai || ai.providerCosts || ai.openAiProjectCost || !whatsapp || !whatsapp.configured || whatsapp.currency !== "USD") return null;
   const estimate = aiEstimatedCost(ai);
   return estimate === null ? null : estimate + whatsapp.totalCost;
 }

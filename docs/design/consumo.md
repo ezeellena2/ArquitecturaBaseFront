@@ -23,7 +23,7 @@ puede cambiar fuera de Git: este documento congela lo elegido.
   (PR16): el servidor suma cada mes del negocio con la misma zona.
 - El botón «Actualizar consumo» junto al mes vuelve a leer las zonas visibles de ese mes sin navegar. Durante la lectura
   el ícono muestra la espera y no permite repetir el pedido. El resumen usa esas mismas lecturas.
-- Cuando está habilitada la lectura de OpenAI, el resumen empieza por «OpenAI · Proyecto». Muestra el gasto del mes UTC, hasta ocho decimales y la fecha de consulta. Si falla, conserva la estimación local por separado y avisa. El resumen omite el total combinado para evitar sumar períodos distintos o contar dos veces la IA.
+- El resumen muestra una tarjeta por origen habilitado, «OpenRouter · Créditos consumidos» y/o «OpenAI · Proyecto». Informa el gasto del mes UTC, hasta ocho decimales y la fecha de consulta. Si falla un origen, conserva los demás y la estimación local. El saldo general y las comisiones de recarga no se muestran. El resumen omite el total combinado para evitar sumar períodos distintos o contar dos veces la IA.
 - **Resumen de 11/2026:** una celda por zona visible, con el nombre, el importe y su detalle en gris: «Inteligencia
   artificial» (lo estimado, «Estimado con tus precios»), «WhatsApp» (lo que informa Meta, «Según Meta») y «Total del mes»
   («Sólo si las dos van en dólares»), que aparece sólo cuando se ven y llegaron las dos zonas, WhatsApp está en USD y la IA
