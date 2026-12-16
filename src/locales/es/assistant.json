@@ -107,6 +107,7 @@
     "denied": "No se pudo usar el micrófono. Revisá el permiso del navegador.",
     "invalid": "El audio no se puede leer. Grabalo de nuevo.",
     "failed": "No se pudo entender el audio. Probá grabarlo de nuevo.",
+    "readingUnknown": "La transcripción sigue pendiente. Tocá Enviar para volver a consultarla.",
     "listen": "Escuchar",
     "loading": "Cargando…",
     "recording": "Audio del mensaje",

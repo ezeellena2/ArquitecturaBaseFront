@@ -216,6 +216,7 @@ test("assistant preserves reading position and draft on a failed GET, and delete
   const readingPosition = await viewport.evaluate(
     (element) => element.scrollTop,
   );
+  await page.evaluate(() => window.assistantHistoryTestState.completeTurn!());
   await expect(
     page.getByText("New confirmed result.", { exact: false }),
   ).toBeVisible();

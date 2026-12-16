@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import { queryClient } from "@/shared/api/queryClient";
+import { emitLiveNoticeForTest } from "@/shared/api/liveNotices";
 import { currentUser, systemPresentation } from "@/test/mocks/handlers";
 import { server } from "@/test/mocks/server";
 import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
@@ -646,10 +647,14 @@ describe("Probar", () => {
   ] });
 
   it("tests what is saved as a linked account: pending, then the actions in order with why and how the person would see them", { timeout: 15000 }, async () => {
-    const started: unknown[] = [];
+    const started: { requestId: string }[] = [];
     let reads = 0;
     server.use(http.get("/api/whatsapp/assistant-agent/test-recipients", () => HttpResponse.json({ items: [{ contactId: juan, name: "Juan Gómez", email: "juan@example.com" }] })),
-      http.post("/api/whatsapp/assistant-agent/tests", async ({ request }) => { started.push(await request.json()); return new HttpResponse(null, { status: 202 }); }),
+      http.post("/api/whatsapp/assistant-agent/tests", async ({ request }) => {
+        const body = await request.json() as { requestId: string };
+        started.push(body);
+        return HttpResponse.json({ requestId: body.requestId, state: "pending", turnTimeoutSeconds: 225 }, { status: 202 });
+      }),
       http.get("/api/whatsapp/assistant-agent/tests/:id", ({ params }) => HttpResponse.json(result(String(params.id), ++reads < 2 ? "pending" : "completed"))));
     await open("/whatsapp/asistente?pestana=perfil");
     await userEvent.type(screen.getByRole("textbox", { name: "Nombre del asistente" }), " nuevo");
@@ -671,7 +676,14 @@ describe("Probar", () => {
     expect(await within(panel).findByRole("button", { name: "Probando…" })).toBeDisabled();
     expect(started).toEqual([{ requestId: expect.any(String), contactId: juan, messages: ["Hola", "Se rompió la heladera"] }]);
     const test = await within(panel).findByRole("article", { name: "Prueba como Juan Gómez" });
+    await waitFor(() => expect(reads).toBe(1));
+    emitLiveNoticeForTest({ type: "ai.turn", id: juan });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 1700)); });
+    expect(reads).toBe(1);
+    emitLiveNoticeForTest({ type: "ai.turn", id: started[0].requestId });
     expect(await within(test).findByText("Acciones, en orden (2)", undefined, { timeout: 4000 })).toBeInTheDocument();
+    expect(reads).toBe(2);
+    expect(started).toHaveLength(1);
     const terms = within(test).getAllByRole("term").map(term => term.textContent);
     expect(terms.slice(0, 3)).toEqual(["Caso", "Por qué", "Usó"]);
     expect(within(test).getByText("Cualquier otra cosa")).toBeInTheDocument();
@@ -690,9 +702,34 @@ describe("Probar", () => {
     expect(within(again).getByRole("button", { name: /^Como si escribiera/ })).toHaveAccessibleName("Como si escribiera Juan Gómez");
   });
 
+  it("keeps a manual check available after losing the acceptance and never repeats the test", async () => {
+    let writes = 0;
+    const reads: string[] = [];
+    server.use(
+      http.get("/api/whatsapp/assistant-agent/test-recipients", () => HttpResponse.json({ items: [{ contactId: juan, name: "Juan Gómez", email: null }] })),
+      http.post("/api/whatsapp/assistant-agent/tests", () => { writes++; return HttpResponse.error(); }),
+      http.get("/api/whatsapp/assistant-agent/tests/:id", ({ params }) => {
+        reads.push(String(params.id));
+        return HttpResponse.json(result(String(params.id), reads.length === 1 ? "pending" : "completed"));
+      }),
+    );
+    await open();
+    await userEvent.click(within(header()).getByRole("button", { name: "Probar" }));
+    const panel = await screen.findByRole("dialog", { name: "Probar el asistente" });
+    await chooseRecipient(panel);
+    await userEvent.click(within(panel).getByRole("textbox", { name: "Mensajes" }));
+    await userEvent.paste("Hola");
+    await userEvent.click(within(panel).getByRole("button", { name: "Probar" }));
+    await userEvent.click(await within(panel).findByRole("button", { name: "Consultar de nuevo" }));
+    expect(await within(panel).findByText("Acciones, en orden (2)")).toBeInTheDocument();
+    expect(reads).toEqual([expect.any(String), reads[0]]);
+    expect(writes).toBe(1);
+  });
+
   it("shows a hand-off with its reason and a test the server could not finish", async () => {
     server.use(http.get("/api/whatsapp/assistant-agent/test-recipients", () => HttpResponse.json({ items: [{ contactId: juan, name: "Juan Gómez", email: null }] })),
-      http.post("/api/whatsapp/assistant-agent/tests", () => new HttpResponse(null, { status: 202 })),
+      http.post("/api/whatsapp/assistant-agent/tests", async ({ request }) =>
+        HttpResponse.json({ requestId: (await request.json() as { requestId: string }).requestId, state: "pending" }, { status: 202 })),
       http.get("/api/whatsapp/assistant-agent/tests/:id", ({ params }) => HttpResponse.json({ requestId: params.id, state: "completed", failureCode: null, actions: [
         { kind: "Handoff", caseSource: "Own", caseTitle: "Pide hablar con una persona.", reason: "Pide una persona.", used: [], text: "Te paso con una persona.", buttons: null, form: null, handoffReasonCode: "dailyReplyLimit", handoffReason: null }] })));
     await open();
@@ -732,7 +769,8 @@ describe("Probar", () => {
   // H4: without reading responses, the server leaves out why and what a form would fill, and the test says so in their place.
   it("says where it leaves out why and what a form would fill for someone who does not read responses", async () => {
     server.use(http.get("/api/whatsapp/assistant-agent/test-recipients", () => HttpResponse.json({ items: [{ contactId: juan, name: "Juan Gómez", email: null }] })),
-      http.post("/api/whatsapp/assistant-agent/tests", () => new HttpResponse(null, { status: 202 })),
+      http.post("/api/whatsapp/assistant-agent/tests", async ({ request }) =>
+        HttpResponse.json({ requestId: (await request.json() as { requestId: string }).requestId, state: "pending" }, { status: 202 })),
       http.get("/api/whatsapp/assistant-agent/tests/:id", ({ params }) => HttpResponse.json({ requestId: params.id, state: "completed", failureCode: null, actions: [
         { kind: "SendForm", caseSource: "Form", caseTitle: "Registrar visita", reason: "", used: [], text: null, buttons: null,
           form: { name: "Registrar visita", fields: [] }, handoffReasonCode: null, handoffReason: null }] })));

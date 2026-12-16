@@ -327,7 +327,7 @@ El borrador permanece en memoria. La URL contiene sólo el identificador de conv
 respuestas e historial privado se limpian al cambiar de cuenta, perder permisos o cerrar la superficie.
 
 Una pregunta explícita fija un UUID y un cuerpo inmutable. Tras una aceptación incierta se consulta
-ese UUID; un 404 no habilita otra generación automáticamente. Recargas, GET, polling, foco y Abort
+ese UUID; un 404 no habilita otra generación automáticamente. Recargas, GET, avisos en vivo, foco y Abort
 de lecturas no generan ni cancelan operaciones durables. La cancelación solicitada es metadata
 confirmada, y Running sigue vigente hasta el estado terminal del servidor.
 

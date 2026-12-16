@@ -9,7 +9,7 @@ import type {
 import { spreadsheetProposalScene } from "./assistantSpreadsheetFixtures";
 import { documentProposalScene } from "./assistantDocumentFixtures";
 declare global {
-  interface Window { assistantHistoryTestState: { reads: string[]; writes: number } }
+  interface Window { assistantHistoryTestState: { reads: string[]; writes: number; completeTurn?: () => void } }
 }
 export const assistantFixtureConversationId =
   "0199a0c0-0000-7000-8000-000000000111";
@@ -50,7 +50,7 @@ export function createAssistantVisualFixtures(
     attachments: scenario.startsWith("assistant-attachment"),
     // Etapa 3 de la IA: whoever designs forms and manages catalogs, in an installation that reads documents, attaches every kind.
     ...(scenario === "assistant-proposal-document" ? { attachments: true, documents: true, documentReading: true } : {}),
-    limits: { questionMaxLength: 4000 },
+    limits: { questionMaxLength: 4000, turnTimeoutSeconds: 225 },
     suggestions: [
       {
         id: "users.summary",
@@ -240,7 +240,24 @@ export function createAssistantVisualFixtures(
     : scenario === "assistant-proposal-document" ? documentProposalScene(turn, en)
     : scenario.startsWith("assistant-proposal-") ? spreadsheetProposalScene(turn, en, scenario) : null;
   if (scene) { previousTurns.push(...scene.previous); turn = scene.current; }
-  let turnReads = 0;
+  if (scenario === "assistant-scroll") {
+    window.assistantHistoryTestState.completeTurn = () => {
+      turn = {
+        ...turn,
+        state: "completed",
+        stage: "finished",
+        answer: {
+          kind: "answer",
+          text: "New confirmed result. ".repeat(80),
+          evidenceIds: [],
+        },
+        evidences: [],
+        turnRevision: 3,
+      };
+      const { emitVisualLiveNotice } = window as unknown as { emitVisualLiveNotice: (type: string, id: string) => void };
+      emitVisualLiveNotice("ai.turn", turn.requestId);
+    };
+  }
   let removed = false;
   return async (request: Request): Promise<Response | undefined> => {
     const path = new URL(request.url).pathname;
@@ -328,19 +345,6 @@ export function createAssistantVisualFixtures(
     if (path.includes("/conversations/"))
       return removed ? json({}, 404) : json(conversation());
     if (path.includes("/turns/")) {
-      if (scenario === "assistant-scroll" && ++turnReads >= 3)
-        turn = {
-          ...turn,
-          state: "completed",
-          stage: "finished",
-          answer: {
-            kind: "answer",
-            text: "New confirmed result. ".repeat(80),
-            evidenceIds: [],
-          },
-          evidences: [],
-          turnRevision: 3,
-        };
       if (
         scenario === "assistant-acceptance" &&
         !receipts.has(path.split("/").at(-1)!)

@@ -142,7 +142,7 @@ const bootstrap = z.object({
   ]),
   connectionRevision: revision,
   suggestions: z.array(z.object({ id: z.string(), question: z.string() })),
-  limits: z.object({ questionMaxLength: z.number().int().positive() }),
+  limits: z.object({ questionMaxLength: z.number().int().positive(), turnTimeoutSeconds: z.number().int().positive().optional() }),
   configurationDestination: z.literal("aiConfiguration").nullable(),
   // Whether Home takes a recording: a provider that hears what the browser records, and private storage.
   audio: z.boolean(),

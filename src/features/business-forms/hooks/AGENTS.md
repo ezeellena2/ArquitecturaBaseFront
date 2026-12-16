@@ -24,8 +24,8 @@ Cada hook es dueño de un estado privado: fija su clave de consulta, cuándo se 
 - [Cálculos y biblioteca](../../../../docs/features/formularios-hooks.md#cálculos-y-biblioteca): `useCalculationWords` y `useFormStandardName`.
 - [Lectura de documentos](../../../../docs/features/formularios-hooks.md#lectura-de-documentos): `useFormDocumentReading` (DOC1); el borrador nunca guarda un cruce ni lo recibido del chat que quedaron colgando.
 - [Tablero](../../../../docs/features/formularios-hooks.md#tablero): `useFormDashboard` (DOC7-A).
-- [Documentos recibidos](../../../../docs/features/formularios-hooks.md#documentos-recibidos): `useReceivedDocuments`, `useReceivedDocumentReview`, `useReceivedDocumentOptions` y `useReceivedDocumentDownload` (DOC5-A, VC1-A).
-- [Armar formulario con la IA](../../../../docs/features/formularios-hooks.md#armar-formulario-con-la-ia): `useDocumentFormProposal` (DOC6).
+- [Documentos recibidos](../../../../docs/features/formularios-hooks.md#documentos-recibidos): `useReceivedDocuments`, `useReceivedDocumentReview` (cambios de formulario por avisos en vivo), `useReceivedDocumentOptions` y `useReceivedDocumentDownload` (DOC5-A, VC1-A).
+- [Armar formulario con la IA](../../../../docs/features/formularios-hooks.md#armar-formulario-con-la-ia): `useDocumentFormProposal` con avisos `ai.turn` (DOC6).
 
 ## Referencias
 

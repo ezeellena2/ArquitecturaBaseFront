@@ -132,7 +132,8 @@ const detail = z.strictObject({
   // Only a row is one of the loads of its spreadsheet, or goes over their limit.
   .refine(entry => entry.document.row !== undefined || !entry.history.some(event => event.kind === "sent" || event.kind === "overLimit"));
 // A change of form while it runs, after it or when it failed with its code.
-const extraction = z.strictObject({ requestId: guid, state: z.enum(["pending", "completed", "failed"]), failureCode: z.string().min(1).nullable() })
+const extraction = z.strictObject({ requestId: guid, state: z.enum(["pending", "completed", "failed"]), failureCode: z.string().min(1).nullable(),
+  turnTimeoutSeconds: z.number().int().positive().nullish() })
   .refine(entry => (entry.failureCode !== null) === (entry.state === "failed"));
 const recordResponse = z.strictObject({ documentId: guid, recordId: guid, number: z.string().min(1), state: z.string().min(1) });
 // Up to fifty options of a choice the server does not list, searched by their text, and whether there were more.

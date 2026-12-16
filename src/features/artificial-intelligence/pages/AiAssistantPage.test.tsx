@@ -18,6 +18,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import { currentUserQueryKey } from "@/auth/useCurrentUser";
 import { queryClient } from "@/shared/api/queryClient";
+import { emitLiveNoticeForTest, emitLiveResyncForTest, LIVE_NOTICE_WINDOW_MS } from "@/shared/api/liveNotices";
 import { server } from "@/test/mocks/server";
 import { currentUser } from "@/test/mocks/handlers";
 import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
@@ -392,7 +393,7 @@ describe("authenticated assistant", () => {
     expect(writes[1]).toMatchObject({ conversationId, expectedRevision: 2 });
     expect(writes[1].requestId).not.toBe(writes[0].requestId);
   });
-  it("polls a pending acceptance until the turn completes and shows the answer", async () => {
+  it("reads a pending acceptance once and waits for its own notice to show the answer", async () => {
     const completed = turn;
     let turnReads = 0;
     server.use(
@@ -441,14 +442,40 @@ describe("authenticated assistant", () => {
       "¿Cuántos usuarios activos hay?",
     );
     await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    await waitFor(() => expect(turnReads).toBe(1));
+    emitLiveNoticeForTest({ type: "ai.turn", id: conversationId });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 1200)); });
+    expect(turnReads).toBe(1);
+    emitLiveNoticeForTest({ type: "ai.turn", id: turn.requestId });
     expect(
       await screen.findByText("Hay tres usuarios activos.", undefined, {
         timeout: 3000,
       }),
     ).toBeInTheDocument();
-    expect(turnReads).toBeGreaterThanOrEqual(2);
+    expect(turnReads).toBe(2);
     expect(screen.queryByText(/^states\./)).not.toBeInTheDocument();
     expect(writes).toHaveLength(1);
+  });
+  it("recovers a notice during the first GET even if its stale response still says running", async () => {
+    const completed = turn;
+    turn = { ...turn, state: "running", stage: "consulting", answer: null, evidences: [] };
+    let release!: () => void;
+    const stale = new Promise<void>(resolve => { release = resolve; });
+    let reads = 0;
+    server.use(http.get("/api/ai/assistant/turns/:id", async () => {
+      const snapshot = turn;
+      if (++reads === 1) await stale;
+      return HttpResponse.json(snapshot);
+    }));
+    renderRouteWithProviders("/?conversacion=" + conversationId);
+    await waitFor(() => expect(reads).toBe(1));
+    turn = completed;
+    emitLiveNoticeForTest({ type: "ai.turn", id: turn.requestId });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, LIVE_NOTICE_WINDOW_MS + 50)); });
+    release();
+    expect(await screen.findByText("Hay tres usuarios activos.")).toBeInTheDocument();
+    expect(reads).toBe(2);
+    expect(writes).toHaveLength(0);
   });
   it("keeps Enter as newline and respects IME before Ctrl+Enter", async () => {
     renderRouteWithProviders("/");
@@ -1105,10 +1132,10 @@ describe("dictated turns (IA4)", () => {
   it("records, lets the person listen and sends the recording with its text once the server heard it", async () => {
     installMicrophone();
     const uploads = captureUploads([{ status: 202, body: status("pending", null) }]);
-    const polled: string[] = [];
+    const reads: string[] = [];
     server.use(http.get("/api/ai/assistant/audio/:id", ({ params }) => {
-      polled.push(String(params.id));
-      return HttpResponse.json(status("completed", "Armame un formulario de visitas"));
+      reads.push(String(params.id));
+      return HttpResponse.json(reads.length === 1 ? status("running", null) : status("completed", "Armame un formulario de visitas"));
     }));
     renderRouteWithProviders("/");
     await record();
@@ -1117,10 +1144,14 @@ describe("dictated turns (IA4)", () => {
     expect(screen.queryByRole("button", { name: "Grabar un audio" })).not.toBeInTheDocument();
     await pasteText(field, "para clientes");
     await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    await waitFor(() => expect(reads).toHaveLength(1));
+    expect(writes).toHaveLength(0);
+    act(() => emitLiveResyncForTest());
     await waitFor(() => expect(writes).toHaveLength(1), { timeout: 3000 });
     const uploaded = String(uploads[0].body.get("requestId"));
     expect(uploads[0].url).toBe("/api/ai/assistant/audio");
-    expect(polled).toEqual([uploaded]);
+    expect(reads).toEqual([uploaded, uploaded]);
+    expect(uploads).toHaveLength(1);
     expect(writes[0]).toMatchObject({ question: "para clientes", audioRequestId: uploaded });
     expect(await screen.findByText("Armame un formulario de visitas")).toHaveClass("assistant-transcript");
     expect(screen.getByRole("button", { name: "Escuchar" })).toBeInTheDocument();
@@ -1494,11 +1525,11 @@ describe("documents in Home (Stage 3)", () => {
       release: new Promise<void>((resolve) => { releaseUpload = resolve; }) }]);
     let releaseRead!: () => void;
     const reading = new Promise<void>((resolve) => { releaseRead = resolve; });
-    const polled: string[] = [];
+    const reads: string[] = [];
     server.use(http.get("/api/ai/assistant/documents/:id", async ({ params }) => {
-      polled.push(String(params.id));
+      reads.push(String(params.id));
       await reading;
-      return HttpResponse.json(status("completed", read));
+      return HttpResponse.json(reads.length === 1 ? status("running") : status("completed", read));
     }));
     renderRouteWithProviders("/");
     await screen.findByRole("button", { name: "Adjuntar un archivo" });
@@ -1519,9 +1550,12 @@ describe("documents in Home (Stage 3)", () => {
     expect(within(screen.getByRole("complementary", { name: "Conversaciones" })).getByRole("button", { name: "Nueva conversación" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "¿Cuántos usuarios activos hay?" })).toBeDisabled();
     expect(writes).toHaveLength(0);
-    await waitFor(() => expect(polled).toEqual([requestId]), { timeout: 3000 });
+    await waitFor(() => expect(reads).toEqual([requestId]), { timeout: 3000 });
+    emitLiveNoticeForTest({ type: "ai.turn", id: requestId });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, LIVE_NOTICE_WINDOW_MS + 50)); });
     releaseRead();
     await waitFor(() => expect(writes).toHaveLength(1));
+    expect(reads).toEqual([requestId, requestId]);
     expect(writes[0]).toEqual({ requestId: writes[0].requestId, conversationId: null, expectedRevision: null, expectedConnectionRevision: 7,
       question: "Armame un formulario con este comprobante", documentRequestId: requestId });
     expect(await screen.findByText("PDF · 2 páginas · 412 KB")).toBeInTheDocument();
@@ -1751,9 +1785,9 @@ describe("documents in Home (Stage 3)", () => {
     const error = vi.spyOn(toast, "error");
     const uploads = captureUploads([{ status: 409, body: { title: "Conflicto", status: 409, code: "Ai.Assistant.UnknownVersion",
       detail: "Esta consulta usa algo que esta versión de la aplicación todavía no conoce. Probá de nuevo en unos minutos." } }]);
-    const polled: string[] = [];
+    const reads: string[] = [];
     server.use(http.get("/api/ai/assistant/documents/:id", ({ params }) => {
-      polled.push(String(params.id));
+      reads.push(String(params.id));
       return HttpResponse.json(status("completed", read));
     }));
     renderRouteWithProviders("/");
@@ -1768,7 +1802,7 @@ describe("documents in Home (Stage 3)", () => {
     await waitFor(() => expect(writes).toHaveLength(1));
     const requestId = String(uploads[0].body.get("requestId"));
     expect(uploads).toHaveLength(1);
-    expect(polled).toEqual([requestId]);
+    expect(reads).toEqual([requestId]);
     expect(writes[0].documentRequestId).toBe(requestId);
   });
 
@@ -1788,10 +1822,10 @@ describe("documents in Home (Stage 3)", () => {
     server.use(withKinds(all), turnsWithDocument());
     const warning = vi.spyOn(toast, "warning");
     const uploads = captureUploads([{ status: 202, body: status("pending") }]);
-    const polled: string[] = [];
+    const reads: string[] = [];
     server.use(http.get("/api/ai/assistant/documents/:id", ({ params }) => {
-      polled.push(String(params.id));
-      return polled.length === 1 ? HttpResponse.error() : HttpResponse.json(status("completed", read));
+      reads.push(String(params.id));
+      return reads.length === 1 ? HttpResponse.error() : HttpResponse.json(status("completed", read));
     }));
     renderRouteWithProviders("/");
     await screen.findByRole("button", { name: "Adjuntar un archivo" });
@@ -1805,7 +1839,7 @@ describe("documents in Home (Stage 3)", () => {
     await waitFor(() => expect(writes).toHaveLength(1));
     const requestId = String(uploads[0].body.get("requestId"));
     expect(uploads).toHaveLength(1);
-    expect(polled).toEqual([requestId, requestId]);
+    expect(reads).toEqual([requestId, requestId]);
     expect(writes[0].documentRequestId).toBe(requestId);
   });
 
@@ -1860,17 +1894,17 @@ describe("documents in Home (Stage 3)", () => {
     const error = vi.spyOn(toast, "error");
     const warning = vi.spyOn(toast, "warning");
     captureUploads([{ status: 202, body: status("pending") }]);
-    let polls = 0;
-    server.use(http.get("/api/ai/assistant/documents/:id", () => { polls++; return HttpResponse.json(status("running")); }));
+    let reads = 0;
+    server.use(http.get("/api/ai/assistant/documents/:id", () => { reads++; return HttpResponse.json(status("running")); }));
     const { unmount } = renderRouteWithProviders("/");
     await screen.findByRole("button", { name: "Adjuntar un archivo" });
     choose("comprobante.pdf");
     await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
     await screen.findByRole("button", { name: "Leyendo el documento…" });
     unmount();
-    const before = polls;
+    const before = reads;
     await new Promise((resolve) => setTimeout(resolve, 1500));
-    expect(polls).toBe(before);
+    expect(reads).toBe(before);
     expect(writes).toHaveLength(0);
     expect(error).not.toHaveBeenCalled();
     expect(warning).not.toHaveBeenCalled();

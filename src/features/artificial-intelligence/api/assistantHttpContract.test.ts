@@ -87,14 +87,14 @@ it("reads bootstrap, acceptance, turn, turns and cancellation intact through the
   expect(accepted).toEqual(cohort.json("submitted.json"));
   expect(accepted).toMatchObject({ requestId: body.requestId, state: "pending", stage: "pending" });
 
-  // Pending is active: the page keeps polling and shows only the question.
+  // Pending is active: the page waits for a notice and shows only the question.
   const pending = await assistantApi.turn(accepted.requestId);
   expect(pending).toEqual(cohort.json("turn-pending.json"));
   expect(pending).toMatchObject({ state: "pending", stage: "pending", question: body.question, answer: null });
   expect(isActiveTurn(pending)).toBe(true);
   expect(projectMessages([pending]).map(message => message.role)).toEqual(["user"]);
 
-  // Completed stops polling and shows the answer, with the evidence it cites.
+  // Completed ends the wait and shows the answer, with the evidence it cites.
   const completed = await assistantApi.turn(accepted.requestId);
   expect(completed).toEqual(cohort.json("turn-completed.json"));
   expect(completed).toMatchObject({ state: "completed", stage: "finished", failure: null });

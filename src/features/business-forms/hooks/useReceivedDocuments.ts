@@ -5,6 +5,7 @@ import { useCurrentUser } from "@/auth/useCurrentUser";
 import { ApiError } from "@/shared/api/ApiError";
 import { errorFeedback, operationalErrorMessage, readErrorMessage } from "@/shared/api/errorFeedback";
 import { useCountdown } from "@/shared/hooks/useCountdown";
+import { useLiveOperation } from "@/shared/hooks/useLiveOperation";
 import { savePrivateBlob } from "@/shared/hooks/usePrivateFormFile";
 import { dismissNotification, notify } from "@/shared/ui/notifications";
 import { changeReceivedDocumentForm, discardReceivedDocument, fetchReceivedDocument, fetchReceivedDocumentExtraction, fetchReceivedDocumentFile,
@@ -144,10 +145,6 @@ export function useReceivedDocumentReadWait(error: unknown) {
   return cooldown.isRunning ? t("wait", { count: cooldown.seconds }) : null;
 }
 
-const wait = (milliseconds: number, signal: AbortSignal) => new Promise<void>((resolve, reject) => {
-  const timer = setTimeout(resolve, milliseconds);
-  signal.addEventListener("abort", () => { clearTimeout(timer); reject(new DOMException("Aborted", "AbortError")); }, { once: true });
-});
 export type ReceivedDocumentWork = "pass" | "discard" | "reopen" | "form";
 export interface ReceivedDocumentWorking { work: ReceivedDocumentWork; form?: string }
 
@@ -176,7 +173,8 @@ export function useReceivedDocumentReview(detail: ReceivedDocumentDetail | undef
   const { restart } = cooldown;
   const pass = useRef<{ base: string; key: string; requestId: string } | null>(null);
   const live = useRef(true);
-  const polls = useRef(new Map<string, AbortController>());
+  const reads = useRef(new Map<string, AbortController>());
+  const readExtraction = useLiveOperation("ai.turn");
   // A change of form that ended (completed, failed, or no longer there) is never followed again, even if a late reading still names it.
   // One whose reading failed (a network down, a 5xx, a 429, a permission) stops: the document says so, keeps its actions and offers
   // «Reintentar»; it is not resumed by itself.
@@ -194,7 +192,7 @@ export function useReceivedDocumentReview(detail: ReceivedDocumentDetail | undef
   const hush = useCallback((id: string) => dismissNotification(`form-documents:${scope.owner}:${id}`), [scope.owner]);
   useLayoutEffect(() => {
     live.current = true;
-    const running = polls.current, notices = shown.current;
+    const running = reads.current, notices = shown.current;
     return () => {
       live.current = false;
       for (const controller of running.values()) controller.abort();
@@ -255,29 +253,24 @@ export function useReceivedDocumentReview(detail: ReceivedDocumentDetail | undef
     }
   };
 
-  // The change of form is read every two seconds until it ends, as a dictation, whoever asked for it (the server reads it with the
+  // The change of form is read on live notices, as a dictation, whoever asked for it (the server reads it with the
   // asker's context, and only for whoever reviews); leaving the inbox stops reading it, and opening the document again resumes it while
   // it runs (`resume`). When it ends (completed, failed or no longer there, as when someone else's reading ended it first) the document
   // drops it and is read again. When its reading fails, it stops until «Reintentar» (`again`), after the wait of a 429.
   const follow = useCallback(async (id: string, requestId: string, form: string, again = false) => {
     const key = requestId.toLowerCase();
-    if (polls.current.has(key) || settled.current.has(key) || !again && halted.current.has(key) || !live.current) return;
+    if (reads.current.has(key) || settled.current.has(key) || !again && halted.current.has(key) || !live.current) return;
     const controller = new AbortController();
-    polls.current.set(key, controller);
+    reads.current.set(key, controller);
     halted.current.delete(key);
     setStalled(current => { if (!current[id]) return current; const { [id]: _, ...rest } = current; return rest; });
     busy.current.add(id);
     setWorking(current => ({ ...current, [id]: { work: "form", form } }));
     let ended = false;
     try {
-      for (;;) {
-        await wait(2000, controller.signal);
-        const status = await fetchReceivedDocumentExtraction(id, requestId, controller.signal);
-        if (status.state === "pending") continue;
-        if (status.state === "failed") say(id, { kind: "warning", message: t(receivedDocumentExtractionFailureKey(status.failureCode), { form }) });
-        ended = true;
-        break;
-      }
+      const status = await readExtraction(key, controller.signal, () => fetchReceivedDocumentExtraction(id, requestId, controller.signal));
+      if (status.state === "failed") say(id, { kind: "warning", message: t(receivedDocumentExtractionFailureKey(status.failureCode), { form }) });
+      ended = status.state !== "pending";
     } catch (error) {
       if (!controller.signal.aborted && error instanceof ApiError && error.status === 404) {
         ended = true;
@@ -289,7 +282,7 @@ export function useReceivedDocumentReview(detail: ReceivedDocumentDetail | undef
         if (feedback.kind === "forbidden") void readAgain(id);
       }
     } finally {
-      polls.current.delete(key);
+      if (reads.current.get(key) === controller) reads.current.delete(key);
       if (!controller.signal.aborted) {
         finish(id, "form");
         if (ended) {
@@ -303,7 +296,7 @@ export function useReceivedDocumentReview(detail: ReceivedDocumentDetail | undef
         }
       }
     }
-  }, [client, finish, readAgain, restart, root, say, t]);
+  }, [client, finish, readAgain, readExtraction, restart, root, say, t]);
   const resume = useCallback((id: string, requestId: string, form: string) => { void follow(id, requestId, form); }, [follow]);
 
   // The form is changed on the document as it was seen; a notice's action keeps its own (`Volver a leer para «X»`).

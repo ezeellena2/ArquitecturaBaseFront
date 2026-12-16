@@ -90,9 +90,21 @@ export function createAssistantAgentVisualFixtures(language: "es" | "en", scenar
       }
       if (path === "/api/whatsapp/assistant-agent/test-recipients") return json({ items: [
         { contactId: id(3, 1), name: "Juan Gómez", email: "juan@example.com" }, { contactId: id(3, 2), name: "Laura Ríos", email: null }] });
-      if (path === "/api/whatsapp/assistant-agent/tests" && request.method === "POST") return new Response(null, { status: 202 });
+      if (path === "/api/whatsapp/assistant-agent/tests" && request.method === "POST") {
+        const { requestId } = await request.json() as { requestId: string };
+        return json({ requestId, state: "pending", turnTimeoutSeconds: 225 }, 202);
+      }
       const test = /^\/api\/whatsapp\/assistant-agent\/tests\/([^/]+)$/.exec(path);
-      if (test) { const count = (reads.get(test[1]!) ?? 0) + 1; reads.set(test[1]!, count); return json(result(test[1]!, count)); }
+      if (test) {
+        const requestId = test[1]!;
+        const count = (reads.get(requestId) ?? 0) + 1;
+        reads.set(requestId, count);
+        if (count === 1) {
+          const { emitVisualLiveNotice } = window as unknown as { emitVisualLiveNotice: (type: string, id: string) => void };
+          emitVisualLiveNotice("ai.turn", requestId);
+        }
+        return json(result(requestId, count));
+      }
       return json({ code: "Visual.NotFound" }, 404);
     },
   };

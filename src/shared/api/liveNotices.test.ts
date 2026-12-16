@@ -6,9 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { configureHttpClient, resetHttpClient } from "./httpClient";
 import { createQueryClient } from "./queryClient";
 import { supportContext } from "@/shared/lib/supportContext";
+import { useLiveOperation, useLiveOperationQuery } from "@/shared/hooks/useLiveOperation";
 import {
   LIVE_NOTICE_WINDOW_MS,
   emitLiveNoticeForTest,
+  emitLiveResyncForTest,
   resetLiveNoticesForTest,
   useLiveNotice,
   useLiveNoticesConnection,
@@ -438,8 +440,21 @@ describe("liveNotices SSE client (ADR 0043)", () => {
     function Wrapper({ children }: PropsWithChildren) {
       return createElement(QueryClientProvider, { client }, children);
     }
-    const hook = renderHook(() => { useLiveNoticesConnection(true, { jitter: () => 1 }); }, { wrapper: Wrapper });
+    const read = vi.fn(async () => ({ state: "pending" }));
+    const transcript = vi.fn(async () => ({ state: "running" }));
+    const other = vi.fn();
+    const hook = renderHook(() => {
+      useLiveNoticesConnection(true, { jitter: () => 1 });
+      useLiveNotice("whatsapp.chat", () => {}, { onResync: other });
+      useQuery({ queryKey: ["turn"], queryFn: read });
+      useLiveOperationQuery("ai.turn", "turn", ["turn"]);
+      return useLiveOperation("ai.turn");
+    }, { wrapper: Wrapper });
+    const controller = new AbortController();
+    const operation = hook.result.current("audio", controller.signal, transcript, 225);
     await act(async () => {});
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(transcript).toHaveBeenCalledTimes(1);
     const epoch = "0".repeat(31) + "1";
 
     await act(async () => {
@@ -447,14 +462,23 @@ describe("liveNotices SSE client (ADR 0043)", () => {
       streams[0].push("id: 6\nevent: notice\ndata: {\"type\":\"whatsapp.chat\",\"id\":\"chat-1\"}\n\n");
     });
 
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(transcript).toHaveBeenCalledTimes(2);
+    expect(invalidateSpy).not.toHaveBeenCalled();
+    expect(other).not.toHaveBeenCalled();
     // M14: the token expired and the server closed the stream. The tab comes back saying where it was, and the server caught
-    // it up: no screen is read again.
+    // it up: only pending operations check for a completion missed while the server's listener was disconnected.
     await act(async () => { streams[0].close(); });
     await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
     expect(sentLastEventIds).toEqual([null, `${epoch}.6`]);
     invalidateSpy.mockClear();
     await act(async () => { streams[1].push(`event: ready\ndata: {"v":1,"epoch":"${epoch}","resumed":true,"last":9}\n\n`); });
     expect(invalidateSpy).not.toHaveBeenCalled();
+    expect(other).not.toHaveBeenCalled();
+    expect(read).toHaveBeenCalledTimes(3);
+    expect(transcript).toHaveBeenCalledTimes(3);
+    controller.abort();
+    await expect(operation).rejects.toMatchObject({ name: "AbortError" });
 
     // A server that started over (another process, or more than it remembers): the tab reads its screens again.
     await act(async () => { streams[1].close(); });
@@ -462,7 +486,19 @@ describe("liveNotices SSE client (ADR 0043)", () => {
     expect(sentLastEventIds[2]).toBe(`${epoch}.6`);
     await act(async () => { streams[2].push(`event: ready\ndata: {"v":1,"epoch":"${"0".repeat(31)}2","resumed":false,"last":0}\n\n`); });
     expect(invalidateSpy).toHaveBeenCalledWith({ type: "active" });
+    expect(other).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledTimes(4);
+    expect(transcript).toHaveBeenCalledTimes(3);
 
+    // A different resync catches an initial GET in flight. If it still says pending, a fresh GET is needed.
+    let finish!: (value: { state: string }) => void;
+    read.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    await act(async () => { void client.resetQueries({ queryKey: ["turn"] }); });
+    expect(read).toHaveBeenCalledTimes(5);
+    await act(async () => { emitLiveResyncForTest(); });
+    expect(read).toHaveBeenCalledTimes(5);
+    await act(async () => { finish({ state: "pending" }); });
+    expect(read).toHaveBeenCalledTimes(6);
     hook.unmount();
   });
 });

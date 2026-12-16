@@ -190,7 +190,7 @@ function DocumentFormProposal({ requestId }: { requestId: string }) {
         }}>{t("formProposal.buildAnyway")}</Button>
       </div>}>{t("formProposal.standard", { name: suggestion.name })}</Banner>
     : null;
-  const stalled = request.readError && proposal.state === "pending"
+  const stalled = (request.readError || request.overdue) && proposal.state === "pending"
     ? <Banner tone="warning" action={<DisabledReason reason={wait}><Button type="button" variant="outline" size="sm" disabled={!!wait} onClick={request.retryRead}>{t("common:actions.retry")}</Button></DisabledReason>}>
       {t("formProposal.stalled")}</Banner> : null;
   const failed = proposal.state === "failed";

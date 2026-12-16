@@ -34,7 +34,8 @@ interface NoticeSubscriber {
   /// Una consulta que se vuelve a leer: una vez por entrega, aunque la pidan varios avisos, tipos o suscriptores.
   readonly read?: QueryRead;
   readonly onNotice?: (notice: LiveNotice) => void;
-  readonly onResync?: () => void;
+  readonly onResync?: (invalidatingClient?: QueryClient) => void;
+  readonly readOnReady?: boolean;
 }
 
 interface SseParsedEvent {
@@ -49,6 +50,7 @@ const deferredNotices = new Map<string, LiveNotice>();
 const windowNotices = new Map<string, LiveNotice>();
 let windowTimer: ReturnType<typeof globalThis.setTimeout> | undefined;
 let pendingFullResync = false;
+let pendingReady = false;
 let activeQueryClient: QueryClient | null = null;
 let visibilityBound = false;
 let resumeHiddenConnection: (() => void) | null = null;
@@ -91,6 +93,8 @@ function clearNoticeWindow(): void {
 }
 
 function flushDeferredWork(): void {
+  const readOnReady = pendingReady;
+  pendingReady = false;
   if (pendingFullResync) {
     pendingFullResync = false;
     deferredNotices.clear();
@@ -98,6 +102,7 @@ function flushDeferredWork(): void {
     return;
   }
 
+  if (readOnReady) deliverReadyNow();
   if (deferredNotices.size === 0) {
     return;
   }
@@ -193,13 +198,21 @@ async function readAgain(read: QueryRead, busy: boolean): Promise<void> {
   await read.client.invalidateQueries({ queryKey: read.queryKey }, { cancelRefetch: false });
 }
 
+// An operation can finish before the first subscription or during an upstream outage
+// outside the stream's replay history. Only subscribers awaiting such work opt in.
+function deliverReadyNow(): void {
+  for (const subscriber of subscribers) {
+    if (subscriber.readOnReady) subscriber.onResync?.();
+  }
+}
+
 function deliverResyncNow(): void {
+  // Subscribers must see which reads were in flight before this invalidation starts new ones.
+  for (const subscriber of subscribers) {
+    subscriber.onResync?.(activeQueryClient ?? undefined);
+  }
   if (activeQueryClient) {
     void activeQueryClient.invalidateQueries({ type: "active" });
-  }
-
-  for (const subscriber of subscribers) {
-    subscriber.onResync?.();
   }
 }
 
@@ -472,6 +485,10 @@ export function useLiveNoticesConnection(enabled: boolean, options?: LiveNotices
                   // where the tab resumes next time.
                   if (hasConnectedOnce && !ready.resumed) {
                     dispatchResync();
+                  } else if (isDocumentHidden()) {
+                    pendingReady = true;
+                  } else {
+                    deliverReadyNow();
                   }
                   hasConnectedOnce = true;
                   resumeEpoch = ready.epoch;
@@ -586,16 +603,17 @@ export function useLiveQueryInvalidation(
 export function useLiveNotice(
   type: string | readonly string[],
   handler: (notice: LiveNotice) => void,
-  options?: { readonly id?: string; readonly enabled?: boolean; readonly onResync?: () => void },
+  options?: { readonly id?: string; readonly enabled?: boolean; readonly onResync?: NoticeSubscriber["onResync"]; readonly readOnReady?: boolean },
 ): void {
   const enabled = options?.enabled ?? true;
   const targetId = options?.id;
+  const readOnReady = options?.readOnReady;
   const types = typeStamp(type);
   const invokeHandler = useEffectEvent((notice: LiveNotice) => {
     handler(notice);
   });
-  const invokeResync = useEffectEvent(() => {
-    options?.onResync?.();
+  const invokeResync = useEffectEvent((invalidatingClient?: QueryClient) => {
+    options?.onResync?.(invalidatingClient);
   });
 
   useEffect(() => {
@@ -608,13 +626,14 @@ export function useLiveNotice(
       types: typeSet(types),
       id: targetId,
       onNotice: notice => invokeHandler(notice),
-      onResync: () => invokeResync(),
+      onResync: client => invokeResync(client),
+      readOnReady,
     };
     subscribers.add(subscriber);
     return () => {
       subscribers.delete(subscriber);
     };
-  }, [enabled, targetId, types]);
+  }, [enabled, targetId, types, readOnReady]);
 }
 
 /// Emite un aviso en pruebas unitarias de pantallas o hooks sin levantar un stream HTTP. Se entrega, como los del stream, al
@@ -633,6 +652,7 @@ export function resetLiveNoticesForTest(): void {
   deferredNotices.clear();
   clearNoticeWindow();
   pendingFullResync = false;
+  pendingReady = false;
   activeQueryClient = null;
   resumeHiddenConnection = null;
 }

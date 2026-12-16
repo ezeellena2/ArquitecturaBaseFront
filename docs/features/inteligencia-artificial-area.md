@@ -26,7 +26,7 @@ Es el detalle de la guía [`src/features/artificial-intelligence/AGENTS.md`](../
 La composición vive en app/AuthenticatedHome; assistant sólo se monta con installedFeatures y ai.assistant.use.
 ExternalStoreRuntime adapta turnos confirmados en QueryCache; PostgreSQL es autoridad. Sin edición/regeneración
 implícita, Markdown, transporte propio ni herramientas en navegador. El borrador/pedido congelado permanecen
-en el editor, fuera de MutationCache/storage/URL. GET/polling no generan. Una aceptación incierta conserva
+en el editor, fuera de MutationCache/storage/URL. Las lecturas no generan. Una aceptación incierta conserva
 UUID/body; 404 no prueba rollback y sólo la acción explícita repite el body idéntico. Cancelar/eliminar usan
 la confirmación durable; navegación no cancela por desmontaje. Contenido blocked se retira del cache.
 Todos los textos usan assistant es/en y fechas el perfil/formatters comunes; cooldown usa useCountdown. La espera de
@@ -37,6 +37,14 @@ Cada pedido muestra su espera en el control que lo envió (`Button pending` y su
 de Enviar; «Cancelar consulta», «Consultar estado», «Repetir el mismo pedido», «Reintentar» y «Cargar anteriores»
 dicen lo que hacen; «Cancelar y continuar» apaga las otras opciones y el diálogo espera abierto, como la confirmación
 de borrado, que se cierra con la respuesta.
+
+El turno, el dictado y el documento hacen un GET inicial si hay que seguir su estado. Después esperan el aviso
+`ai.turn` de su `requestId` por la conexión SSE compartida. El primer `ready`, la reanudación, un aviso sin id, una resincronización o la vuelta a
+la pestaña releen los pendientes. Un aviso durante la subida queda cubierto por el GET inicial y uno recibido
+durante un GET hace que se vuelva a leer si sigue pendiente. El plazo `limits.turnTimeoutSeconds` de bootstrap
+programa un único GET de respaldo. Si sigue pendiente, Reintentar vuelve a leer el turno y Enviar vuelve a
+consultar el documento o el dictado con el mismo identificador, sin volver a subirlos. El contrato conserva
+`pollingAfterSeconds`, pero el cliente no hace lecturas periódicas.
 
 ## Contrato del asistente
 
@@ -58,7 +66,7 @@ en cada objeto, que el cliente lee sin él y la comparación con el cuerpo recha
 
 Audio de Inicio (IA4): con `bootstrap.audio` y un navegador que graba, el micrófono abre la grabación de
 `useAudioRecorder` (tope de 1.000.000 bytes). Al mandar, `useAssistantDictation` sube el audio por `api.upload` con su
-propio `requestId`, sigue la normalización con `pollingAfterSeconds` y recién entonces `actions.submit` manda el turno con
+propio `requestId`, sigue la normalización con `useLiveOperation` y recién entonces `actions.submit` manda el turno con
 `audioRequestId` y el texto opcional; el mismo audio conserva su pedido en un reintento y, si el servidor no lo entendió,
 dice el motivo debajo del editor y el próximo intento usa otro; un 409 `RequestReused` al subirlo (el servidor tiene otra grabación con ese pedido) también, como un documento (B2). Otro 409, como `UnknownVersion` (una versión más nueva selló la normalización, I4), dice su motivo y conserva el pedido. El hilo muestra el audio del turno (`AssistantTurnAudio`:
 «Escuchar» baja la grabación por `audio/{id}/file`) y la transcripción en gris; un turno dictado sin texto también es un
@@ -85,7 +93,7 @@ planillas; `documents`, un Word; `documentReading`, además fotos y PDF), y su n
 archivo») y su `accept` lo siguen. `attachmentProblem` frena por la extensión un Word viejo o con macros (que pide guardarlo en
 PDF sólo si el clip lo toma), un tipo que el clip no toma (con la lista de los que sí) o más de 10 MB (con el peso redondeado
 hacia arriba, `roundUpToTenthOfMegabyte`). Una foto o un PDF se lee antes del turno con `useAssistantDocument`, como el audio:
-sube por `api.upload` con su propio `requestId` («Enviando… 40%»), sigue la lectura con `pollingAfterSeconds` («Leyendo el
+sube por `api.upload` con su propio `requestId` («Enviando… 40%»), sigue la lectura con `useLiveOperation` («Leyendo el
 documento…» en la flecha, con las sugerencias y las conversaciones apagadas) y `actions.submit` manda el turno con
 `documentRequestId`, después del audio si hay. El mismo archivo conserva su pedido: una subida incierta se repite con él, una que
 llegó sólo vuelve a consultar la lectura (sin subirlo, también tras un 409 `UnknownVersion` al subirlo, I4; uno que el servidor ya no conoce se sube otra vez con el mismo pedido) y uno

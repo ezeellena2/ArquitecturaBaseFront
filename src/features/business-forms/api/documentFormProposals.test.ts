@@ -33,7 +33,9 @@ const { topic: _topic, ...withoutTopic } = completed;
 describe("the guards", () => {
   it("read a request while it is built, once it proposed a form, when it could not and with the draft it created", () => {
     expect(readDocumentFormProposal(pending)).toEqual(pending);
+    expect(readDocumentFormProposal({ ...pending, turnTimeoutSeconds: 225 }).turnTimeoutSeconds).toBe(225);
     expect(readDocumentFormProposal(completed)).toEqual(completed);
+    expect(readDocumentFormProposal({ ...completed, turnTimeoutSeconds: null }).turnTimeoutSeconds).toBeNull();
     expect(readDocumentFormProposal(failed)).toEqual(failed);
     // The draft «Crear borrador» created stays, also once the engine no longer knows the request.
     expect(readDocumentFormProposal({ ...completed, definitionId: id(971) }).definitionId).toBe(id(971));

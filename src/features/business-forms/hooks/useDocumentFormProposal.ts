@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ApiError } from "@/shared/api/ApiError";
 import { errorFeedback, operationalErrorMessage, readErrorMessage } from "@/shared/api/errorFeedback";
 import { useCountdown } from "@/shared/hooks/useCountdown";
+import { useLiveOperationQuery } from "@/shared/hooks/useLiveOperation";
 import { dismissNotification, notify } from "@/shared/ui/notifications";
 import { createDocumentFormDraft, fetchDocumentFormProposal, requestDocumentFormProposal, type DocumentFormDraftBody, type DocumentFormProposal } from "../api/documentFormProposals";
 import { documentFormServerProblems } from "../documentFormProposal";
@@ -19,8 +20,8 @@ const wait = (error: unknown) => Math.min(86400, Math.max(1, error instanceof Ap
 /**
  * The owner of a request of «Armar formulario con la IA» (DOC6, decision 17). While what it asks for (`ask`: one unclassified document
  * or a topic) is in the address it asks for it once, under the request's UUID: asking again (a reload, «Reintentar» after a network
- * down) gets the same request, and once the server keeps it `onAsked` takes the ask out of the address. Then it reads it every two
- * seconds while the assistant builds it, like a dictation: leaving stops reading and coming back reads it again. «Crear borrador»
+ * down) gets the same request, and once the server keeps it `onAsked` takes the ask out of the address. Then it waits for live
+ * notices while the assistant builds it: leaving stops reading and coming back reads it again. «Crear borrador»
  * sends the form as edited, also under the request (the same request again gets the draft it created), and answers the problems of
  * the page's fields by their paths; the rest goes to the common notice. Nothing goes through the MutationCache nor retries by itself;
  * a 403 takes the page away and a 429 waits what the server asked.
@@ -72,12 +73,15 @@ export function useDocumentFormProposal(requestId: string, ask: DocumentFormAsk 
     void askNow(ask, askKey);
   }, [ask, askKey, asking?.key, askNow]);
 
-  // Reading: every two seconds while the assistant builds it; a failed reading stops until «Reintentar».
+  // A failed read stops until «Reintentar», even across resyncs and focus changes.
+  const enabled = !ask && scope.allowed && scope.buildsForms;
   const read = useQuery({
-    queryKey: key, queryFn: ({ signal }) => fetchDocumentFormProposal(requestId, signal), enabled: !ask && scope.allowed && scope.buildsForms,
-    gcTime: 0, staleTime: 0, retry: false, refetchOnWindowFocus: false, meta: { errorOwner: "local" },
-    refetchInterval: query => query.state.data?.state === "pending" && query.state.status !== "error" ? 2000 : false,
+    queryKey: key, queryFn: ({ signal }) => fetchDocumentFormProposal(requestId, signal),
+    enabled: query => enabled && (query.state.status !== "error" || query.state.fetchStatus === "fetching"),
+    gcTime: 0, staleTime: 0, retry: false, refetchOnWindowFocus: query => query.state.data?.state === "pending", meta: { errorOwner: "local" },
   });
+  const pendingId = enabled && (!read.data || read.data.state === "pending") ? requestId.toLowerCase() : undefined;
+  const overdue = useLiveOperationQuery("ai.turn", pendingId, key, read.data?.turnTimeoutSeconds ?? undefined);
   const readError = read.error;
   useEffect(() => {
     if (!readError) return;
@@ -147,6 +151,7 @@ export function useDocumentFormProposal(requestId: string, ask: DocumentFormAsk 
     retryAsk: () => { if (ask && askKey && askFailed && !cooldown.isRunning) void askNow(ask, askKey); },
     reading: !ask && read.isPending,
     readError,
+    overdue,
     retryRead: () => { if (!cooldown.isRunning) void read.refetch(); },
     create,
     creating,

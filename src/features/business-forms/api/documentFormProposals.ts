@@ -17,6 +17,7 @@ const proposal = z.strictObject({ id: guid, capability: z.literal("forms.authori
 // lists them (the ones it already deleted are left out); and the draft «Crear borrador» created from it, which stays in any state.
 const formProposal = z.strictObject({
   requestId: guid, state: z.enum(["pending", "completed", "failed"]), failureCode: z.string().min(1).nullable(), topic: receivedDocumentTopicSchema.nullable(),
+  turnTimeoutSeconds: z.number().int().positive().nullish(),
   documents: z.array(receivedDocumentItemSchema).max(20).refine(values => unique(values.map(value => value.id))), proposal: proposal.nullable(),
   definitionId: guid.nullable(),
 }).refine(value => (value.failureCode !== null) === (value.state === "failed"))

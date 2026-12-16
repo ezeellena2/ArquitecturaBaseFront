@@ -19,6 +19,8 @@ describe("the guards", () => {
     expect(readReceivedDocument(detail)).toEqual(detail);
     expect(readReceivedDocumentMenuCounts({ forReview: 2, unclassified: 5, total: 7 }).total).toBe(7);
     expect(readReceivedDocumentExtraction({ requestId, state: "pending", failureCode: null }).state).toBe("pending");
+    expect(readReceivedDocumentExtraction({ requestId, state: "pending", failureCode: null, turnTimeoutSeconds: 225 }).turnTimeoutSeconds).toBe(225);
+    expect(readReceivedDocumentExtraction({ requestId, state: "completed", failureCode: null, turnTimeoutSeconds: null }).turnTimeoutSeconds).toBeNull();
     expect(readReceivedDocumentExtraction({ requestId, state: "failed", failureCode: "Forms.ReceivedDocument.Unrecognized" }).failureCode).toBe("Forms.ReceivedDocument.Unrecognized");
     expect(readReceivedDocumentRecord({ documentId: id, recordId: requestId, number: "REC-000125", state: "Received" }).number).toBe("REC-000125");
     // The person chose a form of a doubt in the channel, a step the channel port records.

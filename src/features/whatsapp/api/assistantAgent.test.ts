@@ -97,13 +97,16 @@ describe("the assistant agent contract", () => {
   it("starts a test with its own id and reads its result for that account", async () => {
     const requestId = "0199a0c0-0000-7000-8000-0000000000a1", contactId = "0199a0c0-0000-7000-8000-0000000000c1";
     let started: unknown, asked: string | null = null;
-    server.use(http.post("/api/whatsapp/assistant-agent/tests", async ({ request }) => { started = await request.json(); return new HttpResponse(null, { status: 202 }); }),
+    server.use(http.post("/api/whatsapp/assistant-agent/tests", async ({ request }) => {
+      started = await request.json();
+      return HttpResponse.json({ requestId, state: "pending", turnTimeoutSeconds: 225 }, { status: 202 });
+    }),
       http.get("/api/whatsapp/assistant-agent/tests/:id", ({ request, params }) => {
         asked = new URL(request.url).searchParams.get("contactId");
         return HttpResponse.json({ requestId: params.id, state: "completed", failureCode: null, actions: [{ kind: "SendForm", caseSource: "Form", caseTitle: "Registrar visita", reason: "Encaja.",
           used: ["El mensaje."], text: null, buttons: null, form: { name: "Registrar visita", fields: [{ label: "Sucursal", value: "Centro" }, { label: "Qué pasó", value: null }] }, handoffReasonCode: null, handoffReason: null }] });
       }));
-    await startAssistantAgentTest({ requestId, contactId, messages: ["Hola", "Se rompió la heladera"] });
+    await expect(startAssistantAgentTest({ requestId, contactId, messages: ["Hola", "Se rompió la heladera"] })).resolves.toBe(225);
     expect(started).toStrictEqual({ requestId, contactId, messages: ["Hola", "Se rompió la heladera"] });
     const result = await fetchAssistantAgentTest(requestId, contactId);
     expect(asked).toBe(contactId);

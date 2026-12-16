@@ -223,6 +223,7 @@ export function AiAssistantPage() {
     gcTime: 60000,
     staleTime: 15_000,
   });
+  const turnTimeoutSeconds = bootstrap.data?.limits.turnTimeoutSeconds;
   const data = useAssistantConversation(
     userId,
     conversationId,
@@ -231,6 +232,7 @@ export function AiAssistantPage() {
       : undefined,
     i18n.language,
     permissionsVersion,
+    turnTimeoutSeconds,
   );
   // Keep the individual read until history itself can render the terminal result.
   if (accepted && data.history.data?.pages.some(page => page.items.some(turn =>
@@ -274,9 +276,9 @@ export function AiAssistantPage() {
   // IA4: one recording per message, up to the bound of a WhatsApp audio; leaving the page loses it like a draft.
   const recorder = useAudioRecorder(audioMaximumBytes);
   // A 429 on the upload of a recording or of a document starts the same wait as one on the turn.
-  const dictation = useAssistantDictation({ userId, onForbidden: () => setForbidden(true), onWait: actions.startCooldown });
+  const dictation = useAssistantDictation({ userId, turnTimeoutSeconds, onForbidden: () => setForbidden(true), onWait: actions.startCooldown });
   // Stage 3: a photo or a PDF is read before its turn, under its own request.
-  const reading = useAssistantDocument({ userId, onForbidden: () => setForbidden(true), onWait: actions.startCooldown });
+  const reading = useAssistantDocument({ userId, turnTimeoutSeconds, onForbidden: () => setForbidden(true), onWait: actions.startCooldown });
   // A send that prepares a recording or a document belongs to the conversation it started in: leaving it retires that send, so its
   // turn never reaches the conversation that was left.
   const sendGeneration = useRef(0);
@@ -652,7 +654,7 @@ export function AiAssistantPage() {
                             />
                           ))}
                         {/* While it reads again the error may clear before the answer arrives: the button stays with its spinner. */}
-                        {data.turn.isError || data.history.isError || rereading === "retry" ? (
+                        {data.turn.isError || data.history.isError || data.overdue || rereading === "retry" ? (
                           <Button
                             size="touch"
                             variant="outline"

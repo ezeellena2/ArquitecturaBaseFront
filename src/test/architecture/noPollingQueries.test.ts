@@ -10,15 +10,9 @@ const root = path.resolve(import.meta.dirname, "../..");
  * Cada corte que migra una pantalla debe quitarla de acá: si un archivo de esta lista deja de sondear, el test falla
  * para que la excepción no quede abierta. En LV5 esta lista queda vacía.
  */
-const TRANSITIONAL_ALLOWED_POLLING_FILES: Readonly<Record<string, "LV2" | "LV3" | "LV4">> = {
+const TRANSITIONAL_ALLOWED_POLLING_FILES: Readonly<Record<string, "LV2" | "LV4">> = {
   "features/helpdesk/pages/HelpdeskPage.tsx": "LV2",
   "features/helpdesk/components/RequestPanel.tsx": "LV2",
-  "features/artificial-intelligence/hooks/useAssistantConversation.ts": "LV3",
-  "features/artificial-intelligence/hooks/useAssistantDictation.ts": "LV3",
-  "features/artificial-intelligence/hooks/useAssistantDocument.ts": "LV3",
-  "features/business-forms/hooks/useDocumentFormProposal.ts": "LV3",
-  "features/business-forms/hooks/useReceivedDocuments.ts": "LV3",
-  "features/whatsapp/hooks/useAssistantAgentTests.ts": "LV3",
   "features/arca/connection/robot.ts": "LV4",
   "features/business-forms/hooks/useResponseWorkflow.ts": "LV4",
   "features/business-forms/hooks/useFormPublication.ts": "LV4",

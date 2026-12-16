@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { queryClient } from "@/shared/api/queryClient";
+import { emitLiveNoticeForTest } from "@/shared/api/liveNotices";
 import { notify } from "@/shared/ui/notifications";
 import { currentUser } from "@/test/mocks/handlers";
 import { server } from "@/test/mocks/server";
@@ -655,11 +656,16 @@ describe("the panel", () => {
     })),
     http.get("/api/forms/documents/:id/extraction", ({ request, params }) => {
       requests.extraction++;
+      if (requests.extraction === 1) return HttpResponse.json({ requestId: new URL(request.url).searchParams.get("requestId"), state: "pending", failureCode: null });
       current[String(params.id)] = { ...doubt, document: { ...doubt.document, form: { definitionId: receivedDocumentForms.expenses, name: "Gastos" }, revision: 3 } };
       return HttpResponse.json({ requestId: new URL(request.url).searchParams.get("requestId"), state: "completed", failureCode: null });
     }),
     // A detail that takes a while, as over a network: while it comes, the change that ended is not read again.
-    http.get("/api/forms/documents/:id", async ({ params }) => { await delay(300); requests.details.push(String(params.id)); return HttpResponse.json(current[String(params.id)] ?? receivedDocumentDetailFixture(String(params.id))); }));
+    http.get(`/api/forms/documents/${receivedDocumentIds.forReview}`, async () => {
+      await delay(300);
+      requests.details.push(receivedDocumentIds.forReview);
+      return HttpResponse.json(current[receivedDocumentIds.forReview]);
+    }));
     const user = userEvent.setup();
     renderRouteWithProviders(`/formularios/documentos/${receivedDocumentIds.forReview}`);
     const frame = await panel();
@@ -668,10 +674,17 @@ describe("the panel", () => {
     await pickOption(user, form, "Gastos");
     expect(await within(frame).findByText("Leyendo los datos para «Gastos»…")).toBeInTheDocument();
     expect(requests.writes[0]!.body).toEqual(expect.objectContaining({ definitionId: receivedDocumentForms.expenses, expectedRevision: 1 }));
+    await waitFor(() => expect(requests.extraction).toBe(1));
+    emitLiveNoticeForTest({ type: "ai.turn", id: receivedDocumentIds.forReview });
+    await pause(2300);
+    expect(requests.extraction).toBe(1);
+    emitLiveNoticeForTest({ type: "ai.turn", id: (requests.writes[0]!.body as { requestId: string }).requestId });
     await waitFor(() => expect(within(frame).getByRole("button", { name: "Formulario Gastos" })).toBeInTheDocument(), { timeout: 8000 });
     expect(within(frame).queryByText("Leyendo los datos para «Gastos»…")).not.toBeInTheDocument();
+    emitLiveNoticeForTest({ type: "ai.turn", id: null });
     await pause(2600);
-    expect(requests.extraction).toBe(1);
+    expect(requests.extraction).toBe(2);
+    expect(requests.writes).toHaveLength(1);
   }, 20_000);
 
   it("follows a change of form someone else asked for until it ends, with everything else off", async () => {
@@ -679,6 +692,10 @@ describe("the panel", () => {
     const { current } = setup({ details: { [receivedDocumentIds.forReview]: running(base) } });
     let asked: string | null = null;
     server.use(http.get("/api/forms/documents/:id/extraction", ({ request, params }) => {
+      if (!asked) {
+        asked = new URL(request.url).searchParams.get("requestId");
+        return HttpResponse.json({ requestId: asked, state: "pending", failureCode: null });
+      }
       asked = new URL(request.url).searchParams.get("requestId");
       current[String(params.id)] = { ...base, document: { ...base.document, form: { definitionId: receivedDocumentForms.expenses, name: "Gastos" }, revision: 3 } };
       return HttpResponse.json({ requestId: asked, state: "completed", failureCode: null });
@@ -687,9 +704,36 @@ describe("the panel", () => {
     const frame = await panel();
     expect(await within(frame).findByText("Leyendo los datos para «Gastos»…")).toBeInTheDocument();
     expect(within(frame).getByRole("button", { name: "Pasar al formulario" })).toBeDisabled();
+    await waitFor(() => expect(asked).toBe(requestId));
+    emitLiveNoticeForTest({ type: "ai.turn", id: null });
     await waitFor(() => expect(within(frame).queryByText("Leyendo los datos para «Gastos»…")).not.toBeInTheDocument(), { timeout: 8000 });
     expect(asked).toBe(requestId);
     expect(within(frame).getByRole("button", { name: "Pasar al formulario" })).toBeEnabled();
+  }, 20_000);
+
+  it("releases a pending extraction without a deadline and resumes the same request on «Reintentar» (F31)", async () => {
+    const base = receivedDocumentDetailFixture(receivedDocumentIds.forReview);
+    const { requests, current } = setup({ details: { [receivedDocumentIds.forReview]: running(base) } });
+    const ids: (string | null)[] = [];
+    server.use(http.get("/api/forms/documents/:id/extraction", ({ request, params }) => {
+      ids.push(new URL(request.url).searchParams.get("requestId"));
+      if (ids.length <= 2) return HttpResponse.json({ requestId, state: "pending", failureCode: null, turnTimeoutSeconds: ids.length === 1 ? null : 225 });
+      current[String(params.id)] = { ...base, document: { ...base.document, form: { definitionId: receivedDocumentForms.expenses, name: "Gastos" }, revision: 3 } };
+      return HttpResponse.json({ requestId, state: "completed", failureCode: null, turnTimeoutSeconds: null });
+    }));
+    renderRouteWithProviders(`/formularios/documentos/${receivedDocumentIds.forReview}`);
+    const frame = await panel();
+    const retry = await within(frame).findByRole("button", { name: "Reintentar" });
+    expect(within(frame).getByRole("button", { name: "Pasar al formulario" })).toBeEnabled();
+    await pause(2300);
+    expect(ids).toEqual([requestId]);
+    await userEvent.click(retry);
+    await waitFor(() => expect(ids).toEqual([requestId, requestId]));
+    expect(within(frame).getByText("Leyendo los datos para «Gastos»…")).toBeInTheDocument();
+    emitLiveNoticeForTest({ type: "ai.turn", id: requestId });
+    expect(await within(frame).findByRole("button", { name: "Formulario Gastos" })).toBeInTheDocument();
+    expect(ids).toEqual([requestId, requestId, requestId]);
+    expect(requests.writes).toHaveLength(0);
   }, 20_000);
 
   it("stops reading a change of form whose reading fails, leaves the actions on and reads it again with «Reintentar»", async () => {
@@ -698,6 +742,7 @@ describe("the panel", () => {
     let failing = true;
     server.use(http.get("/api/forms/documents/:id/extraction", ({ request, params }) => {
       requests.extraction++;
+      if (requests.extraction === 1) return HttpResponse.json({ requestId, state: "pending", failureCode: null });
       if (failing) return HttpResponse.json({ status: 500, traceId: "t" }, { status: 500 });
       current[String(params.id)] = { ...base, document: { ...base.document, form: { definitionId: receivedDocumentForms.expenses, name: "Gastos" }, revision: 3 } };
       return HttpResponse.json({ requestId: new URL(request.url).searchParams.get("requestId"), state: "completed", failureCode: null });
@@ -706,24 +751,28 @@ describe("the panel", () => {
     renderRouteWithProviders(`/formularios/documentos/${receivedDocumentIds.forReview}`);
     const frame = await panel();
     expect(await within(frame).findByText("Leyendo los datos para «Gastos»…")).toBeInTheDocument();
+    await waitFor(() => expect(requests.extraction).toBe(1));
+    emitLiveNoticeForTest({ type: "ai.turn", id: requestId });
     expect(await within(frame).findByText("No pudimos saber si terminó la lectura para «Gastos».", {}, { timeout: 8000 })).toBeInTheDocument();
     expect(within(frame).queryByText("Leyendo los datos para «Gastos»…")).not.toBeInTheDocument();
     expect(within(frame).getByRole("button", { name: "Pasar al formulario" })).toBeEnabled();
+    emitLiveNoticeForTest({ type: "ai.turn", id: requestId });
     await pause(2600);
-    expect(requests.extraction).toBe(1);
+    expect(requests.extraction).toBe(2);
     expect(notices("error")).toEqual([]);
     failing = false;
     await user.click(within(frame).getByRole("button", { name: "Reintentar" }));
     await waitFor(() => expect(within(frame).getByRole("button", { name: "Formulario Gastos" })).toBeInTheDocument(), { timeout: 8000 });
-    expect(requests.extraction).toBe(2);
+    expect(requests.extraction).toBe(3);
     expect(within(frame).queryByText(/No pudimos saber/)).not.toBeInTheDocument();
   }, 20_000);
 
   it("leaves «Leyendo…» when the engine refuses a change of form, and says so in the notice and the history", async () => {
     const base = receivedDocumentDetailFixture(receivedDocumentIds.forReview);
     const asking = running(base);
-    const { current } = setup({ details: { [receivedDocumentIds.forReview]: asking } });
+    const { current, requests } = setup({ details: { [receivedDocumentIds.forReview]: asking } });
     server.use(http.get("/api/forms/documents/:id/extraction", ({ request, params }) => {
+      if (++requests.extraction === 1) return HttpResponse.json({ requestId, state: "pending", failureCode: null });
       current[String(params.id)] = { ...asking, extraction: null, document: { ...asking.document, revision: 3 }, history: [...asking.history,
         { atUtc: "2026-11-12T12:00:05Z", kind: "extractionFailed", actor: { userId: "0199b0c0-0000-7000-8000-000000000999", displayName: "Marta Ruiz" }, detail: "Forms.ReceivedDocument.ExtractionRefused" }] };
       return HttpResponse.json({ requestId: new URL(request.url).searchParams.get("requestId"), state: "failed", failureCode: "Forms.ReceivedDocument.ExtractionRefused" });
@@ -732,6 +781,8 @@ describe("the panel", () => {
     renderRouteWithProviders(`/formularios/documentos/${receivedDocumentIds.forReview}`);
     const frame = await panel();
     expect(await within(frame).findByText("Leyendo los datos para «Gastos»…")).toBeInTheDocument();
+    await waitFor(() => expect(requests.extraction).toBe(1));
+    emitLiveNoticeForTest({ type: "ai.turn", id: requestId });
     await waitFor(() => expect(notify).toHaveBeenCalledWith(expect.objectContaining({ kind: "warning", message: "No se pudo leer para «Gastos»: el motor no lo permitió." })), { timeout: 8000 });
     await waitFor(() => expect(within(frame).queryByText("Leyendo los datos para «Gastos»…")).not.toBeInTheDocument());
     await user.click(await within(frame).findByRole("tab", { name: "Historial (3)" }));
@@ -868,6 +919,7 @@ describe("the panel", () => {
 
   it("leaves «Armar formulario con la IA» off, with its reason, while the document's data are read for a form", async () => {
     setup({ permissions: builder, details: { [receivedDocumentIds.unclassified]: running(receivedDocumentDetailFixture(receivedDocumentIds.unclassified)) } });
+    server.use(http.get("/api/forms/documents/:id/extraction", () => HttpResponse.json({ requestId, state: "pending", failureCode: null })));
     renderRouteWithProviders(`/formularios/documentos/${receivedDocumentIds.unclassified}`);
     const build = await within(await panel()).findByRole("button", { name: "Armar formulario con la IA" }, { timeout: 10_000 });
     expect(build).toHaveAttribute("aria-disabled", "true");

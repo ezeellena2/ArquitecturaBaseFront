@@ -74,6 +74,7 @@ const testAction = z.strictObject({
   form: z.strictObject({ name: z.string(), fields: z.array(z.strictObject({ label: z.string(), value: z.string().nullable() })) }).nullable(),
   handoffReasonCode: z.string().nullable(), handoffReason: z.string().nullable(),
 });
+const testAccepted = z.strictObject({ requestId: guid, state: z.literal("pending"), turnTimeoutSeconds: z.number().int().positive().nullish() });
 const testResult = z.strictObject({ requestId: guid, state: z.enum(["pending", "completed", "failed"]), failureCode: z.string().nullable(), actions: z.array(testAction).max(3) });
 const recipient = z.strictObject({ contactId: guid, name: z.string(), email: z.string().nullable() });
 const recipients = z.strictObject({ items: z.array(recipient).max(20) });
@@ -103,8 +104,10 @@ export async function saveAssistantAgent(request: AssistantAgentSaveRequest, sig
 }
 
 /** 202 only says the test was accepted: its result is read with `fetchAssistantAgentTest`. */
-export async function startAssistantAgentTest(request: AgentTestRequest, signal?: AbortSignal): Promise<void> {
-  await api.post<unknown>(base + "/tests", request, { signal });
+export async function startAssistantAgentTest(request: AgentTestRequest, signal?: AbortSignal): Promise<number | undefined> {
+  const accepted = parse(testAccepted, await api.post<unknown>(base + "/tests", request, { signal }));
+  if (accepted.requestId !== request.requestId) throw new Error("Unsupported assistant agent response.");
+  return accepted.turnTimeoutSeconds ?? undefined;
 }
 
 export async function fetchAssistantAgentTest(requestId: string, contactId: string, signal?: AbortSignal): Promise<AgentTestResult> {

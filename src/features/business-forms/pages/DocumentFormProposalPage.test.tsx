@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppProviders } from "@/app/providers";
 import { routes } from "@/app/routes";
 import { queryClient } from "@/shared/api/queryClient";
+import { emitLiveNoticeForTest } from "@/shared/api/liveNotices";
 import { notify } from "@/shared/ui/notifications";
 import { currentUser } from "@/test/mocks/handlers";
 import { server } from "@/test/mocks/server";
@@ -37,7 +38,7 @@ const pending = { requestId, state: "pending", failureCode: null, topic: null as
 const completed = (changes: Record<string, unknown> = {}) => ({ ...pending, state: "completed", proposal: { id: proposalId, capability: "forms.authoring.propose-form", version: 2, content }, ...changes });
 const path = `/formularios/documentos/armar/${requestId}`;
 
-function setup({ permissions = designer, ask, read, create, library }: { permissions?: string[]; ask?: () => Response; read?: (count: number) => Response; create?: () => Response | Promise<Response>;
+function setup({ permissions = designer, ask, read, create, library }: { permissions?: string[]; ask?: () => Response; read?: (count: number) => Response | Promise<Response>; create?: () => Response | Promise<Response>;
   library?: unknown } = {}) {
   const requests = { asks: [] as unknown[], reads: 0, creates: [] as unknown[] };
   server.use(
@@ -101,7 +102,13 @@ describe("asking and waiting", () => {
     expect(screen.getByRole("button", { name: "Crear borrador" })).toHaveAttribute("aria-disabled", "true");
     // The documents are there while it builds.
     expect(within(screen.getByRole("region", { name: "Documentos (1)" })).getByRole("button", { name: unclassified[0]!.file.name })).toBeInTheDocument();
+    await waitFor(() => expect(requests.reads).toBe(1));
+    emitLiveNoticeForTest({ type: "ai.turn", id: topicId });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 2200)); });
+    expect(requests.reads).toBe(1);
+    emitLiveNoticeForTest({ type: "ai.turn", id: requestId });
     expect(await screen.findByRole("textbox", { name: /^Nombre/ }, { timeout: 10_000 })).toHaveValue("Tickets de combustible");
+    expect(requests.reads).toBe(2);
     expect(screen.getByRole("textbox", { name: /^Prefijo de numeración/ })).toHaveValue("TCB");
     expect(screen.getByRole("textbox", { name: /^Texto del botón final/ })).toHaveValue("Cargar ticket");
     expect(screen.getByRole("textbox", { name: /^Cómo reconocerlo/ })).toHaveValue("Un ticket de carga de combustible.");
@@ -144,13 +151,48 @@ describe("asking and waiting", () => {
     expect(await screen.findByText("La IA está leyendo 5 de los 20 documentos y armando la propuesta…", {}, { timeout: 10_000 })).toBeInTheDocument();
   }, 20_000);
 
+  it("keeps a notice that arrives during «Reintentar» after a failed read", async () => {
+    let release!: () => void;
+    const stale = new Promise<void>(resolve => { release = resolve; });
+    const requests = setup({ read: async count => {
+      if (count === 2) return HttpResponse.json({ status: 500, title: "Error" }, { status: 500 });
+      if (count === 3) await stale;
+      return HttpResponse.json(count <= 3 ? pending : completed());
+    } });
+    renderRouteWithProviders(path);
+    await screen.findByText("La IA está leyendo el documento y armando la propuesta…");
+    emitLiveNoticeForTest({ type: "ai.turn", id: requestId });
+    await userEvent.click(await screen.findByRole("button", { name: "Reintentar" }));
+    await waitFor(() => expect(requests.reads).toBe(3));
+    emitLiveNoticeForTest({ type: "ai.turn", id: requestId });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 400)); });
+    release();
+    expect(await screen.findByRole("textbox", { name: /^Nombre/ })).toHaveValue("Tickets de combustible");
+    expect(requests.reads).toBe(4);
+    expect(requests.asks).toHaveLength(0);
+  });
+
+  it("offers a manual check after one last read at the server deadline", async () => {
+    const requests = setup({ read: count => HttpResponse.json(count <= 2 ? { ...pending, turnTimeoutSeconds: 1 } : completed()) });
+    renderRouteWithProviders(path);
+    const retry = await screen.findByRole("button", { name: "Reintentar" }, { timeout: 5000 });
+    expect(requests.reads).toBe(2);
+    await userEvent.click(retry);
+    expect(await screen.findByRole("textbox", { name: /^Nombre/ })).toHaveValue("Tickets de combustible");
+    expect(requests.reads).toBe(3);
+    expect(requests.asks).toHaveLength(0);
+  });
+
   it("stops reading a request whose reading fails while the assistant builds it, until «Reintentar»", async () => {
     const requests = setup({ read: count => count === 2 ? HttpResponse.json({ status: 500, title: "Error" }, { status: 500 }) : HttpResponse.json(count < 2 ? pending : completed()) });
     const user = userEvent.setup();
     renderRouteWithProviders(path);
+    await waitFor(() => expect(requests.reads).toBe(1));
+    emitLiveNoticeForTest({ type: "ai.turn", id: null });
     expect(await screen.findByText("No pudimos saber cómo sigue la propuesta.", {}, { timeout: 10_000 })).toBeInTheDocument();
     expect(screen.queryByText("La IA está leyendo el documento y armando la propuesta…")).not.toBeInTheDocument();
-    // Nothing reads it again until «Reintentar» (it read every two seconds).
+    // Nothing reads it again until «Reintentar», even another notice.
+    emitLiveNoticeForTest({ type: "ai.turn", id: requestId });
     await new Promise(resolve => setTimeout(resolve, 2_500));
     expect(requests.reads).toBe(2);
     await user.click(screen.getByRole("button", { name: "Reintentar" }));

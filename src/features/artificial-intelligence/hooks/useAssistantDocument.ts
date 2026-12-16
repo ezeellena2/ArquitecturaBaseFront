@@ -4,9 +4,9 @@ import { useTranslation } from "react-i18next";
 import { ApiError } from "@/shared/api/ApiError";
 import { errorFeedback, operationalErrorMessage } from "@/shared/api/errorFeedback";
 import { notify } from "@/shared/ui/notifications";
+import { useLiveOperation } from "@/shared/hooks/useLiveOperation";
 import { assistantApi } from "../api/assistant";
-import { assistantKey } from "../assistant/model";
-import { wait } from "./useAssistantDictation";
+import { assistantKey, isActiveTurn } from "../assistant/model";
 
 /// Reads a photo or a PDF before its turn (Stage 3), like a recording: uploads it under its own request, saying how much went up,
 /// follows the reading and returns that request once the server read it. The same file keeps its request: after an upload whose
@@ -14,13 +14,15 @@ import { wait } from "./useAssistantDictation";
 /// only asks for the reading (also after a 409 UnknownVersion: the server has a reading a newer version sealed), and a file already
 /// read is not asked for again. After a failed reading the next attempt uses another
 /// request; a file the server did not take stays with its reason until it is removed or changed. A 429 starts Home's common wait.
-export function useAssistantDocument({ userId, onForbidden, onWait }: {
+export function useAssistantDocument({ userId, turnTimeoutSeconds, onForbidden, onWait }: {
   userId: string;
+  turnTimeoutSeconds?: number;
   onForbidden: () => void;
   onWait: (seconds: number, error: unknown) => void;
 }) {
   const { t } = useTranslation(["assistant", "common"]);
   const client = useQueryClient();
+  const follow = useLiveOperation("ai.turn");
   // Where the file is: going up, with how much went up (0 to 1), or being read.
   const [phase, setPhase] = useState<"uploading" | "reading">();
   const [progress, setProgress] = useState<number>();
@@ -44,15 +46,18 @@ export function useAssistantDocument({ userId, onForbidden, onWait }: {
     setError(undefined);
     setFileError(undefined);
     try {
-      let status = current.uploaded
-        ? await assistantApi.document(current.requestId, controller.signal)
+      const uploaded = current.uploaded
+        ? undefined
         : await assistantApi.uploadDocument(current.requestId, file,
           (fraction) => { if (!controller.signal.aborted) setProgress(fraction); }, controller.signal);
+      controller.signal.throwIfAborted();
       current.uploaded = true;
       setPhase("reading");
-      while (status.state === "pending" || status.state === "running") {
-        await wait(status.pollingAfterSeconds * 1000, controller.signal);
-        status = await assistantApi.document(current.requestId, controller.signal);
+      const status = uploaded && !isActiveTurn(uploaded) ? uploaded : await follow(current.requestId, controller.signal,
+        () => assistantApi.document(current.requestId, controller.signal), turnTimeoutSeconds);
+      if (isActiveTurn(status)) {
+        notify({ id: `assistant:${userId}:document`, kind: "warning", message: t("attachment.readingUnknown") });
+        return undefined;
       }
       if (status.state === "completed" && status.document) {
         current.read = true;

@@ -102,7 +102,7 @@ describe("assistant contract", () => {
     await expect(assistantApi.audio(audioRequestId)).resolves.toMatchObject({ state: "completed", transcript: "Armame un formulario" });
   });
   it("reads whether this person may attach a spreadsheet in the bootstrap, and a bootstrap without it as not attaching", async () => {
-    const bootstrap = { availability: "available", connectionRevision: 7, suggestions: [], limits: { questionMaxLength: 4000 },
+    const bootstrap = { availability: "available", connectionRevision: 7, suggestions: [], limits: { questionMaxLength: 4000, turnTimeoutSeconds: 225 },
       configurationDestination: null, audio: false, attachments: true };
     server.use(http.get("/api/ai/assistant/bootstrap", () => HttpResponse.json(bootstrap)));
     await expect(assistantApi.bootstrap()).resolves.toStrictEqual(bootstrap);

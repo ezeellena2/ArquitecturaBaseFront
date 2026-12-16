@@ -107,6 +107,7 @@
     "denied": "The microphone could not be used. Check the browser permission.",
     "invalid": "The recording cannot be read. Record it again.",
     "failed": "The recording could not be understood. Try recording it again.",
+    "readingUnknown": "The transcript is still pending. Select Send to check again.",
     "listen": "Listen",
     "loading": "Loading…",
     "recording": "Message recording",

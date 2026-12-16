@@ -4,6 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useLiveOperationQuery } from "@/shared/hooks/useLiveOperation";
 import { assistantApi, type AssistantTurn } from "../api/assistant";
 import { assistantKey, isActiveTurn } from "../assistant/model";
 import { isConversationGone } from "../errors";
@@ -13,6 +14,7 @@ export function useAssistantConversation(
   acceptedRequestId: string | undefined,
   language: string,
   permissionsVersion: string,
+  turnTimeoutSeconds?: number,
 ) {
   const client = useQueryClient();
   const key = assistantKey(userId);
@@ -31,20 +33,17 @@ export function useAssistantConversation(
   });
   const requestId =
     conversation.data?.activeRequestId ?? acceptedRequestId ?? undefined;
+  const turnKey = [...key, "turn", requestId, language, permissionsVersion];
   const turn = useQuery({
-    queryKey: [...key, "turn", requestId, language, permissionsVersion],
+    queryKey: turnKey,
     queryFn: ({ signal }) => assistantApi.turn(requestId!, signal),
     enabled: !!requestId,
-    staleTime: 15_000,
+    // A notice may have arrived while another conversation was open, even within the normal cache window.
+    staleTime: query => isActiveTurn(query.state.data) ? 0 : 15_000,
     gcTime: 60000,
-    refetchInterval: (query) =>
-      query.state.error
-        ? false
-        : isActiveTurn(query.state.data)
-          ? Math.max(1, query.state.data?.pollingAfterSeconds ?? 2) * 1000
-          : false,
-    refetchIntervalInBackground: false,
   });
+  const pendingId = !turn.data || isActiveTurn(turn.data) ? requestId : undefined;
+  const overdue = useLiveOperationQuery("ai.turn", pendingId, turnKey, turnTimeoutSeconds);
   // A conversation without readable content (blocked or expired) shows no thread and keeps nothing in the cache. An unreadable one
   // (I8) is decided by its first turn, which names it: its turns still load, each with its own access, and the thread leaves out the
   // ones that cannot be read, like expired ones (I8, review).
@@ -141,6 +140,7 @@ export function useAssistantConversation(
       history.isSuccess &&
       !sorted.some((item) => item.contentAccess === "allowed"),
     requestId,
+    overdue,
     active:
       isActiveTurn(turn.data) ||
       (!!conversation.data?.activeRequestId && !turn.data),
