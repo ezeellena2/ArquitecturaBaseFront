@@ -1,13 +1,8 @@
-import { calendarDateInZone } from "@/shared/lib/dateTime";
+export { currentMonth } from "@/shared/lib/businessMonth";
 import type { AiModelUsage, AiUsage, WhatsAppUsage } from "./api/usage";
 
 /** How many months the month list offers, the current one first. */
 export const offeredMonths = 12;
-
-/** The month of the business now (PR16): it starts at midnight in the time zone of the general settings, not in UTC. */
-export function currentMonth(now: Date, timeZone: string): string {
-  return calendarDateInZone(now.toISOString(), timeZone).slice(0, 7);
-}
 
 /** The last months up to the current one, newest first (`2026-11`, `2026-10`…). */
 export function recentMonths(current: string, count = offeredMonths): string[] {
@@ -53,7 +48,7 @@ export function aiEstimatedCost(usage: AiUsage): number | null {
 
 /** «Total del mes»: only with both zones read, WhatsApp in dollars and an estimate of the AI; otherwise it is not shown. */
 export function monthTotal(ai: AiUsage | undefined, whatsapp: WhatsAppUsage | undefined): number | null {
-  if (!ai || !whatsapp || !whatsapp.configured || whatsapp.currency !== "USD") return null;
+  if (!ai || ai.openAiProjectCost || !whatsapp || !whatsapp.configured || whatsapp.currency !== "USD") return null;
   const estimate = aiEstimatedCost(ai);
   return estimate === null ? null : estimate + whatsapp.totalCost;
 }

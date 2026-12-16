@@ -17,6 +17,9 @@ for (const language of ["es", "en"] as const) {
       await expect(model).toHaveAccessibleName(`${modelLabel} Fictional model`);
       await chooseModel("Fictional next model");
       await expect(model).toHaveAccessibleName(`${modelLabel} Fictional next model`);
+      await expect(page.getByText("95%", { exact: true })).toBeVisible();
+      await expect(page.getByText(language === "es" ? "USD 0,0011" : "USD 0.0011", { exact: true })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await chooseModel("Fictional model");
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await expect(page).toHaveScreenshot(`ai-${language}-${width}.png`, { fullPage: true });

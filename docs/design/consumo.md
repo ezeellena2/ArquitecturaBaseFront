@@ -21,6 +21,9 @@ puede cambiar fuera de Git: este documento congela lo elegido.
   meses, el actual primero, escritos «11/2026» en los dos idiomas. Por defecto, el actual, que no va en la dirección (como
   todo valor por omisión); otro mes va en `mes`. El mes actual se cuenta en la zona horaria de la Configuración general
   (PR16): el servidor suma cada mes del negocio con la misma zona.
+- El botón «Actualizar consumo» junto al mes vuelve a leer las zonas visibles de ese mes sin navegar. Durante la lectura
+  el ícono muestra la espera y no permite repetir el pedido. El resumen usa esas mismas lecturas.
+- Cuando está habilitada la lectura de OpenAI, el resumen empieza por «OpenAI · Proyecto». Muestra el gasto del mes UTC, hasta ocho decimales y la fecha de consulta. Si falla, conserva la estimación local por separado y avisa. El resumen omite el total combinado para evitar sumar períodos distintos o contar dos veces la IA.
 - **Resumen de 11/2026:** una celda por zona visible, con el nombre, el importe y su detalle en gris: «Inteligencia
   artificial» (lo estimado, «Estimado con tus precios»), «WhatsApp» (lo que informa Meta, «Según Meta») y «Total del mes»
   («Sólo si las dos van en dólares»), que aparece sólo cuando se ven y llegaron las dos zonas, WhatsApp está en USD y la IA
@@ -39,8 +42,12 @@ puede cambiar fuera de Git: este documento congela lo elegido.
 | Tokens de entrada | Los tokens informados (`2.315.400`); «—» en gris si el modelo no los informa |
 | Tokens de salida | Igual que la de entrada |
 | Audio | Los minutos con un decimal (`96,5 min`); «—» en gris si no hay audio |
+| Por consulta | Promedio estimado por modelo, calculado antes de redondear, con hasta seis decimales. «—» en el total o si faltan precios o datos de uso |
 | Costo estimado | `USD 4,76`; «Sin precio» en gris si el modelo no tiene precio cargado |
 | (Acciones) | El lápiz «Precios de gpt-6.1-sol», sólo con `ai.manage` |
+
+En el diálogo del lápiz, la ayuda de Entrada, Salida y Audio explica qué precio del proveedor copiar. Estos valores
+sólo afectan la estimación local. La conexión de IA comparte el mismo promedio para el modelo elegido.
 
 La fila **Total** suma pedidos, tokens y minutos (una columna sin ningún dato queda «—») y lleva el total estimado; si
 ningún modelo tiene precio, «Sin precio». La **nota** dice, cuando corresponde, cuántos modelos sin precio no suman

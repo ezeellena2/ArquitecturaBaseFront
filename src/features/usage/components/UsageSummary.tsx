@@ -1,5 +1,7 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { formatDateTimeInZone } from "@/shared/lib/dateTime";
+import { formatNumber } from "@/shared/lib/numberFormat";
 import { cn } from "@/shared/lib/utils";
 import { StatCard } from "@/shared/ui/charts/StatCard";
 import { Surface } from "@/shared/ui/Surface";
@@ -25,7 +27,13 @@ export function UsageSummary({ monthLabel, ai, whatsapp }: {
   const aiCost = ai?.data ? aiEstimatedCost(ai.data) : null;
   const whatsappData = whatsapp?.data;
   const total = monthTotal(ai?.data, whatsappData);
+  const project = ai?.data?.openAiProjectCost;
   const cells = [
+    ...project ? [<StatCard key="project" flush label={t("summary.project")}
+      value={project.amountUsd === null ? "—" : t("usd", { amount: formatNumber(project.amountUsd, i18n.language,
+        { minimumFractionDigits: 2, maximumFractionDigits: 8 }) })}
+      detail={project.amountUsd === null || !project.checkedAtUtc ? t("summary.unavailable")
+        : t("summary.report", { date: formatDateTimeInZone(project.checkedAtUtc, i18n.language, "UTC") })} />] : [],
     ...ai ? [<StatCard key="ai" flush label={t("summary.ai")} loading={zoneLoading(ai)} detail={t("summary.aiDetail")}
       value={ai.data ? aiCost === null ? t("ai.noPrice") : usd(aiCost) : "—"} />] : [],
     ...whatsapp ? [<StatCard key="whatsapp" flush label={t("summary.whatsapp")} loading={zoneLoading(whatsapp)}

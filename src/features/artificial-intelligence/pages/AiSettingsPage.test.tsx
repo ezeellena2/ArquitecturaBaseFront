@@ -17,6 +17,8 @@ beforeEach(() => {
   queryClient.clear(); writes = []; tests = [];
   current = { provider: "OpenAI", model: "fictional-model", hasCredential: true, enabled: true, revision: 1, providers: ["OpenAI", "Anthropic"], conversationRetentionDays: 30, conversationRetentionCeilingDays: 30 };
   server.use(http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["ai.read", "ai.manage"] })),
+    http.get("/api/ai/usage", ({ request }) => HttpResponse.json({ month: new URL(request.url).searchParams.get("month"),
+      models: [], totalEstimatedCostUsd: 0, unpricedModels: 0, unknownUsageRequests: 0 })),
     http.get("/api/ai/connection", () => HttpResponse.json(current)),
     http.post("/api/ai/connection/models", () => HttpResponse.json({ provider: current.provider, revision: current.revision, models: [] })),
     http.put("/api/ai/connection", async ({ request }) => { const body = await request.json() as AiSaveRequest; writes.push(body); current = { ...current, provider: body.provider, model: body.model, enabled: body.enabled, hasCredential: body.credentialChange !== "Remove", revision: current.revision + 1, conversationRetentionDays: body.conversationRetentionDays }; return HttpResponse.json({ requestId: body.requestId, connection: current }); }),
@@ -48,6 +50,27 @@ async function chooseModel(name: string) {
 }
 
 describe("AI settings", () => {
+  it("compares the selected model using the same tokens without saving or calling the provider", async () => {
+    const usage = { provider: "OpenAI", requests: 1, inputTokens: 18265, outputTokens: 242, audioSeconds: null, estimatedCostUsd: 0, unknownUsageRequests: 0 };
+    const price = (input: number) => ({ inputUsdPerMillion: input, outputUsdPerMillion: input * 5, audioUsdPerMinute: null, revision: 1 });
+    server.use(http.get("/api/ai/usage", () => HttpResponse.json({ month: "2026-12", totalEstimatedCostUsd: 0.02, unpricedModels: 0, unknownUsageRequests: 0,
+      models: [{ ...usage, model: current.model, inputTokens: 9000, outputTokens: 200, price: price(2), estimatedCostUsd: 0.02 },
+        { ...usage, model: "second", price: price(0.1) }, { ...usage, provider: "Anthropic", model: "third", price: price(3) }] })),
+      http.post("/api/ai/connection/models", () => HttpResponse.json({ provider: current.provider, revision: 1,
+        models: [current.model, "second", "third"].map(id => ({ id, displayName: id })) })));
+    renderRouteWithProviders("/configuracion/ia");
+    expect(await screen.findByText("USD 0,02")).toBeVisible();
+    await chooseModel("second");
+    expect(await screen.findByText("USD 0,001948")).toBeVisible();
+    expect(screen.getByText("USD 19,48")).toBeVisible();
+    expect(screen.getByText("95%")).toBeVisible();
+    await chooseModel("third");
+    expect(screen.queryByText("USD 0,001948")).not.toBeInTheDocument();
+    expect(screen.getByText("Sin consultas este mes")).toBeVisible();
+    expect(writes).toEqual([]);
+    expect(tests).toEqual([]);
+  });
+
   // SP1-B (2026-11-24): a 403 when reading keeps the address and the name of the screen.
   it("a 403 when reading shows the lack of permission in place, with the name of the screen", async () => {
     server.use(http.get("/api/ai/connection", () => HttpResponse.json({ status: 403, title: "Forbidden" }, { status: 403 })));

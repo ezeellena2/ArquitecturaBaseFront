@@ -21,6 +21,7 @@ import { aiConnectionQueryKey, fetchAiConnection, type AiConnection, type AiConn
 import { changeProvider, dirty, endpointKind, hasCredential, sameDestination } from "../model";
 import { useAiConnectionEditor } from "../hooks/useAiConnectionEditor";
 import { useAiConnectionCheck } from "../hooks/useAiConnectionCheck";
+import { ModelCostEstimate } from "../components/ModelCostEstimate";
 import { useAiModels } from "../hooks/useAiModels";
 import { formatNumber } from "@/shared/lib/numberFormat";
 import { formatDateTimeInZone } from "@/shared/lib/dateTime";
@@ -144,6 +145,7 @@ function AiEditor({ initial, canManage, observedRevision }: { initial: AiConnect
                   ...(catalog.models ?? []).map(model => ({ id: model.id, label: model.displayName, description: modelNote(model, t) }))]}
                 onChange={model => editor.change({ model })} /> : <Input className="sm:w-72" name="ai-provider-model" value={draft.model} maxLength={150} disabled={locked} autoComplete="off" spellCheck={false} autoCapitalize="none" onChange={event => editor.change({ model: event.target.value })} />}
             </FormField>
+            {draft.model.trim() ? <ModelCostEstimate provider={draft.provider} model={draft.model.trim()} saved={baseline} /> : null}
             {/* Una lista vacía es el resultado de la consulta, no una explicación: queda como estado, sin instrucciones. */}
             {catalog.catalogAvailable === false ? <p role="status" className="text-sm text-[var(--color-content-muted)]">{t("catalogUnavailable")}</p>
               : catalog.models?.length === 0 ? <p role="status" className="text-sm text-[var(--color-content-muted)]">{t("modelsEmpty")}</p> : null}

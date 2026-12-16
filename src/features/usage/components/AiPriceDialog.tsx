@@ -147,8 +147,8 @@ export function AiPriceDialog({ month, model, onClose }: { month: string; model:
           </>
         ) : (
           <form noValidate className="flex flex-col gap-4" onSubmit={submit}>
-            {field("input", t("prices.input"), t("prices.perMillion"))}
-            {field("output", t("prices.output"), t("prices.perMillion"))}
+            {field("input", t("prices.input"), t("prices.perMillion"), t("prices.inputHelp"))}
+            {field("output", t("prices.output"), t("prices.perMillion"), t("prices.outputHelp"))}
             {field("audio", t("prices.audio"), t("prices.perMinute"), t("prices.audioHelp"))}
             {review ? (
               <Surface title={t("common:revisionReview.title")} titleRef={reviewTitle} headingLevel={3} padded actions={<>

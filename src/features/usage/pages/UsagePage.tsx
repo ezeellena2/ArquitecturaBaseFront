@@ -8,6 +8,8 @@ import { useSystemPresentation } from "@/shared/api/presentation";
 import { useQueryUpdate } from "@/shared/hooks/useQueryUpdate";
 import { formatMonth } from "@/shared/lib/dateTime";
 import { Button } from "@/shared/ui/button";
+import { IconButton } from "@/shared/ui/IconButton";
+import { RefreshIcon } from "@/shared/ui/icons";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { ForbiddenPage } from "@/shared/ui/ForbiddenPage";
 import { Page } from "@/shared/ui/Page";
@@ -55,6 +57,12 @@ export function UsagePage() {
   const whatsappShown = canReadWhatsApp && !whatsappForbidden;
   if (!aiShown && !whatsappShown) return <ForbiddenPage title={t("title")} />;
 
+  const refreshing = (aiShown && ai.isFetching) || (whatsappShown && whatsapp.isFetching);
+  function refresh() {
+    if (aiShown) void ai.refetch({ cancelRefetch: false });
+    if (whatsappShown) void whatsapp.refetch({ cancelRefetch: false });
+  }
+
   const monthLabel = formatMonth(month, i18n.language) ?? month;
   return (
     <Page title={t("title")} actions={
@@ -64,6 +72,9 @@ export function UsagePage() {
           options={months.map(option => ({ id: option, label: formatMonth(option, i18n.language) ?? option }))}
           // The current month is the default and does not go in the address.
           onChange={value => update({ mes: value === months[0] ? undefined : value })} />
+        <IconButton variant="outline" label={t(refreshing ? "refreshing" : "refresh")} pending={refreshing} onClick={refresh}>
+          <RefreshIcon />
+        </IconButton>
       </span>
     }>
       <div className="flex flex-col gap-4">

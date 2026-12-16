@@ -17,6 +17,8 @@ están en el [plan del backend](../../../../ArquitecturaBase/docs/plans/2026-11-
   lleva el `detail` del servidor. La de IA deja su aviso al manejador global.
 - **Números y dinero** con `usageFormat` sobre `formatNumber` (dos decimales para importes, uno para minutos); la moneda va en
   el texto (`usage:usd`, `usage:money`). Lo que el proveedor no informa es «—» en gris, nunca cero.
+- Actualizar consumo relee sólo las zonas visibles del mes elegido. La columna «Por consulta» comparte el cálculo sin redondeo previo de `shared/lib/aiRequestCost` con el selector de modelo de IA.
+- Con reporte de OpenAI, el resumen separa el proyecto (mes UTC, hasta ocho decimales) de la estimación local y omite el total combinado. Monto nulo indica falla.
 - **Totales** en `usageModel`: la fila «Total» de la IA suma lo informado; «Total del mes» sólo con las dos zonas leídas,
   WhatsApp en USD y algún precio en la IA. Las categorías de Meta conocidas se traducen y una desconocida va como llega.
 - **Precios** (`AiPriceDialog`, `priceDraft`): tres campos opcionales con la coma decimal en español, hasta 6 decimales y los

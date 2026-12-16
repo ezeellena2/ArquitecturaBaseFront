@@ -31,6 +31,10 @@ for (const language of ["es", "en"] as const) {
       await open(page, language, width);
       await expect(page.getByRole("table", { name: text.ai })).toBeVisible();
       await expect(page.getByRole("table", { name: text.whatsapp })).toBeVisible();
+      const refresh = page.getByRole("button", { name: language === "es" ? "Actualizar consumo" : "Refresh usage", exact: true });
+      await refresh.click();
+      await expect(refresh).toBeEnabled();
+      await page.mouse.move(0, 0);
       // A wide table scrolls inside its zone: the page never scrolls sideways.
       expect(await fitsWidth(page)).toBe(true);
       await expect(page).toHaveScreenshot(`usage-${language}-${width}.png`, { fullPage: true });

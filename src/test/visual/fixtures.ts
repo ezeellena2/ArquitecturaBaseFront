@@ -350,6 +350,13 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
       }
       return json(business);
     }
+    if (aiScenario && path === "/api/ai/usage") {
+      const modelUsage = (model: string, input: number) => ({ provider: "OpenAI", model, requests: 4, inputTokens: 40000,
+        outputTokens: 800, audioSeconds: null, unknownUsageRequests: 0, estimatedCostUsd: Math.round(4.4 * input) / 100,
+        price: { inputUsdPerMillion: input, outputUsdPerMillion: input * 5, audioUsdPerMinute: null, revision: 1 } });
+      return json({ month: requestUrl.searchParams.get("month"), totalEstimatedCostUsd: 0.09, unknownUsageRequests: 0, unpricedModels: 0,
+        models: [modelUsage("fictional-model", 2), modelUsage("fictional-next-model", 0.1)] });
+    }
     if (aiScenario && path.startsWith("/api/ai/connection")) {
       if (request.method === "POST" && path.endsWith("/models")) {
         const data = await request.json() as { provider: string };

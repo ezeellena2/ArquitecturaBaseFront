@@ -6,6 +6,9 @@
   "summary": {
     "title": "Summary of {{month}}",
     "ai": "Artificial intelligence",
+    "project": "OpenAI · Project",
+    "report": "UTC month · Checked {{date}} UTC",
+    "unavailable": "Could not reach OpenAI",
     "aiDetail": "Estimated with your prices",
     "whatsapp": "WhatsApp",
     "whatsappDetail": "According to Meta",
@@ -14,7 +17,7 @@
   },
   "ai": {
     "title": "Artificial intelligence",
-    "help": "The provider reports the tokens; the cost is an estimate with the prices you load.",
+    "help": "The provider reports tokens. We estimate costs using the prices you enter with the pencil. The average uses unrounded amounts and appears only when every request reported usage.",
     "table": "Artificial intelligence usage of {{month}}",
     "model": "Model",
     "requests": "Requests",
@@ -32,9 +35,11 @@
     "unpriced_other": "{{count}} models without a price do not add to the total.",
     "unknownUsage_one": "{{count}} request did not report its usage and adds no tokens.",
     "unknownUsage_other": "{{count}} requests did not report their usage and add no tokens.",
+    "projectNote": "OpenAI reports the entire project’s spend by UTC month. Updates may take time. This table estimates usage for this installation in the business time zone.",
     "providerPanel": "The amount the provider charges is in its dashboard.",
     "empty": "There were no AI requests in {{month}}",
-    "loadFailed": "We could not read the AI usage"
+    "loadFailed": "We could not read the AI usage",
+    "average": "Per request"
   },
   "whatsapp": {
     "title": "WhatsApp",
@@ -67,13 +72,28 @@
     "audio": "Audio",
     "perMillion": "USD per million tokens",
     "perMinute": "USD per minute",
-    "audioHelp": "Empty: this model does not charge per minute.",
+    "audioHelp": "Leave blank if the provider does not charge per minute of audio.",
     "invalid": "Write a price from 0 to {{max}}, with up to {{decimals}} decimals.",
     "save": "Save",
     "saving": "Saving…",
     "saved": "We saved the prices of {{model}}.",
     "conflict": "Another person changed the prices of {{model}}. Review the current values.",
     "reviewFailed": "We could not read the current prices.",
-    "empty": "—"
+    "empty": "—",
+    "inputHelp": "Enter the provider’s price for reading one million tokens, including the request, history and instructions. This only affects the estimate.",
+    "outputHelp": "Enter the provider’s price for generating one million tokens, including the reply and any billable reasoning."
+  },
+  "refresh": "Refresh usage",
+  "refreshing": "Refreshing usage…",
+  "estimate": {
+    "title_one": "Estimated cost based on {{count}} request this month",
+    "title_other": "Estimated cost based on {{count}} requests this month",
+    "help": "We use the selected model’s average usage across all channels and the prices entered in Usage. For comparison, we apply the saved model’s prices to the same number of tokens.",
+    "volume": "{{count}} requests",
+    "saving": "Savings",
+    "saved": "{{model}} (saved)",
+    "empty": "No requests this month",
+    "unpriced": "No price in Usage",
+    "incomplete": "Incomplete usage this month"
   }
 }

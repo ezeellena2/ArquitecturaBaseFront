@@ -1,6 +1,7 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { averageRequestUsd, formatRequestCost } from "@/shared/lib/aiRequestCost";
 import { formatNumber } from "@/shared/lib/numberFormat";
 import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/EmptyState";
@@ -37,12 +38,17 @@ export function AiUsageZone({ query, month, monthLabel, canManagePrices }: {
   const number = (value: number | null) => value === null ? <Muted>—</Muted> : formatNumber(value, language);
   const minutes = (seconds: number | null) => seconds === null ? <Muted>—</Muted> : t("ai.minutes", { value: minutesText(seconds, language) });
   const usd = (value: number) => t("usd", { amount: amountText(value, language) });
+  const average = (model: AiModelUsage) => {
+    const cost = averageRequestUsd(model);
+    return cost === null ? <Muted>—</Muted> : t("usd", { amount: formatRequestCost(cost, language) });
+  };
   const columns = [
     { key: "model", header: t("ai.model") },
     { key: "requests", header: t("ai.requests"), numeric: true },
     { key: "inputTokens", header: t("ai.inputTokens"), numeric: true },
     { key: "outputTokens", header: t("ai.outputTokens"), numeric: true },
     { key: "audio", header: t("ai.audio"), numeric: true },
+    { key: "average", header: t("ai.average"), numeric: true },
     { key: "cost", header: t("ai.cost"), numeric: true },
   ];
   const usage = query.data;
@@ -58,7 +64,7 @@ export function AiUsageZone({ query, month, monthLabel, canManagePrices }: {
     const note = [
       ...usage.unpricedModels > 0 ? [t("ai.unpriced", { count: usage.unpricedModels })] : [],
       ...usage.unknownUsageRequests > 0 ? [t("ai.unknownUsage", { count: usage.unknownUsageRequests })] : [],
-      t("ai.providerPanel"),
+      usage.openAiProjectCost ? t("ai.projectNote") : t("ai.providerPanel"),
     ].join(" ");
     body = <>
       <Surface>
@@ -77,6 +83,7 @@ export function AiUsageZone({ query, month, monthLabel, canManagePrices }: {
                 <TableCell numeric>{number(model.inputTokens)}</TableCell>
                 <TableCell numeric>{number(model.outputTokens)}</TableCell>
                 <TableCell numeric>{minutes(model.audioSeconds)}</TableCell>
+                <TableCell numeric>{average(model)}</TableCell>
                 <TableCell numeric>{model.estimatedCostUsd === null ? <Muted>{t("ai.noPrice")}</Muted> : usd(model.estimatedCostUsd)}</TableCell>
                 {canManagePrices ? (
                   <TableCell className="px-2 text-right">
@@ -93,6 +100,7 @@ export function AiUsageZone({ query, month, monthLabel, canManagePrices }: {
               <TableCell numeric>{number(totals.inputTokens)}</TableCell>
               <TableCell numeric>{number(totals.outputTokens)}</TableCell>
               <TableCell numeric>{minutes(totals.audioSeconds)}</TableCell>
+              <TableCell numeric><Muted>—</Muted></TableCell>
               <TableCell numeric>{estimate === null ? <Muted>{t("ai.noPrice")}</Muted> : usd(estimate)}</TableCell>
               {canManagePrices ? <TableCell /> : null}
             </TableRow>

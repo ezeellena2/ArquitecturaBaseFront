@@ -62,15 +62,31 @@ async function openPrices(model: string) {
 }
 
 describe("UsagePage", () => {
+  it.each([[0.0019475, "USD 0,0019475"], [0, "USD 0,00"], [null, "No se pudo consultar OpenAI"]])(
+    "separates OpenAI project costs (%s) from the estimate and WhatsApp",
+    async (amountUsd, expected) => {
+      serve(() => HttpResponse.json({ ...aiUsage, openAiProjectCost: { amountUsd, checkedAtUtc: "2026-11-27T15:03:00Z" } }),
+        () => HttpResponse.json(whatsAppUsage));
+      renderRouteWithProviders("/configuracion/consumo");
+      await aiTable();
+      await whatsAppTable();
+      const summary = screen.getByRole("region", { name: "Resumen de 11/2026" });
+      expect(summary).toHaveTextContent("OpenAI · Proyecto");
+      expect(summary).toHaveTextContent(expected);
+      expect(summary).toHaveTextContent("USD 4,76");
+      expect(summary).not.toHaveTextContent("Total del mes");
+    },
+  );
+
   it("shows the summary of the month, the AI per model and WhatsApp per kind of message, as the board", async () => {
     const { router } = renderRouteWithProviders("/configuracion/consumo");
     expect(await screen.findByRole("heading", { level: 1, name: "Consumo" })).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: /^Mes / })).toHaveAccessibleName("Mes 11/2026");
     expect(rows(await aiTable())).toEqual([
       [],
-      ["gpt-6.1-sol", "1.284", "2.315.400", "186.250", "—", "USD 4,76", ""],
-      ["gpt-transcribe", "118", "—", "—", "96,5 min", "Sin precio", ""],
-      ["Total", "1.402", "2.315.400", "186.250", "96,5 min", "USD 4,76", ""],
+      ["gpt-6.1-sol", "1.284", "2.315.400", "186.250", "—", "—", "USD 4,76", ""],
+      ["gpt-transcribe", "118", "—", "—", "96,5 min", "—", "Sin precio", ""],
+      ["Total", "1.402", "2.315.400", "186.250", "96,5 min", "—", "USD 4,76", ""],
     ]);
     expect(screen.getByText("Un modelo sin precio no suma al total. 3 pedidos no informaron su uso y no suman tokens. El importe que cobra el proveedor está en su panel.")).toBeVisible();
     expect(rows(await whatsAppTable())).toEqual([
@@ -89,6 +105,20 @@ describe("UsagePage", () => {
     expect(summary).toHaveTextContent("Total del mesUSD 17,66Sólo si las dos van en dólares");
     expect(router.state.location.search).toBe("");
     expect(reads).toEqual(["ai 2026-11", "whatsapp 2026-11"]);
+  });
+
+  it("refreshes both visible zones for the selected month and shows sub-cent averages", async () => {
+    const { router } = renderRouteWithProviders("/configuracion/consumo?mes=2026-10");
+    await screen.findByText("En 10/2026 no hubo pedidos a la IA");
+    await screen.findByText("En 10/2026 Meta no informa mensajes entregados");
+    const row = { ...aiUsage.models[0], requests: 1, unknownUsageRequests: 0, inputTokens: 18265, outputTokens: 242,
+      price: { inputUsdPerMillion: 0.1, outputUsdPerMillion: 0.5, audioUsdPerMinute: null, revision: 1 }, estimatedCostUsd: 0 };
+    serve(month => HttpResponse.json({ ...emptyAiUsage, month, models: [row] }), month => HttpResponse.json({ ...whatsAppUsage, month }));
+    await userEvent.click(await screen.findByRole("button", { name: "Actualizar consumo" }));
+    expect(await screen.findByText("USD 0,001948")).toBeVisible();
+    expect(await screen.findByText("2.928")).toBeVisible();
+    expect(reads).toEqual(["ai 2026-10", "whatsapp 2026-10", "ai 2026-10", "whatsapp 2026-10"]);
+    expect(router.state.location.search).toBe("?mes=2026-10");
   });
 
   it("does not request Meta usage on focus even after the cache becomes stale", async () => {
@@ -142,6 +172,8 @@ describe("UsagePage", () => {
     // Without «ai.manage» there is no pencil.
     expect(screen.queryByRole("button", { name: "Precios de gpt-6.1-sol" })).not.toBeInTheDocument();
     expect(reads).toEqual(["ai 2026-11"]);
+    await userEvent.click(screen.getByRole("button", { name: "Actualizar consumo" }));
+    await waitFor(() => expect(reads).toEqual(["ai 2026-11", "ai 2026-11"]));
   });
 
   it("shows only the zone of WhatsApp to whoever manages the settings without the AI", async () => {
@@ -198,7 +230,9 @@ describe("UsagePage", () => {
     const save = within(dialog).getByRole("button", { name: "Guardar" });
     expect(save).toBeDisabled();
     const audio = within(dialog).getByRole("textbox", { name: "Audio" });
-    expect(audio).toHaveAccessibleDescription(/Vacío: este modelo no cobra por minuto\./);
+    expect(within(dialog).getByRole("textbox", { name: "Entrada" })).toHaveAccessibleDescription(/leer un millón de tokens/);
+    expect(within(dialog).getByRole("textbox", { name: "Salida" })).toHaveAccessibleDescription(/generar un millón de tokens/);
+    expect(audio).toHaveAccessibleDescription("Dejalo vacío si el proveedor no cobra por minuto de audio.");
     await userEvent.type(audio, "0,006");
     await userEvent.click(save);
     await waitFor(() => expect(puts).toEqual([{ provider: "OpenAI", model: "gpt-transcribe", inputUsdPerMillion: null, outputUsdPerMillion: null, audioUsdPerMinute: 0.006, revision: null }]));
