@@ -17,7 +17,7 @@ const words = {
 } as const;
 // Tall enough for the whole conversation: the history does not scroll and the capture shows it entire.
 const heights: Record<string, Record<number, number>> = {
-  "chat-ana": { 1440: 1300, 390: 2000, 320: 2260 }, "chat-juan": { 1440: 1400, 390: 2080, 320: 2340 },
+  "chat-ana": { 1440: 1160, 390: 1750, 320: 2000 }, "chat-juan": { 1440: 1000, 390: 1450, 320: 1600 },
   "chat-marta": { 1440: 900, 390: 1100, 320: 1200 }, inbox: { 390: 900, 320: 900 },
 };
 
@@ -48,7 +48,12 @@ for (const language of ["es", "en"] as const) {
       const strip = page.getByRole("status").filter({ hasText: text.reason });
       await expect(strip).toBeVisible();
       const history = await wholeHistory(page, language);
-      await expect(history.getByText(text.why, { exact: true })).toHaveCount(2);
+      const why = history.getByRole("button", { name: text.why, exact: true });
+      await expect(why).toHaveCount(2);
+      await expect(history.getByText(text.fallback, { exact: true })).toHaveCount(1);
+      await why.first().click();
+      await page.mouse.move(0, 0);
+      await expect(why.last()).toHaveAttribute("aria-expanded", "false");
       await expect(history.getByText(text.handoffLine, { exact: true })).toBeVisible();
       await expect(history.getByText(text.limit, { exact: true })).toBeVisible();
       await expect(history.getByText(text.fallback, { exact: true })).toHaveCount(2);
@@ -59,6 +64,16 @@ for (const language of ["es", "en"] as const) {
       }
       await settle(page, width);
       await expect(page).toHaveScreenshot(`whatsapp-assistant-handoff-${language}-${width}.png`, { fullPage: true });
+      await page.setViewportSize({ width, height: 800 });
+      await why.last().click();
+      // A long explanation can exceed the history on a phone. It opens at the start and the end stays reachable.
+      await expect(why.last()).toBeInViewport();
+      await expect(history.getByText(language === "es" ? "Derivar a una persona" : "Hand off to a person", { exact: true })).toBeInViewport();
+      const reason = history.getByText(text.reason, { exact: true });
+      await reason.scrollIntoViewIfNeeded();
+      await expect(reason).toBeInViewport();
+      await why.last().press("Enter");
+      await expect(reason).toBeHidden();
       if (width === 1440) {
         await page.getByRole("button", { name: text.show + " " + text.filters[0], exact: true }).click();
         await page.getByRole("listbox", { name: text.show, exact: true }).getByRole("option", { name: text.filters[2], exact: true }).click();
@@ -71,14 +86,17 @@ for (const language of ["es", "en"] as const) {
     test(`the assistant's answers and lines in ${language} at ${width}px`, async ({ page }) => {
       await open(page, language, width, "chat-juan");
       const history = await wholeHistory(page, language);
-      await expect(history.getByText(text.why, { exact: true })).toHaveCount(3);
-      await expect(history.getByText(text.first, { exact: true })).toBeVisible();
-      await expect(history.getByText(text.second, { exact: true })).toBeVisible();
-      await expect(history.getByText(text.tapped, { exact: true })).toBeVisible();
+      const why = history.getByRole("button", { name: text.why, exact: true });
+      await expect(history.getByRole("button", { name: text.why, expanded: false })).toHaveCount(3);
       await expect(history.getByText(text.noReply, { exact: true })).toBeVisible();
       await expect(page.getByRole("button", { name: text.take, exact: true })).toBeVisible();
       await settle(page, width);
       await expect(page).toHaveScreenshot(`whatsapp-assistant-replies-${language}-${width}.png`, { fullPage: true });
+      for (const button of await why.all()) await button.click();
+      await expect(history.getByText(text.first, { exact: true })).toBeVisible();
+      await expect(history.getByText(text.second, { exact: true })).toBeVisible();
+      await expect(history.getByText(text.tapped, { exact: true })).toBeVisible();
+      await settle(page, width);
     });
 
     test(`a text for the composer in ${language} at ${width}px`, async ({ page }) => {

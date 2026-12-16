@@ -1,5 +1,8 @@
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "@/shared/ui/button";
 import { DataList, type DataListItem } from "@/shared/ui/DataList";
+import { ChevronDownIcon } from "@/shared/ui/icons";
 import type { AssistantReply } from "../api/chat";
 import { handoffReasonText } from "../lib/assistantAgentDraft";
 import { AssistantActionTag } from "./AssistantActionTag";
@@ -33,12 +36,24 @@ function ReplyDetails({ reply, withAction }: { reply: AssistantReply; withAction
   </div>;
 }
 
-/** «Por qué respondió esto» under a message or an outgoing of the agent, like «Por qué lo mandó» under a form. */
+/** Each reply keeps its own explanation closed until the operator asks for it. */
 export function AssistantReplyWhy({ reply }: { reply: AssistantReply }) {
   const { t } = useTranslation("whatsapp");
-  return <section className="rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] p-3 text-sm">
-    <p className="font-medium">{t("assistantReply.title")}</p>
-    <div className="mt-2"><ReplyDetails reply={reply} withAction /></div>
+  const [expanded, setExpanded] = useState(false);
+  const detailsId = useId();
+  const section = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (expanded) section.current?.scrollIntoView({ block: "nearest" });
+  }, [expanded]);
+
+  return <section ref={section}>
+    <Button type="button" variant="muted-link" size="sm" aria-expanded={expanded} aria-controls={detailsId} onClick={() => setExpanded(value => !value)}>
+      {t("assistantReply.title")}
+      <ChevronDownIcon aria-hidden="true" className={expanded ? "size-4 rotate-180" : "size-4"} />
+    </Button>
+    <div id={detailsId} hidden={!expanded} className="mt-1 rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] p-3 text-sm">
+      {expanded ? <ReplyDetails reply={reply} withAction /> : null}
+    </div>
   </section>;
 }
 

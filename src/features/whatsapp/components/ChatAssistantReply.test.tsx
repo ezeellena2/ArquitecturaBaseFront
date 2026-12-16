@@ -1,4 +1,5 @@
 import { act, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/utils/renderWithProviders";
 import type { AssistantEvent, AssistantReply, ChatMessage, Outgoing } from "../api/chat";
@@ -15,12 +16,35 @@ async function show(messages: ChatMessage[], outgoing: Outgoing[] = [], events: 
     timeZone="America/Argentina/Buenos_Aires" canSend canReuse onReview={vi.fn()} onReuse={vi.fn()} atBottom onAtBottomChange={vi.fn()} hasOlder={false} loadingOlder={false}
     historyError={false} loadOlder={vi.fn()} />); });
 }
-const why = (body: string) => within(screen.getByText(body).closest("article")!).getByText("Por qué respondió esto").closest("section")!;
+const whyButton = (body: string) => within(screen.getByText(body).closest("article")!).getByRole("button", { name: "Por qué respondió esto" });
+async function openWhy(body: string) {
+  const button = whyButton(body);
+  await userEvent.click(button);
+  return document.getElementById(button.getAttribute("aria-controls")!)!;
+}
 const valueOf = (scope: HTMLElement, label: string) => within(scope).queryByText(label, { selector: "dt" })?.nextElementSibling ?? null;
+
+it("keeps explanations closed until requested and toggles only the selected answer", async () => {
+  const user = userEvent.setup();
+  await show([sent("first", "Primera respuesta", reply), sent("second", "Segunda respuesta", reply)]);
+  const first = whyButton("Primera respuesta");
+  const second = whyButton("Segunda respuesta");
+  expect(first).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryByText(reply.reason)).not.toBeInTheDocument();
+  first.focus();
+  await user.keyboard("{Enter}");
+  expect(first).toHaveAttribute("aria-expanded", "true");
+  expect(second).toHaveAttribute("aria-expanded", "false");
+  expect(screen.getByText(reply.reason)).toBeVisible();
+  await user.keyboard(" ");
+  expect(first).toHaveFocus();
+  expect(first).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryByText(reply.reason)).not.toBeInTheDocument();
+});
 
 it("says under a drafted answer the case, the action, why and what it used, in two columns", async () => {
   await show([sent("drafted", "Sí: al interior enviamos por transporte.", reply)]);
-  const card = why("Sí: al interior enviamos por transporte.");
+  const card = await openWhy("Sí: al interior enviamos por transporte.");
   expect(within(card).getByText("Responder con la información del negocio")).toBeInTheDocument();
   expect(valueOf(card, "Caso")).toHaveTextContent(/^Cualquier otra cosa$/);
   expect(valueOf(card, "Por qué")).toHaveTextContent(/^Pregunta por envíos: no encaja en ningún caso propio\.$/);
@@ -33,12 +57,12 @@ it("says under a drafted answer the case, the action, why and what it used, in t
 it("leaves out what is empty and says its place in a reply of several actions and the button the person tapped", async () => {
   await show([sent("first", "¡Hola! ¿En qué te ayudamos?", { ...reply, kind: "ExactText", caseSource: "Own", caseTitle: "Saluda.", reason: "", used: [], ordinal: 1, count: 2 }),
     sent("tap", "Gracias, lo anotamos como visita.", { ...reply, kind: "ExactText", caseSource: "Own", caseTitle: "Dice que pasó por un cliente.", reason: "", used: [], button: "Visita" }, "2026-11-11T13:12:00Z")]);
-  const first = why("¡Hola! ¿En qué te ayudamos?");
+  const first = await openWhy("¡Hola! ¿En qué te ayudamos?");
   expect(valueOf(first, "En la respuesta")).toHaveTextContent(/^1 de 2$/);
   expect(valueOf(first, "Caso")).toHaveTextContent(/^Saluda\.$/);
   expect(valueOf(first, "Por qué")).toBeNull();
   expect(valueOf(first, "Usó")).toBeNull();
-  const tap = why("Gracias, lo anotamos como visita.");
+  const tap = await openWhy("Gracias, lo anotamos como visita.");
   expect(within(tap).getByText("Responder con un texto exacto")).toBeInTheDocument();
   expect(valueOf(tap, "Tocó")).toHaveTextContent(/^«Visita»$/);
 });
@@ -48,7 +72,7 @@ it("ends the why of a handoff with the mark and its reason, without «Motivo:»"
   const outgoing: Outgoing = { quickReplies: null, assistant: null, origin: "Assistant", id: "handoff", requestId: "request", operatorUserId: null, body: "Te paso con una persona del equipo.",
     requestedAtUtc: "2026-11-11T13:19:00Z", state: "Pending", waMessageId: null, assistantReply: handoff };
   await show([], [outgoing]);
-  const card = why("Te paso con una persona del equipo.");
+  const card = await openWhy("Te paso con una persona del equipo.");
   expect(within(card).getByText("Derivar a una persona")).toBeInTheDocument();
   expect(valueOf(card, "Caso")).toHaveTextContent(/^Pide hablar con una persona o con alguien del equipo\.$/);
   const mark = within(card).getByText("Necesita una persona");
@@ -57,7 +81,7 @@ it("ends the why of a handoff with the mark and its reason, without «Motivo:»"
 });
 it("says a tapped button once when it is the reason of the handoff", async () => {
   await show([sent("button", "Te paso con una persona del equipo.", { ...reply, kind: "Handoff", caseSource: "Own", caseTitle: "Pregunta con botones.", reason: "", used: [], handoffReasonCode: "button", handoffReason: "Hablar con alguien", button: "Hablar con alguien" })]);
-  const card = why("Te paso con una persona del equipo.");
+  const card = await openWhy("Te paso con una persona del equipo.");
   expect(valueOf(card, "Tocó")).toBeNull();
   expect(within(card).getAllByText(/Hablar con alguien/)).toHaveLength(1);
   expect(within(card).getByText("Tocó «Hablar con alguien»")).toBeInTheDocument();
