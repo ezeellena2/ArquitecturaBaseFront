@@ -94,20 +94,28 @@ it("hangs an open received document from its inbox", () => {
   expect(isFormsPath("/formularios/documentos/0199b0c0-0000-7000-8000-000000000005")).toBe(true);
 });
 
-// SO33 (ADR 0036): Configuración › Soporte asks for `settings.manage` and the `helpdesk` module, and lives under Configuración.
-it("places Configuración › Soporte in Administration with settings.manage and the helpdesk module", () => {
-  const settingsBranch = administration.items.find(item => isBranch(item) && item.labelKey === "navigation.settings");
-  const entry = settingsBranch && isBranch(settingsBranch) ? settingsBranch.children.find(link => link.to === "/configuracion/soporte") : undefined;
-  expect(entry).toMatchObject({ labelKey: "navigation.helpdeskSettings", permission: "settings.manage", feature: "helpdesk" });
-  expect(branchOf("/configuracion/soporte")?.labelKey).toBe("navigation.settings");
+it("groups administration by topic and gives each settings destination its own icon", () => {
+  const groups = administration.items.filter(isBranch);
+  const paths = (key: string) => groups.find(group => group.labelKey === key)?.children.map(link => link.to);
+  expect(paths("navigation.settings")).toEqual(["/configuracion", "/configuracion/apariencia", "/configuracion/tareas-automaticas"]);
+  expect(paths("navigation.aiAndBusiness")).toEqual(["/configuracion/ia", "/configuracion/negocio"]);
+  expect(paths("navigation.modules")).toEqual(["/configuracion/whatsapp", "/configuracion/formularios", "/configuracion/soporte"]);
+  expect(paths("navigation.integrations")).toEqual(["/configuracion/arca", "/configuracion/bases-externas", "/configuracion/mcp"]);
+  expect(branchOf("/configuracion/consumo")).toBeUndefined();
+  expect(isAdministrationPath("/configuracion/consumo")).toBe(true);
+  const links = administration.items.flatMap(item => isBranch(item) ? item.children : [item]).filter(link => link.to.startsWith("/configuracion"));
+  expect(new Set(links.map(link => link.icon)).size).toBe(links.length);
+});
+
+it("keeps helpdesk settings in Administration with settings.manage and the helpdesk module", () => {
+  expect(screenLinkOf("/configuracion/soporte")).toMatchObject({ labelKey: "navigation.helpdeskSettings", permission: "settings.manage", feature: "helpdesk" });
+  expect(branchOf("/configuracion/soporte")?.labelKey).toBe("navigation.modules");
   expect(parentLinkOf("/configuracion/soporte")).toBeUndefined();
   expect(isAdministrationPath("/configuracion/soporte")).toBe(true);
 });
 
-it("lists external databases and MCP after usage in settings", () => {
-  const settingsBranch = administration.items.find(item => isBranch(item) && item.labelKey === "navigation.settings");
-  const paths = settingsBranch && isBranch(settingsBranch) ? settingsBranch.children.map(link => link.to) : [];
-  expect(paths.slice(-6)).toEqual(["/configuracion/whatsapp", "/configuracion/formularios", "/configuracion/soporte", "/configuracion/consumo", "/configuracion/bases-externas", "/configuracion/mcp"]);
+it("keeps the permissions and child routes of external integrations", () => {
+  expect(branchOf("/configuracion/mcp/example")?.labelKey).toBe("navigation.integrations");
   expect(screenLinkOf("/configuracion/bases-externas")).toMatchObject({ permission: "externaldatabases.read", feature: "external-databases" });
   expect(screenLinkOf("/configuracion/mcp")).toMatchObject({ permission: "mcp.read", feature: "mcp" });
   expect(parentLinkOf("/configuracion/mcp/example")).toMatchObject({ to: "/configuracion/mcp" });

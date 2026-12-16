@@ -77,8 +77,7 @@ describe("Sidebar", () => {
     expect(within(panel).getByRole("link", { name: "Formularios" })).not.toHaveAttribute("aria-current", "page");
   });
 
-  // RC3-A: Configuración › WhatsApp asks for «Configuración» and shows only with the module installed.
-  it.each([[["whatsapp"], true], [[], false]] as const)("shows «WhatsApp» in Configuración only with the module installed (%j)", async (features, shown) => {
+  it.each([[["whatsapp"], true], [[], false]] as const)("shows WhatsApp settings under Modules only with the module installed (%j)", async (features, shown) => {
     let served = false;
     server.use(
       http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["settings.manage"] })),
@@ -87,14 +86,17 @@ describe("Sidebar", () => {
     renderWithProviders(<MemoryRouter initialEntries={["/configuracion"]}><Sidebar collapsed={false} onToggleCollapsed={vi.fn()} isMobile={false} mobileOpen={false} onCloseMobile={vi.fn()}/></MemoryRouter>);
     const panel = await screen.findByRole("navigation", { name: "Administración" });
     await within(panel).findByRole("link", { name: "General" });
-    if (shown) expect(await within(panel).findByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", "/configuracion/whatsapp");
-    else {
+    if (shown) {
+      await userEvent.click(await within(panel).findByRole("button", { name: "Módulos" }));
+      expect(within(panel).getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", "/configuracion/whatsapp");
+    } else {
       await waitFor(() => expect(served).toBe(true));
+      expect(within(panel).queryByRole("button", { name: "Módulos" })).not.toBeInTheDocument();
       expect(within(panel).queryByRole("link", { name: "WhatsApp" })).not.toBeInTheDocument();
     }
   });
 
-  // CO1-B: «Consumo» shows with either of its zones, each a permission with its module, and last in Configuración.
+  // CO1-B: «Consumo» is a direct link with either of its zones, each a permission with its module.
   it.each([
     [["ai.read"], ["assistant"], true], [["settings.manage"], ["whatsapp"], true],
     [["ai.read"], ["whatsapp"], false], [["settings.manage"], ["assistant"], false],
@@ -107,8 +109,8 @@ describe("Sidebar", () => {
     renderWithProviders(<MemoryRouter initialEntries={["/configuracion/consumo"]}><Sidebar collapsed={false} onToggleCollapsed={vi.fn()} isMobile={false} mobileOpen={false} onCloseMobile={vi.fn()}/></MemoryRouter>);
     const panel = await screen.findByRole("navigation", { name: "Administración" });
     await waitFor(() => expect(served).toBe(true));
-    if (granted[0] === "settings.manage") await within(panel).findByRole("link", { name: "General" });
-    if (granted[0] === "ai.read" && shown) await within(panel).findByRole("link", { name: "Inteligencia artificial" });
+    if (granted[0] === "settings.manage") await within(panel).findByRole("button", { name: "Configuración" });
+    if (granted[0] === "ai.read" && shown) await within(panel).findByRole("button", { name: "IA y negocio" });
     if (shown) {
       const link = await within(panel).findByRole("link", { name: "Consumo" });
       expect(link).toHaveAttribute("href", "/configuracion/consumo");
@@ -116,7 +118,7 @@ describe("Sidebar", () => {
       expect(within(panel).getAllByRole("link").at(-1)).toBe(link);
     } else {
       await waitFor(() => expect(within(panel).queryByRole("link", { name: "Consumo" })).not.toBeInTheDocument());
-      expect(within(panel).queryByRole("link", { name: "Inteligencia artificial" })).not.toBeInTheDocument();
+      expect(within(panel).queryByRole("button", { name: "IA y negocio" })).not.toBeInTheDocument();
     }
   });
 

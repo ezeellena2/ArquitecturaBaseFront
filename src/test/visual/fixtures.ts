@@ -117,6 +117,7 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
   // Mi perfil con el número verificado y Google (tablero PF1-A): el chat del número, sin vincular o vinculado. El
   // teléfono es inventado.
   const whatsappInstalled = scenario !== "profile-without-whatsapp" && scenario !== "forms-publication-without-channels";
+  const administrationMenu = scenario === "administration-menu";
   const profileChat = scenario === "profile-without-whatsapp" || scenario?.startsWith("profile-chat") === true;
   const profile: CurrentUser = {
     id: "visual-test", displayName: "Ana Pérez", email: "ana@example.com", emailConfirmed: true,
@@ -129,6 +130,7 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
       ...(businessScenario && scenario !== "business-denied" ? scenario === "business-read" ? ["ai.business.read"] : ["ai.business.read", "ai.business.manage"] : []),
       ...(assistantAgentFixture?.permissions ?? []),
       ...(usageFixture?.permissions ?? []),
+      ...(administrationMenu ? ["ai.read", "ai.business.read", "arca.read", "externaldatabases.read", "mcp.read"] : []),
       ...(helpdeskFixture?.permissions ?? []),
       ...(chatAssistantFixture?.permissions ?? []),
       ...(chatDocumentFixture?.permissions ?? []),
@@ -434,6 +436,7 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
     if (path === "/account/login-methods") return json({ registrationOpen: scenario !== "landing", google: true, whatsapp: whatsappInstalled,
       whatsappCountries: whatsappInstalled ? ["AR", "UY"] : [], whatsappNumber: whatsappInstalled ? "15551632662" : null });
     if (path === "/api/settings/presentation") return json({ ...settings, ...(brandScenario ? { brand: { appName: settings.branding.appName, logoVersion: settings.branding.logoVersion, iconVersion: settings.branding.iconVersion } } : {}), installedFeatures: ["forms", "arca",
+      ...administrationMenu ? ["assistant", "helpdesk", "external-databases", "mcp"] : [],
       ...scenario === "forms-files" ? ["form-files"] : [],
       ...assistantFixture || aiScenario || businessScenario || scenario?.startsWith("forms-library-reading") || usageFixture ? ["assistant"] : [],
       ...businessScenario ? ["place-search"] : [], ...helpdeskFixture ? ["helpdesk"] : [],

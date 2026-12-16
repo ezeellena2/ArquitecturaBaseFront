@@ -1,6 +1,10 @@
 import type { ComponentType } from "react";
 import type { PermissionRequirement } from "@/auth/usePermissions";
-import { HomeIcon, PublicWhatsAppIcon, PaletteIcon, PreferencesIcon, SettingsIcon, ShieldIcon, UsersIcon, FormIcon, PublicTrackingIcon, DocumentIcon, MonitorIcon, FileIcon, HelpIcon, DatabaseIcon, PlugIcon } from "@/shared/ui/icons";
+import {
+  BookIcon, ChartIcon, ClockIcon, DatabaseIcon, DocumentIcon, FileIcon, FormIcon, HelpIcon, HomeIcon, LinkIcon, MonitorIcon,
+  PackageIcon, PaletteIcon, PlugIcon, PreferencesIcon, PublicTrackingIcon, PublicWhatsAppIcon, ReceiptIcon, SettingsIcon,
+  ShieldIcon, SparklesIcon, StoreIcon, UsersIcon,
+} from "@/shared/ui/icons";
 
 interface NavigationEntry {
   /// Clave del texto en el namespace common (navigation.*).
@@ -78,24 +82,25 @@ export const administration: NavigationPanel = {
     { labelKey: "navigation.settings", icon: SettingsIcon, children: [
       { labelKey: "navigation.settingsGeneral", to: "/configuracion", exact: true, icon: PreferencesIcon, permission: "settings.manage" },
       { labelKey: "navigation.appearance", to: "/configuracion/apariencia", icon: PaletteIcon, permission: "settings.manage" },
-      { labelKey: "navigation.automaticTasks", to: "/configuracion/tareas-automaticas", icon: PreferencesIcon, permission: "settings.manage" },
-      { labelKey: "navigation.ai", to: "/configuracion/ia", icon: PreferencesIcon, permission: "ai.read", feature: "assistant" },
-      { labelKey: "navigation.businessInformation", to: "/configuracion/negocio", icon: PreferencesIcon, permission: "ai.business.read", feature: "assistant" },
-      { labelKey: "navigation.arca", to: "/configuracion/arca", icon: PreferencesIcon, permission: "arca.read", feature: "arca" },
-      // RC3-A: the installation's settings of WhatsApp, for whoever manages the settings, only with the module installed.
-      { labelKey: "navigation.whatsappSettings", to: "/configuracion/whatsapp", icon: PreferencesIcon, permission: "settings.manage", feature: "whatsapp" },
-      // RC4-A: the numbers of the forms module, for whoever manages the settings, only with the module installed.
-      { labelKey: "navigation.formSettings", to: "/configuracion/formularios", icon: PreferencesIcon, permission: "settings.manage", feature: "forms" },
-      // SO33 and SO63 (ADR 0036): the installation's settings of Soporte, for whoever manages the settings, only with the module
-      // installed, after the other module pages and before «Consumo».
-      { labelKey: "navigation.helpdeskSettings", to: "/configuracion/soporte", icon: PreferencesIcon, permission: "settings.manage", feature: "helpdesk" },
-      // CO1-B: what the AI and WhatsApp spent in a month, with either of the two zones; the page shows the ones each person can read.
-      { labelKey: "navigation.usage", to: "/configuracion/consumo", icon: PreferencesIcon,
-        access: [{ permission: "ai.read", feature: "assistant" }, { permission: "settings.manage", feature: "whatsapp" }] },
+      { labelKey: "navigation.automaticTasks", to: "/configuracion/tareas-automaticas", icon: ClockIcon, permission: "settings.manage" },
+    ] },
+    { labelKey: "navigation.aiAndBusiness", icon: BookIcon, children: [
+      { labelKey: "navigation.ai", to: "/configuracion/ia", icon: SparklesIcon, permission: "ai.read", feature: "assistant" },
+      { labelKey: "navigation.businessInformation", to: "/configuracion/negocio", icon: StoreIcon, permission: "ai.business.read", feature: "assistant" },
+    ] },
+    { labelKey: "navigation.modules", icon: PackageIcon, children: [
+      { labelKey: "navigation.whatsappSettings", to: "/configuracion/whatsapp", icon: PublicWhatsAppIcon, permission: "settings.manage", feature: "whatsapp" },
+      { labelKey: "navigation.formSettings", to: "/configuracion/formularios", icon: FormIcon, permission: "settings.manage", feature: "forms" },
+      { labelKey: "navigation.helpdeskSettings", to: "/configuracion/soporte", icon: HelpIcon, permission: "settings.manage", feature: "helpdesk" },
+    ] },
+    { labelKey: "navigation.integrations", icon: LinkIcon, children: [
+      { labelKey: "navigation.arca", to: "/configuracion/arca", icon: ReceiptIcon, permission: "arca.read", feature: "arca" },
       { labelKey: "navigation.externalDatabases", to: "/configuracion/bases-externas", icon: DatabaseIcon,
         permission: "externaldatabases.read", feature: "external-databases" },
       { labelKey: "navigation.mcp", to: "/configuracion/mcp", icon: PlugIcon, permission: "mcp.read", feature: "mcp", compactChildTrail: true },
     ] },
+    { labelKey: "navigation.usage", to: "/configuracion/consumo", icon: ChartIcon,
+      access: [{ permission: "ai.read", feature: "assistant" }, { permission: "settings.manage", feature: "whatsapp" }] },
   ],
 };
 

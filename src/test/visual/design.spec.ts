@@ -1,6 +1,40 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { closingLine, expectColumnLines, expectRightAligned, expectWordsWhole } from "./tableColumns";
 
+for (const language of ["es", "en"] as const) {
+  for (const width of [1440, 390, 320]) {
+    test(`administration menu by topic in ${language} at ${width}px`, async ({ page }) => {
+      const es = language === "es";
+      const mobile = width < 768;
+      await page.setViewportSize({ width, height: 900 });
+      await openScreen(page, "/configuracion", language, "administration-menu");
+      const toggle = page.getByRole("button", { name: es ? "Menú de navegación" : "Navigation menu", exact: true });
+      if (mobile) await toggle.click();
+      const main = es ? "Navegación principal" : "Main navigation";
+      const admin = es ? "Administración" : "Administration";
+      const menu = page.getByRole("navigation", { name: mobile ? main : admin, exact: true });
+      await expect(menu.getByRole("link", { name: "General", exact: true })).toHaveAttribute("aria-current", "page");
+      for (const name of es ? ["IA y negocio", "Módulos", "Integraciones"] : ["AI and business", "Modules", "Integrations"]) {
+        await menu.getByRole("button", { name, exact: true }).click();
+      }
+      const links = menu.locator('a[href^="/configuracion"]');
+      await expect(links).toHaveCount(12);
+      for (const link of await links.all()) await expectWordsWhole(link);
+      await expectWordsWhole(menu.getByRole("button", { name: es ? "Configuración" : "Settings", exact: true }));
+      // The desktop close button straddles the panel edge. Check the lists that actually contain the links.
+      expect(await menu.getByRole("list").evaluateAll(lists => lists.every(list => list.scrollWidth <= list.clientWidth))).toBe(true);
+      await page.mouse.move(0, 0);
+      await expect(menu).toHaveScreenshot(`administration-menu-${language}-${width}.png`);
+      await menu.getByRole("link", { name: es ? "Apariencia" : "Appearance", exact: true }).click();
+      await expect(page.getByRole("heading", { level: 1, name: es ? "Apariencia" : "Appearance" })).toBeVisible();
+      if (mobile) {
+        await expect(toggle).toHaveAttribute("aria-expanded", "false");
+        await expect(menu).not.toBeInViewport();
+      }
+    });
+  }
+}
+
 test("keyboard focus in the menu stays visible and distinct from the current page", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openScreen(page, "/usuarios");

@@ -276,9 +276,13 @@ diálogo o panel) y **grupo** (rotula una lista sin caja, como una sección del 
   `button` con `aria-expanded` e hijos indentados con guía vertical, ícono y sangría; vive en el menú lateral, no en
   pestañas del encabezado. Un grupo rotulado (`ADMINISTRACIÓN` en versalitas) sigue siendo posible para lo de todos los
   días; Administración ya no lo usa.
-- **Administración abre un panel propio** (224 px, `subnavigation-surface`) con `Gestión de usuarios` y `Configuración`.
+- **Administración abre un panel propio** (224 px, `subnavigation-surface`). Desde el 2026-12-16 agrupa los destinos por tema,
+  con un ícono propio para cada ajuste. Después de Gestión de usuarios vienen Configuración (General, Apariencia y Tareas
+  automáticas), IA y negocio (Inteligencia artificial e Información del negocio), Módulos (WhatsApp, Formularios y Soporte)
+  e Integraciones (ARCA, Bases externas y Conexiones MCP). Consumo tiene acceso directo al final del panel.
   Se abre solo en sus rutas y se cierra al salir; adentro, con el mismo botón o la flecha del borde, que esconde la de
-  contraer el menú. En el teléfono no hay panel: se despliega en el cajón.
+  contraer el menú. En el teléfono se despliega en el cajón. El cajón mide hasta 17 rem para que las palabras de los
+  submenús entren enteras y deja al menos 2,75 rem a la derecha para cerrarlo con un toque.
 - **Los grupos arrancan plegados y el activo se despliega solo**, calculado en el render; solo se abre el activo. El
   plegado manual no se recuerda; la barra contraída sí. `layouts/navigation.ts` abastece panel, cajón y barra contraída.
 - **Agrupar no cambia rutas:** `/usuarios` y `/roles` no se anidan; enlaces guardados y `returnUrl` siguen igual.

@@ -622,7 +622,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, isMobile, mobileOpen, on
           "navigation-surface relative flex flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)]",
           isMobile
             ? cn(
-                "fixed top-12 bottom-0 left-0 z-50 w-55 transition-transform duration-200",
+                "fixed top-12 bottom-0 left-0 z-50 w-68 max-w-[calc(100%-2.75rem)] transition-transform duration-200",
                 mobileOpen ? "translate-x-0" : "-translate-x-full",
               )
             // z-30: la flecha de colapsar sale por fuera del borde derecho, y sin esto queda tapada por la
