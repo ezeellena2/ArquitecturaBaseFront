@@ -152,5 +152,26 @@
     "LimitExceeded": "the answer exceeded the assistant's limits.",
     "CredentialUnavailable": "we could not read the saved key: replace it.",
     "other": "the provider or the model did not complete the check."
+  },
+  "comparison": {
+    "label": "Estimated model comparison",
+    "workload": "Average: {{daily}} consultations/day · 30-day projection: {{monthly}} consultations",
+    "limitedSample_one": "Limited sample ({{days}} day)",
+    "limitedSample_other": "Limited sample ({{days}} days)",
+    "helpMonth": "Calculated from official catalog tariffs and the {{month}} workload (including days without consultations): average of {{input}} input tokens, {{output}} output tokens and {{calls}} provider API calls per consultation.",
+    "helpMonthCached": "Calculated from official catalog tariffs and the {{month}} workload (including days without consultations): average of {{input}} input tokens ({{cached}} cached), {{output}} output tokens and {{calls}} provider API calls per consultation.",
+    "helpLimited": "There is no complete month with recent activity yet; calculated from available complete days: average of {{input}} input tokens, {{output}} output tokens and {{calls}} provider API calls per consultation.",
+    "helpLimitedCached": "There is no complete month with recent activity yet; calculated from available complete days: average of {{input}} input tokens ({{cached}} cached), {{output}} output tokens and {{calls}} provider API calls per consultation.",
+    "modelColumn": "Model",
+    "perConsultationColumn": "Estimated cost per consultation",
+    "dailyColumn": "Estimated daily cost",
+    "monthlyColumn": "Estimated monthly cost (30 days)",
+    "deltaColumn": "Savings or increase",
+    "currentModel": "{{model}} (current)",
+    "usd": "USD {{amount}}",
+    "saving": "{{percent}} savings",
+    "increase": "+{{percent}} increase",
+    "noChange": "0%",
+    "insufficient": "Insufficient data"
   }
 }

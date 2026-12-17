@@ -152,5 +152,26 @@
     "LimitExceeded": "la respuesta superó los límites del asistente.",
     "CredentialUnavailable": "no pudimos leer la clave guardada: reemplazala.",
     "other": "el proveedor o el modelo no completaron la prueba."
+  },
+  "comparison": {
+    "label": "Comparación estimativa de modelos",
+    "workload": "Promedio: {{daily}} consultas/día · Proyección mensual (30 días): {{monthly}} consultas",
+    "limitedSample_one": "Muestra limitada ({{days}} día)",
+    "limitedSample_other": "Muestra limitada ({{days}} días)",
+    "helpMonth": "Calculado con las tarifas oficiales del catálogo y el historial de {{month}} (incluyendo días sin consultas): promedio de {{input}} tokens de entrada, {{output}} de salida y {{calls}} llamadas al proveedor por consulta.",
+    "helpMonthCached": "Calculado con las tarifas oficiales del catálogo y el historial de {{month}} (incluyendo días sin consultas): promedio de {{input}} tokens de entrada ({{cached}} en caché), {{output}} de salida y {{calls}} llamadas al proveedor por consulta.",
+    "helpLimited": "Todavía no hay un mes completo con actividad reciente; calculado con los días completos disponibles: promedio de {{input}} tokens de entrada, {{output}} de salida y {{calls}} llamadas al proveedor por consulta.",
+    "helpLimitedCached": "Todavía no hay un mes completo con actividad reciente; calculado con los días completos disponibles: promedio de {{input}} tokens de entrada ({{cached}} en caché), {{output}} de salida y {{calls}} llamadas al proveedor por consulta.",
+    "modelColumn": "Modelo",
+    "perConsultationColumn": "Costo estimado por consulta",
+    "dailyColumn": "Costo estimado diario",
+    "monthlyColumn": "Costo estimado mensual (30 días)",
+    "deltaColumn": "Ahorro o incremento",
+    "currentModel": "{{model}} (actual)",
+    "usd": "USD {{amount}}",
+    "saving": "{{percent}} de ahorro",
+    "increase": "+{{percent}} de incremento",
+    "noChange": "0%",
+    "insufficient": "Sin datos suficientes"
   }
 }

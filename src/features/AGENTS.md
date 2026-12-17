@@ -8,7 +8,7 @@ Cada área contiene páginas, componentes, API y errores propios. `auth` muestra
 
 `helpdesk` es «Soporte»: los pedidos al soporte de la app (SO1 a SO5), con el módulo opcional instalado y sus permisos.
 
-`usage` muestra el consumo de IA y WhatsApp de un mes (Configuración › Consumo, CO1-B), con una zona por módulo y los precios de los modelos.
+`usage` muestra el gasto informado por los proveedores y las estadísticas de utilización de IA y WhatsApp de un mes (Configuración › Consumo, CO1-B), con una zona por módulo.
 
 `external-databases` administra y prueba las conexiones externas de sólo lectura desde Configuración. Tiene [guía propia](external-databases/AGENTS.md).
 

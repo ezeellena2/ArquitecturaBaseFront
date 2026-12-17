@@ -1,13 +1,9 @@
 import { describe, expect, it } from "vitest";
 import aiUsage from "@/test/fixtures/usage-http/ai-usage.json" with { type: "json" };
-import emptyAiUsage from "@/test/fixtures/usage-http/ai-usage-empty.json" with { type: "json" };
-import whatsAppUsage from "@/test/fixtures/usage-http/whatsapp-usage.json" with { type: "json" };
-import unconfigured from "@/test/fixtures/usage-http/whatsapp-usage-unconfigured.json" with { type: "json" };
-import type { AiModelUsage, AiUsage, WhatsAppUsage } from "./api/usage";
-import { aiEstimatedCost, aiTotals, categoryKey, chosenMonth, currentMonth, monthTotal, recentMonths } from "./usageModel";
+import type { AiModelUsage, AiUsage } from "./api/usage";
+import { aiTotals, categoryKey, chosenMonth, currentMonth, recentMonths } from "./usageModel";
 
 const ai = aiUsage as AiUsage;
-const whatsapp = whatsAppUsage as WhatsAppUsage;
 const model = (changes: Partial<AiModelUsage>): AiModelUsage => ({ ...ai.models[0]!, ...changes });
 
 // Consumo (CO1-B): the month of the business, in the time zone of the general settings (PR16).
@@ -43,36 +39,6 @@ describe("the AI of a month", () => {
     expect(aiTotals([model({ inputTokens: null, outputTokens: null, audioSeconds: null })]))
       .toEqual({ requests: 1284, inputTokens: null, outputTokens: null, audioSeconds: null });
     expect(aiTotals([])).toEqual({ requests: 0, inputTokens: null, outputTokens: null, audioSeconds: null });
-  });
-
-  it("estimates the cost with the models that have a price", () => {
-    expect(aiEstimatedCost(ai)).toBe(4.76);
-    expect(aiEstimatedCost(emptyAiUsage as AiUsage)).toBe(0);
-  });
-
-  it("has no estimate when no model of the month has a price", () => {
-    const unpriced: AiUsage = { ...ai, models: [model({ price: null, estimatedCostUsd: null })], totalEstimatedCostUsd: 0, unpricedModels: 1 };
-    expect(aiEstimatedCost(unpriced)).toBeNull();
-  });
-});
-
-describe("the total of the month", () => {
-  it("adds the AI and WhatsApp when both arrived and WhatsApp is in dollars", () => {
-    expect(monthTotal(ai, whatsapp)).toBeCloseTo(17.66, 10);
-  });
-
-  it("is not shown without one of the two zones", () => {
-    expect(monthTotal(undefined, whatsapp)).toBeNull();
-    expect(monthTotal(ai, undefined)).toBeNull();
-  });
-
-  it("is not shown when WhatsApp is in another currency or has no number", () => {
-    expect(monthTotal(ai, { ...whatsapp, currency: "ARS" })).toBeNull();
-    expect(monthTotal(ai, unconfigured as WhatsAppUsage)).toBeNull();
-  });
-
-  it("is not shown when the AI has no estimate", () => {
-    expect(monthTotal({ ...ai, models: [model({ price: null, estimatedCostUsd: null })], totalEstimatedCostUsd: 0, unpricedModels: 1 }, whatsapp)).toBeNull();
   });
 });
 

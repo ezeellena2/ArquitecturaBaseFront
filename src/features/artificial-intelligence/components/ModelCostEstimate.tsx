@@ -1,64 +1,147 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { aiUsageKey, fetchAiUsage } from "@/shared/api/aiUsage";
 import { useSystemPresentation } from "@/shared/api/presentation";
-import { averageRequestUsd, formatRequestCost } from "@/shared/lib/aiRequestCost";
-import { currentMonth } from "@/shared/lib/businessMonth";
+import { formatMonth } from "@/shared/lib/dateTime";
 import { formatNumber, formatPercent } from "@/shared/lib/numberFormat";
+import { Badge } from "@/shared/ui/badge";
 import { InfoTip } from "@/shared/ui/InfoTip";
 import { Surface } from "@/shared/ui/Surface";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from "@/shared/ui/table";
-import type { AiConnection } from "../api/aiConnection";
+import { aiWorkloadQueryKey, fetchAiWorkload, type AiConnection, type AiModel, type AiProvider } from "../api/aiConnection";
+import { buildModelComparison, formatConsultationUsd, formatPeriodUsd, type CostChange } from "../modelCostComparison";
 
-type Model = Pick<AiConnection, "provider" | "model">;
-
-export function ModelCostEstimate({ provider, model, saved }: Model & { saved: Model }) {
-  const { t, i18n } = useTranslation("usage");
+export function ModelCostEstimate({
+  provider,
+  model,
+  endpoint,
+  saved,
+  catalogModels,
+}: {
+  provider: AiProvider;
+  model: string;
+  endpoint: string | null;
+  saved: Pick<AiConnection, "provider" | "model" | "endpoint" | "unsupportedProvider">;
+  catalogModels?: readonly AiModel[];
+}) {
+  const { t, i18n } = useTranslation("artificialIntelligence");
   const { data: presentation } = useSystemPresentation();
-  const month = presentation ? currentMonth(new Date(), presentation.defaultTimeZoneId) : "";
-  const enabled = !!month && !!presentation?.installedFeatures?.includes("assistant");
-  const usage = useQuery({ queryKey: aiUsageKey(month), queryFn: ({ signal }) => fetchAiUsage(month, signal),
-    enabled });
-  if (!enabled || !usage.data || usage.isError) return null;
+  const enabled = !!presentation?.installedFeatures?.includes("assistant");
+  const workloadQuery = useQuery({
+    queryKey: aiWorkloadQueryKey,
+    queryFn: ({ signal }) => fetchAiWorkload(signal),
+    enabled,
+    staleTime: 60_000,
+  });
 
-  const selected = usage.data.models.find(row => row.provider === provider && row.model === model);
-  const average = selected && averageRequestUsd(selected);
-  if (!selected || average == null) {
-    const state = !selected ? "estimate.empty" : !selected.price || selected.estimatedCostUsd === null ? "estimate.unpriced" : "estimate.incomplete";
-    return <p className="text-sm text-[var(--color-content-muted)]">{t(state)}</p>;
+  if (!enabled || workloadQuery.isPending) return null;
+  if (workloadQuery.isError || !workloadQuery.data) {
+    return <p role="status" className="text-sm text-[var(--color-content-muted)]">{t("comparison.insufficient")}</p>;
   }
 
-  // Compare prices on the same workload. A short request on one model and a long one on another would bias the saving.
-  const previous = provider === saved.provider ? usage.data.models.find(row => row.provider === provider && row.model === saved.model) : undefined;
-  const reference = previous && previous !== selected ? averageRequestUsd(selected, previous.price) : null;
+  const sameCatalog = saved.provider === provider && (saved.endpoint ?? "").trim() === (endpoint ?? "").trim();
+  const comparison = buildModelComparison({
+    selected: { provider, model, endpoint },
+    saved,
+    workload: workloadQuery.data.workload,
+    selectedCatalogModels: catalogModels,
+    savedCatalogModels: sameCatalog ? catalogModels : undefined,
+    publicTariffs: workloadQuery.data.tariffs,
+  });
+
+  if (comparison.status === "insufficient") {
+    return <p role="status" className="text-sm text-[var(--color-content-muted)]">{t("comparison.insufficient")}</p>;
+  }
+
   const language = i18n.language;
-  const usd = (value: number) => t("usd", { amount: formatRequestCost(value, language) });
-  const volume = 10_000;
-  const label = t("estimate.title", { count: selected.requests });
-  const rows = [{ name: model, cost: average }];
-  if (previous && reference !== null) rows.push({ name: previous.model, cost: reference });
-  return <div className="flex max-w-2xl flex-col gap-1.5">
-    <div className="flex items-center gap-1 text-sm text-[var(--color-content-muted)]">
-      {label}
-      <InfoTip label={t("common:actions.moreInfo", { label })} text={t("estimate.help")} />
+  const dailyText = formatNumber(comparison.averageDailyConsultations, language, { maximumFractionDigits: 1 });
+  const monthlyText = formatNumber(comparison.projectedMonthlyConsultations, language, { maximumFractionDigits: 1 });
+  const inputText = formatNumber(Math.round(comparison.averageInputTokensPerConsultation), language);
+  const outputText = formatNumber(Math.round(comparison.averageOutputTokensPerConsultation), language);
+  const callsText = formatNumber(comparison.averageProviderCallsPerConsultation, language, { maximumFractionDigits: 1 });
+  const cachedTokens = comparison.averageCachedInputTokensPerConsultation;
+  const hasCached = cachedTokens !== null && cachedTokens > 0;
+  const cachedText = hasCached ? formatNumber(Math.round(cachedTokens), language) : "";
+  const monthLabel = comparison.sampleMonth ? (formatMonth(comparison.sampleMonth, language) ?? comparison.sampleMonth) : "";
+
+  const helpText = comparison.limitedSample
+    ? t(hasCached ? "comparison.helpLimitedCached" : "comparison.helpLimited", {
+        input: inputText,
+        cached: cachedText,
+        output: outputText,
+        calls: callsText,
+      })
+    : t(hasCached ? "comparison.helpMonthCached" : "comparison.helpMonth", {
+        month: monthLabel,
+        input: inputText,
+        cached: cachedText,
+        output: outputText,
+        calls: callsText,
+      });
+
+  const tableLabel = t("comparison.label");
+  const workloadLabel = t("comparison.workload", { daily: dailyText, monthly: monthlyText });
+  const usd = (amount: string) => t("comparison.usd", { amount });
+
+  function renderDelta(change: CostChange) {
+    if (change.kind === "baseline") return <span className="text-[var(--color-content-muted)]">—</span>;
+    if (change.kind === "insufficient") return <span className="text-[var(--color-content-muted)]">{t("comparison.insufficient")}</span>;
+    if (change.kind === "equal") return t("comparison.noChange");
+    const percent = formatPercent(change.share, language, { maximumFractionDigits: 1 });
+    return change.kind === "saving"
+      ? t("comparison.saving", { percent })
+      : t("comparison.increase", { percent });
+  }
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[var(--color-content-muted)]">
+        <span>
+          {workloadLabel}{" "}
+          <span className="inline-flex align-middle">
+            <InfoTip label={t("common:actions.moreInfo", { label: tableLabel })} text={helpText} />
+          </span>
+        </span>
+        {comparison.limitedSample ? (
+          <Badge variant="warning">
+            {t("comparison.limitedSample", {
+              count: comparison.sampleDays,
+              days: formatNumber(comparison.sampleDays, language),
+            })}
+          </Badge>
+        ) : null}
+      </div>
+      <Surface>
+        <Table aria-label={tableLabel} scrollLabel={tableLabel}>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">{t("comparison.modelColumn")}</TableHead>
+              <TableHead scope="col" numeric>{t("comparison.perConsultationColumn")}</TableHead>
+              <TableHead scope="col" numeric>{t("comparison.dailyColumn")}</TableHead>
+              <TableHead scope="col" numeric>{t("comparison.monthlyColumn")}</TableHead>
+              <TableHead scope="col" numeric>{t("comparison.deltaColumn")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {comparison.rows.map(row => (
+              <TableRow key={row.key}>
+                <TableRowHeader className="px-4 font-medium whitespace-nowrap">
+                  {row.role === "current" ? t("comparison.currentModel", { model: row.model }) : row.model}
+                </TableRowHeader>
+                <TableCell numeric>
+                  {row.costs ? usd(formatConsultationUsd(row.costs.perConsultationUsd, language)) : <span className="text-[var(--color-content-muted)]">{t("comparison.insufficient")}</span>}
+                </TableCell>
+                <TableCell numeric>
+                  {row.costs ? usd(formatPeriodUsd(row.costs.dailyUsd, language)) : <span className="text-[var(--color-content-muted)]">{t("comparison.insufficient")}</span>}
+                </TableCell>
+                <TableCell numeric>
+                  {row.costs ? usd(formatPeriodUsd(row.costs.monthlyUsd, language)) : <span className="text-[var(--color-content-muted)]">{t("comparison.insufficient")}</span>}
+                </TableCell>
+                <TableCell numeric>{renderDelta(row.change)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Surface>
     </div>
-    <Surface>
-      <Table aria-label={label} scrollLabel={label}>
-        <TableHeader><TableRow>
-          <TableHead scope="col">{t("ai.model")}</TableHead>
-          <TableHead scope="col" numeric>{t("ai.average")}</TableHead>
-          <TableHead scope="col" numeric>{t("estimate.volume", { count: volume })}</TableHead>
-          {reference ? <TableHead scope="col" numeric>{t("estimate.saving")}</TableHead> : null}
-        </TableRow></TableHeader>
-        <TableBody>{rows.map(({ name, cost }, index) => (
-          <TableRow key={index ? "saved" : "selected"}>
-            <TableRowHeader className="px-4 font-medium">{index ? t("estimate.saved", { model: name }) : name}</TableRowHeader>
-            <TableCell numeric>{usd(cost)}</TableCell>
-            <TableCell numeric>{t("usd", { amount: formatNumber(cost * volume, language, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}</TableCell>
-            {reference ? <TableCell numeric>{index ? "—" : formatPercent(1 - average / reference, language, { maximumFractionDigits: 1 })}</TableCell> : null}
-          </TableRow>
-        ))}</TableBody>
-      </Table>
-    </Surface>
-  </div>;
+  );
 }

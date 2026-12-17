@@ -1,5 +1,16 @@
-export { currentMonth } from "@/shared/lib/businessMonth";
-import type { AiModelUsage, AiUsage, WhatsAppUsage } from "./api/usage";
+import type { AiModelUsage } from "./api/usage";
+
+/** The current month (`yyyy-MM`) in the time zone of the business (`defaultTimeZoneId`), or UTC if the browser rejects it. */
+export function currentMonth(now: Date, timeZone: string): string {
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit" }).formatToParts(now);
+  } catch {
+    parts = new Intl.DateTimeFormat("en-CA", { timeZone: "UTC", year: "numeric", month: "2-digit" }).formatToParts(now);
+  }
+  const part = (type: string) => parts.find(item => item.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}`;
+}
 
 /** How many months the month list offers, the current one first. */
 export const offeredMonths = 12;
@@ -39,18 +50,6 @@ export function aiTotals(models: readonly AiModelUsage[]): AiTotals {
     outputTokens: sumKnown(models.map(model => model.outputTokens)),
     audioSeconds: sumKnown(models.map(model => model.audioSeconds)),
   };
-}
-
-/** The estimate of the month with the prices loaded (PR13); none when the month has models and none of them has a price. */
-export function aiEstimatedCost(usage: AiUsage): number | null {
-  return usage.models.length > 0 && usage.models.every(model => model.estimatedCostUsd === null) ? null : usage.totalEstimatedCostUsd;
-}
-
-/** «Total del mes»: only with both zones read, WhatsApp in dollars and an estimate of the AI; otherwise it is not shown. */
-export function monthTotal(ai: AiUsage | undefined, whatsapp: WhatsAppUsage | undefined): number | null {
-  if (!ai || ai.providerCosts || ai.openAiProjectCost || !whatsapp || !whatsapp.configured || whatsapp.currency !== "USD") return null;
-  const estimate = aiEstimatedCost(ai);
-  return estimate === null ? null : estimate + whatsapp.totalCost;
 }
 
 const categories = new Map<string, string>([

@@ -7,8 +7,8 @@ import { usePermissions } from "@/auth/usePermissions";
 import { useSystemPresentation } from "@/shared/api/presentation";
 import { useQueryUpdate } from "@/shared/hooks/useQueryUpdate";
 import { formatMonth } from "@/shared/lib/dateTime";
+import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
-import { IconButton } from "@/shared/ui/IconButton";
 import { RefreshIcon } from "@/shared/ui/icons";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { ForbiddenPage } from "@/shared/ui/ForbiddenPage";
@@ -23,10 +23,9 @@ import { chosenMonth, currentMonth, recentMonths } from "../usageModel";
 import { isForbidden } from "../zoneState";
 
 /**
- * Administración › Configuración › Consumo (CO1-B, 2026-11-27): what the AI and WhatsApp spent in a month of the business, to work out
- * what each installation costs. The month goes in the address (`mes`, the current one by default) and the list offers the last
- * twelve. The zone of the AI asks for `ai.read` with its module, and the one of WhatsApp for `settings.manage` with its module (PR15):
- * with one, only that zone; with none, «No tenés permiso».
+ * Administración › Configuración › Consumo: provider-reported spend and utilization statistics of AI and WhatsApp for a business month.
+ * The month goes in the address (`mes`, the current one by default) and the list offers the last twelve. The AI zone requires `ai.read`
+ * with its module, and WhatsApp requires `settings.manage` with its module (PR15): with one, only that zone; with none, «No tenés permiso».
  */
 export function UsagePage() {
   const { t, i18n } = useTranslation("usage");
@@ -66,20 +65,23 @@ export function UsagePage() {
   const monthLabel = formatMonth(month, i18n.language) ?? month;
   return (
     <Page title={t("title")} actions={
-      <span className="flex items-center gap-2">
-        <span id={monthLabelId} className="text-sm text-[var(--color-content-muted)]">{t("month")}</span>
-        <Picker className="w-32" label={t("month")} labelledBy={monthLabelId} value={month}
-          options={months.map(option => ({ id: option, label: formatMonth(option, i18n.language) ?? option }))}
-          // The current month is the default and does not go in the address.
-          onChange={value => update({ mes: value === months[0] ? undefined : value })} />
-        <IconButton variant="outline" label={t(refreshing ? "refreshing" : "refresh")} pending={refreshing} onClick={refresh}>
-          <RefreshIcon />
-        </IconButton>
-      </span>
+      <>
+        <span className="flex items-center gap-2">
+          <span id={monthLabelId} className="text-sm text-[var(--color-content-muted)]">{t("month")}</span>
+          <Picker className="w-28 sm:w-32" label={t("month")} labelledBy={monthLabelId} value={month}
+            options={months.map(option => ({ id: option, label: formatMonth(option, i18n.language) ?? option }))}
+            // The current month is the default and does not go in the address.
+            onChange={value => update({ mes: value === months[0] ? undefined : value })} />
+        </span>
+        <Button type="button" variant="outline" disabled={refreshing} aria-busy={refreshing || undefined} onClick={refresh}>
+          <RefreshIcon className={cn("size-4", refreshing && "animate-spin motion-reduce:animate-none")} />
+          {t(refreshing ? "refreshing" : "refresh")}
+        </Button>
+      </>
     }>
       <div className="flex flex-col gap-4">
         <UsageSummary monthLabel={monthLabel} ai={aiShown ? ai : undefined} whatsapp={whatsappShown ? whatsapp : undefined} />
-        {aiShown ? <AiUsageZone query={ai} month={month} monthLabel={monthLabel} canManagePrices={has("ai.manage")} /> : null}
+        {aiShown ? <AiUsageZone query={ai} monthLabel={monthLabel} /> : null}
         {whatsappShown ? <WhatsAppUsageZone query={whatsapp} monthLabel={monthLabel} /> : null}
       </div>
     </Page>

@@ -17,8 +17,23 @@ beforeEach(() => {
   queryClient.clear(); writes = []; tests = [];
   current = { provider: "OpenAI", model: "fictional-model", hasCredential: true, enabled: true, revision: 1, providers: ["OpenAI", "Anthropic"], conversationRetentionDays: 30, conversationRetentionCeilingDays: 30 };
   server.use(http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["ai.read", "ai.manage"] })),
-    http.get("/api/ai/usage", ({ request }) => HttpResponse.json({ month: new URL(request.url).searchParams.get("month"),
-      models: [], totalEstimatedCostUsd: 0, unpricedModels: 0, unknownUsageRequests: 0 })),
+    http.get("/api/ai/connection/workload", () => HttpResponse.json({
+      workload: {
+        hasSufficientData: false,
+        limitedSample: false,
+        sampleMonth: null,
+        sampleDays: 0,
+        totalConsultations: 0,
+        averageDailyConsultations: null,
+        projectedMonthlyConsultations: null,
+        averageInputTokensPerConsultation: null,
+        averageOutputTokensPerConsultation: null,
+        averageCachedInputTokensPerConsultation: null,
+        averageCacheWriteTokensPerConsultation: null,
+        averageProviderCallsPerConsultation: null,
+      },
+      tariffs: [],
+    })),
     http.get("/api/ai/connection", () => HttpResponse.json(current)),
     http.post("/api/ai/connection/models", () => HttpResponse.json({ provider: current.provider, revision: current.revision, models: [] })),
     http.put("/api/ai/connection", async ({ request }) => { const body = await request.json() as AiSaveRequest; writes.push(body); current = { ...current, provider: body.provider, model: body.model, enabled: body.enabled, hasCredential: body.credentialChange !== "Remove", revision: current.revision + 1, conversationRetentionDays: body.conversationRetentionDays }; return HttpResponse.json({ requestId: body.requestId, connection: current }); }),
@@ -50,23 +65,63 @@ async function chooseModel(name: string) {
 }
 
 describe("AI settings", () => {
-  it("compares the selected model using the same tokens without saving or calling the provider", async () => {
-    const usage = { provider: "OpenAI", requests: 1, inputTokens: 18265, outputTokens: 242, audioSeconds: null, estimatedCostUsd: 0, unknownUsageRequests: 0 };
-    const price = (input: number) => ({ inputUsdPerMillion: input, outputUsdPerMillion: input * 5, audioUsdPerMinute: null, revision: 1 });
-    server.use(http.get("/api/ai/usage", () => HttpResponse.json({ month: "2026-12", totalEstimatedCostUsd: 0.02, unpricedModels: 0, unknownUsageRequests: 0,
-      models: [{ ...usage, model: current.model, inputTokens: 9000, outputTokens: 200, price: price(2), estimatedCostUsd: 0.02 },
-        { ...usage, model: "second", price: price(0.1) }, { ...usage, provider: "Anthropic", model: "third", price: price(3) }] })),
-      http.post("/api/ai/connection/models", () => HttpResponse.json({ provider: current.provider, revision: 1,
-        models: [current.model, "second", "third"].map(id => ({ id, displayName: id })) })));
+  it("compares the selected model against the saved one on the installation workload without manual prices or provider calls", async () => {
+    server.use(
+      http.get("/api/ai/connection/workload", () => HttpResponse.json({
+        workload: {
+          hasSufficientData: true,
+          limitedSample: true,
+          sampleMonth: null,
+          sampleDays: 5,
+          totalConsultations: 20,
+          averageDailyConsultations: 4,
+          projectedMonthlyConsultations: 120,
+          averageInputTokensPerConsultation: 18_265,
+          averageOutputTokensPerConsultation: 242,
+          averageCachedInputTokensPerConsultation: 8_265,
+          averageCacheWriteTokensPerConsultation: null,
+          averageProviderCallsPerConsultation: 2,
+        },
+        tariffs: [
+          { id: "openai/fictional-model", pricing: { inputUsdPerMillion: 2, outputUsdPerMillion: 10, cachedInputUsdPerMillion: 1 } },
+          { id: "openai/never-used-mini", pricing: { inputUsdPerMillion: 0.1, outputUsdPerMillion: 0.5 } },
+          { id: "openai/premium-model", pricing: { inputUsdPerMillion: 5, outputUsdPerMillion: 25 } },
+        ],
+      })),
+      http.post("/api/ai/connection/models", () => HttpResponse.json({
+        provider: current.provider,
+        revision: 1,
+        models: [current.model, "never-used-mini", "premium-model", "unknown-tariff-model"].map(id => ({ id, displayName: id })),
+      })),
+    );
     renderRouteWithProviders("/configuracion/ia");
-    expect(await screen.findByText("USD 0,02")).toBeVisible();
-    await chooseModel("second");
+    expect(await screen.findByText("Promedio: 4 consultas/día · Proyección mensual (30 días): 120 consultas")).toBeVisible();
+    expect(screen.getByText("Muestra limitada (5 días)")).toBeVisible();
+    const table = screen.getByRole("table", { name: "Comparación estimativa de modelos" });
+    expect(within(table).getAllByRole("columnheader").map(col => col.textContent)).toEqual([
+      "Modelo",
+      "Costo estimado por consulta",
+      "Costo estimado diario",
+      "Costo estimado mensual (30 días)",
+      "Ahorro o incremento",
+    ]);
+    // Current saved model with differentiated cache read tariff: (10,000 * 2 + 8,265 * 1 + 242 * 10) / 1M = 0.030685
+    expect(within(table).getByText("fictional-model (actual)")).toBeVisible();
+    expect(within(table).getByText("USD 0,030685")).toBeVisible();
+
+    // Select a model that has NEVER been used before: applies official catalog tariff to the same workload
+    await chooseModel("never-used-mini");
     expect(await screen.findByText("USD 0,001948")).toBeVisible();
-    expect(screen.getByText("USD 19,48")).toBeVisible();
-    expect(screen.getByText("95%")).toBeVisible();
-    await chooseModel("third");
-    expect(screen.queryByText("USD 0,001948")).not.toBeInTheDocument();
-    expect(screen.getByText("Sin consultas este mes")).toBeVisible();
+    expect(screen.getByText("93,7% de ahorro")).toBeVisible();
+
+    // Select a more expensive model: shows percentage increase
+    await chooseModel("premium-model");
+    expect(await screen.findByText("+217,3% de incremento")).toBeVisible();
+
+    // Select a model without catalog tariffs: shows Sin datos suficientes and never $0
+    await chooseModel("unknown-tariff-model");
+    expect(await screen.findByText("Sin datos suficientes")).toBeVisible();
+    expect(screen.queryByRole("table", { name: "Comparación estimativa de modelos" })).not.toBeInTheDocument();
     expect(writes).toEqual([]);
     expect(tests).toEqual([]);
   });

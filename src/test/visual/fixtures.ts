@@ -350,19 +350,35 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
       }
       return json(business);
     }
-    if (aiScenario && path === "/api/ai/usage") {
-      const modelUsage = (model: string, input: number) => ({ provider: "OpenAI", model, requests: 4, inputTokens: 40000,
-        outputTokens: 800, audioSeconds: null, unknownUsageRequests: 0, estimatedCostUsd: Math.round(4.4 * input) / 100,
-        price: { inputUsdPerMillion: input, outputUsdPerMillion: input * 5, audioUsdPerMinute: null, revision: 1 } });
-      return json({ month: requestUrl.searchParams.get("month"), totalEstimatedCostUsd: 0.09, unknownUsageRequests: 0, unpricedModels: 0,
-        models: [modelUsage("fictional-model", 2), modelUsage("fictional-next-model", 0.1)] });
-    }
     if (aiScenario && path.startsWith("/api/ai/connection")) {
+      if (request.method === "GET" && path === "/api/ai/connection/workload") {
+        return json({
+          workload: {
+            hasSufficientData: scenario !== "ai-empty",
+            limitedSample: false,
+            sampleMonth: scenario === "ai-empty" ? null : "2026-11",
+            sampleDays: scenario === "ai-empty" ? 0 : 30,
+            totalConsultations: scenario === "ai-empty" ? 0 : 120,
+            averageDailyConsultations: scenario === "ai-empty" ? null : 4,
+            projectedMonthlyConsultations: scenario === "ai-empty" ? null : 120,
+            averageInputTokensPerConsultation: scenario === "ai-empty" ? null : 10000,
+            averageOutputTokensPerConsultation: scenario === "ai-empty" ? null : 200,
+            averageCachedInputTokensPerConsultation: null,
+            averageCacheWriteTokensPerConsultation: null,
+            averageProviderCallsPerConsultation: scenario === "ai-empty" ? null : 2,
+          },
+          tariffs: [
+            { id: "openai/fictional-model", pricing: { inputUsdPerMillion: 2, outputUsdPerMillion: 10 } },
+            { id: "openai/fictional-next-model", pricing: { inputUsdPerMillion: 0.1, outputUsdPerMillion: 0.5 } },
+          ],
+        });
+      }
       if (request.method === "POST" && path.endsWith("/models")) {
         const data = await request.json() as { provider: string };
         if (data.provider === "OpenRouter") return json({ provider: data.provider, revision: ai.revision,
           models: Array.from({ length: 475 }, (_, index) => ({ id: `vendor/model-${index}:free`, displayName: `Fictional model ${index}`,
-            textGeneration: "Supported", tools: index % 2 ? "Supported" : "Unsupported" })) });
+            textGeneration: "Supported", tools: index % 2 ? "Supported" : "Unsupported",
+            pricing: { inputUsdPerMillion: 0, outputUsdPerMillion: 0 } })) });
         return json({ provider: data.provider, revision: ai.revision, models: [
           { id: "fictional-model", displayName: "Fictional model" },
           { id: "fictional-next-model", displayName: "Fictional next model" },
