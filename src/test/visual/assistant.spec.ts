@@ -59,13 +59,12 @@ for (const lang of ["es", "en"] as const)
           await expect(
             page.getByRole("textbox", { name: label, exact: true }),
           ).toBeVisible();
-        // TC4-A: the rows of a source with the same data go in a table inside its card.
-        if (scene === "answer-roles")
-          await expect(
-            page
-              .getByRole("region", { name: lang === "es" ? "Fuente verificada: Roles" : "Verified source: Roles" })
-              .getByRole("table"),
-          ).toBeVisible();
+        if (scene === "answer" || scene === "answer-roles") {
+          const answer = scene === "answer" ? /Hay 3 usuarios activos|There are 3 active users/ : /Hay 3 roles|There are 3 roles/;
+          await expect(page.getByText(answer)).toBeVisible();
+          await expect(page.getByText(/Fuente verificada|Verified source|Abrir fuente|Open source/)).toHaveCount(0);
+          await expect(page.getByRole("table")).toHaveCount(0);
+        }
         await page.evaluate(() => document.fonts.ready);
         expect(
           await page.evaluate(
@@ -110,10 +109,7 @@ for (const lang of ["es", "en"] as const)
           );
           await page.keyboard.press("Control+Enter");
           await expect(
-            page.getByRole("heading", {
-              name: lang === "es" ? "Fuente verificada" : "Verified source",
-              exact: true,
-            }),
+            page.getByText(/Hay 3 usuarios activos|There are 3 active users/),
           ).toBeVisible();
           await expect(field).toHaveValue("");
         }
@@ -125,14 +121,6 @@ for (const lang of ["es", "en"] as const)
             await page.keyboard.press("Escape");
             await expect(history).toBeFocused();
           } else await expect(page.getByRole("complementary", { name: lang === "es" ? "Conversaciones" : "Conversations", exact: true })).toBeVisible();
-          expect(
-            await page
-              .getByRole("link", {
-                name: lang === "es" ? "Abrir fuente" : "Open source",
-                exact: true,
-              })
-              .getAttribute("href"),
-          ).toBe("/usuarios");
         }
       });
     }
@@ -171,10 +159,7 @@ for (const lang of ["es", "en"] as const)
       .first()
       .click();
     await expect(
-      page.getByRole("heading", {
-        name: lang === "es" ? "Fuente verificada" : "Verified source",
-        exact: true,
-      }),
+      page.getByText(/Hay 3 usuarios activos|There are 3 active users/),
     ).toBeVisible();
     await page.goto(
       `/src/test/visual/index.html?${new URLSearchParams({ screen: "/", lang, scenario: "assistant-429" })}`,
@@ -197,7 +182,7 @@ for (const lang of ["es", "en"] as const)
     await expect(page.getByText(lang === "es" ? /Si te ampliaron el límite/ : /If your limit was raised/)).toBeVisible();
     await page.getByRole("button", { name: lang === "es" ? "Enviar" : "Send", exact: true }).click();
     await expect(field).toHaveValue("");
-    await expect(page.getByRole("heading", { name: lang === "es" ? "Fuente verificada" : "Verified source", exact: true })).toBeVisible();
+    await expect(page.getByText(/Hay 3 usuarios activos|There are 3 active users/)).toBeVisible();
   });
 
 test("assistant preserves reading position and draft on a failed GET, and deletes only after confirmation", async ({

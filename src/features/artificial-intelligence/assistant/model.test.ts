@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   createSubmission,
   projectMessages,
-  sourceDestination,
   isActiveTurn,
   proposalNeighbors,
   acceptedFileKinds,
@@ -150,13 +149,6 @@ describe("assistant confirmed state", () => {
       requestId: "r1", question: "", expectedConnectionRevision: 8, conversationId: null, expectedRevision: null, documentRequestId: "d1",
     });
     expect(createSubmission("r1", "hola", 8, undefined, "a1")).not.toHaveProperty("documentRequestId");
-  });
-  it("allows only known destinations and current source permissions", () => {
-    expect(sourceDestination("users", ["users.read"])).toBe("/usuarios");
-    expect(sourceDestination("users", [])).toBeUndefined();
-    expect(
-      sourceDestination("https://evil.example", ["users.read"]),
-    ).toBeUndefined();
   });
   it("polls only pending and running operations", () => {
     expect(isActiveTurn({ state: "pending" })).toBe(true);

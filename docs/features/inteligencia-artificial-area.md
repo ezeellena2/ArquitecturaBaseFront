@@ -36,7 +36,7 @@ Todos los textos usan assistant es/en y fechas el perfil/formatters comunes; coo
 un 429 de cuota (`Ai.Assistant.QuotaExceeded`, de consultas o de lecturas) no cuenta segundos: dice la hora en que se renueva,
 la medianoche del negocio calculada desde `retryAfter`, con `formatTimeInZone` en la zona del perfil (`quotaRenewsAtUtc`).
 Al enviar un turno, este rechazo conserva la pregunta y permite reintentar a mano si cambió la cuota. El aviso vence solo, sin sondeos ni reenvío automático. Los demás 429 y las subidas de audio y documentos conservan su espera.
-La UI compartida está en shared/ui/assistant. Las fuentes sólo abren destinos lógicos admitidos con permiso.
+La UI compartida está en shared/ui/assistant. Las consultas muestran sólo el texto de la respuesta, tanto al recibirlo como al volver al historial. Las evidencias siguen sujetas al control de acceso y nunca se presentan al usuario.
 Cada pedido muestra su espera en el control que lo envió (`Button pending` y su gerundio): el aro reemplaza la flecha
 de Enviar; «Cancelar consulta», «Consultar estado», «Repetir el mismo pedido», «Reintentar» y «Cargar anteriores»
 dicen lo que hacen; «Cancelar y continuar» apaga las otras opciones y el diálogo espera abierto, como la confirmación

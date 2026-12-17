@@ -171,7 +171,7 @@ export function createAssistantVisualFixtures(
       answer: { kind: "clarification", evidenceIds: [], text: en
         ? "What do you want me to do with this spreadsheet? I can make a new catalog with it or import it into one that already exists."
         : "¿Qué querés que haga con esta planilla? Puedo armar un catálogo nuevo con ella o importarla en uno que ya existe." } };
-  // TC4-A (2026-11-25): a source of several rows with the same data goes in a table inside its card, the number to the right.
+  // Even multi-row evidence must stay out of the answer.
   if (scenario === "assistant-answer-roles") {
     const role = (index: number, name: string, description: string, accounts: string) => ({ id: fixtureId(6, index), values: [
       { label: en ? "Role" : "Rol", value: name }, { label: en ? "Description" : "Descripción", value: description },

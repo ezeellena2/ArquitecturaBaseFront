@@ -775,7 +775,8 @@ Capturas, decisiones, alcance, piezas y estado: [formularios-whatsapp.md](formul
   no `chosen-board` ni la integración rechazada (que lo recomponía como formulario).
 - El marco ocupa el contenido de `Page` (viewport solo acá). Hilo/editor de 672 px en una columna de 704 px. Vacío:
   bienvenida y editor centrados, sugerencias debajo. Conversando: pregunta a la derecha, respuesta a la izquierda sin
-  tarjeta, fuentes tipadas debajo y editor redondeado al pie, con envío por flecha.
+  tarjeta y editor redondeado al pie, con envío por flecha. Inicio muestra sólo el texto de la respuesta, también en
+  el historial. Nunca agrega fuentes, tablas, enlaces ni indicadores de resultado parcial a partir de las evidencias.
 - Disponibilidad junto al editor, sin panel exterior ni banda Conversación. Sin regeneración. Desde el 2026-11-04 (IA4) el
   micrófono va a la izquierda de la flecha cuando Inicio acepta audio: «Grabando · 0:12» con «Descartar» y «Detener», el
   audio listo para escucharlo antes de mandarlo con «Agregá un texto, si querés…», y en el hilo el audio con «Escuchar» y la
@@ -1165,7 +1166,6 @@ del detalle de una respuesta. La regla quedó en [Lecturas](#lecturas).
 | Sugerencias de «Qué sugerir después», plegadas y en el historial | Pasos: el formulario y cómo se ofrece, cuándo (con «La IA decide»), si y los datos que pasan como etiquetas; el historial cuenta las condiciones y los datos | `StepList`, `ConditionLines`, `DataTag` |
 | Chat de WhatsApp: «Por qué lo mandó» y lo prellenado de una sugerencia | Dos columnas, debajo del motivo y de «Prellenado con» | `DataList` |
 | Tarjeta de una respuesta en el chat: el detalle de cada opción | Alineado con su opción, en la tabla chica de TL1-A | `FormReplyValues` |
-| Inicio: los valores de cada fuente de una respuesta del asistente | Dos columnas | `DataList` |
 | Pregunta de catálogo: lo que tiene la persona probada en «Como si lo recibiera» | Dos columnas, debajo de la cantidad de opciones | `DataList` |
 
 Quedaron para otra pasada, porque leen una comparación y no un registro, las celdas de la revisión del borrador, los
@@ -1174,8 +1174,6 @@ resolvieron el mismo día con LR2-A y LR3-A ([Comparaciones lado a lado](#compar
 
 La escena `formRules.spec` («saved rules read in steps») muestra tres reglas guardadas y una revisión del historial en
 es/en a 1440, 390 y 320, y la de sugerencias de `formLifecycle.spec` (BA6) muestra una sugerencia con condición y datos.
-Cambiaron cuatro referencias, revisadas una por una y todas por esta decisión: `assistant-answer-{es,en}-{390,320}`, con
-los valores de la fuente en dos columnas.
 
 ## Los filtros de opciones, en toda la app — 2026-11-03
 
@@ -1701,9 +1699,6 @@ formulario» del chat de WhatsApp («No puede ser que haya modales que se sigan 
   Opciones, Obligatoria y Cambio, las dos últimas sólo cuando hacen falta). En la compu una pregunta larga corta el
   renglón para que la tabla entre en la tarjeta; en el celular cada celda va en un renglón y lo que no entra se desplaza
   adentro de la tarjeta, como la muestra de una planilla.
-- **TC4-A · Las fuentes de una respuesta, en la misma tarjeta**: «Fuente verificada» y «Abrir fuente» en la banda, los datos
-  en `DataList` o, varias filas con los mismos datos, en una tabla, y «Consultado …» en el pie. Un resultado parcial lo
-  dice en la banda («Resultado parcial»).
 
 Una tarjeta nueva del chat con datos sigue la misma forma (`AssistantProposalCard` con `footer`, `DataList` y
 `assistant-proposal-table`), y un dato con su valor en cualquier pantalla usa `DataList`.

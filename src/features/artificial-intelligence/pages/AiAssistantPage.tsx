@@ -75,7 +75,6 @@ import { useAssistantDocument } from "../hooks/useAssistantDocument";
 import { AssistantTurnAudio } from "../components/assistant/AssistantTurnAudio";
 import { AssistantRuntimeProvider } from "../components/assistant/AssistantRuntimeProvider";
 import { AssistantWelcome } from "../components/assistant/AssistantWelcome";
-import { AssistantSources } from "../components/assistant/AssistantSources";
 import { AssistantOperationState } from "../components/assistant/AssistantOperationState";
 import { AssistantConversationPanel } from "../components/assistant/AssistantConversationPanel";
 import { AssistantWorkspace } from "@/shared/ui/assistant/AssistantWorkspace";
@@ -114,9 +113,8 @@ function TurnFile({ attachment }: { attachment: AssistantTurnAttachment }) {
 }
 const MessageContext = createContext<{
   turns: readonly AssistantTurn[];
-  permissions: readonly string[];
   timeZone: string;
-}>({ turns: [], permissions: [], timeZone: "UTC" });
+}>({ turns: [], timeZone: "UTC" });
 function ConfirmedMessage() {
   const { t, i18n } = useTranslation("assistant");
   const value = useContext(MessageContext);
@@ -152,13 +150,6 @@ function ConfirmedMessage() {
           proposal={turn.proposal}
           previous={proposal.previous}
           replaced={proposal.replaced}
-        />
-      ) : null}
-      {role === "assistant" ? (
-        <AssistantSources
-          evidences={turn.evidences}
-          permissions={value.permissions}
-          timeZone={value.timeZone}
         />
       ) : null}
     </AssistantMessage>
@@ -384,10 +375,9 @@ export function AiAssistantPage() {
   const context = useMemo(
     () => ({
       turns: data.turns,
-      permissions: user?.permissions ?? [],
       timeZone: user?.timeZoneId ?? "UTC",
     }),
-    [data.turns, user?.permissions, user?.timeZoneId],
+    [data.turns, user?.timeZoneId],
   );
   const disabled =
     actions.busy ||

@@ -92,36 +92,6 @@ export function projectMessages(
     return result;
   });
 }
-const destinations: Record<
-  string,
-  {
-    path: string;
-    permission: string;
-  }
-> = {
-  users: { path: "/usuarios", permission: "users.read" },
-  "users.summary": { path: "/usuarios", permission: "users.read" },
-  roles: { path: "/roles", permission: "roles.read" },
-  "roles.list": { path: "/roles", permission: "roles.read" },
-  "roles.permissions": { path: "/roles", permission: "roles.read" },
-  businessInformation: {
-    path: "/configuracion/negocio",
-    permission: "ai.business.read",
-  },
-  business: { path: "/configuracion/negocio", permission: "ai.business.read" },
-  "business.information": {
-    path: "/configuracion/negocio",
-    permission: "ai.business.read",
-  },
-};
-export function sourceDestination(
-  destination: string | null,
-  permissions: readonly string[],
-): string | undefined {
-  if (destination === "profile") return "/perfil";
-  const item = destination ? destinations[destination] : undefined;
-  return item && permissions.includes(item.permission) ? item.path : undefined;
-}
 export const assistantKey = (userId: string) => ["assistant", userId] as const;
 /** The most a file may weigh, as the server reads it: a spreadsheet (Stage 2) or a document (Stage 3). */
 export const attachmentMaximumBytes = 10 * 1024 * 1024;

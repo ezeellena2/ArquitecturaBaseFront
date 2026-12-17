@@ -15,10 +15,6 @@
   "you": "Vos",
   "assistant": "Asistente",
   "copy": "Copiar",
-  "verifiedSource": "Fuente verificada",
-  "openSource": "Abrir fuente",
-  "observedAt": "Consultado {{date}}",
-  "partial": "Resultado parcial",
   "cancel": "Cancelar consulta",
   "canceling": "Cancelando…",
   "checkStatus": "Consultar estado",
@@ -79,13 +75,6 @@
     "uncertain": "Resultado incierto",
     "canceled": "Consulta cancelada",
     "expired": "Consulta vencida"
-  },
-  "sourceNames": {
-    "users.summary": "Usuarios",
-    "roles.list": "Roles",
-    "roles.permissions": "Permisos del rol",
-    "business.information": "Información del negocio",
-    "system.help": "Ayuda del sistema"
   },
   "cancelRequested": "Cancelación solicitada",
   "conversations": "Conversaciones",

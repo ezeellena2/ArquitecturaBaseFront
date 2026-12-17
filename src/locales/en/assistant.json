@@ -15,10 +15,6 @@
   "you": "You",
   "assistant": "Assistant",
   "copy": "Copy",
-  "verifiedSource": "Verified source",
-  "openSource": "Open source",
-  "observedAt": "Observed {{date}}",
-  "partial": "Partial result",
   "cancel": "Cancel query",
   "canceling": "Canceling…",
   "checkStatus": "Check status",
@@ -79,13 +75,6 @@
     "uncertain": "Uncertain result",
     "canceled": "Query canceled",
     "expired": "Query expired"
-  },
-  "sourceNames": {
-    "users.summary": "Users",
-    "roles.list": "Roles",
-    "roles.permissions": "Role permissions",
-    "business.information": "Business information",
-    "system.help": "System help"
   },
   "cancelRequested": "Cancellation requested",
   "conversations": "Conversations",

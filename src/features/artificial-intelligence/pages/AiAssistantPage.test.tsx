@@ -363,7 +363,14 @@ describe("authenticated assistant", () => {
     });
     expect(error).not.toHaveBeenCalled();
   });
-  it("sends one typed request, publishes confirmed evidence and follows the confirmed revision", async () => {
+  it("shows only the answer for history with partial external evidence", async () => {
+    turn = { ...turn, evidences: [{ ...turn.evidences[0], sourceId: "external.count", destination: null,
+      isComplete: false, rows: [{ id: null, values: [{ label: "Clientes", value: "Total interno" }] }] }] };
+    renderRouteWithProviders(`/?conversacion=${conversationId}`);
+    await screen.findByText("Hay tres usuarios activos.");
+    expect(screen.queryByText(/Fuente verificada|Resultado parcial|external.count|Total interno/)).not.toBeInTheDocument();
+  });
+  it("sends one typed request, shows only the answer and follows the confirmed revision", async () => {
     const { router } = renderRouteWithProviders("/");
     const field = await screen.findByRole("textbox", { name: "Tu pregunta" });
     await userEvent.click(
@@ -379,10 +386,9 @@ describe("authenticated assistant", () => {
       expectedConnectionRevision: 7,
     });
     expect(router.state.location.search).toContain("conversacion=");
-    expect(screen.getByRole("link", { name: "Abrir fuente" })).toHaveAttribute(
-      "href",
-      "/usuarios",
-    );
+    expect(screen.queryByRole("link", { name: "Abrir fuente" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Fuente verificada")).not.toBeInTheDocument();
+    expect(screen.queryByText("Activos")).not.toBeInTheDocument();
     expect(queryClient.getMutationCache().getAll()).toHaveLength(0);
     await pasteText(
       screen.getByRole("textbox", { name: "Tu pregunta" }),
