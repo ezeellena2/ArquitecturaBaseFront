@@ -2,6 +2,22 @@ import { test, expect } from "@playwright/test";
 
 for (const language of ["es", "en"] as const) {
   for (const width of [1440, 390, 320]) {
+    test(`OpenRouter public model search ${language} at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.goto(`/src/test/visual/index.html?screen=/configuracion/ia&lang=${language}&scenario=ai-empty`);
+      await page.getByRole("button", { name: language === "es" ? /^Proveedor / : /^Provider / }).click();
+      await page.getByRole("option", { name: "OpenRouter", exact: true }).click();
+      const model = page.getByRole("button", { name: language === "es" ? /^Modelo / : /^Model / });
+      await model.click();
+      await page.getByRole("combobox").fill("vendor/model-47");
+      await expect(page.getByRole("option")).toHaveCount(6);
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page).toHaveScreenshot(`ai-openrouter-${language}-${width}.png`, { fullPage: true });
+      await page.getByRole("option", { name: "Fictional model 474", exact: true }).click();
+      await expect(model).toHaveText(/Fictional model 474/);
+      await expect(page.getByLabel(language === "es" ? "Clave de API" : "API key", { exact: true })).toHaveValue("");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    });
     test(`AI configuration ${language} at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 1000 });
       await page.goto(`/src/test/visual/index.html?screen=/configuracion/ia&lang=${language}&scenario=ai-normal`);

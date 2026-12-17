@@ -198,13 +198,15 @@ function AiEditor({ initial, canManage, observedRevision }: { initial: AiConnect
 
 // ADR 0046: what the provider list says about a provider that is not obvious from its name.
 function providerNote(provider: AiProvider, t: TFunction<"artificialIntelligence">): string | null {
+  if (provider === "OpenRouter") return t("providerNotes.OpenRouter");
   return provider === "AlibabaModelStudio" ? t("providerNotes.AlibabaModelStudio") : provider === "OpenAICompatible" ? t("providerNotes.OpenAICompatible") : null;
 }
 
 // The identifier in grey and, when the provider says so, whether it writes text: what nobody checked is not claimed.
 function modelNote(model: AiModel, t: TFunction<"artificialIntelligence">): string | null {
   const parts = [model.displayName === model.id ? null : model.id,
-    model.textGeneration === "Supported" ? t("capabilities.writesText") : model.textGeneration === "Unsupported" ? t("capabilities.noText") : null];
+    model.textGeneration === "Supported" ? t("capabilities.writesText") : model.textGeneration === "Unsupported" ? t("capabilities.noText") : null,
+    model.tools === "Supported" ? t("capabilities.tools") : model.tools === "Unsupported" ? t("capabilities.noTools") : null];
   return parts.filter(Boolean).join(" · ") || null;
 }
 

@@ -1,6 +1,6 @@
 import { api } from "@/shared/api/httpClient";
 // ADR 0046: the services a connection can use; AlibabaModelStudio serves the Qwen models and OpenAICompatible is a URL of the administrator.
-export type AiProvider = "OpenAI" | "Anthropic" | "Gemini" | "DeepSeek" | "AlibabaModelStudio" | "OpenAICompatible";
+export type AiProvider = "OpenAI" | "Anthropic" | "Gemini" | "DeepSeek" | "AlibabaModelStudio" | "OpenAICompatible" | "OpenRouter";
 export type CredentialChange = "Keep" | "Replace" | "Remove";
 export type AiModelCapability = "Unknown" | "Supported" | "Unsupported";
 export type AiCheckState = "Pending" | "Passed" | "Failed" | "Uncertain";

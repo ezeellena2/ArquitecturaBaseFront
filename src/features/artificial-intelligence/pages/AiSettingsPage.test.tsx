@@ -550,6 +550,30 @@ describe("AI settings", () => {
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(await within(zone).findByText("Todavía no se probó esta configuración.")).toBeInTheDocument();
   });
+  it("browses OpenRouter without credentials or writes and keeps the selected ID when a key is typed", async () => {
+    const catalogs: unknown[] = [];
+    current = { ...current, providers: ["OpenAI", "OpenRouter"] };
+    server.use(http.post("/api/ai/connection/models", async ({ request }) => {
+      const body = await request.json() as { provider: string };
+      if (body.provider === "OpenRouter") catalogs.push(body);
+      return HttpResponse.json({ provider: body.provider, revision: 1, models: body.provider === "OpenRouter"
+        ? [{ id: "vendor/model:free", displayName: "Vendor Model", textGeneration: "Supported", tools: "Supported" }] : [] });
+    }));
+    renderRouteWithProviders("/configuracion/ia");
+    await screen.findByRole("button", { name: /^Proveedor / });
+    await chooseProvider("OpenRouter");
+    await userEvent.click(await screen.findByRole("button", { name: "Cambiar proveedor" }));
+    await userEvent.click(within(await openModels()).getByRole("option", { name: /Vendor Model/ }));
+    expect(writes).toHaveLength(0);
+    expect(tests).toHaveLength(0);
+    expect(current.provider).toBe("OpenAI");
+    await userEvent.type(screen.getByLabelText("Clave de API"), "fictional-router-key");
+    expect(await modelPicker()).toHaveTextContent("Vendor Model");
+    expect(catalogs).toEqual([{ provider: "OpenRouter", credentialChange: "Keep", apiKey: null, endpoint: null, expectedRevision: 1 }]);
+    await userEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]).toMatchObject({ provider: "OpenRouter", model: "vendor/model:free", credentialChange: "Replace", endpoint: null });
+  });
   // ADR 0046: Model Studio takes a region and a compatible service its URL; the saved key belongs to that destination.
   it("asks Model Studio for its region and a compatible service for its URL, and sends them with the catalog and the save", async () => {
     const catalogs: unknown[] = [];

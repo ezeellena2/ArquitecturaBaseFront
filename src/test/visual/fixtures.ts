@@ -174,13 +174,13 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
     branding: { appName: brandScenario ? "Marca Demo" : "Acceso", emailSenderName: "Acceso", logoVersion: scenario === "brand-logo" ? "v1" : null, iconVersion: scenario === "brand-logo" ? "v1" : null }, retention: { loginAuditMonths: 12, loginCodeDays: 30, invitationDays: 30 } };
   const nativeFetch = globalThis.fetch;
   const folderFixture = createFolderVisualFixtures(language, scenario, profile.permissions, formsFixture?.folderFormChoices);
-  // ADR 0046 (PM1-B): the six providers; ai-compatible is a compatible service whose last check failed at the tool call.
+  // ADR 0046 (PM1-B): the available providers; ai-compatible is a compatible service whose last check failed at the tool call.
   const aiCheck = (requestId: string, revision: number, failed = false) => ({ requestId, provider: scenario === "ai-compatible" ? "OpenAICompatible" as const : "OpenAI" as const,
     model: scenario === "ai-compatible" ? "fictional-local-model" : "fictional-model", endpoint: scenario === "ai-compatible" ? "https://llm.example.com/v1" : null, revision,
     state: failed ? "Failed" as const : "Passed" as const, connection: "Passed" as const, toolCall: failed ? "Failed" as const : "Passed" as const, toolResult: failed ? "NotRun" as const : "Passed" as const,
     failureCode: failed ? "Ai.Assistant.InvalidOutput" : null, inputTokens: 42, outputTokens: failed ? null : 7, startedAtUtc: "2026-12-12T15:04:00Z", finishedAtUtc: "2026-12-12T15:04:05Z" });
   let ai: AiConnection = { provider: scenario === "ai-compatible" ? "OpenAICompatible" : "OpenAI", model: scenario === "ai-empty" ? "" : scenario === "ai-compatible" ? "fictional-local-model" : "fictional-model",
-    hasCredential: scenario !== "ai-empty", enabled: scenario !== "ai-empty", revision: 1, providers: ["OpenAI", "Anthropic", "Gemini", "DeepSeek", "AlibabaModelStudio", "OpenAICompatible"],
+    hasCredential: scenario !== "ai-empty", enabled: scenario !== "ai-empty", revision: 1, providers: ["OpenAI", "Anthropic", "Gemini", "DeepSeek", "AlibabaModelStudio", "OpenAICompatible", "OpenRouter"],
     modelStudioRegions: ["ap-southeast-1", "cn-beijing", "cn-hongkong"], endpoint: scenario === "ai-compatible" ? "https://llm.example.com/v1" : null,
     lastCheck: scenario === "ai-compatible" ? aiCheck("fictional-check", 1, true) : null, conversationRetentionDays: 30, conversationRetentionCeilingDays: 30 };
   const aiReceipts = new Map<string, { requestId: string; connection: AiConnection }>();
@@ -360,6 +360,9 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
     if (aiScenario && path.startsWith("/api/ai/connection")) {
       if (request.method === "POST" && path.endsWith("/models")) {
         const data = await request.json() as { provider: string };
+        if (data.provider === "OpenRouter") return json({ provider: data.provider, revision: ai.revision,
+          models: Array.from({ length: 475 }, (_, index) => ({ id: `vendor/model-${index}:free`, displayName: `Fictional model ${index}`,
+            textGeneration: "Supported", tools: index % 2 ? "Supported" : "Unsupported" })) });
         return json({ provider: data.provider, revision: ai.revision, models: [
           { id: "fictional-model", displayName: "Fictional model" },
           { id: "fictional-next-model", displayName: "Fictional next model" },

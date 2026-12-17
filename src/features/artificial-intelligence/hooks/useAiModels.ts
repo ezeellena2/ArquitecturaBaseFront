@@ -12,12 +12,17 @@ import { aiErrorMessage, isCredentialUnavailable } from "../errors";
 export function useAiModels(draft: AiDraft, current: AiConnection, credentialRevision: number, observedRevision: number, allowed: boolean,
   onForbidden: () => void, onConflict: () => void) {
   const { t } = useTranslation("artificialIntelligence");
-  const { provider, credentialChange, apiKey } = draft;
+  const { provider } = draft;
+  // OpenRouter's catalog is public. Typing a key neither sends it nor resets this list.
+  const publicCatalog = provider === "OpenRouter";
+  const credentialChange = publicCatalog ? "Keep" : draft.credentialChange;
+  const apiKey = publicCatalog ? "" : draft.apiKey;
+  const keyRevision = publicCatalog ? 0 : credentialRevision;
   // ADR 0046: a catalog belongs to its destination too (Model Studio's region or the compatible service's URL).
   const endpoint = draftEndpoint(draft);
   const revision = current.revision;
-  const basis = useMemo(() => ({ provider, credentialChange, credentialRevision, hasCandidate: apiKey.length > 0, endpoint }),
-    [provider, credentialChange, apiKey, credentialRevision, endpoint]);
+  const basis = useMemo(() => ({ provider, credentialChange, keyRevision, hasCandidate: apiKey.length > 0, endpoint }),
+    [provider, credentialChange, apiKey, keyRevision, endpoint]);
   const loadedBasis = useRef<typeof basis | null>(null);
   const latestBasis = useRef(basis);
   useLayoutEffect(() => { latestBasis.current = basis; }, [basis]);
@@ -27,7 +32,7 @@ export function useAiModels(draft: AiDraft, current: AiConnection, credentialRev
   const controller = useRef<AbortController | null>(null);
   const [state, setState] = useState<{ basis: object; busy: boolean; catalog?: AiModels; fields?: Record<string, string>; unreadable?: boolean }>();
   const [cooldown, setCooldown] = useState(0);
-  const canLoad = allowed && hasCredential(draft, current) && destinationReady(draft) && revision === observedRevision;
+  const canLoad = allowed && (publicCatalog || hasCredential(draft, current)) && destinationReady(draft) && revision === observedRevision;
 
   const load = useCallback(async () => {
     if (controller.current || !canLoad || cooldown) return;
@@ -57,7 +62,7 @@ export function useAiModels(draft: AiDraft, current: AiConnection, credentialRev
     }
   }, [apiKey, basis, canLoad, cooldown, credentialChange, endpoint, provider, revision, t]);
 
-  // Only the stored key loads automatically. Typing a replacement never sends
+  // Public and saved catalogs load automatically. Typing a replacement never sends
   // a request for each keystroke: the operator explicitly loads its catalog.
   const autoLoad = useRef(load);
   useLayoutEffect(() => { autoLoad.current = load; }, [load]);

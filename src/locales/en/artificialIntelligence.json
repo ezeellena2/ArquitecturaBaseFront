@@ -84,10 +84,12 @@
     "Anthropic": "Anthropic / Claude",
     "Gemini": "Google Gemini",
     "DeepSeek": "DeepSeek",
+    "OpenRouter": "OpenRouter",
     "AlibabaModelStudio": "Alibaba Cloud Model Studio",
     "OpenAICompatible": "OpenAI-compatible service"
   },
   "providerNotes": {
+    "OpenRouter": "Public catalog · OpenRouter credits",
     "AlibabaModelStudio": "Qwen models",
     "OpenAICompatible": "Your own HTTPS URL"
   },
@@ -103,6 +105,8 @@
   "endpointHint": "The public HTTPS URL of the service, without user or parameters. The key is only sent to this address.",
   "catalogUnavailable": "The provider does not publish its model list: type the identifier.",
   "capabilities": {
+    "tools": "supports tools",
+    "noTools": "no tools",
     "writesText": "writes text",
     "noText": "does not write text, according to the provider"
   },
