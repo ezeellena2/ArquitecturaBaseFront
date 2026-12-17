@@ -235,20 +235,25 @@ describe("durable assistant acceptance", () => {
     expect(test.result.current.cooldownSeconds).toBe(40);
     expect(await act(() => test.result.current.submit("pregunta", 7))).toBe(false);
   });
-  // Decision 8: the quota counts by UTC day; its 429 brings in retryAfter the seconds until 00:00 UTC, so Home can say the hour.
+  // A daily turn quota can change. Uploads still observe their own wait.
   it("keeps when the daily quota renews from its 429's retryAfter, and not for another wait", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
       vi.setSystemTime(new Date("2026-11-15T15:00:00Z"));
       const quota = new ApiError(429, { code: "Ai.Assistant.QuotaExceeded", detail: "Cuota.", retryAfter: 32400 });
-      vi.spyOn(assistantApi, "submit").mockRejectedValue(quota);
+      const submit = vi.spyOn(assistantApi, "submit").mockRejectedValueOnce(quota).mockResolvedValueOnce(accepted);
       const test = setup();
       await act(() => test.result.current.submit("pregunta", 7));
-      expect(test.result.current.cooldownSeconds).toBe(32400);
+      expect(test.result.current.cooldownSeconds).toBe(0);
       expect(test.result.current.quotaRenewsAtUtc).toBe("2026-11-16T00:00:00.000Z");
+      expect(submit).toHaveBeenCalledTimes(1);
+      expect(await act(() => test.result.current.submit("pregunta", 7))).toBe(true);
+      expect(submit).toHaveBeenCalledTimes(2);
+      expect(test.result.current.quotaRenewsAtUtc).toBeUndefined();
       act(() => test.result.current.startCooldown(40, new ApiError(429, { code: "Ai.Assistant.CapacityLimited", retryAfter: 40 })));
       expect(test.result.current.quotaRenewsAtUtc).toBeUndefined();
       act(() => test.result.current.startCooldown(600, quota));
+      expect(test.result.current.cooldownSeconds).toBe(600);
       expect(test.result.current.quotaRenewsAtUtc).toBe("2026-11-15T15:10:00.000Z");
     } finally {
       vi.useRealTimers();

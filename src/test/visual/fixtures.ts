@@ -182,7 +182,8 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
   let ai: AiConnection = { provider: scenario === "ai-compatible" ? "OpenAICompatible" : "OpenAI", model: scenario === "ai-empty" ? "" : scenario === "ai-compatible" ? "fictional-local-model" : "fictional-model",
     hasCredential: scenario !== "ai-empty", enabled: scenario !== "ai-empty", revision: 1, providers: ["OpenAI", "Anthropic", "Gemini", "DeepSeek", "AlibabaModelStudio", "OpenAICompatible", "OpenRouter"],
     modelStudioRegions: ["ap-southeast-1", "cn-beijing", "cn-hongkong"], endpoint: scenario === "ai-compatible" ? "https://llm.example.com/v1" : null,
-    lastCheck: scenario === "ai-compatible" ? aiCheck("fictional-check", 1, true) : null, conversationRetentionDays: 30, conversationRetentionCeilingDays: 30 };
+    lastCheck: scenario === "ai-compatible" ? aiCheck("fictional-check", 1, true) : null, conversationRetentionDays: 30, conversationRetentionCeilingDays: 30,
+    homeDailyQuota: 17, defaultHomeDailyQuota: 17, installationDailyQuota: 53, usesDefaultHomeDailyQuota: true };
   const aiReceipts = new Map<string, { requestId: string; connection: AiConnection }>();
   if (roleGroupsScenario) permissions.push({ area: "whatsapp", name: "WhatsApp", permissions: [
     { code: "whatsapp.read", name: english ? "View chats" : "Ver chats", description: english ? "Read business conversations." : "Leer las conversaciones del negocio.", includes: [] },
@@ -389,6 +390,7 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
         if (scenario === "ai-conflict") return json({ code: "Ai.Connection.RevisionConflict", detail: "fictional conflict" }, 409);
         if (!aiReceipts.has(data.requestId)) {
           ai = { ...ai, provider: data.provider, model: data.model, endpoint: data.endpoint, lastCheck: null, enabled: data.enabled, hasCredential: data.credentialChange === "Replace" || (data.credentialChange === "Keep" && ai.hasCredential), revision: ai.revision + 1,
+            homeDailyQuota: data.homeDailyQuota ?? ai.defaultHomeDailyQuota, usesDefaultHomeDailyQuota: data.homeDailyQuota === null,
             conversationRetentionDays: data.conversationRetentionDays ?? ai.conversationRetentionDays };
           aiReceipts.set(data.requestId, { requestId: data.requestId, connection: ai });
         }

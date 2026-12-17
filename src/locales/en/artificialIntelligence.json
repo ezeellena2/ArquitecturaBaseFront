@@ -57,7 +57,7 @@
   "retrySame": "Retry the same save",
   "keepDraft": "Review with my draft",
   "useCurrent": "Use current configuration",
-  "currentSummary": "{{provider}}, {{model}}. {{credential}}. {{availability}}. {{retention}}.",
+  "currentSummary": "{{provider}}, {{model}}. {{credential}}. {{availability}}. {{retention}}. Daily queries per user on Home: {{quota}}.",
   "cooldown_one": "Wait {{count}} second before testing again.",
   "cooldown_other": "Wait {{count}} seconds before testing again.",
   "providerErrors": {
@@ -71,6 +71,12 @@
     "ResponseIncomplete": "The model did not complete the test within its limit. Try another model.",
     "TestUncertain": "The test ended without a confirmed outcome. The provider may have processed it; check usage before repeating it."
   },
+  "quotaSection": "Usage limits",
+  "homeDailyQuota": "Daily queries per user on Home",
+  "sharedDailyQuota": "Shared daily limit for this installation: {{max}}",
+  "defaultQuota": "Default value",
+  "restoreQuota": "Restore default ({{value}})",
+  "quotaRange": "Enter a whole number between 1 and {{max}}.",
   "privacySection": "Privacy",
   "privacyHint": "How long the Home assistant keeps its conversations. The privacy policy has to promise the same period.",
   "retentionDays": "Keep the Home assistant conversations",

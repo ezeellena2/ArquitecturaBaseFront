@@ -258,6 +258,7 @@ export function createAssistantVisualFixtures(
       emitVisualLiveNotice("ai.turn", turn.requestId);
     };
   }
+  let quotaReached = scenario === "assistant-429";
   let removed = false;
   return async (request: Request): Promise<Response | undefined> => {
     const path = new URL(request.url).pathname;
@@ -292,7 +293,8 @@ export function createAssistantVisualFixtures(
       );
     if (path.endsWith("/turns") && request.method === "POST") {
       const body = (await request.json()) as AssistantSubmit;
-      if (scenario === "assistant-429")
+      if (quotaReached) {
+        quotaReached = false;
         return json(
           {
             code: "Ai.Assistant.QuotaExceeded",
@@ -303,6 +305,7 @@ export function createAssistantVisualFixtures(
           },
           429,
         );
+      }
       receipts.set(body.requestId, body);
       turn = {
         ...turn,

@@ -13,9 +13,10 @@ export interface AiConnectionCheck { requestId: string; provider: AiProvider; mo
 // RC1-A: how many days Home conversations are kept, at most the installation's ceiling, saved with the connection.
 // ADR 0046: the destination (Model Studio's region or the compatible service's URL) and the last check of this revision.
 export interface AiConnection { provider: AiProvider; model: string; hasCredential: boolean; enabled: boolean; revision: number; providers: AiProvider[]; unsupportedProvider?: boolean;
+  homeDailyQuota: number; defaultHomeDailyQuota: number; installationDailyQuota: number; usesDefaultHomeDailyQuota: boolean;
   conversationRetentionDays: number; conversationRetentionCeilingDays: number; endpoint?: string | null; modelStudioRegions?: string[]; lastCheck?: AiConnectionCheck | null }
 export interface AiSaveRequest { provider: AiProvider; model: string; credentialChange: CredentialChange; apiKey: string | null; enabled: boolean; expectedRevision: number; requestId: string;
-  conversationRetentionDays: number; endpoint: string | null }
+  homeDailyQuota: number | null; conversationRetentionDays: number; endpoint: string | null }
 export interface AiModelsRequest { provider: AiProvider; credentialChange: CredentialChange; apiKey: string | null; expectedRevision: number; endpoint: string | null }
 export interface AiModelPricing {
   inputUsdPerMillion: number;

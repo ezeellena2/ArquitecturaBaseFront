@@ -191,9 +191,13 @@ for (const lang of ["es", "en"] as const)
         name: lang === "es" ? "Enviar" : "Send",
         exact: true,
       }),
-    ).toBeDisabled();
+    ).toBeEnabled();
     await expect(field).toHaveValue("Wait draft");
     await expect(page.locator("[data-sonner-toast]")).toHaveCount(1);
+    await expect(page.getByText(lang === "es" ? /Si te ampliaron el límite/ : /If your limit was raised/)).toBeVisible();
+    await page.getByRole("button", { name: lang === "es" ? "Enviar" : "Send", exact: true }).click();
+    await expect(field).toHaveValue("");
+    await expect(page.getByRole("heading", { name: lang === "es" ? "Fuente verificada" : "Verified source", exact: true })).toBeVisible();
   });
 
 test("assistant preserves reading position and draft on a failed GET, and deletes only after confirmation", async ({

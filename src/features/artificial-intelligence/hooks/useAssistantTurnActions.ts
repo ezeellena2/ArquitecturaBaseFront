@@ -24,7 +24,7 @@ export type AssistantAction = "submit" | "retry" | "recover" | "cancel" | "remov
 /// The frozen request: its body and, in a turn with a spreadsheet or a Word, the same file, so repeating it recovers the same turn.
 /// The turn of a photo or a PDF names its reading in the body, and a dictated one its recording.
 export interface AssistantSubmission { readonly body: AssistantSubmit; readonly file?: File }
-/// The daily quota (of questions, or of readings) counts by UTC day and renews at 00:00 UTC: its 429 brings in `retryAfter` the
+/// The server counts the day in the business time zone. Its 429 brings in `retryAfter` the
 /// seconds until then, so the instant it renews is now plus those seconds. Any other wait has no hour to say.
 function quotaRenewal(error: unknown, seconds: number) {
   return error instanceof ApiError && error.code === "Ai.Assistant.QuotaExceeded" && error.retryAfterSeconds !== undefined
@@ -63,7 +63,16 @@ export function useAssistantTurnActions({
   const generation = useRef(0);
   const cooldown = useCountdown(0);
   const [renewsAtUtc, setRenewsAtUtc] = useState<string>();
+  // An administrator can raise the Home quota while this page is open. Only expire the notice at
+  // business midnight. The next manual submission checks the quota without a timer or a background request.
+  const [turnRenewal, setTurnRenewal] = useState<string>();
+  useEffect(() => {
+    if (!turnRenewal) return;
+    const timer = setTimeout(() => setTurnRenewal(undefined), Date.parse(turnRenewal) - Date.now());
+    return () => clearTimeout(timer);
+  }, [turnRenewal]);
   function wait(seconds: number, error?: unknown) {
+    setTurnRenewal(undefined);
     cooldown.restart(seconds);
     setRenewsAtUtc(quotaRenewal(error, seconds));
   }
@@ -153,8 +162,13 @@ export function useAssistantTurnActions({
       });
       return;
     }
+    const turnQuotaReached = acceptance && error instanceof ApiError && error.status === 429 && error.code === "Ai.Assistant.QuotaExceeded";
     if (feedback.kind === "wait") {
-      wait(feedback.retryAfterSeconds ?? 30, error);
+      const seconds = feedback.retryAfterSeconds ?? 30;
+      if (turnQuotaReached) {
+        setTurnRenewal(quotaRenewal(error, seconds));
+        setUncertain(false);
+      } else wait(seconds, error);
       frozen.current = null;
     } else if (error instanceof ApiError && error.status === 409) {
       if (
@@ -180,13 +194,14 @@ export function useAssistantTurnActions({
     notify({
       id: `assistant:${userId}:action`,
       kind: "error",
-      message: operationalErrorMessage(error, t),
+      message: turnQuotaReached ? t("turnQuotaReached") : operationalErrorMessage(error, t),
     });
   }
   async function send(submission: AssistantSubmission, action: "submit" | "retry") {
     if (inFlight.current) return false;
     inFlight.current = true;
     setWorking({ action });
+    setTurnRenewal(undefined);
     setFieldError(undefined);
     setFileError(undefined);
     const version = generation.current;
@@ -336,9 +351,9 @@ export function useAssistantTurnActions({
     progress,
     cooldownSeconds: cooldown.seconds,
     /// While the wait is the daily quota's, the instant it renews (UTC), for Home to say its hour instead of the seconds.
-    quotaRenewsAtUtc: cooldown.isRunning ? renewsAtUtc : undefined,
+    quotaRenewsAtUtc: cooldown.isRunning ? renewsAtUtc : turnRenewal,
     /// The common wait of Home, for a 429 on a request another hook made (the upload of a recording or of a document): the arrow is
-    /// off and says how long, as after a turn's own 429; with that 429, a quota's wait says when it renews.
+    /// off and says how long. A quota on submitting the turn itself allows a manual retry.
     startCooldown: (seconds: number, error?: unknown) => wait(seconds, error),
     submit,
     recover,

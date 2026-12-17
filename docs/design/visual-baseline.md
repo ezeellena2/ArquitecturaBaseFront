@@ -652,6 +652,8 @@ código armado con el borrador. Se guarda con los colores, con un solo Guardar.
 - Alcance: una instalación por negocio (plantilla clonable), con IA compartida entre sus operadores y configurada por su
   administrador; sin conexiones personales, multitenancy ni Embedded Signup.
 - Pendientes: el gestor de contraseñas real y el acceso real de las cuentas a los modelos.
+- «Límites de uso» agrupa el campo numérico de consultas por usuario en Inicio, el valor predeterminado o la acción
+  para restaurarlo a su lado y el máximo diario compartido debajo. Se guarda con la conexión.
 - «Privacidad» (RC1-A, 2026-11-22), otra `Surface` debajo de la conexión: «Guardar las conversaciones del asistente de
   Inicio», un cuadro corto con «días» al lado y el rango (de 1 al techo de la instalación) en su (i); la (i) del título
   avisa lo de la política de privacidad. Se guarda con la conexión.

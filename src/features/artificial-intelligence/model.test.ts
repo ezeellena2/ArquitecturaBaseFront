@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { draftFrom, changeProvider, destinationReady, dirty, hasCredential, mergeReview, saveRequest } from "./model";
 import type { AiConnection } from "./api/aiConnection";
 
-const current: AiConnection = { provider: "OpenAI", model: "fictional-model", hasCredential: true, enabled: true, revision: 3, providers: ["OpenAI", "Anthropic"], conversationRetentionDays: 30, conversationRetentionCeilingDays: 30 };
+const current: AiConnection = { provider: "OpenAI", model: "fictional-model", hasCredential: true, enabled: true, revision: 3, providers: ["OpenAI", "Anthropic"], conversationRetentionDays: 30, conversationRetentionCeilingDays: 30,
+    homeDailyQuota: 17, defaultHomeDailyQuota: 17, installationDailyQuota: 53, usesDefaultHomeDailyQuota: true };
 describe("AI connection draft", () => {
   it("clears the candidate key and pauses when changing providers", () => {
     const next = changeProvider({ ...draftFrom(current), apiKey: "fictional-key", credentialChange: "Replace" }, "Anthropic");
@@ -23,6 +24,15 @@ describe("AI connection draft", () => {
     const next = mergeReview(draft, current, { ...current, provider: "Anthropic", revision: 4 });
     expect(next.provider).toBe("OpenAI");
     expect(next.apiKey).toBe("fictional-openai-key");
+  });
+  it("merges a concurrent quota unless the draft explicitly sets or restores it", () => {
+    const saved = { ...current, homeDailyQuota: 9, usesDefaultHomeDailyQuota: false };
+    const remote = { ...saved, homeDailyQuota: 12, revision: 4 };
+    const draft = draftFrom(saved);
+    expect(mergeReview(draft, saved, remote).homeDailyQuota).toBe("12");
+    expect(mergeReview({ ...draft, homeDailyQuota: "17" }, saved, remote).homeDailyQuota).toBe("17");
+    expect(mergeReview({ ...draft, homeDailyQuota: null }, saved, remote).homeDailyQuota).toBeNull();
+    expect(saveRequest(draftFrom(current), 3, "id").homeDailyQuota).toBeNull();
   });
   it("adopts other changes while preserving explicitly edited fields", () => {
     const draft = { ...draftFrom(current), model: "my-model" };

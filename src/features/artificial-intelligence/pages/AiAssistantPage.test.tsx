@@ -820,8 +820,7 @@ describe("authenticated assistant", () => {
     expect(error).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "Enviar" })).toBeDisabled();
   });
-  // Decision 8: the quota counts by UTC day. With its 429, Home says the hour it renews in the profile's zone, from retryAfter,
-  // instead of hours of seconds: 00:00 UTC is 21:00 in Buenos Aires.
+  // The server tells us how long until business midnight. Show that instant in the profile zone.
   it("says the local hour the daily quota renews, from the 429's retryAfter", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
@@ -843,12 +842,12 @@ describe("authenticated assistant", () => {
       const field = await screen.findByRole("textbox", { name: "Tu pregunta" });
       await pasteText(field, "Borrador de cuota");
       await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
-      expect(await screen.findByText("Podés enviar otra consulta a las 21:00, cuando se renueva la cuota del día."))
+      expect(await screen.findByText("La cuota se renueva a las 21:00. Si te ampliaron el límite, podés volver a enviar la consulta."))
         .toHaveAttribute("role", "status");
       expect(screen.queryByText(/Esperá \d+ s/)).not.toBeInTheDocument();
       expect(field).toHaveValue("Borrador de cuota");
       expect(error).toHaveBeenCalledTimes(1);
-      expect(screen.getByRole("button", { name: "Enviar" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Enviar" })).toBeEnabled();
     } finally {
       vi.useRealTimers();
     }
@@ -1738,7 +1737,7 @@ describe("documents in Home (Stage 3)", () => {
     } finally { removeMicrophone(); }
   });
 
-  // The readings' own quota renews at 00:00 UTC too: the wait after its 429 on the upload says that hour, in the profile's zone.
+  // The reading quota also renews at business midnight: the wait after its 429 on the upload says that hour, in the profile's zone.
   it("starts the common wait after the reading quota's 429 on the upload: Enviar off with the hour it renews and nothing goes up again", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {

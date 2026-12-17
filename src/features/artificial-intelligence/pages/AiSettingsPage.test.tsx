@@ -15,7 +15,8 @@ let writes: AiSaveRequest[];
 let tests: unknown[];
 beforeEach(() => {
   queryClient.clear(); writes = []; tests = [];
-  current = { provider: "OpenAI", model: "fictional-model", hasCredential: true, enabled: true, revision: 1, providers: ["OpenAI", "Anthropic"], conversationRetentionDays: 30, conversationRetentionCeilingDays: 30 };
+  current = { provider: "OpenAI", model: "fictional-model", hasCredential: true, enabled: true, revision: 1, providers: ["OpenAI", "Anthropic"], conversationRetentionDays: 30, conversationRetentionCeilingDays: 30,
+    homeDailyQuota: 17, defaultHomeDailyQuota: 17, installationDailyQuota: 53, usesDefaultHomeDailyQuota: true };
   server.use(http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["ai.read", "ai.manage"] })),
     http.get("/api/ai/connection/workload", () => HttpResponse.json({
       workload: {
@@ -36,7 +37,8 @@ beforeEach(() => {
     })),
     http.get("/api/ai/connection", () => HttpResponse.json(current)),
     http.post("/api/ai/connection/models", () => HttpResponse.json({ provider: current.provider, revision: current.revision, models: [] })),
-    http.put("/api/ai/connection", async ({ request }) => { const body = await request.json() as AiSaveRequest; writes.push(body); current = { ...current, provider: body.provider, model: body.model, enabled: body.enabled, hasCredential: body.credentialChange !== "Remove", revision: current.revision + 1, conversationRetentionDays: body.conversationRetentionDays }; return HttpResponse.json({ requestId: body.requestId, connection: current }); }),
+    http.put("/api/ai/connection", async ({ request }) => { const body = await request.json() as AiSaveRequest; writes.push(body); current = { ...current, provider: body.provider, model: body.model, enabled: body.enabled, hasCredential: body.credentialChange !== "Remove", revision: current.revision + 1, conversationRetentionDays: body.conversationRetentionDays,
+      homeDailyQuota: body.homeDailyQuota ?? current.defaultHomeDailyQuota, usesDefaultHomeDailyQuota: body.homeDailyQuota === null }; return HttpResponse.json({ requestId: body.requestId, connection: current }); }),
     http.post("/api/ai/connection/checks", async ({ request }) => { const body = await request.json() as { requestId: string; expectedRevision: number }; tests.push(body); return HttpResponse.json(passed(body.requestId)); }));
 });
 // ADR 0046 (PM1-B): what a check of the saved connection observed.
@@ -154,7 +156,8 @@ describe("AI settings", () => {
     expect(within(zone).getByText("Disponibilidad")).toBeInTheDocument();
   });
   it("says that a provider this version does not know left the connection paused, to choose another (I4)", async () => {
-    current = { provider: "OpenAI", model: "", hasCredential: false, enabled: false, revision: 7, providers: ["OpenAI", "Anthropic"], unsupportedProvider: true, conversationRetentionDays: 30, conversationRetentionCeilingDays: 30 };
+    current = { provider: "OpenAI", model: "", hasCredential: false, enabled: false, revision: 7, providers: ["OpenAI", "Anthropic"], unsupportedProvider: true, conversationRetentionDays: 30, conversationRetentionCeilingDays: 30,
+    homeDailyQuota: 17, defaultHomeDailyQuota: 17, installationDailyQuota: 53, usesDefaultHomeDailyQuota: true };
     renderRouteWithProviders("/configuracion/ia");
     const notice = await screen.findByText(/La conexión guardada usa un proveedor que esta versión de la app no conoce, así que quedó pausada/);
     expect(notice.closest("[role=status]")).not.toBeNull();
@@ -163,7 +166,8 @@ describe("AI settings", () => {
   });
   it("tells who only reads that a provider this version does not know left it paused, without what to do to fix it (I4, review)", async () => {
     server.use(http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["ai.read"] })));
-    current = { provider: "OpenAI", model: "", hasCredential: false, enabled: false, revision: 7, providers: ["OpenAI", "Anthropic"], unsupportedProvider: true, conversationRetentionDays: 30, conversationRetentionCeilingDays: 30 };
+    current = { provider: "OpenAI", model: "", hasCredential: false, enabled: false, revision: 7, providers: ["OpenAI", "Anthropic"], unsupportedProvider: true, conversationRetentionDays: 30, conversationRetentionCeilingDays: 30,
+    homeDailyQuota: 17, defaultHomeDailyQuota: 17, installationDailyQuota: 53, usesDefaultHomeDailyQuota: true };
     renderRouteWithProviders("/configuracion/ia");
     const notice = await screen.findByText(/La conexión guardada usa un proveedor que esta versión de la app no conoce, así que quedó pausada/);
     expect(notice.closest("[role=status]")).not.toBeNull();
@@ -691,7 +695,7 @@ describe("AI settings", () => {
     const band = within(review).getByRole("heading", { level: 2, name: "Revisión del guardado" }).parentElement as HTMLElement;
     await userEvent.click(within(band).getByRole("button", { name: "Leer configuración actual" }));
     // RC1-A: the summary also says how many days the current connection keeps Home conversations.
-    expect(await within(review).findByText("Anthropic, remote-model. Clave configurada. Disponible. Guarda las conversaciones 30 días.")).toBeInTheDocument();
+    expect(await within(review).findByText("Anthropic, remote-model. Clave configurada. Disponible. Guarda las conversaciones 30 días. Consultas diarias por usuario en Inicio: 17.")).toBeInTheDocument();
     // El número de revisión queda en los historiales, no en el resumen de la configuración actual.
     expect(within(review).queryByText(/Revisión 2/)).not.toBeInTheDocument();
     expect(within(band).getAllByRole("button").map(button => button.textContent)).toEqual(["Leer configuración actual", "Usar configuración actual", "Revisar con mi borrador"]);
@@ -711,6 +715,40 @@ describe("AI settings", () => {
     expect(screen.getByRole("textbox", { name: "Modelo" })).toHaveValue("");
     expect(screen.getByLabelText("Clave de API")).toHaveValue("");
     expect(JSON.stringify(queryClient.getMutationCache().getAll().map(x => x.state.variables))).not.toContain("fictional-private-key");
+  });
+
+  it("edits the Home quota within the shared limit and can restore the environment value", async () => {
+    renderRouteWithProviders("/configuracion/ia");
+    const input = await screen.findByRole("spinbutton", { name: /Consultas diarias por usuario en Inicio/ });
+    expect(input).toHaveValue(17);
+    expect(input).toHaveAccessibleDescription(/Máximo diario compartido de la instalación.*53/);
+    const save = screen.getByRole("button", { name: "Guardar cambios" });
+    for (const invalid of ["0", "1.5", "54"]) {
+      await userEvent.clear(input);
+      await userEvent.type(input, invalid);
+      await userEvent.click(save);
+      expect(input).toHaveAttribute("aria-invalid", "true");
+      expect(writes).toHaveLength(0);
+    }
+    await userEvent.clear(input);
+    await userEvent.type(input, "53");
+    await userEvent.click(save);
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]).toMatchObject({ homeDailyQuota: 53, expectedRevision: 1, credentialChange: "Keep" });
+    await userEvent.click(await screen.findByRole("button", { name: /Restaurar.*17/ }));
+    expect(input).toHaveValue(17);
+    await userEvent.click(save);
+    await waitFor(() => expect(writes[1]).toMatchObject({ homeDailyQuota: null, expectedRevision: 2 }));
+  });
+
+  it("shows the saved Home quota without allowing a reader to edit or reset it", async () => {
+    current = { ...current, homeDailyQuota: 9, usesDefaultHomeDailyQuota: false };
+    server.use(http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["ai.read"] })));
+    renderRouteWithProviders("/configuracion/ia");
+    const input = await screen.findByRole("spinbutton", { name: /Consultas diarias por usuario en Inicio/ });
+    expect(input).toHaveValue(9);
+    expect(input).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /Restaurar/ })).toBeNull();
   });
 
   // RC1-A: the days to keep Home conversations go with the connection; beyond the installation's ceiling they are marked without sending.

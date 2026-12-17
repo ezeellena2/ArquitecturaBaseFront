@@ -68,6 +68,8 @@ Las filas de una planilla (VC1-A): `receivedDocumentRows` recorre con golden, en
 
 ### IA e Inicio
 
+`artificial-intelligence` edita, guarda y restaura la cuota de Inicio en ambos idiomas a 1440, 390 y 320 px. `assistant` conserva la pregunta ante el 429 de cuota y acepta el segundo envío manual en la misma página.
+
 La escena de recuperación del asistente adelanta el reloj para que la conversación quede vencida antes de simular la vuelta a la pestaña y el GET fallido. Las escenas de sesión y WhatsApp doblan el stream de avisos y la prueba del comprobante oculta los valores cuando llega un aviso de cambio en el chat.
 
 `assistant-layout.spec.ts` también recorre `/perfil` y la ruta directa de Configuración de WhatsApp con el módulo apagado. `profile-without-whatsapp` conserva el correo de una cuenta con número previo y guarda la captura local en español a 1440 px y en inglés a 390 px.

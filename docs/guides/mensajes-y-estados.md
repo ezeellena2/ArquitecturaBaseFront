@@ -95,7 +95,9 @@ contexto necesario para explicar qué operación terminó, sin reabrir el editor
 **Reintentar no es un botón universal.** Una lectura puede repetirse. Para una escritura cuyo
 resultado es incierto, primero se consulta el estado actual; no enviar de nuevo a ciegas ni
 afirmar que no se guardó. La regla vale también para operaciones que pueden consumir códigos,
-enlaces o invitaciones. Los 429 respetan el plazo del servidor: el control queda deshabilitado y,
+enlaces o invitaciones. En Inicio, el 429 `Ai.Assistant.QuotaExceeded` al enviar una consulta muestra la hora de renovación y
+permite reintentar manualmente porque la administración puede ampliar la cuota en el momento.
+Los demás 429 respetan el plazo del servidor: el control queda deshabilitado y,
 después de cerrar la notificación, la espera sigue como su motivo con `DisabledReason`, sin un texto
 al lado ni debajo del botón (en un ítem de menú, adentro del ítem); no se habilita un reintento prematuro.
 Conservan la espera escrita sólo la cuenta regresiva del ingreso público, la espera de Inicio para enviar

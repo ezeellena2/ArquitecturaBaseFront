@@ -18,6 +18,26 @@ for (const language of ["es", "en"] as const) {
       await expect(page.getByLabel(language === "es" ? "Clave de API" : "API key", { exact: true })).toHaveValue("");
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     });
+    test(`AI quota ${language} at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.goto(`/src/test/visual/index.html?screen=/configuracion/ia&lang=${language}&scenario=ai-normal`);
+      await expect(page.getByRole("heading", { name: language === "es" ? "Inteligencia artificial" : "Artificial intelligence", exact: true })).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const limits = page.getByRole("region", { name: language === "es" ? "Límites de uso" : "Usage limits" });
+      const quota = limits.getByRole("spinbutton");
+      await expect(quota).toHaveValue("17");
+      await quota.fill("23");
+      await quota.blur();
+      await expect(limits).toHaveScreenshot(`ai-quota-${language}-${width}.png`);
+      const save = page.getByRole("button", { name: language === "es" ? "Guardar cambios" : "Save changes", exact: true });
+      await save.click();
+      await expect(save).toBeDisabled();
+      await expect(quota).toHaveValue("23");
+      await limits.getByRole("button", { name: language === "es" ? /Restaurar/ : /Restore/ }).click();
+      await save.click();
+      await expect(save).toBeDisabled();
+      await expect(quota).toHaveValue("17");
+    });
     test(`AI configuration ${language} at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 1000 });
       await page.goto(`/src/test/visual/index.html?screen=/configuracion/ia&lang=${language}&scenario=ai-normal`);

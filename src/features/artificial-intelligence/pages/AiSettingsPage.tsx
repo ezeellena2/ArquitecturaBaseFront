@@ -169,6 +169,18 @@ function AiEditor({ initial, canManage, observedRevision }: { initial: AiConnect
         </DisabledReason></> : undefined}>
         <CheckResult check={probe.check} />
       </Surface>
+      <Surface title={t("quotaSection")} padded>
+        <FormField label={t("homeDailyQuota")} required error={error("homeDailyQuota")}
+          hint={t("sharedDailyQuota", { max: formatNumber(baseline.installationDailyQuota, i18n.language) })}
+          beside={draft.homeDailyQuota === null
+            ? <span className="text-sm text-[var(--color-content-muted)]">{t("defaultQuota")}</span>
+            : canManage ? <Button variant="outline" disabled={locked} onClick={() => editor.change({ homeDailyQuota: null })}>
+              {t("restoreQuota", { value: formatNumber(baseline.defaultHomeDailyQuota, i18n.language) })}
+            </Button> : undefined}>
+          <Input type="number" inputMode="numeric" step={1} min={1} max={baseline.installationDailyQuota} className="w-28" disabled={locked}
+            value={draft.homeDailyQuota ?? String(baseline.defaultHomeDailyQuota)} onChange={event => editor.change({ homeDailyQuota: event.target.value })} />
+        </FormField>
+      </Surface>
       {/* RC1-A: cuánto se guardan las conversaciones de Inicio, como un número de Límites: el cuadro corto con su unidad al lado y el
           techo de la instalación en la (i). Se guarda con la conexión: el mismo Guardar, la misma revisión y el mismo 409. */}
       <Surface title={t("privacySection")} help={t("privacyHint")} padded>
@@ -187,6 +199,7 @@ function AiEditor({ initial, canManage, observedRevision }: { initial: AiConnect
       </>}>
         <p className="text-sm">{t(editor.recovery === "conflict" ? "conflict" : editor.recovery === "missing" ? "missingReceipt" : "uncertain")}</p>
         {editor.review ? <p className="text-sm">{t("currentSummary", { provider: editor.review.provider, model: editor.review.model, credential: t(editor.review.hasCredential ? "configuredKey" : "absentKey"), availability: t(editor.review.enabled ? "available" : "paused"),
+          quota: formatNumber(editor.review.homeDailyQuota, i18n.language),
           retention: t("retentionSummary", { count: editor.review.conversationRetentionDays, days: formatNumber(editor.review.conversationRetentionDays, i18n.language) }) })}</p> : null}
       </Surface> : null}
     </div>
