@@ -32,6 +32,7 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       "/api": backend,
+      "/mcp": backend,
       "/account": backend,
       "/connect": backend,
       "/signin-google": backend,
