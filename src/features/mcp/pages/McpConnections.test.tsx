@@ -160,6 +160,15 @@ it("closes the connection editor and refreshes the list when a conflicting conne
   await waitFor(() => expect(screen.queryByRole("link", { name: "Informes" })).not.toBeInTheDocument());
 });
 
+it("shows the changed limit inside an array of objects before reapproval", async () => {
+  setup();
+  renderRouteWithProviders(detailRoute);
+  await userEvent.click(await screen.findByRole("button", { name: "Revisar el cambio de count_reports" }));
+  const dialog = within(await screen.findByRole("dialog", { name: /Revisar/ }));
+  expect(dialog.getByText(/score.*mínimo 1/)).toBeVisible();
+  expect(dialog.getByText(/score.*mínimo 2/)).toBeVisible();
+});
+
 it("explains why a changed incompatible schema cannot be reviewed and permits disabling", async () => {
   setup();
   server.use(http.get(detailPath, () => HttpResponse.json({

@@ -41,13 +41,13 @@
   },
   "compatibility": {
     "Compatible": "Compatible",
-    "NonScalarSchema": "Esquema no escalar",
+    "NonScalarSchema": "Esquema incompatible",
     "WritesData": "Modifica datos",
     "SchemaChanged": "Esquema cambió"
   },
   "blocked": {
     "limit": "Ya hay {{limit}} herramientas activas, el máximo de la instalación. Deshabilitá una para habilitar esta.",
-    "NonScalarSchema": "La herramienta usa parámetros que no son texto, número, sí o no u opción.",
+    "NonScalarSchema": "La herramienta usa parámetros o restricciones que la aplicación no puede validar.",
     "WritesData": "El servidor declara que la herramienta modifica datos. Sólo se pueden habilitar herramientas de lectura.",
     "SchemaChanged": "Revisá el esquema actual antes de habilitar la herramienta.",
     "missingTool": "El servidor dejó de publicar esta herramienta.",
@@ -147,6 +147,10 @@
     "Number": "Número",
     "Integer": "Entero",
     "Boolean": "Sí o no",
+    "Object": "Objeto con campos {{fields}}",
+    "Array": "Lista de {{type}} (entre {{min}} y {{max}} elementos)",
+    "minimum": "mínimo {{value}}",
+    "maximum": "máximo {{value}}",
     "options": "Opción: {{options}}",
     "paramValue": "{{type}} · {{requirement}}",
     "permissionHelp": "El asistente sólo ofrece esta herramienta a quienes tienen el permiso elegido.",

@@ -31,8 +31,22 @@ type FieldErrors = Partial<Record<typeof fields[number], string>>;
 type Translate = ReturnType<typeof useTranslation<"mcp">>["t"];
 type SaveKind = "enable" | "disable";
 
-function parameterValue(parameter: McpParameter, t: Translate) {
-  const type = parameter.options.length ? t("tool.options", { options: parameter.options.join(", ") }) : t(`tool.${parameter.type}`);
+function parameterType(parameter: McpParameter, t: Translate): string {
+  if (parameter.items) return t("tool.Array", {
+    type: parameterType(parameter.items, t), min: parameter.minItems, max: parameter.maxItems,
+  });
+  if (parameter.properties) return t("tool.Object", {
+    fields: parameter.properties.map(field => `${field.name} (${parameterValue(field, t)})`).join(", "),
+  });
+  const parts = [t(`tool.${parameter.type}`)];
+  if (parameter.options.length) parts.push(t("tool.options", { options: parameter.options.join(", ") }));
+  if (parameter.minimum !== undefined) parts.push(t("tool.minimum", { value: parameter.minimum }));
+  if (parameter.maximum !== undefined) parts.push(t("tool.maximum", { value: parameter.maximum }));
+  return parts.join(" · ");
+}
+
+function parameterValue(parameter: McpParameter, t: Translate): string {
+  const type = parameterType(parameter, t);
   return t("tool.paramValue", { type, requirement: t(parameter.required ? "tool.required" : "tool.optional") });
 }
 
@@ -43,8 +57,7 @@ function parameterChanges(tool: McpTool, t: Translate): ComparisonGroup[] {
   return [...names].flatMap(name => {
     const before = previous.get(name);
     const after = current.get(name);
-    if (before && after && before.type === after.type && before.required === after.required &&
-      before.options.length === after.options.length && before.options.every(option => after.options.includes(option))) return [];
+    if (before && after && JSON.stringify(before) === JSON.stringify(after)) return [];
     return [{
       key: name, identity: [name],
       lines: [{ key: name, before: before ? parameterValue(before, t) : "—", after: after

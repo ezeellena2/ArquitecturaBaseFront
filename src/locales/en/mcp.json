@@ -41,13 +41,13 @@
   },
   "compatibility": {
     "Compatible": "Compatible",
-    "NonScalarSchema": "Non-scalar schema",
+    "NonScalarSchema": "Unsupported schema",
     "WritesData": "Writes data",
     "SchemaChanged": "Schema changed"
   },
   "blocked": {
     "limit": "There are already {{limit}} active tools, the installation limit. Disable one to enable this tool.",
-    "NonScalarSchema": "The tool uses parameters other than text, numbers, yes or no, or options.",
+    "NonScalarSchema": "The tool uses parameters or constraints the application cannot validate.",
     "WritesData": "The server declares that this tool writes data. Only read-only tools can be enabled.",
     "SchemaChanged": "Review the current schema before enabling the tool.",
     "missingTool": "The server stopped publishing this tool.",
@@ -147,6 +147,10 @@
     "Number": "Number",
     "Integer": "Integer",
     "Boolean": "Yes or no",
+    "Object": "Object with fields {{fields}}",
+    "Array": "List of {{type}} (between {{min}} and {{max}} items)",
+    "minimum": "minimum {{value}}",
+    "maximum": "maximum {{value}}",
     "options": "Option: {{options}}",
     "paramValue": "{{type}} · {{requirement}}",
     "permissionHelp": "The assistant only offers this tool to people with the permission you select.",

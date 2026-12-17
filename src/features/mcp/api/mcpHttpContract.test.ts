@@ -5,13 +5,16 @@ import { httpCohort } from "@/test/httpCohort";
 import { server } from "@/test/mocks/server";
 import {
   addMcpConnection, authModes, discoverMcpTools, fetchMcpConnection, mcpConnectionSettings, mcpListQuery, updateMcpTool,
-  type McpConnectionDetail, type McpConnectionList,
+  type McpConnectionDetail, type McpConnectionList, type McpParameter,
 } from "./mcp";
 
 const cohort = httpCohort("mcp");
 const path = "/api/mcp/connections";
-const parameter = z.strictObject({
-  name: z.string(), type: z.enum(["String", "Number", "Integer", "Boolean"]), required: z.boolean(), options: z.array(z.string()),
+const parameter: z.ZodType<McpParameter> = z.strictObject({
+  name: z.string(), type: z.enum(["String", "Number", "Integer", "Boolean", "Object", "Array"]),
+  required: z.boolean(), options: z.array(z.string()),
+  properties: z.array(z.lazy(() => parameter)).optional(), items: z.lazy(() => parameter).optional(),
+  minItems: z.int().optional(), maxItems: z.int().optional(), minimum: z.number().optional(), maximum: z.number().optional(),
 });
 const tool = z.strictObject({
   id: z.uuid(), name: z.string(), title: z.string().nullable(), serverDescription: z.string().nullable(),
@@ -77,6 +80,12 @@ it("consumes the captured connection lifecycle from the MCP API", async () => {
   expect(reviewed.tools).toContainEqual(expect.objectContaining({
     state: "RequiresReview", compatibility: "SchemaChanged",
     parameters: [expect.objectContaining({ type: "Integer" })],
-    approvedParameters: [expect.objectContaining({ type: "String" })],
+    approvedParameters: [
+      expect.objectContaining({ name: "filters", type: "Object", properties: [
+        expect.objectContaining({ name: "zones", type: "Array", required: true,
+          items: expect.objectContaining({ type: "Integer", minimum: 1 }) }),
+      ] }),
+      expect.objectContaining({ name: "period", type: "String" }),
+    ],
   }));
 });

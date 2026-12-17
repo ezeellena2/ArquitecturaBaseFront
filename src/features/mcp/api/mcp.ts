@@ -23,9 +23,15 @@ export interface McpConnection extends McpConnectionSettings {
 
 export interface McpParameter {
   name: string;
-  type: "String" | "Number" | "Integer" | "Boolean";
+  type: "String" | "Number" | "Integer" | "Boolean" | "Object" | "Array";
   required: boolean;
   options: string[];
+  properties?: McpParameter[];
+  items?: McpParameter;
+  minItems?: number;
+  maxItems?: number;
+  minimum?: number;
+  maximum?: number;
 }
 
 export interface McpTool {

@@ -5,6 +5,14 @@ export const mcpExamplePath = "/api/mcp/connections";
 
 const period: McpParameter = { name: "period", type: "String", required: false, options: ["monthly", "annual"] };
 const year: McpParameter = { name: "year", type: "Integer", required: true, options: [] };
+function filters(minimum: number): McpParameter {
+  return {
+    name: "filters", type: "Array", required: false, options: [], minItems: 1, maxItems: 10,
+    items: { name: "", type: "Object", required: false, options: [], properties: [
+      { name: "score", type: "Number", required: true, options: [], minimum },
+    ] },
+  };
+}
 
 export function mcpExample(language: "es" | "en") {
   const es = language === "es";
@@ -25,7 +33,8 @@ export function mcpExample(language: "es" | "en") {
   };
   const changed: McpTool = {
     ...enabled, id: "0199a0c0-0000-7000-8000-000000000022", name: "count_reports",
-    compatibility: "SchemaChanged", state: "RequiresReview", parameters: [year],
+    compatibility: "SchemaChanged", state: "RequiresReview", parameters: [year, filters(2)],
+    approvedParameters: [period, filters(1)],
     adminDescription: es ? "Cuenta los informes públicos del año." : "Counts public reports for the year.",
   };
   const nonScalar: McpTool = {

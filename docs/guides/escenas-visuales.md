@@ -52,7 +52,7 @@ Configuración › Formularios (CF1, RC4-A): `formSettings` recorre con golden, 
 
 Configuración › Bases externas (BE1 a BE5): `externalDatabases` usa el router y el listado reales con `externalDatabasesFixtures`. Recorre es/en a 1440, 390 y 320 con tabla, tarjetas y `Fab`, y en escritorio verifica prueba en curso, éxito, rechazo, contraseña obligatoria al cambiar de destino, error de campo, 409, confirmación de borrado, permisos y recuperación del listado.
 
-Configuración › Conexiones MCP (MC1 a MC6): `mcp.spec.ts` usa el router real con `mcpFixtures` y herramientas ficticias de informes. Recorre es/en a 1440, 390 y 320, el menú de la conexión, los motivos de habilitación, autenticación, revisión de esquema y 409, descubrimiento, recuperación y acceso.
+Configuración › Conexiones MCP (MC1 a MC6): `mcp.spec.ts` usa el router real con `mcpFixtures` y herramientas ficticias de informes. Recorre es/en a 1440, 390 y 320, el menú de la conexión, los motivos de habilitación, autenticación, revisión de esquema y 409, descubrimiento, recuperación y acceso. MC4 compara el mínimo de un campo dentro de una lista de objetos.
 
 ### Tablero
 

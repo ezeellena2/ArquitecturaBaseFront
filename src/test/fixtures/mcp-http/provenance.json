@@ -1,20 +1,26 @@
 {
   "schemaVersion": 1,
   "artifactSet": "mcp-connections",
-  "runId": "stage4-mcp-connections-20261210-145137Z",
-  "generatedAtUtc": "2026-12-10T14:51:37.8355592Z",
-  "repositoryHead": "5ee50617a27544ea2d56c470726759362bc88ac0",
+  "runId": "mcp-connections-20261217-165751Z",
+  "generatedAtUtc": "2026-12-17T16:57:51.1373736Z",
+  "repositoryHead": "38d953c79038d908dffcedddc6189dce8cc9fc37",
   "sourceState": [
-    "?? src/ArquitecturaBase.Api/Modules/Mcp/Controllers/McpConnectionsController.cs",
-    "?? src/ArquitecturaBase.Application/Modules/Mcp/Models/McpConnectionResponse.cs",
-    "?? tests/ArquitecturaBase.Api.IntegrationTests/Modules/Mcp/McpEndpointsTests.cs"
+    " M harnesses/assistant-qualification/Modules/Mcp/McpMockServer.cs",
+    " M src/ArquitecturaBase.Domain/Modules/Mcp/McpAuthMode.cs",
+    " M src/ArquitecturaBase.Domain/Modules/Mcp/McpToolSchema.cs",
+    " M src/ArquitecturaBase.Infrastructure/Modules/Mcp/Transport/StreamableHttpMcpClient.cs",
+    " M tests/ArquitecturaBase.Api.IntegrationTests/Modules/Mcp/McpEndpointsTests.cs"
   ],
-  "command": "$env:MCP_CONNECTIONS_HTTP_OUTPUT = \"../ArquitecturaBaseFront/src/test/fixtures/mcp-http\"; dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj --no-build --no-restore -- --filter-namespace ArquitecturaBase.Api.IntegrationTests.Modules.Mcp",
+  "command": "$env:MCP_CONNECTIONS_HTTP_OUTPUT = \"$env:TEMP/AB352-Mcp-1797525802164\"; pwsh -NoProfile -File harnesses/carril/carril.ps1 -- dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj -- --filter-class \"ArquitecturaBase.Api.IntegrationTests.Modules.Mcp.McpEndpointsTests\"",
   "producer": "ArquitecturaBase backend McpEndpointsTests",
   "sources": [
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/Mcp/McpEndpointsTests.cs",
-      "sha256": "b6ccf54ff1994abed2baa250221633af6ffacf178859252abe0654b64e2cc953"
+      "sha256": "dfb0c3a2cd5da84617eab46cb4d2a8a5715fc342f226b53964814847cf392c43"
+    },
+    {
+      "path": "harnesses/assistant-qualification/Modules/Mcp/McpMockServer.cs",
+      "sha256": "22a9b7a84c15b0ccb5b834ee97246b50c0f4a81e503c0bc442dd3f7044810169"
     },
     {
       "path": "src/ArquitecturaBase.Api/Modules/Mcp/Controllers/McpConnectionsController.cs",
@@ -23,34 +29,46 @@
     {
       "path": "src/ArquitecturaBase.Application/Modules/Mcp/Models/McpConnectionResponse.cs",
       "sha256": "d53f0a45d0225382a806d9c46100751e1a2236f437924a288f83710b82cb5843"
+    },
+    {
+      "path": "src/ArquitecturaBase.Domain/Modules/Mcp/McpToolSchema.cs",
+      "sha256": "611bba3fbf55af45ab655d1e22dc2c6e609ee85df4ca7ddb0eed7df2e1b97a0f"
+    },
+    {
+      "path": "src/ArquitecturaBase.Domain/Modules/Mcp/McpAuthMode.cs",
+      "sha256": "662d150130fdbf5127d7f81e9339c3ae6e58b476811e5fa8b967cb006df90005"
+    },
+    {
+      "path": "src/ArquitecturaBase.Infrastructure/Modules/Mcp/Transport/StreamableHttpMcpClient.cs",
+      "sha256": "259da3808f4ea7bbd7cd116b7efb3cf88c7a1ce68c3b363d0aa2407f1186680c"
     }
   ],
   "transport": "ASP.NET Core TestServer with PostgreSQL and Redis Testcontainers and an in-memory Streamable HTTP handler",
   "captures": [
     {
       "name": "approved.json",
-      "sha256": "8174850d6dcf2e702280b7df7d6b1ebe83d90969d9b58a273b6b5e61193a8055",
-      "length": 2303
+      "sha256": "b2bb648fc62403e4711af49214b6d939b26acfc06b788a3e2b47ff48e9f12244",
+      "length": 3291
     },
     {
       "name": "created.json",
-      "sha256": "77ae80fcccff94ff9b2e51bf21c24fe759c91822b8d400d22958c6105f29ee26",
+      "sha256": "6ac41d8f1c3ada42dd1ee2d5af67e5c2973afaf3d1582aab0f71e2eb8cbf554f",
       "length": 358
     },
     {
       "name": "discovered.json",
-      "sha256": "2f9f63955fbac2d66390e8d5959fa214bd469acef41f9d09f43a6724256b87aa",
-      "length": 2178
+      "sha256": "efaff488f0a4cb0005bfda5160fe584b50d89680c20638ea44cb926e94023b52",
+      "length": 2919
     },
     {
       "name": "list.json",
-      "sha256": "639e66b21edeccc2f0a1fefdb0c492d725d8d27d1276f591d9e66cbaab1c4d16",
+      "sha256": "40f65df7430c9755524c0975e57bab273804c424f2b9cef293dd2492cb623103",
       "length": 458
     },
     {
       "name": "requires-review.json",
-      "sha256": "66dd4117f415da21bce869b86c926211517fa3dbd1cf25b2f60185fc763286f7",
-      "length": 2300
+      "sha256": "f8c1fa3ca667ed5ed268d093b34669925606d47b0cc2ab598c783bc183872adf",
+      "length": 3041
     }
   ]
 }
