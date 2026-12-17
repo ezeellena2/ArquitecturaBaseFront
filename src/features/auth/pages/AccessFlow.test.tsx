@@ -39,6 +39,14 @@ it("shows the year of the copyright without a thousands separator", async () => 
   expect(await screen.findByText(`© ${new Date().getFullYear()} Tu organización`)).toBeInTheDocument();
 });
 
+it("offers only sign in on a delegated authorization even when registration is open", async () => {
+  server.use(http.get("/account/login-methods", () => HttpResponse.json({ ...loginMethods, whatsapp: true, registrationOpen: true })));
+  const delegated = "/connect/authorize?delegated=" + "A".repeat(48);
+  renderRouteWithProviders(`/login?returnUrl=${encodeURIComponent(delegated)}`);
+  await screen.findByRole("button", { name: "WhatsApp" });
+  expect(screen.queryAllByRole("link", { name: /Crear (una )?cuenta/ })).toHaveLength(0);
+});
+
 it("starts registration through OIDC with the signup hint", async () => {
   const { router } = renderRouteWithProviders("/registro");
   await screen.findByRole("textbox", { name: "Correo electrónico" });

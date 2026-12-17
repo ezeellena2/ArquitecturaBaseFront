@@ -5,6 +5,7 @@ import { requestLoginCode, requestWhatsAppLoginCode, verifyLoginCode } from "../
 import { isClosedAccountError, isSpentCodeError } from "../errors";
 import { codeDestinationOf, resendAfterSecondsOf, type LoginState, type LoginCodeState } from "../lib/loginCodeState";
 import { authorizeReturnUrl, loginPathFor } from "../lib/returnUrl";
+import { isDelegatedLogin } from "@/auth/accessRequests";
 import { ApiError } from "@/shared/api/ApiError";
 import { notifyOperationalError } from "@/shared/ui/notifications";
 import {
@@ -107,7 +108,7 @@ export function LoginCodePage() {
       setAttemptsLeft(attemptsLeftOf(caught));
       setIsCodeSpent(isSpentCodeError(caught));
       setIsAccountClosed(isClosedAccountError(caught));
-      setSwitchToRegistration(caught.code === "Auth.Account.NotRegistered" ? true
+      setSwitchToRegistration(caught.code === "Auth.Account.NotRegistered" && !isDelegatedLogin(currentReturnUrl) ? true
         : caught.code === "Auth.Account.AlreadyRegistered" ? false : undefined);
       setIsCodeWrong(isWrongCodeError(caught));
       setIsVerifying(false);

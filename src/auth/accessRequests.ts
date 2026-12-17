@@ -1,6 +1,10 @@
 import { OidcClient } from "oidc-client-ts";
 import { authConfig } from "./authConfig";
 
+export function isDelegatedLogin(returnUrl: string | null | undefined): boolean {
+  return returnUrl?.startsWith("/connect/authorize?delegated=") === true;
+}
+
 // Uses the same state store as the provider: PKCE and the return destination survive the final callback.
 export async function createSigninReturnUrl(returnTo: string, registration: boolean): Promise<string> {
   const request = await new OidcClient(authConfig).createSigninRequest({

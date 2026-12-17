@@ -3,6 +3,7 @@ import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation, useSearchParams } from "react-router";
 import { getLoginMethods, loginMethodsQueryKey } from "@/shared/api/loginMethods";
+import { isDelegatedLogin } from "@/auth/accessRequests";
 import { useSystemPresentation } from "@/shared/api/presentation";
 import { changePublicLanguage, supportedLanguages } from "@/shared/i18n";
 import { Button } from "@/shared/ui/button";
@@ -34,7 +35,7 @@ export function AuthLayout({ children }: { children?: ReactNode }) {
           </Link> : home ? <Link to="/" className="access-brand"><span aria-hidden="true">{t("landing.brand").charAt(0)}</span>{t("landing.brand")}</Link> : <span />}
           <nav aria-label={t("access.navigation")}>
             {home || registration ? <Button asChild variant="ghost"><Link to={`/login${query}`}>{t("access.signIn")}</Link></Button> : null}
-            {methods?.registrationOpen && !registration ? <Button asChild variant="outline"><Link to={`/registro${query}`}>{t("access.register")}</Link></Button> : null}
+            {methods?.registrationOpen && !registration && !isDelegatedLogin(returnUrl) ? <Button asChild variant="outline"><Link to={`/registro${query}`}>{t("access.register")}</Link></Button> : null}
           </nav>
         </div>
       </header>

@@ -14,7 +14,7 @@ import {
   forgetLoginRedirectError,
 } from "../lib/loginRedirectError";
 import { authorizeReturnUrl, loginPathFor } from "../lib/returnUrl";
-import { createSigninReturnUrl } from "@/auth/accessRequests";
+import { createSigninReturnUrl, isDelegatedLogin } from "@/auth/accessRequests";
 import { getLoginMethods, loginMethodsQueryKey } from "@/shared/api/loginMethods";
 import { useQueryUpdate } from "@/shared/hooks/useQueryUpdate";
 import { GoogleIcon } from "@/shared/ui/GoogleIcon";
@@ -110,7 +110,8 @@ export function LoginPage() {
     return <div role="status"><p>{t(isError ? "access.methodsError" : "access.loading")}</p>
       {isError ? <Button onClick={() => void refetch()}>{t("access.retry")}</Button> : null}</div>;
   }
-  if (registration && !methods?.registrationOpen) {
+  const canRegister = methods?.registrationOpen && !isDelegatedLogin(returnUrl);
+  if (registration && !canRegister) {
     return <div className="flex flex-col gap-6"><h1>{t("registration.closedTitle")}</h1><p>{t("registration.closed")}</p>
       <Button asChild><Link to={loginPathFor(returnUrl)}>{t("access.signIn")}</Link></Button></div>;
   }
@@ -206,7 +207,7 @@ export function LoginPage() {
           <EmailCodeForm key={`email-${registration}`} registration={registration} displayName={displayName} onDisplayNameChange={setDisplayName} returnUrl={returnUrl} notice={notice} onSubmitStart={dismissNotice} />
         )}
       </div>
-      {registration || methods?.registrationOpen ? <p className="access-switch">
+      {registration || canRegister ? <p className="access-switch">
         {t(registration ? "access.haveAccount" : "access.noAccount")} {" "}
         <Link to={loginPathFor(returnUrl, !registration)}>{t(registration ? "access.signIn" : "access.createAccount")}</Link>
       </p> : null}
