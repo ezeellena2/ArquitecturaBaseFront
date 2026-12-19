@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { useRereadAfterForbidden } from "@/auth/useRereadAfterForbidden";
@@ -11,6 +11,7 @@ import { SettingsForm, type SettingsFieldErrors } from "../components/SettingsFo
 import { SettingsReview } from "../components/SettingsReview";
 import { ApiError } from "@/shared/api/ApiError";
 import { errorFeedback } from "@/shared/api/errorFeedback";
+import { useRevisionReview } from "@/shared/hooks/useRevisionReview";
 import { presentationQueryKey } from "@/shared/api/presentation";
 import { useUnsavedChangesGuard } from "@/shared/hooks/useUnsavedChangesGuard";
 import { Button } from "@/shared/ui/button";
@@ -46,34 +47,13 @@ function SettingsEditor({ initial }: { initial: SystemSettings }) {
   const [errors, setErrors] = useState<SettingsFieldErrors>({});
   const [confirm, setConfirm] = useState(false);
   const [needsReview, setNeedsReview] = useState(false);
-  const [review, setReview] = useState<SystemSettings>();
-  const [reading, setReading] = useState(false);
-  const active = useRef(true);
-  const reviewTitle = useRef<HTMLHeadingElement>(null);
   const noticeId = "settings:general";
-  useEffect(() => { active.current = true; return () => { active.current = false; dismissNotification(noticeId); }; }, []);
-  // Revisar está en la banda y la comparación aparece al final del contenido, a veces fuera de la vista: cada lectura
-  // lleva el foco a su título, que la deja a la vista y pone las elecciones en el siguiente Tab.
-  useEffect(() => { if (review) reviewTitle.current?.focus(); }, [review]);
+  const { review, reading, active, reviewTitle, readCurrent, clearReview } = useRevisionReview({
+    queryKey: systemSettingsQueryKey, queryFn: fetchSystemSettings,
+    noticeId, onForbidden: reread, t,
+  });
   const changed = changedFields(draft, baseline);
   const dirty = changed.length > 0;
-
-  async function readCurrent() {
-    setReading(true);
-    try {
-      const current = await client.fetchQuery({ queryKey: systemSettingsQueryKey, queryFn: fetchSystemSettings, staleTime: 0, meta: { errorOwner: "local" } });
-      if (!active.current) return;
-      setReview(current);
-      dismissNotification(noticeId);
-    } catch (error) {
-      if (!active.current) return;
-      const feedback = errorFeedback(error);
-      if (feedback.kind === "forbidden") { reread(); return; }
-      if (feedback.kind !== "session") notify({ id: noticeId, kind: "error", message: t("feedback.reviewFailed"),
-        description: feedback.traceId ? t("errorTraceId", { traceId: feedback.traceId }) : undefined,
-        action: { label: t("review.action"), onClick: () => void readCurrent() } });
-    } finally { if (active.current) setReading(false); }
-  }
 
   const mutation = useMutation({
     mutationFn: ({ changes, baseline }: { changes: SettingsChanges; baseline: SystemSettings }) => updateSystemSettings(changes, baseline.revision),
@@ -81,7 +61,7 @@ function SettingsEditor({ initial }: { initial: SystemSettings }) {
       const { branding, ...changes } = variables.changes;
       const saved = { ...variables.baseline, ...changes, branding: branding ? { ...variables.baseline.branding, ...branding } : variables.baseline.branding,
         revision: variables.baseline.revision + 1 };
-      if (active.current) { setBaseline(saved); setDraft(draftFrom(saved)); setNeedsReview(false); setReview(undefined); }
+      if (active.current) { setBaseline(saved); setDraft(draftFrom(saved)); setNeedsReview(false); clearReview(); }
       client.setQueryData(systemSettingsQueryKey, saved);
       void client.invalidateQueries({ queryKey: systemSettingsQueryKey });
       void client.invalidateQueries({ queryKey: presentationQueryKey });
@@ -114,13 +94,13 @@ function SettingsEditor({ initial }: { initial: SystemSettings }) {
     setDraft(previous => ({ ...previous, ...next }));
     setErrors(previous => Object.fromEntries(Object.entries(previous).filter(([field]) => !(field in next))));
   };
-  const discard = () => { setDraft(draftFrom(baseline)); setErrors({}); setNeedsReview(false); setReview(undefined); dismissNotification(noticeId); };
+  const discard = () => { setDraft(draftFrom(baseline)); setErrors({}); setNeedsReview(false); clearReview(); dismissNotification(noticeId); };
   function acceptReview(keepDraft: boolean) {
     if (!review) return;
     // Preservar las ediciones y adoptar cambios ajenos en campos que no tocamos.
     setDraft({ ...draftFrom(review), ...(keepDraft ? Object.fromEntries(changed.map(field => [field, draft[field]])) : {}) });
     setBaseline(review);
-    setNeedsReview(false); setReview(undefined); setErrors({}); dismissNotification(noticeId);
+    setNeedsReview(false); clearReview(); setErrors({}); dismissNotification(noticeId);
   }
   const save = () => mutation.mutate({ changes: changesFrom(draft, baseline), baseline });
   // RC1-A: un plazo fuera de su rango se marca en su cuadro sin mandar nada; el servidor valida lo mismo.

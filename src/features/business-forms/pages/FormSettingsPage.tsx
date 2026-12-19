@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type Ref } from "react";
+import { useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { useRereadAfterForbidden } from "@/auth/useRereadAfterForbidden";
@@ -8,6 +8,7 @@ import { fetchFormSettings, formSettingFields, formSettingRanges, formSettingsQu
   type FormSettingValues } from "../api/formSettings";
 import { ApiError } from "@/shared/api/ApiError";
 import { errorFeedback } from "@/shared/api/errorFeedback";
+import { useRevisionReview } from "@/shared/hooks/useRevisionReview";
 import { useUnsavedChangesGuard } from "@/shared/hooks/useUnsavedChangesGuard";
 import { formatNumber } from "@/shared/lib/numberFormat";
 import { Button } from "@/shared/ui/button";
@@ -65,12 +66,10 @@ function FormSettingsEditor({ initial }: { initial: FormSettings }) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [checked, setChecked] = useState(false);
   const [needsReview, setNeedsReview] = useState(false);
-  const [review, setReview] = useState<FormSettings>();
-  const [reading, setReading] = useState(false);
-  const active = useRef(true);
-  const reviewTitle = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { active.current = true; return () => { active.current = false; dismissNotification(noticeId); }; }, []);
-  useEffect(() => { if (review) reviewTitle.current?.focus(); }, [review]);
+  const { review, reading, active, reviewTitle, readCurrent, clearReview } = useRevisionReview({
+    queryKey: formSettingsQueryKey, queryFn: ({ signal }) => fetchFormSettings(signal),
+    noticeId, onForbidden: reread, t,
+  });
   const changed = formSettingFields.filter(field => draft[field].trim() !== String(baseline[field]));
   const dirty = changed.length > 0;
   const rangeError = (field: FormSettingField) => t("validation.range", formSettingRanges[field]);
@@ -78,27 +77,10 @@ function FormSettingsEditor({ initial }: { initial: FormSettings }) {
   const localErrors = (values: Draft): FieldErrors => Object.fromEntries(formSettingFields.filter(field => valueOf(field, values[field]) === null)
     .map(field => [field, rangeError(field)]));
 
-  async function readCurrent() {
-    setReading(true);
-    try {
-      const current = await client.fetchQuery({ queryKey: formSettingsQueryKey, queryFn: ({ signal }) => fetchFormSettings(signal), staleTime: 0, meta: { errorOwner: "local" } });
-      if (!active.current) return;
-      setReview(current);
-      dismissNotification(noticeId);
-    } catch (error) {
-      if (!active.current) return;
-      const feedback = errorFeedback(error);
-      if (feedback.kind === "forbidden") { reread(); return; }
-      if (feedback.kind !== "session") notify({ id: noticeId, kind: "error", message: t("feedback.reviewFailed"),
-        description: feedback.traceId ? t("errorTraceId", { traceId: feedback.traceId }) : undefined,
-        action: { label: t("review.action"), onClick: () => void readCurrent() } });
-    } finally { if (active.current) setReading(false); }
-  }
-
   const mutation = useMutation({
     mutationFn: ({ values, revision }: { values: FormSettingValues; revision: number }) => updateFormSettings(values, revision),
     onSuccess: saved => {
-      if (active.current) { setBaseline(saved); setDraft(draftFrom(saved)); setErrors({}); setChecked(false); setNeedsReview(false); setReview(undefined); }
+      if (active.current) { setBaseline(saved); setDraft(draftFrom(saved)); setErrors({}); setChecked(false); setNeedsReview(false); clearReview(); }
       client.setQueryData(formSettingsQueryKey, saved);
       notify({ id: noticeId, kind: "success", message: t("feedback.saved") });
     },
@@ -132,7 +114,7 @@ function FormSettingsEditor({ initial }: { initial: FormSettings }) {
       return checked && valueOf(field, value) === null ? { ...rest, [field]: rangeError(field) } : rest;
     });
   };
-  const discard = () => { setDraft(draftFrom(baseline)); setErrors({}); setChecked(false); setNeedsReview(false); setReview(undefined); dismissNotification(noticeId); };
+  const discard = () => { setDraft(draftFrom(baseline)); setErrors({}); setChecked(false); setNeedsReview(false); clearReview(); dismissNotification(noticeId); };
   function save() {
     setChecked(true);
     const invalid = localErrors(draft);
@@ -146,7 +128,7 @@ function FormSettingsEditor({ initial }: { initial: FormSettings }) {
     // Keep the edits and adopt what someone else changed in the numbers this draft did not touch.
     setDraft({ ...draftFrom(review), ...(keepDraft ? Object.fromEntries(changed.map(field => [field, draft[field]])) : {}) });
     setBaseline(review);
-    setNeedsReview(false); setReview(undefined); setErrors({}); dismissNotification(noticeId);
+    setNeedsReview(false); clearReview(); setErrors({}); dismissNotification(noticeId);
   }
   const reviewReason = needsReview && !disabled ? t("review.pending") : null;
   const number = (field: FormSettingField) => {

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { useRereadAfterForbidden } from "@/auth/useRereadAfterForbidden";
@@ -8,6 +8,7 @@ import { fetchSystemSettings, removeBrandImage, systemSettingsQueryKey, updateSy
 import { brandImageFileIssue, brandImageTypes, brandingChanged, brandingDraftFrom, brandingFields, brandingFrom, brandingIssues, brandingLimits, type BrandingDraft, type BrandingField } from "../model";
 import { ApiError } from "@/shared/api/ApiError";
 import { errorFeedback } from "@/shared/api/errorFeedback";
+import { useRevisionReview } from "@/shared/hooks/useRevisionReview";
 import { brandImageUrl, presentationQueryKey, type BrandImageKind, type SystemPresentation } from "@/shared/api/presentation";
 import { appearanceColors, appearanceFonts, appearanceRoles, contrastRatio, fontFamilies, initialAppearance, isAppearanceRole, loadFont, minimumMenuAccentContrast, sameAppearance, type AppearanceFont, type AppearanceRole, type SystemAppearance } from "@/shared/lib/appearance";
 import { appearanceColorsOf, appearanceRoleGroups, unreadableRoles, type AppearanceRoleGroup } from "@/shared/lib/appearanceRoles";
@@ -60,34 +61,16 @@ function AppearanceEditor({ initial }: { initial: SystemSettings }) {
   const [removing, setRemoving] = useState<BrandImageKind | null>(null);
   const [needsReview, setNeedsReview] = useState(false);
   const [openGroups, setOpenGroups] = useState(() => groupsOf(Object.keys(initial.appearance.overrides)));
-  const [review, setReview] = useState<SystemSettings>();
-  const [reading, setReading] = useState(false);
-  const active = useRef(true);
-  const reviewTitle = useRef<HTMLHeadingElement>(null);
   const noticeId = "settings:appearance";
-  useEffect(() => { active.current = true; return () => { active.current = false; dismissNotification(noticeId); }; }, []);
-  // Revisar está en la banda y la comparación aparece después de los colores y la vista previa: cada lectura lleva el
-  // foco a su título, que la deja a la vista y pone las elecciones en el siguiente Tab.
-  useEffect(() => { if (review) reviewTitle.current?.focus(); }, [review]);
+  const { review, reading, active, reviewTitle, readCurrent, clearReview } = useRevisionReview({
+    queryKey: systemSettingsQueryKey, queryFn: fetchSystemSettings,
+    noticeId, onForbidden: reread, t,
+  });
   // ME4: la vista previa se dibuja con la letra elegida, que se baja la primera vez.
   useEffect(() => { void loadFont(draft.font); }, [draft.font]);
   const colorsChanged = !sameAppearance(draft, baseline.appearance);
   const brandChanged = brandingChanged(brand, baseline.branding);
   const dirty = colorsChanged || brandChanged;
-  async function readCurrent() {
-    setReading(true);
-    try {
-      const current = await client.fetchQuery({ queryKey: systemSettingsQueryKey, queryFn: fetchSystemSettings, staleTime: 0, meta: { errorOwner: "local" } });
-      if (active.current) { setReview(current); dismissNotification(noticeId); }
-    } catch (error) {
-      if (!active.current) return;
-      const feedback = errorFeedback(error);
-      if (feedback.kind === "forbidden") { reread(); return; }
-      if (feedback.kind !== "session") notify({ id: noticeId, kind: "error", message: t("feedback.reviewFailed"),
-        description: feedback.traceId ? t("errorTraceId", { traceId: feedback.traceId }) : undefined,
-        action: { label: t("review.action"), onClick: () => void readCurrent() } });
-    } finally { if (active.current) setReading(false); }
-  }
   // Un conflicto o un resultado incierto, al guardar o al subir: se conserva el borrador y se pide revisar.
   function reportWriteFailure(feedback: ReturnType<typeof errorFeedback>, failed: string) {
     const uncertain = feedback.kind === "uncertain", conflict = feedback.kind === "conflict";
@@ -111,7 +94,7 @@ function AppearanceEditor({ initial }: { initial: SystemSettings }) {
     onSuccess: (_, variables) => {
       const saved = { ...baseline, appearance: variables.appearance ?? baseline.appearance,
         branding: variables.branding ? { ...baseline.branding, ...brandingFrom(variables.branding) } : baseline.branding, revision: variables.revision + 1 };
-      if (active.current) { setBaseline(saved); setDraft(saved.appearance); setBrand(brandingDraftFrom(saved.branding)); setNeedsReview(false); setReview(undefined); }
+      if (active.current) { setBaseline(saved); setDraft(saved.appearance); setBrand(brandingDraftFrom(saved.branding)); setNeedsReview(false); clearReview(); }
       publishSaved(saved);
       notify({ id: noticeId, kind: "success", message: t(variables.branding ? "appearance.savedAll" : "appearance.saved") });
     },
@@ -194,7 +177,7 @@ function AppearanceEditor({ initial }: { initial: SystemSettings }) {
   function acceptReview(keepDraft: boolean) {
     if (!review) return;
     if (!keepDraft) { setDraft(review.appearance); setBrand(brandingDraftFrom(review.branding)); }
-    setBaseline(review); setReview(undefined); setNeedsReview(false); setErrors({}); dismissNotification(noticeId);
+    setBaseline(review); clearReview(); setNeedsReview(false); setErrors({}); dismissNotification(noticeId);
   }
   // La banda lleva solo el título y las acciones: Guardar habilitado ya dice que hay cambios. Revisar actúa sobre
   // toda la pantalla y aparece en la banda mientras un conflicto o un guardado incierto lo piden.
