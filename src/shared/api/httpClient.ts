@@ -77,6 +77,9 @@ async function send(path: string, init: RequestInit, token: string | undefined):
 /// Un multipart con el avance de la subida: XHR informa el progreso que `fetch` no da. Los mismos encabezados que `send`.
 function sendWithProgress(path: string, init: RequestInit, token: string | undefined, onProgress: (fraction: number) => void): Promise<Response> {
   return new Promise((resolve, reject) => {
+    // La señal pudo cancelarse mientras se renovaba la sesión entre intentos.
+    const { signal } = init;
+    signal?.throwIfAborted();
     const xhr = new XMLHttpRequest();
     xhr.open(init.method ?? "POST", path);
     xhr.setRequestHeader("accept", "application/json");
@@ -94,7 +97,9 @@ function sendWithProgress(path: string, init: RequestInit, token: string | undef
     };
     xhr.onerror = () => reject(new TypeError("The upload could not reach the server."));
     xhr.onabort = () => reject(new DOMException("The upload was aborted.", "AbortError"));
-    init.signal?.addEventListener("abort", () => xhr.abort(), { once: true });
+    const abort = () => xhr.abort();
+    signal?.addEventListener("abort", abort, { once: true });
+    xhr.onloadend = () => signal?.removeEventListener("abort", abort);
     xhr.send(init.body as XMLHttpRequestBodyInit);
   });
 }

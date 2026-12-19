@@ -340,35 +340,83 @@ it("leaves the FormData boundary to the browser and preserves the file through t
   } finally { fetch.mockRestore(); resetHttpClient(); }
 });
 
-it("uploads a multipart with progress through the same session, language, renewal and problem details", async () => {
+describe("api.upload", () => {
   const sent: { headers: Record<string, string>; body: unknown }[] = [];
+  const aborted = vi.fn();
   class FakeUpload { onprogress: ((event: ProgressEvent) => void) | null = null; }
   class FakeXhr {
     static responses: { status: number; body: string }[] = [];
     upload = new FakeUpload(); status = 0; responseText = ""; headers: Record<string, string> = {};
     onload: (() => void) | null = null; onerror: (() => void) | null = null; onabort: (() => void) | null = null;
+    onloadend: (() => void) | null = null;
     open() {}
     setRequestHeader(name: string, value: string) { this.headers[name] = value; }
     getAllResponseHeaders() { return "content-type: application/json\r\n"; }
-    abort() { this.onabort?.(); }
+    abort() { aborted(); this.onabort?.(); this.onloadend?.(); }
     send(body: unknown) {
       sent.push({ headers: this.headers, body });
       this.upload.onprogress?.({ lengthComputable: true, loaded: 64, total: 100 } as ProgressEvent);
-      const response = FakeXhr.responses.shift()!;
-      this.status = response.status; this.responseText = response.body; this.onload?.();
+      const response = FakeXhr.responses.shift();
+      if (!response) return;
+      this.status = response.status; this.responseText = response.body; this.onload?.(); this.onloadend?.();
     }
   }
-  vi.stubGlobal("XMLHttpRequest", FakeXhr);
-  configureHttpClient({ getAccessToken: () => sent.length === 0 ? "old" : "fresh", getLanguage: () => "en", renewSession: async () => "fresh" });
-  try {
+  beforeEach(() => {
+    sent.length = 0;
+    aborted.mockClear();
+    FakeXhr.responses = [];
+    vi.stubGlobal("XMLHttpRequest", FakeXhr);
+  });
+  afterEach(() => { vi.unstubAllGlobals(); resetHttpClient(); });
+
+  it("does not send a multipart when the signal was already aborted", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    FakeXhr.responses = [{ status: 204, body: "" }];
+
+    await expect(api.upload("/api/files", new FormData(), vi.fn(), { signal: controller.signal })).rejects.toMatchObject({ name: "AbortError" });
+    expect(sent).toHaveLength(0);
+  });
+
+  it("does not resend a multipart aborted while renewing the session", async () => {
+    const controller = new AbortController();
+    let finishRenewal!: () => void;
+    const renewSession = vi.fn(() => new Promise<string>((resolve) => {
+      finishRenewal = () => resolve("fresh");
+    }));
+    configureHttpClient({ getAccessToken: () => "old", renewSession });
+    FakeXhr.responses = [{ status: 401, body: "" }, { status: 204, body: "" }];
+
+    const upload = api.upload("/api/files", new FormData(), vi.fn(), { signal: controller.signal });
+    await vi.waitFor(() => expect(renewSession).toHaveBeenCalledOnce());
+    controller.abort();
+    finishRenewal();
+    await expect(upload).rejects.toMatchObject({ name: "AbortError" });
+    expect(sent).toHaveLength(1);
+    expect(aborted).not.toHaveBeenCalled();
+  });
+
+  it("aborts an active upload without reporting a network failure", async () => {
+    const controller = new AbortController();
+    const upload = api.upload("/api/files", new FormData(), vi.fn(), { signal: controller.signal });
+    controller.abort();
+    await expect(upload).rejects.toMatchObject({ name: "AbortError" });
+    expect(aborted).toHaveBeenCalledOnce();
+  });
+
+  it("uploads a multipart with progress through the same session, language, renewal and problem details", async () => {
+    const controller = new AbortController();
+    configureHttpClient({ getAccessToken: () => "old", getLanguage: () => "en", renewSession: async () => "fresh" });
     FakeXhr.responses = [{ status: 401, body: "" }, { status: 200, body: JSON.stringify({ number: "LEC-000322" }) }];
     const body = new FormData(); body.append("requestId", "r");
     const progress: number[] = [];
-    await expect(api.upload("/api/forms/entries/f", body, fraction => progress.push(fraction))).resolves.toEqual({ number: "LEC-000322" });
+    await expect(api.upload("/api/forms/entries/f", body, fraction => progress.push(fraction), { signal: controller.signal })).resolves.toEqual({ number: "LEC-000322" });
+    controller.abort();
+    expect(aborted).not.toHaveBeenCalled();
     expect(sent.map(request => request.headers.authorization)).toEqual(["Bearer old", "Bearer fresh"]);
     expect(sent.every(request => request.headers["accept-language"] === "en" && request.body === body && !("content-type" in request.headers))).toBe(true);
     expect(progress).toEqual([0.64, 0.64]);
     FakeXhr.responses = [{ status: 409, body: JSON.stringify({ title: "Conflicto", status: 409, code: "Forms.Entry.VersionChanged" }) }];
     await expect(api.upload("/api/forms/entries/f", body, () => {})).rejects.toMatchObject({ status: 409, code: "Forms.Entry.VersionChanged" });
-  } finally { vi.unstubAllGlobals(); resetHttpClient(); }
+  });
 });
