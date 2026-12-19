@@ -39,6 +39,9 @@ it("does not poll on a fixed timer, consults on whatsapp.chat live notice, pause
   await act(async () => { await hook.result.current.consult(); });
   expect(read).toHaveBeenCalledOnce();
   await act(async () => { await vi.advanceTimersByTimeAsync(31000); });
+  expect(hook.result.current.waitSeconds).toBe(0);
+  expect(hook.result.current.waiting).toBe(false);
+  expect(vi.getTimerCount()).toBe(0);
   act(() => { emitLiveNoticeForTest({ type: "whatsapp.chat", id: "chat" }); emitLiveResyncForTest(); });
   await act(async () => { await vi.advanceTimersByTimeAsync(LIVE_NOTICE_WINDOW_MS); });
   expect(read).toHaveBeenCalledOnce();
@@ -46,6 +49,38 @@ it("does not poll on a fixed timer, consults on whatsapp.chat live notice, pause
   expect(read).toHaveBeenCalledTimes(2);
   expect(request).toHaveBeenCalledOnce();
   hook.unmount();
+});
+
+it("reconciles a suspended countdown on visibility and clears a new wait when changing contacts", async () => {
+  vi.useFakeTimers();
+  let elapsed = 0;
+  vi.spyOn(performance, "now").mockImplementation(() => elapsed);
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+  const request = vi.spyOn(assistantApi, "requestAssistantSuggestion")
+    .mockRejectedValueOnce(new ApiError(429, { retryAfter: 30 }))
+    .mockRejectedValueOnce(new ApiError(429, { retryAfter: 10 }))
+    .mockResolvedValue({ requestId: "last", sourceMessageId: "source", state: "NoReply", proposal: null, outgoing: null });
+  const client = createQueryClient();
+  function Wrapper({ children }: PropsWithChildren) { return <QueryClientProvider client={client}>{children}</QueryClientProvider>; }
+  const hook = renderHook((chat: string) => useAssistantSuggestion(chat, 7,
+    { sourceMessageId: "source", pointer: null, owner: "operator:" + chat, available: true }, true, true, true),
+    { wrapper: Wrapper, initialProps: "first" });
+  await act(async () => {});
+  expect(hook.result.current.waitSeconds).toBe(30);
+  elapsed = 31000;
+  act(() => { document.dispatchEvent(new Event("visibilitychange")); });
+  expect(hook.result.current.waiting).toBe(false);
+  expect(request).toHaveBeenCalledOnce();
+  await act(async () => { hook.rerender("second"); });
+  expect(hook.result.current.waitSeconds).toBe(10);
+  await act(async () => { hook.rerender("third"); });
+  expect(hook.result.current.waiting).toBe(false);
+  expect(request).toHaveBeenCalledTimes(3);
+  // Sonner dismisses the previous contacts' notifications on the next animation frame.
+  act(() => { vi.advanceTimersToNextFrame(); });
+  expect(vi.getTimerCount()).toBe(0);
+  hook.unmount();
+  toast.dismiss();
 });
 
 it("says one second, not «1 segundos», for a one-second wait", async () => {

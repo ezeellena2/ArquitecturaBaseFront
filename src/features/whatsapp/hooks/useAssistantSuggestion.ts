@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ApiError } from "@/shared/api/ApiError";
 import { errorFeedback, readErrorMessage } from "@/shared/api/errorFeedback";
 import { useLiveNotice } from "@/shared/api/liveNotices";
+import { useCountdown } from "@/shared/hooks/useCountdown";
 import { dismissNotification, notify } from "@/shared/ui/notifications";
 import { chatKey } from "../api/chat";
 import { discardAssistantSuggestion, getAssistantSuggestion, requestAssistantSuggestion, sendAssistantSuggestion, type AssistantSuggestion, type AssistantSuggestionPointer } from "../api/assistant";
@@ -41,9 +42,9 @@ export function useAssistantSuggestion(contactId: string, modeRevision: number, 
   const busy = busyAction !== undefined;
   const [denied, setDenied] = useState(false);
   const deniedRef = useRef(false);
-  const [waitUntil, setWaitUntil] = useState(0);
+  const { seconds: waitSeconds, isRunning: waiting, restart } = useCountdown(0);
+  // The action must respect Retry-After even before React renders the countdown.
   const deadline = useRef(0);
-  const [now, setNow] = useState(() => Date.now());
   const active = useRef(false);
   const requestAllowed = useRef(canRequest);
   requestAllowed.current = canRequest;
@@ -63,7 +64,7 @@ export function useAssistantSuggestion(contactId: string, modeRevision: number, 
     attemptRef.current = undefined; setAttempt(undefined);
     recoveryRef.current = "none"; setRecovery("none");
     setBusyAction(undefined); deniedRef.current = false; setDenied(false);
-    deadline.current = 0; setWaitUntil(0); setNow(Date.now());
+    deadline.current = 0; restart(0);
     currentRequest.current = { requestId: crypto.randomUUID(), sourceMessageId: context?.sourceMessageId ?? "", expectedModeRevision: modeRevision };
     pointer.current = context?.pointer;
     initialRetry.current = false; initialStarted.current = false; pollPaused.current = false;
@@ -100,8 +101,9 @@ export function useAssistantSuggestion(contactId: string, modeRevision: number, 
       return;
     }
     if (feedback.kind === "wait") {
-      const until = Date.now() + Math.max(1, Math.min(86400, feedback.retryAfterSeconds ?? 30)) * 1000;
-      deadline.current = until; setWaitUntil(until);
+      const seconds = Math.max(1, Math.min(86400, feedback.retryAfterSeconds ?? 30));
+      deadline.current = performance.now() + seconds * 1000;
+      restart(seconds);
     }
     if (action === "send") {
       if (feedback.kind === "uncertain" || error instanceof ApiError && error.status === 409) {
@@ -115,7 +117,7 @@ export function useAssistantSuggestion(contactId: string, modeRevision: number, 
     notify({ id: noticeId, kind: "error", message: feedback.kind === "wait" ? t("forms.waitingHint", { count: feedback.retryAfterSeconds ?? 30 }) : readErrorMessage(error, t), action: { label: t("send.check"), onClick: () => void consult() } });
   }
   async function run(action: "request" | "consult" | "discard" | "draft" | "send", work: (signal: AbortSignal) => Promise<void>) {
-    if (!enabledRef.current || !active.current || currentOwner.current !== owner || deniedRef.current || operation.current || Date.now() < deadline.current) return;
+    if (!enabledRef.current || !active.current || currentOwner.current !== owner || deniedRef.current || operation.current || performance.now() < deadline.current) return;
     const controller = new AbortController();
     operation.current = controller; setBusyAction(action);
     try { await work(controller.signal); }
@@ -192,16 +194,11 @@ export function useAssistantSuggestion(contactId: string, modeRevision: number, 
     enabled: enabled && !denied && suggestion?.state === "Pending",
     onResync: refreshPending,
   });
-  useEffect(() => {
-    if (waitUntil <= Date.now()) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, [waitUntil]);
   const shown = stateOwner === owner && !denied && enabled;
   return { proposal: shown ? suggestion?.proposal ?? null : null, textProposal: shown ? suggestion?.textProposal ?? null : null, open: shown && open, setOpen, selected, setSelected, attempt, recovery, busy, busyAction: shown ? busyAction : undefined, denied,
     // Asking for a suggestion, or reading it while the assistant has it pending or after a notice: the composer says it is
     // working, in the place of the card. The dialog shows its own progress in its footer.
     searching: shown && !open && (busyAction === "request" || busyAction === "consult" || suggestion?.state === "Pending"),
-    waiting: now < waitUntil, waitSeconds: Math.max(0, Math.ceil((waitUntil - now) / 1000)), discard, toDraft, send, consult };
+    waiting, waitSeconds, discard, toDraft, send, consult };
 }
 export type AssistantComposerState = ReturnType<typeof useAssistantSuggestion>;

@@ -25,6 +25,8 @@ Es el detalle de la guía [`src/features/whatsapp/hooks/AGENTS.md`](../../src/fe
 
 ## Sugerencia
 
+Ante un 429, `useCountdown` muestra el tiempo restante, lo recalcula al volver a la pestaña y deja de programar tareas al vencer. La acción comprueba el plazo en el momento de ejecutarse. Cambiar de contacto reinicia la espera y el vencimiento por sí solo nunca dispara una consulta ni un envío.
+
 - **Sugerencia.** El dueño (armado por `ChatThread`) combina actor, conversación, cultura, permisos, revisión de modo, fuente y revisión del destinatario. Cambiarlo reinicia sólo el estado privado con un UUID nuevo, sin remontar el editor ordinario; la disponibilidad de IA no forma parte del dueño. Con puntero se consulta por GET; sin puntero y con permiso de análisis se pide una vez (el servidor deduplica). Una operación a la vez con `AbortController` (`busyAction` dice cuál, para que cada control muestre su progreso, y `searching` cuando se pide o consulta sin el diálogo abierto o está Pending); un resultado tardío de otro dueño se descarta. Enviar congela `requestId` e IDs incluidos; incierto o 409 obliga a consultar antes de repetir. Pending se consulta al llegar `whatsapp.chat` o `whatsapp.thread` para la conversación (el cierre de la operación del asistente es `whatsapp.thread`), una vez por ventana, o con `resync` de SSE, y una falla pausa la lectura automática hasta consulta explícita. Un 403 retira propuesta, intento y diálogo sin tocar la lectura del chat. Nada va a QueryCache, MutationCache, URL ni storage.
 
 ## El agente en el chat
