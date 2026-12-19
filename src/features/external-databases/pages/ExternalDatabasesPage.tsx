@@ -58,6 +58,7 @@ export function ExternalDatabasesPage() {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<ExternalDatabase>();
   const [deleting, setDeleting] = useState<ExternalDatabase>();
+  const [deleteConflicts, setDeleteConflicts] = useState<string[]>([]);
   const addButton = useRef<HTMLButtonElement>(null);
   type RowFocus = { controlId: string; action: "status" | "test"; list: typeof data; previousSubmission: number };
   const [rowFocus, setRowFocus] = useState<RowFocus>();
@@ -138,13 +139,19 @@ export function ExternalDatabasesPage() {
   });
 
   const removal = useMutation({
-    mutationFn: (row: ExternalDatabase) => deleteExternalDatabase(row.id),
+    mutationFn: (row: ExternalDatabase) => deleteExternalDatabase(row.id, row.revision),
     onSuccess: async (_, row) => {
+      setDeleteConflicts(ids => ids.filter(id => id !== row.id));
       client.removeQueries({ queryKey: externalDatabaseKey(row.id) });
       await refresh();
       notify({ id: `external-databases:delete:${row.id}`, kind: "success", message: t("notice.deleted", { name: row.name }) });
     },
-    onError: (error, row) => actionError(error, row, "delete"),
+    onError: (error, row) => {
+      if (error instanceof ApiError && error.status === 409) {
+        setDeleteConflicts(ids => ids.includes(row.id) ? ids : [...ids, row.id]);
+      }
+      actionError(error, row, "delete");
+    },
   });
 
   useLayoutEffect(() => {
@@ -216,7 +223,13 @@ export function ExternalDatabasesPage() {
       {canManage && editing ? <ExternalDatabaseDialog key={editing.id} connection={editing} focusFallback={addButton} onClose={() => setEditing(undefined)} /> : null}
       {canManage && deleting ? (
         <ConfirmDialog open onOpenChange={open => { if (!open) setDeleting(undefined); }}
-          title={t("delete.title", { name: deleting.name })} description={t("delete.description")} confirmLabel={t("actions.delete")}
+          title={t("delete.title", { name: deleting.name })} confirmLabel={t("actions.delete")}
+          description={deleteConflicts.includes(deleting.id)
+            ? t("delete.changedDestination", {
+              host: deleting.host.includes(":") ? `[${deleting.host}]` : deleting.host,
+              port: String(deleting.port), database: deleting.databaseName,
+            })
+            : t("delete.description")}
           destructive pending={removal.isPending} pendingLabel={t("actions.deleting")} focusFallback={addButton}
           onConfirm={() => removal.mutate(deleting, { onSettled: () => setDeleting(undefined) })} />
       ) : null}

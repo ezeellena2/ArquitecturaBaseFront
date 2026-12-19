@@ -95,6 +95,7 @@ export function createExternalDatabasesVisualFixtures(language: "es" | "en", sce
       }
       if (request.method === "GET") return json(row);
       if (request.method === "DELETE") {
+        if (url.searchParams.get("expectedRevision") !== String(row.revision)) return json({ code: code + "RevisionConflict" }, 409);
         rows = rows.filter(item => item.id !== id);
         return new Response(null, { status: 204 });
       }

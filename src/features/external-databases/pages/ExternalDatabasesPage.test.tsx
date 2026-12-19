@@ -39,6 +39,43 @@ function setup(permissions = ["externaldatabases.read", "externaldatabases.manag
 
 beforeEach(() => queryClient.clear());
 
+it("requires a new confirmation with the current destination after a stale deletion", async () => {
+  setup();
+  const user = userEvent.setup();
+  const revisions: (string | null)[] = [];
+  const updated = { ...connection, name: "Nueva central", port: 14331, databaseName: "Ventas", revision: 2 };
+  server.use(
+    http.get(endpoint, () => {
+      const items = [[connection, other], [updated, other], [updated]][revisions.length] ?? [];
+      return HttpResponse.json({
+        items, page: 1, pageSize: 20, totalCount: items.length, totalPages: 1, hasPrevious: false, hasNext: false,
+      });
+    }),
+    http.delete(endpoint + "/:id", ({ request }) => {
+      revisions.push(new URL(request.url).searchParams.get("expectedRevision"));
+      return revisions.length === 1
+        ? HttpResponse.json({ code: "ExternalDatabases.Connection.RevisionConflict" }, { status: 409 })
+        : new HttpResponse(null, { status: 204 });
+    }),
+  );
+  renderRouteWithProviders(route);
+  await user.click(await screen.findByRole("button", { name: "Eliminar Casa central" }));
+  await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Eliminar" }));
+  expect(await screen.findByRole("button", { name: "Eliminar Nueva central" })).toBeVisible();
+  expect(revisions).toEqual(["1"]);
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Eliminar Archivo" }));
+  await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Eliminar" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  await user.click(screen.getByRole("button", { name: "Eliminar Nueva central" }));
+  const dialog = screen.getByRole("dialog", { name: "¿Eliminar Nueva central?" });
+  expect(dialog).toHaveTextContent("127.0.0.1:14331");
+  expect(dialog).toHaveTextContent("Ventas");
+  await user.click(within(dialog).getByRole("button", { name: "Eliminar" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(revisions).toEqual(["1", "1", "2"]);
+});
+
 it("shows the list without management actions for readers", async () => {
   setup(["externaldatabases.read"]);
   renderRouteWithProviders(route);
@@ -490,6 +527,33 @@ it("keeps the saved certificate and needs no password when only the name changes
   await userEvent.click(within(dialog).getByRole("button", { name: "Guardar" }));
   await waitFor(() => expect(dialog).not.toBeInTheDocument());
   expect(updates).toEqual([expect.objectContaining({ name: "Casa central 2", password: null, serverCertificate: null })]);
+});
+
+it("rejects 16385 bytes before reading or inspecting and sends exactly 16384 bytes for inspection", async () => {
+  setup();
+  const inspect = vi.fn();
+  server.use(
+    http.get(endpoint + "/:id", () => HttpResponse.json(pinned)),
+    http.post(endpoint + "/server-certificate/inspection", async ({ request }) => {
+      inspect(await request.json());
+      return HttpResponse.json(renewedCertificate);
+    }),
+  );
+  renderRouteWithProviders(route);
+  await userEvent.click(await screen.findByRole("button", { name: "Editar Casa central" }));
+  const dialog = within(await screen.findByRole("dialog", { name: "Editar Casa central" }));
+  await dialog.findByText(savedCertificate.thumbprint);
+  const file = new File([new Uint8Array(16385)], "large.cer");
+  const read = vi.spyOn(file, "arrayBuffer");
+  await userEvent.upload(dialog.getByLabelText(certificateInput), file);
+  expect(read).not.toHaveBeenCalled();
+  expect(inspect).not.toHaveBeenCalled();
+  expect(await dialog.findByRole("alert")).toHaveTextContent("El certificado puede ocupar hasta 16 KiB.");
+  expect(dialog.getByText(savedCertificate.thumbprint)).toBeVisible();
+  await userEvent.upload(dialog.getByLabelText(certificateInput), new File([new Uint8Array(16384)], "limit.cer"));
+  expect(await dialog.findByText(renewedCertificate.thumbprint)).toBeVisible();
+  expect(inspect).toHaveBeenCalledExactlyOnceWith({ content: btoa("\0".repeat(16384)) });
+  expect(dialog.queryByRole("alert")).not.toBeInTheDocument();
 });
 
 it("shows next to the field a file that is not a certificate without its private key", async () => {

@@ -227,7 +227,7 @@ function ExternalDatabaseForm({ connection, onClose, pending, onPendingChange }:
   async function pickCertificate(file: File) {
     setErrors(previous => ({ ...previous, serverCertificate: undefined }));
     if (file.size > maxCertificateFileBytes) {
-      setErrors(previous => ({ ...previous, serverCertificate: t("editor.certificate.unreadable") }));
+      setErrors(previous => ({ ...previous, serverCertificate: t("editor.certificate.tooLarge", { max: maxCertificateFileBytes / 1024 }) }));
       return;
     }
     setReading(true);

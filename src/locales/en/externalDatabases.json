@@ -92,6 +92,7 @@
       "expires": "Expires",
       "new": "New",
       "required": "Upload the SQL Server certificate.",
+      "tooLarge": "The certificate must be {{max}} KiB or smaller.",
       "unreadable": "Upload a .cer, .crt or .pem certificate without its private key."
     },
     "required": "Fill in this field.",
@@ -110,7 +111,8 @@
   },
   "delete": {
     "title": "Delete {{name}}?",
-    "description": "The connection and its saved password will be deleted."
+    "description": "The connection and its saved password will be deleted.",
+    "changedDestination": "The connection changed. If you confirm, the connection to {{database}} at {{host}}:{{port}} and its saved password will be deleted."
   },
   "notice": {
     "load": "We couldn't load external databases",

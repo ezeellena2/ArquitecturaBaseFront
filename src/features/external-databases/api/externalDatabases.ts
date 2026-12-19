@@ -84,7 +84,8 @@ export const testExternalDatabase = (id: string) => api.post<ExternalDatabase>(`
 export const inspectServerCertificate = (content: string) =>
   api.post<ExternalDatabaseServerCertificate>(`${path}/server-certificate/inspection`, { content });
 
-export const deleteExternalDatabase = (id: string) => api.delete<void>(`${path}/${id}`);
+export const deleteExternalDatabase = (id: string, expectedRevision: number) =>
+  api.delete<void>(`${path}/${id}?expectedRevision=${expectedRevision}`);
 
 export function externalDatabaseSettings({
   name, code, host, port, databaseName, sqlUserName, hostNameInCertificate, tlsMode, commandTimeoutSeconds, isEnabled,

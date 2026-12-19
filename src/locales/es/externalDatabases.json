@@ -92,6 +92,7 @@
       "expires": "Vence",
       "new": "Nuevo",
       "required": "Subí el certificado del servidor SQL.",
+      "tooLarge": "El certificado puede ocupar hasta {{max}} KiB.",
       "unreadable": "Subí un certificado .cer, .crt o .pem sin la clave privada."
     },
     "required": "Completá este campo.",
@@ -110,7 +111,8 @@
   },
   "delete": {
     "title": "¿Eliminar {{name}}?",
-    "description": "Se borran la conexión y su contraseña guardada."
+    "description": "Se borran la conexión y su contraseña guardada.",
+    "changedDestination": "La conexión cambió. Si confirmás, se borran la conexión a {{database}} en {{host}}:{{port}} y su contraseña guardada."
   },
   "notice": {
     "load": "No pudimos cargar las bases externas",
