@@ -67,6 +67,7 @@ const answers = (body: FormData) => JSON.parse(String(body.get("answers"))) as u
 // jsdom cannot hand a File inside FormData to MSW, so a send with files is observed at XMLHttpRequest, as the browser sends it.
 function captureUploads() {
   const bodies: FormData[] = [];
+  let finish!: () => void;
   class FakeXhr {
     upload: { onprogress: ((event: ProgressEvent) => void) | null } = { onprogress: null };
     status = 0; responseText = "";
@@ -78,11 +79,11 @@ function captureUploads() {
     send(body: FormData) {
       bodies.push(body);
       this.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 2 } as ProgressEvent);
-      setTimeout(() => { this.status = 200; this.responseText = JSON.stringify(saved); this.onload?.(); }, 100);
+      finish = () => { this.status = 200; this.responseText = JSON.stringify(saved); this.onload?.(); };
     }
   }
   vi.stubGlobal("XMLHttpRequest", FakeXhr);
-  return bodies;
+  return { sends: bodies, finishUpload: () => finish() };
 }
 
 beforeEach(() => {
@@ -109,7 +110,7 @@ describe("loading a response from the app", () => {
 
   it("sends the answers and the photos once and shows what was sent", async () => {
     setup();
-    const sends = captureUploads();
+    const { sends, finishUpload } = captureUploads();
     const user = userEvent.setup({ delay: null });
     const { container } = renderRouteWithProviders("/formularios/" + formId + "/cargar");
     await fill(user);
@@ -119,6 +120,7 @@ describe("loading a response from the app", () => {
     expect(screen.getByText("1 de 3")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Enviar" }));
     expect(await screen.findByRole("button", { name: "Enviando… 50%" })).toBeDisabled();
+    await act(async () => { finishUpload(); });
 
     expect(await screen.findByRole("heading", { name: "LEC-000322", level: 1 })).toBeVisible();
     expect(screen.getByText("Enviada")).toBeVisible();

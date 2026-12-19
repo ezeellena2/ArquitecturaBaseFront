@@ -1,4 +1,4 @@
-import { cloneElement, useCallback, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { cloneElement, useState, type ReactElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { CollapsibleSection } from "@/shared/ui/CollapsibleSection";
@@ -15,11 +15,12 @@ import type { FormEntry, FormEntryGroup, FormEntryOption, FormEntryQuestion } fr
 import { calculationFormula, entryCalculations, entryFormulaOperands, type EntryCalculations } from "../calculations";
 import { entryHiddenQuestions } from "../conditions";
 import {
-  addEntryItem, changeEntryItem, chooseEntryGroup, clearDependentChoices, entryAnswered, entryBlock, entryColumns, entryDependencyAnswers, entryFileCount,
+  addEntryItem, changeEntryItem, chooseEntryGroup, clearDependentChoices, entryAnswered, entryBlock, entryDependencyAnswers, entryFileCount,
   entryItemPath, entryQuestionId, entryQuestionWidth, entryRows, entryTextRows, entryZones, moveEntryItem, removeEntryItem, type EntryDraft, type EntryItem,
   type EntryZone,
 } from "../entryForm";
 import { useCalculationWords } from "../hooks/useCalculationWords";
+import { useEntryColumns } from "../hooks/useEntryColumns";
 import { useEntryGroupChoice } from "../hooks/useFormEntry";
 import { EntryCatalogField, EntryGroupField } from "./EntryCatalogField";
 import { EntryFilesField } from "./EntryFilesField";
@@ -54,21 +55,7 @@ export function FormEntryForm({ entry, draft, onChange, errors, layout, disabled
   const { t } = useTranslation("formEntries");
   const [folded, setFolded] = useState<Readonly<Record<string, boolean>>>({});
   const [revealed, setRevealed] = useState(reveal);
-  // The rows are built with the columns that fit in the zones; until they are measured, the screen's.
-  const phone = useMediaQuery("(width < 640px)");
-  const tablet = useMediaQuery("(width < 1024px)");
-  const [widthRem, setWidthRem] = useState(0);
-  const observer = useRef<ResizeObserver | null>(null);
-  const measured = useCallback((node: HTMLDivElement | null) => {
-    observer.current?.disconnect();
-    if (!node) return;
-    const measure = () => setWidthRem(node.clientWidth / (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16));
-    measure();
-    observer.current = new ResizeObserver(measure);
-    observer.current.observe(node);
-  }, []);
-  // The panel keeps the zones of the page in one column (AR1-A).
-  const columns = layout === "panel" ? 1 : widthRem > 0 ? entryColumns(widthRem) : phone ? 1 : tablet ? 2 : 3;
+  const { measured, columns } = useEntryColumns(layout);
   // CO1-A: a question its condition hides is not drawn, and its zone hides when nothing is left in sight. CA1-A: each calculation
   // shows what the server would compute with what is loaded, without counting what is hidden.
   const zones = entryZones(entry, draft);
