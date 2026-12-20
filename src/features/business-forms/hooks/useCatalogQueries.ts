@@ -8,16 +8,19 @@ import { useUnobservedQueryCleanup } from "./useUnobservedQueryCleanup";
 export const catalogActorKey = (actorId: string | null) => ["form-catalogs", actorId] as const;
 export const catalogScopeKey = (scope: CatalogReadScope) => [...catalogActorKey(scope.actorId), [...new Set(scope.permissions)].sort().join(","), scope.culture] as const;
 const canRead = (scope: CatalogReadScope) => scope.actorId !== null && scope.permissions.includes("formcatalogs.read");
+// The detail checks the presentation over every option and a page of options is the baseline of the editor: going back to the
+// window does not read them again (R7). Mounting again, another page or search, saving and «Volver a leer» do.
 export function useCatalogDetail(scope: CatalogReadScope, id: string, errorOwner: "local" | "global" = "local") {
   const key = [...catalogScopeKey(scope), "detail", id] as const;
   useUnobservedQueryCleanup(key);
-  return useQuery({ queryKey: key, queryFn: ({ signal }) => fetchCatalog(id, signal), enabled: canRead(scope) && id !== "", staleTime: 0, gcTime: 0, meta: { errorOwner } });
+  return useQuery({ queryKey: key, queryFn: ({ signal }) => fetchCatalog(id, signal), enabled: canRead(scope) && id !== "", staleTime: 0, gcTime: 0,
+    refetchOnWindowFocus: false, meta: { errorOwner } });
 }
 /** The names of several catalogs, read like their detail: the questions a list can depend on say what they choose from (CW7). */
 export function useCatalogNames(scope: CatalogReadScope, ids: readonly string[]): Readonly<Record<string, Readonly<Record<string, string>>>> {
   return useQueries({
     queries: [...new Set(ids)].map(id => ({ queryKey: [...catalogScopeKey(scope), "detail", id] as const, queryFn: ({ signal }: { signal: AbortSignal }) => fetchCatalog(id, signal),
-      enabled: canRead(scope) && id !== "", staleTime: 0, gcTime: 0, meta: { errorOwner: "local" as const } })),
+      enabled: canRead(scope) && id !== "", staleTime: 0, gcTime: 0, refetchOnWindowFocus: false, meta: { errorOwner: "local" as const } })),
     combine: results => Object.fromEntries(results.flatMap(result => result.data ? [[result.data.id, result.data.name]] : [])),
   });
 }
@@ -29,7 +32,7 @@ export function useCatalogItems(scope: CatalogReadScope, id: string, revision: n
   // does not: the editor takes each page it reads as the baseline of that revision.
   return useQuery({ queryKey: [...root, query], queryFn: ({ signal }) => fetchCatalogItems(id, query, signal), enabled: canRead(scope) && id !== "" && revision !== null,
     placeholderData: (previous, previousQuery) => JSON.stringify(previousQuery?.queryKey.slice(0, root.length)) === owner ? keepPreviousData(previous) : undefined,
-    staleTime: 0, gcTime: 0, meta: { errorOwner } });
+    staleTime: 0, gcTime: 0, refetchOnWindowFocus: false, meta: { errorOwner } });
 }
 export function useCatalogOpeningItems(scope: CatalogReadScope, id: string, query: CatalogItemsQuery) {
   const key = [...catalogScopeKey(scope), "opening-items", id, query] as const;

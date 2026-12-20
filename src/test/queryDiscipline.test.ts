@@ -43,12 +43,7 @@ const FOCUS_REREADS_ALLOWED: Readonly<Record<Screen, Readonly<Record<string, str
 
 const KNOWN_FOCUS_DEBT: Readonly<Record<Screen, Readonly<Record<string, `AB-${number}`>>>> = {
   dashboard: {},
-  catalogEditor: {
-    // `useCatalogDetail` y `useCatalogItems` con `staleTime: 0`: el detalle, con el chequeo de presentación sobre todas las
-    // opciones, y la página de opciones de la revisión se releen en cada foco.
-    "GET /api/forms/catalogs/{id}": "AB-364",
-    "GET /api/forms/catalogs/{id}/items": "AB-364",
-  },
+  catalogEditor: {},
 };
 
 /** Lo que quedó en vuelo termina: primero corre lo que el foco encoló y después se espera a que no se lea nada. */
