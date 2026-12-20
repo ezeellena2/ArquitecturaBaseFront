@@ -154,6 +154,7 @@
     "ProviderUncertain": "no sabemos si el proveedor respondió.",
     "ProviderIncomplete": "el modelo cortó la respuesta antes de terminar.",
     "InvalidOutput": "el modelo respondió sin llamar a la herramienta o con un formato que no pudimos leer: puede que no admita herramientas.",
+    "UnexpectedAnswer": "el modelo llamó a la herramienta, pero no respondió el resultado con su formato: contestó con texto o con datos que no pudimos leer. Volvé a probar.",
     "ToolRejected": "el modelo llamó a una herramienta que no existe.",
     "LimitExceeded": "la respuesta superó los límites del asistente.",
     "CredentialUnavailable": "no pudimos leer la clave guardada: reemplazala.",

@@ -232,6 +232,13 @@ function checkBlocked(saved: AiConnection, changed: boolean, cooldown: number, l
 
 const stepVariant = { Passed: "success", Failed: "danger", NotRun: "outline" } as const;
 
+// AB-330: a model that already called the check tool supports tools, so an answer to its result that we could not read is unexpected,
+// never a sign that the model does not support them.
+function failureReason(check: AiConnectionCheck): string {
+  const code = (check.failureCode ?? "").split(".").at(-1) ?? "";
+  return code === "InvalidOutput" && check.toolCall === "Passed" ? "UnexpectedAnswer" : code;
+}
+
 // PM1-B: the three steps of the last check of this revision, its date and usage or, when it failed, why.
 function CheckResult({ check }: { check: AiConnectionCheck | undefined }) {
   const { t, i18n } = useTranslation("artificialIntelligence");
@@ -253,7 +260,7 @@ function CheckResult({ check }: { check: AiConnectionCheck | undefined }) {
       {check.state === "Passed" ? t("checkPassed", { when, input: formatNumber(check.inputTokens ?? 0, i18n.language), output: formatNumber(check.outputTokens ?? 0, i18n.language) })
         : check.state === "Pending" ? t("checkPending", { when })
         : uncertain ? t("checkUncertainResult", { when })
-        : t("checkFailed", { when, reason: t(`checkFailures.${(check.failureCode ?? "").split(".").at(-1)}`, { defaultValue: t("checkFailures.other") }) })}
+        : t("checkFailed", { when, reason: t(`checkFailures.${failureReason(check)}`, { defaultValue: t("checkFailures.other") }) })}
     </p>
   </>;
 }

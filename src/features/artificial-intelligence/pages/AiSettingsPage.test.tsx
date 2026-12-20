@@ -598,6 +598,19 @@ describe("AI settings", () => {
     await waitFor(() => expect(within(zone).queryByRole("button", { name: "Consultar resultado" })).not.toBeInTheDocument());
     expect(tests).toHaveLength(2);
   });
+  // AB-330: a model that called the check tool supports tools; an answer to its result that we could not read is unexpected.
+  it("explains an unexpected answer after the tool call without saying the model may not support tools", async () => {
+    server.use(http.post("/api/ai/connection/checks", async ({ request }) => {
+      const body = await request.json() as { requestId: string }; tests.push(body);
+      return HttpResponse.json(passed(body.requestId, { state: "Failed", toolResult: "Failed", failureCode: "Ai.Assistant.InvalidOutput", outputTokens: null }));
+    }));
+    renderRouteWithProviders("/configuracion/ia");
+    const zone = await checkZone();
+    await userEvent.click(within(zone).getByRole("button", { name: "Probar" }));
+    const alert = await within(zone).findByRole("alert");
+    expect(alert).toHaveTextContent("el modelo llamó a la herramienta, pero no respondió el resultado con su formato");
+    expect(alert).not.toHaveTextContent("admita herramientas");
+  });
   it("shows the last check of the saved revision and leaves it behind after another save", async () => {
     current = { ...current, lastCheck: passed("previous-check") };
     renderRouteWithProviders("/configuracion/ia");

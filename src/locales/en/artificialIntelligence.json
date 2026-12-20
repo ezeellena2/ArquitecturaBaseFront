@@ -154,6 +154,7 @@
     "ProviderUncertain": "we do not know whether the provider answered.",
     "ProviderIncomplete": "the model cut its answer before finishing.",
     "InvalidOutput": "the model answered without calling the tool or in a format we could not read: it may not support tools.",
+    "UnexpectedAnswer": "the model called the tool but did not answer the result in its format: it replied with text or with data we could not read. Check again.",
     "ToolRejected": "the model called a tool that does not exist.",
     "LimitExceeded": "the answer exceeded the assistant's limits.",
     "CredentialUnavailable": "we could not read the saved key: replace it.",
