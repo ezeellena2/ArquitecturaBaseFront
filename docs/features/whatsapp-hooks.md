@@ -4,7 +4,7 @@ Es el detalle de la guía [`src/features/whatsapp/hooks/AGENTS.md`](../../src/fe
 
 ## Conexión en Configuración
 
-`useWhatsAppConnection` inicia la comprobación cuando el administrador entra a los ajustes ya autorizados. Su consulta lleva el actor en la clave y se retira al salir. La acción vuelve a consultar el mismo GET, y un 429 activa el contador común. Los cambios de foco y la reconexión de red no vuelven a consultar a Meta. El aviso pertenece a la zona y se retira al salir.
+`useWhatsAppConnection` inicia la comprobación cuando el administrador entra a los ajustes ya autorizados. Su consulta lleva el actor en la clave y se retira al salir. Al entrar, el servidor contesta lo último que respondió Meta, de hasta cinco minutos antes; la acción vuelve a consultar el mismo GET con `refresh=true`, que le pregunta otra vez a Meta (AB-361), y un 429 activa el contador común. Los cambios de foco y la reconexión de red no vuelven a consultar a Meta. El aviso pertenece a la zona y se retira al salir.
 
 ## Hilo
 
