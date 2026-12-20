@@ -32,9 +32,9 @@ function setup(multiple = false) {
       const search = params.get("search")?.toLowerCase() ?? "";
       const page = Number(params.get("page"));
       const matching = branches.filter(branch => branch.title.toLowerCase().includes(search));
-      // Two per page here, so «Mostrar 50 más» has something to bring without fifty fixtures.
+      // Two per page here, so «Mostrar 2 más» has something to bring without twenty fixtures.
       const items = matching.slice((page - 1) * 2, page * 2);
-      return HttpResponse.json({ items, page, pageSize: 50, totalCount: matching.length, totalPages: Math.ceil(matching.length / 2),
+      return HttpResponse.json({ items, page, pageSize: 2, totalCount: matching.length, totalPages: Math.ceil(matching.length / 2),
         hasPrevious: page > 1, hasNext: page * 2 < matching.length });
     }),
   );
@@ -57,7 +57,7 @@ const phone = () => vi.spyOn(globalThis, "matchMedia").mockImplementation(query 
   addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() }));
 
 describe("a catalog question while loading", () => {
-  it("asks for the options when the list opens, searches in the server and brings fifty more", async () => {
+  it("asks for the options when the list opens, twenty at a time, searches in the server and brings more", async () => {
     const { requests } = setup();
     const user = userEvent.setup({ delay: null });
     renderRouteWithProviders("/formularios/" + formId + "/cargar");
@@ -68,10 +68,11 @@ describe("a catalog question while loading", () => {
     expect(await screen.findByText("4 opciones")).toBeVisible();
     expect(within(list).getAllByRole("option")).toHaveLength(2);
     expect(within(list).getByRole("option", { name: "Sucursal 1" })).toHaveAccessibleDescription("Zona Norte");
-    expect(requests[0].get("pageSize")).toBe("50");
-    await user.click(screen.getByRole("button", { name: "Mostrar 50 más" }));
+    expect(requests[0].get("pageSize")).toBe("20");
+    // The button says what the next page brings.
+    await user.click(screen.getByRole("button", { name: "Mostrar 2 más" }));
     await waitFor(() => expect(within(list).getAllByRole("option")).toHaveLength(4));
-    expect(screen.queryByRole("button", { name: "Mostrar 50 más" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Mostrar \d+ más$/ })).not.toBeInTheDocument();
     const search = screen.getByRole("combobox", { name: "Buscar en Sucursales" });
     expect(search).toHaveFocus();
     await user.type(search, "zzz");
@@ -98,7 +99,7 @@ describe("a catalog question while loading", () => {
     await user.click(within(list).getByRole("option", { name: "Sucursal 2" }));
     expect(screen.getByText("Elegiste 2 de 2")).toBeVisible();
     expect(within(list).getByRole("option", { name: "Sucursal 1" })).toHaveAttribute("aria-selected", "true");
-    await user.click(screen.getByRole("button", { name: "Mostrar 50 más" }));
+    await user.click(screen.getByRole("button", { name: "Mostrar 2 más" }));
     expect(await within(list).findByRole("option", { name: "Sucursal 3" })).toHaveAttribute("aria-disabled", "true");
     await user.click(within(list).getByRole("option", { name: "Sucursal 1" }));
     expect(screen.queryByText("Elegiste 2 de 2")).not.toBeInTheDocument();
@@ -145,7 +146,7 @@ describe("a catalog question while loading", () => {
     expect(within(dialog).queryByText("Hasta 2")).not.toBeInTheDocument();
   });
 
-  it("says Cargando… on «Mostrar 50 más» while the next options arrive", async () => {
+  it("says Cargando… on «Mostrar N más» while the next options arrive", async () => {
     setup();
     let release!: () => void;
     const gate = new Promise<void>(resolve => { release = resolve; });
@@ -153,12 +154,12 @@ describe("a catalog question while loading", () => {
       const page = Number(new URL(request.url).searchParams.get("page"));
       if (page > 1) await gate;
       const items = branches.slice((page - 1) * 2, page * 2);
-      return HttpResponse.json({ items, page, pageSize: 50, totalCount: branches.length, totalPages: 2, hasPrevious: page > 1, hasNext: page < 2 });
+      return HttpResponse.json({ items, page, pageSize: 2, totalCount: branches.length, totalPages: 2, hasPrevious: page > 1, hasNext: page < 2 });
     }));
     const user = userEvent.setup({ delay: null });
     renderRouteWithProviders("/formularios/" + formId + "/cargar");
     const list = await openList(user, "Sucursales Elegí una opción");
-    await user.click(await screen.findByRole("button", { name: "Mostrar 50 más" }));
+    await user.click(await screen.findByRole("button", { name: "Mostrar 2 más" }));
     expect(screen.getByRole("button", { name: "Cargando…" })).toHaveAttribute("aria-busy", "true");
     await act(async () => release());
     await waitFor(() => expect(within(list).getAllByRole("option")).toHaveLength(4));

@@ -16,8 +16,9 @@ import { administrativeName, nameInSentence } from "../editorModel";
 import { usePersonAttributeOptions, usePersonData, type PersonDataScope } from "../hooks/usePersonData";
 
 /** A catalog datum with the only piece to choose (DS1-A): «Sin <dato>» first, which is no value, and the options of the server,
- * fifty at a time, asked for only while the list is open. The name of the chosen one may not be in the page: it is the saved text
- * or the last one chosen. Its wait, its failure and its retry are said inside the list. */
+ * twenty at a time, asked for only while the list is open (R5); «Mostrar N más» says what the next page brings. The name of the
+ * chosen one may not be in the page: it is the saved text or the last one chosen. Its wait, its failure and its retry are said
+ * inside the list. */
 function PersonCatalogValue({ attribute, scope, value, text, disabled, onChange, ...aria }: { attribute: PersonAttribute; scope: PersonDataScope; value: string | null; text: string; disabled: boolean; onChange: (id: string | null) => void; id?: string; "aria-invalid"?: boolean; "aria-describedby"?: string }) {
  const { t } = useTranslation("forms");
  const label = administrativeName(attribute.name, scope.culture);
@@ -25,6 +26,7 @@ function PersonCatalogValue({ attribute, scope, value, text, disabled, onChange,
  useEffect(() => { const timer = setTimeout(() => setSettled(search.trim()), 300); return () => clearTimeout(timer); }, [search]);
  const options = usePersonAttributeOptions(scope, attribute.id, settled, open && !disabled);
  const items = options.data?.pages.flatMap(page => page.items) ?? [];
+ const last = options.data?.pages.at(-1);
  // While what is typed waits its 300 ms, the list says it searches instead of showing the options of the search before.
  const typing = search.trim() !== settled;
  const current = items.find(option => option.id === value)?.text ?? (selected?.id === value ? selected.text : text);
@@ -33,6 +35,7 @@ function PersonCatalogValue({ attribute, scope, value, text, disabled, onChange,
   options={typing ? [] : items.map(option => ({ id: option.id, label: option.text }))} selectedOptions={value ? [{ id: value, label: current }] : undefined}
   search={search} onSearchChange={setSearch} total={options.data?.pages[0]?.totalCount} loading={typing || options.isLoading}
   failed={options.isError} onRetry={() => void options.refetch()} onLoadMore={options.hasNextPage ? () => void options.fetchNextPage() : undefined} loadingMore={options.isFetchingNextPage}
+  pageSize={last ? Math.min(last.pageSize, last.totalCount - items.length) : undefined}
   onChange={id => { const option = items.find(item => item.id === id); if (option) setSelected(option); onChange(id || null); }}/>;
 }
 

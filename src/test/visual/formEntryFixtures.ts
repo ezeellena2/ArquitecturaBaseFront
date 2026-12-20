@@ -125,9 +125,10 @@ export function createFormEntryVisualFixtures(language: "es" | "en", scenario: s
         const source = match[2] === fields.equipment ? models : match[2] === customer ? customers : match[2] === block.article ? articles : dependent ? branches.filter(branch => branch.description === chosenCustomer) : branches;
         const search = (url.searchParams.get("search") ?? "").toLocaleLowerCase(language);
         const matching = source.filter(option => (option.title + " " + (option.description ?? "")).toLocaleLowerCase(language).includes(search));
-        const page = Number(url.searchParams.get("page") ?? 1);
-        const items = matching.slice((page - 1) * 50, page * 50);
-        return Response.json({ items, page, pageSize: 50, totalCount: matching.length, totalPages: Math.ceil(matching.length / 50), hasPrevious: page > 1, hasNext: page * 50 < matching.length });
+        // The size the front asks for, as the server answers it.
+        const page = Number(url.searchParams.get("page") ?? 1), size = Number(url.searchParams.get("pageSize") ?? 20);
+        const items = matching.slice((page - 1) * size, page * size);
+        return Response.json({ items, page, pageSize: size, totalCount: matching.length, totalPages: Math.ceil(matching.length / size), hasPrevious: page > 1, hasNext: page * size < matching.length });
       }
       // The send goes by XMLHttpRequest, outside this fetch double: each scene answers it with its own route.
       return request.method === "GET" ? Response.json(entry) : Response.json({ code: "Test.UnexpectedFetch" }, { status: 405 });

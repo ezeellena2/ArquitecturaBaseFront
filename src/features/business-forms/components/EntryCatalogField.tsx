@@ -37,7 +37,10 @@ function useOptionsSearch(entry: FormEntry, question: FormEntryQuestion, enabled
   useEffect(() => { const timer = window.setTimeout(() => setDebounced(search.trim()), 300); return () => window.clearTimeout(timer); }, [search]);
   const options = useEntryOptions(entry, question.fieldId, debounced, enabled, answers, group);
   const items = options.data?.pages.flatMap(page => page.items) ?? [];
-  return { search, setSearch, debounced, options, items, total: options.data?.pages[0]?.totalCount };
+  const last = options.data?.pages.at(-1);
+  // «Mostrar N más» says what the next page brings.
+  return { search, setSearch, debounced, options, items, total: options.data?.pages[0]?.totalCount,
+    pageSize: last ? Math.min(last.pageSize, last.totalCount - items.length) : undefined };
 }
 
 const groupKey = (group: FormEntryGroup) => group.id === null ? "none" : "value:" + group.id;
@@ -63,9 +66,9 @@ export function EntryGroupField({ groups, value, onChange, id, label, invalid, d
 
 /**
  * A catalog question (CW3) with the only piece to choose (DS1-A), on the computer and on the phone, where its list takes the screen.
- * The list is searched in the server, fifty options at a time, with the fixed and person filters of whoever loads, and only while it
- * is open. Choosing several, the field says their names and «y N más» (DS2-A) and the list says up to how many; a single choice keeps
- * its × to take it away. A chosen option keeps the title it showed. A list that waits for another answer stays off and says which.
+ * The list is searched in the server, twenty options at a time, with the fixed and person filters of whoever loads, and only while it
+ * is open (R5). Choosing several, the field says their names and «y N más» (DS2-A) and the list says up to how many; a single choice
+ * keeps its × to take it away. A chosen option keeps the title it showed. A list that waits for another answer stays off and says which.
  */
 export function EntryCatalogField({ entry, question, chosen, onChange, id, label, invalid, describedBy, disabled, answers, waitingFor, answerTitle, group }: Props) {
   const { t } = useTranslation("formEntries");
@@ -88,7 +91,7 @@ export function EntryCatalogField({ entry, question, chosen, onChange, id, label
     // The count names the answer the list depends on (CW7): «4 opciones de Almacén La Esquina».
     countText: answerTitle && list.total !== undefined ? t("catalog.countOf", { count: list.total, answer: answerTitle }) : undefined,
     loading: typing || list.options.isPending, failed: list.options.isError, onRetry: () => void list.options.refetch(),
-    onLoadMore: list.options.hasNextPage ? () => void list.options.fetchNextPage() : undefined, loadingMore: list.options.isFetchingNextPage,
+    onLoadMore: list.options.hasNextPage ? () => void list.options.fetchNextPage() : undefined, loadingMore: list.options.isFetchingNextPage, pageSize: list.pageSize,
   };
   if (multiple) return <Picker {...field} multiple max={question.selection?.maxSelected ?? 1} value={chosen.map(option => option.id)}
     onChange={ids => onChange(ids.map(find).filter(option => option !== undefined))}/>;

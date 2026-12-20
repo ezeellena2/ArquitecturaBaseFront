@@ -18,9 +18,10 @@ type Marks = { readonly added: ReadonlyMap<string, FolderFormChoice>; readonly r
 const noMarks: Marks = { added: new Map(), removed: new Set() };
 
 /// «Formularios de «Compras»» (CM2, DS1-A): the forms are chosen with the shared piece, several at a time, among those that are
-/// not deactivated; those already in the folder go first and a draft says «Borrador» in grey. The first page and the membership
-/// arrive separately, and the server searches and loads more on demand. Marks and their names survive another search or a
-/// concurrent membership change, so saving applies them to the set last read, including the deactivated forms it contains.
+/// not deactivated; those already in the folder go first and a draft says «Borrador» in grey. The membership arrives with the
+/// dialog; the forms to choose, twenty at a time and only while the list is open (R5), and the server searches and loads more on
+/// demand. Marks and their names survive another search or a concurrent membership change, so saving applies them to the set last
+/// read, including the deactivated forms it contains.
 export function FolderFormsDialog({ scope, folder, onClose, focusFallback }: {
   scope: FolderScope;
   folder: { readonly id: string; readonly name: string };
@@ -31,7 +32,8 @@ export function FolderFormsDialog({ scope, folder, onClose, focusFallback }: {
   const restoreFocus = useRestoreFocusOnClose(true, focusFallback);
   const { query, save } = useFolderForms(scope, folder.id);
   const pages = usePickerPages<FolderFormChoice>();
-  const choices = useFolderFormChoices(scope, pages.page, pages.settled);
+  const [listOpen, setListOpen] = useState(false);
+  const choices = useFolderFormChoices(scope, pages.page, pages.settled, listOpen);
   const list = pages.list(choices);
   // On the phone the picker returns all marked IDs at «Listo», possibly after a search hid some of them.
   const seenChoices = useRef(new Map<string, FolderFormChoice>());
@@ -91,7 +93,7 @@ export function FolderFormsDialog({ scope, folder, onClose, focusFallback }: {
               options={ordered.map(option)} selectedOptions={selected.map(option)} search={pages.search} onSearchChange={pages.onSearchChange}
               total={list.total} loading={list.loading && !choices.paused} failed={list.failed || choices.paused} onRetry={choices.retry}
               retryReason={choices.cooldown.isRunning ? t("forms:wait", { count: choices.cooldown.seconds }) : null}
-              onLoadMore={list.onLoadMore} loadingMore={list.loadingMore} pageSize={list.pageSize} />
+              onLoadMore={list.onLoadMore} loadingMore={list.loadingMore} pageSize={list.pageSize} onOpenChange={setListOpen} />
           </FormField>
         )}
         <DialogFooter>

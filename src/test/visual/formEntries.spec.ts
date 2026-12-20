@@ -99,12 +99,12 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
     await expect(catalogField(page, branch)).toBeFocused();
     await page.screenshot({ path: "test-results/form-entry-errors-" + language + "-" + width + ".png", fullPage: true });
 
-    // CW3: the list is searched in the server, fifty at a time; on the phone it opens full screen.
+    // CW3: the list is searched in the server, twenty at a time (R5); on the phone it opens full screen.
     // The list is the piece's popover on the computer and a dialog on the full screen of the phone.
     await catalogField(page, branch).click();
     const list = page.getByRole("dialog");
     await expect(list.getByText(es ? "58 opciones" : "58 options")).toBeVisible();
-    await expect(list.getByRole("button", { name: es ? "Mostrar 50 más" : "Show 50 more" })).toBeVisible();
+    await expect(list.getByRole("button", { name: es ? "Mostrar 20 más" : "Show 20 more" })).toBeVisible();
     await page.screenshot({ path: "test-results/form-entry-catalog-" + language + "-" + width + ".png" });
     await list.getByRole("option").filter({ hasText: es ? "Sucursal 2" : "Branch 2" }).first().click();
     await expect(list).toHaveCount(0);

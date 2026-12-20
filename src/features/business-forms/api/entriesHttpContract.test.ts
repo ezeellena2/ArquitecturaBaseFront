@@ -42,7 +42,7 @@ it("goes through the clients with the actual bodies and keeps the conflict codes
   server.use(
     http.get(`/api/forms/entries/${entry.definitionId}`, () => cohort.response("entry-es.json")),
     http.get(`/api/forms/entries/${entry.definitionId}/versions/${entry.versionId}/questions/${entry.questions[0].fieldId}/options`, ({ request }) => {
-      expect(new URL(request.url).searchParams.get("pageSize")).toBe("50");
+      expect(new URL(request.url).searchParams.get("pageSize")).toBe("20");
       expect(new URL(request.url).searchParams.get("search")).toBe("sucursal");
       return cohort.response("options-es.json");
     }),

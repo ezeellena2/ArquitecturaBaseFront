@@ -29,7 +29,7 @@ export function useFormEntry(formId: string) {
 }
 
 /**
- * A catalog question's options for the person who loads, fifty at a time, searched in the server; a list that depends on
+ * A catalog question's options for the person who loads, twenty at a time (R5), searched in the server; a list that depends on
  * other answers is read for the ones chosen (CW7).
  */
 export function useEntryOptions(entry: FormEntry, fieldId: string, search: string, enabled: boolean, answers: Readonly<Record<string, string>> = {},

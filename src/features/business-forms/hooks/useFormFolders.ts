@@ -165,15 +165,16 @@ export function useFolderForms(scope: FolderScope, id: string) {
 }
 
 /// The forms that «Formularios de «Compras»» offers (CM2): the listing of «Diseñar formularios» without the deactivated ones,
-/// alphabetical, a page at a time. It is a listing of forms, so a change of forms reads it again.
+/// alphabetical, twenty at a time and only while its list is open (`enabled`, R5). It is a listing of forms, so a change of forms
+/// reads it again.
 export const canReadFolderFormChoices = (scope: FolderScope) => scope.actorId !== null && mayManageFolders(scope);
-export function useFolderFormChoices(scope: FolderScope, page: number, search: string) {
+export function useFolderFormChoices(scope: FolderScope, page: number, search: string, enabled: boolean) {
   const [paused, setPaused] = useState(false);
   const cooldown = useCountdown(0);
   const query = useQuery({
     queryKey: [...formScopeKey(scope), "list", "folder-choices", search, page],
     queryFn: async ({ signal }) => {
-      try { return await fetchFolderFormChoices(page, 50, search, signal); }
+      try { return await fetchFolderFormChoices(page, 20, search, signal); }
       catch (error) {
         if (error instanceof ApiError && error.status === 429) {
           setPaused(true);
@@ -182,7 +183,7 @@ export function useFolderFormChoices(scope: FolderScope, page: number, search: s
         throw error;
       }
     },
-    enabled: canReadFolderFormChoices(scope) && !paused,
+    enabled: enabled && canReadFolderFormChoices(scope) && !paused,
     gcTime: 0,
     retry: false,
     meta: { errorOwner: "local" },

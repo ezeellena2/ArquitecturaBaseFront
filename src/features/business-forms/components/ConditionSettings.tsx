@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DisabledReason } from "@/shared/ui/DisabledReason";
 import { FormField } from "@/shared/ui/FormField";
@@ -48,9 +49,10 @@ function CatalogConditionLine({ scope, catalog, value, line }: { scope: CatalogR
 
 /**
  * «es» for a catalog question, with the only piece to choose several (DS1-A): its active options, searched in the server twenty at a
- * time with «Mostrar N más», and the chosen ones by their names and «y N más» (DS2-A), read by id when they are not in the page. In a
- * form that goes through WhatsApp it takes one, as its (i) says: the options of a catalog arrive with the message and cannot show a
- * question for several (r13). Without any chosen, the editor takes the focus there (`data-engine-unset`).
+ * time with «Mostrar N más» and only while its list is open (R5), and the chosen ones by their names and «y N más» (DS2-A), read by
+ * id when they are not in the page. In a form that goes through WhatsApp it takes one, as its (i) says: the options of a catalog
+ * arrive with the message and cannot show a question for several (r13). Without any chosen, the editor takes the focus there
+ * (`data-engine-unset`).
  */
 function CatalogAnswers({ scope, catalog, values, readOnly, lockedReason, single, onChange }: {
   scope: CatalogReadScope; catalog: string; values: readonly string[]; readOnly: boolean; lockedReason?: string | null; single: boolean;
@@ -58,9 +60,12 @@ function CatalogAnswers({ scope, catalog, values, readOnly, lockedReason, single
 }) {
   const { t } = useTranslation("forms");
   const pages = usePickerPages<CatalogItem>();
+  const [open, setOpen] = useState(false);
   const off = readOnly || !!lockedReason;
-  const detail = useCatalogDetail(scope, off ? "" : catalog, "global");
-  const items = useCatalogItems(scope, off ? "" : catalog, detail.data?.revision ?? null, { page: pages.page, pageSize: 20, search: pages.settled, isActive: true, sort: "text" }, "global");
+  // The revision the options are read with comes in the detail, so both wait for the list to open.
+  const asked = open && !off ? catalog : "";
+  const detail = useCatalogDetail(scope, asked, "global");
+  const items = useCatalogItems(scope, asked, detail.data?.revision ?? null, { page: pages.page, pageSize: 20, search: pages.settled, isActive: true, sort: "text" }, "global");
   const list = pages.list(items);
   const label = useCatalogAnswerLabels(scope, catalog, values);
   const failed = (detail.isError && !detail.isFetching) || list.failed;
@@ -70,7 +75,7 @@ function CatalogAnswers({ scope, catalog, values, readOnly, lockedReason, single
       selectedOptions={values.map(value => ({ id: value, label: label(value) }))}
       search={pages.search} onSearchChange={pages.onSearchChange} total={list.total} loading={!failed && ((detail.isFetching && !detail.data) || list.loading)} failed={failed}
       onRetry={() => { void detail.refetch(); void items.refetch(); }} onLoadMore={list.onLoadMore} loadingMore={list.loadingMore} pageSize={list.pageSize}
-      onChange={onChange} /></DisabledReason>
+      onOpenChange={setOpen} onChange={onChange} /></DisabledReason>
   </FormField></div>;
 }
 

@@ -439,7 +439,7 @@ subrayado ([abajo](#ingresar-con-con-su-subrayado--2026-11-24)).
 - **«Todas» o «Sin …» va primero**, con el color del texto y separada de las demás por una línea.
 - **La elegida lleva su tilde a la izquierda** ([OE1-A](#opción-elegida--2026-11-03)); en varias, una casilla, y marcar
   no cierra. Con un tope, la lista dice «Hasta 5» y, al llegar, «Elegiste 5 de 5», y las demás se apagan.
-- **Del servidor**, como la pregunta de catálogo: la espera, «Ninguna opción coincide…», «Mostrar 50 más» y el error con
+- **Del servidor**, como la pregunta de catálogo: la espera, «Ninguna opción coincide…», «Mostrar 20 más» y el error con
   «Reintentar». Con varias, las elegidas que no están en la página van primero ([LR3-A](#lecturas)).
 - **En el celular** (menos de 640 px) la lista ocupa la pantalla, con el nombre del campo, la ×, el buscador si son más
   de diez, la cantidad y renglones de 56 px; en varias, se aplica con «Listo (N)».

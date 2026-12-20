@@ -13,6 +13,11 @@ const concept: DraftQuestion = { localId: "concept", fieldId: null, replacesFiel
   options: [{ localId: "goods", choiceId: null, label: { es: "Productos" } }, { localId: "services", choiceId: null, label: { es: "Servicios" } },
     { localId: "both", choiceId: null, label: { es: "Productos y servicios" } }] };
 const from: DraftQuestion = { localId: "from", fieldId: null, replacesFieldId: null, type: "date", label: { es: "Período desde" }, help: null, required: true };
+const catalogDetail = (id: string) => ({ valueType: "Text", proposal: null, id, key: id.replaceAll("-", ""), name: { es: "Clientes", en: "Customers" },
+  description: { es: "Visitas", en: "Visits" }, kind: "Manual", revision: 1, isActive: true, itemsCount: 1, usageCount: null, originalCulture: "es",
+  unavailableReasonCode: null, filters: null, fields: [], presentation: null, presentationCheck: { cultures: [
+    { culture: "es", titleTooLongCount: 0, titleExamples: [], descriptionTooLongCount: 0, descriptionExamples: [] },
+    { culture: "en", titleTooLongCount: 0, titleExamples: [], descriptionTooLongCount: 0, descriptionExamples: [] }] } });
 
 function Harness({ initial, others, whatsApp = false }: { initial: DraftQuestion; others: readonly DraftQuestion[]; whatsApp?: boolean }) {
   const [question, setQuestion] = useState(initial);
@@ -95,6 +100,32 @@ describe("«Se muestra» of a question (CO1-A)", () => {
     await userEvent.keyboard("{Enter}");
     await screen.findByRole("listbox", { name: "es" });
     expect(screen.queryByText("Elegiste 1 de 1")).not.toBeInTheDocument();
+  });
+
+  // R5 (AB-362): with the list closed nothing is read; opening it asks for the catalog and its first page, twenty at a time.
+  it("asks for the catalog and its options only when the list of «es» opens, twenty at a time", async () => {
+    const catalog = "0199b000-0000-7000-8000-000000000010";
+    const customer: DraftQuestion = { localId: "customer", fieldId: null, replacesFieldId: null, type: "choice", label: { es: "Cliente" }, help: null, required: true,
+      source: { catalog } };
+    const asked: string[] = [];
+    server.use(
+      http.get(`/api/forms/catalogs/${catalog}`, () => { asked.push("detail"); return HttpResponse.json(catalogDetail(catalog)); }),
+      http.get(`/api/forms/catalogs/${catalog}/items`, ({ request }) => {
+        asked.push("options of " + new URL(request.url).searchParams.get("pageSize"));
+        return HttpResponse.json({ items: [{ value: null, id: "0199b000-0000-7000-8000-000000000011", code: "C1", text: { es: "Pérez", en: null }, detail: { es: null, en: null },
+          position: 1, isActive: true, fields: {}, fieldTexts: {} }], page: 1, pageSize: 20, totalCount: 1, totalPages: 1, hasPrevious: false, hasNext: false });
+      }),
+    );
+    const shown = { ...from, showWhen: { questionId: "customer", values: [] } };
+    renderWithProviders(<ConditionSettings question={shown} questions={[customer, shown]} culture="es" original="es" readOnly={false}
+      scope={{ ...scope, permissions: ["formtemplates.manage", "formcatalogs.read"] }} onChange={vi.fn()} />);
+    const answers = await screen.findByRole("button", { name: /^es / });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 50)); });
+    expect(asked).toEqual([]);
+    await act(async () => { answers.focus(); });
+    await userEvent.keyboard("{Enter}");
+    expect(await within(await screen.findByRole("listbox", { name: "es" })).findByRole("option", { name: "Pérez" })).toBeInTheDocument();
+    expect(asked).toEqual(["detail", "options of 20"]);
   });
 
   it("says that a fourth condition in a row does not reach WhatsApp", () => {

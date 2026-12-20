@@ -12,17 +12,9 @@ type PickerRule = "eager-infinite-pagination" | "unbounded-picker-loading" | "re
  * por archivo y con su ticket. Si un archivo listado deja de violar su regla, el test falla para que la entrada no quede abierta.
  */
 const KNOWN_PICKER_DEBT: Readonly<Record<string, { rule: PickerRule; ticket: `AB-${number}` }>> = {
-  // «es» de una condición sobre un catálogo: el detalle y la primera página de opciones se piden con la lista cerrada.
-  "features/business-forms/components/ConditionSettings.tsx": { rule: "remote-picker-without-open", ticket: "AB-362" },
-  // Los formularios de una carpeta: la primera página de la lista se pide al abrir el diálogo, no la lista. También pide de a 50
-  // (`useFolderFormChoices`, con `useQuery`), que `picker-page-size` no ve.
-  "features/business-forms/components/FolderFormsDialog.tsx": { rule: "remote-picker-without-open", ticket: "AB-362" },
-  // La persona de muestra de los filtros de un catálogo llega en `filters/options`, que la página pide al montarse.
+  // La persona de muestra de los filtros de un catálogo llega en `filters/options`, que la página pide al montarse por las columnas.
+  // Pedirla recién al abrir la lista exige que el back la sirva aparte.
   "features/business-forms/pages/CatalogFiltersEditorPage.tsx": { rule: "remote-picker-without-open", ticket: "AB-362" },
-  // Las opciones de un dato de catálogo de una persona, de a 50.
-  "features/business-forms/hooks/usePersonData.ts": { rule: "picker-page-size", ticket: "AB-362" },
-  // Las opciones de una pregunta de catálogo para quien carga, de a 50 (`fetchFormEntryOptions`).
-  "features/business-forms/hooks/useFormEntry.ts": { rule: "picker-page-size", ticket: "AB-362" },
 };
 
 const PAGE_SIZE = 20;

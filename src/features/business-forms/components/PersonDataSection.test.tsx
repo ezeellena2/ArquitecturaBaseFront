@@ -53,7 +53,7 @@ function serveSection(options: (search: string, call: number, params: URLSearchP
   http.put(`/api/forms/person-data/${waitIds.user}`, async ({ request }) => { writes.push(await request.json()); return HttpResponse.json({ code: "Unexpected.Error", traceId: "test" }, { status: 500 }); }));
  return { writes };
 }
-const optionsPage = (items: { id: string; text: string }[], page = 1, totalCount = items.length) => HttpResponse.json({ items, page, pageSize: 50, totalCount, totalPages: Math.ceil(totalCount / 50), hasPrevious: page > 1, hasNext: page * 50 < totalCount });
+const optionsPage = (items: { id: string; text: string }[], page = 1, totalCount = items.length) => HttpResponse.json({ items, page, pageSize: 20, totalCount, totalPages: Math.ceil(totalCount / 20), hasPrevious: page > 1, hasNext: page * 20 < totalCount });
 
 it("says it is searching in the open list while the options load, and that none matches", async () => {
  let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; });
@@ -80,20 +80,21 @@ it("says in the open list that the options failed, and searches again after Retr
  expect(screen.queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument();
 });
 
-it("asks for the options only while the list is open, fifty at a time, and brings fifty more", async () => {
- const fifty = Array.from({ length: 50 }, (_, index) => ({ id: `01990000-0000-7000-8000-0000000002${String(index).padStart(2, "0")}`, text: `Zona ${index + 1}` }));
+it("asks for the options only while the list is open, twenty at a time, and brings the rest", async () => {
+ const twenty = Array.from({ length: 20 }, (_, index) => ({ id: `01990000-0000-7000-8000-0000000002${String(index).padStart(2, "0")}`, text: `Zona ${index + 1}` }));
  const asked: string[] = [];
- serveSection((_search, _call, params) => { asked.push(`${params.get("page")}/${params.get("pageSize")}`); return params.get("page") === "1" ? optionsPage(fifty, 1, 51) : optionsPage([{ id: waitIds.north, text: "Norte" }], 2, 51); });
+ serveSection((_search, _call, params) => { asked.push(`${params.get("page")}/${params.get("pageSize")}`); return params.get("page") === "1" ? optionsPage(twenty, 1, 21) : optionsPage([{ id: waitIds.north, text: "Norte" }], 2, 21); });
  await act(async () => { renderWithProviders(<PersonDataSection userId={waitIds.user} disabled={false} userSaved={false} onState={vi.fn()} />); });
  expect(await screen.findByRole("button", { name: "Zona Centro" })).toBeInTheDocument();
  expect(asked).toEqual([]);
  const list = await openList("Zona Centro");
- expect(await screen.findByText("51 opciones")).toBeInTheDocument();
- expect(asked).toEqual(["1/50"]);
- await userEvent.click(screen.getByRole("button", { name: "Mostrar 50 más" }));
+ expect(await screen.findByText("21 opciones")).toBeInTheDocument();
+ expect(asked).toEqual(["1/20"]);
+ // The button says what the next page brings: the one left.
+ await userEvent.click(screen.getByRole("button", { name: "Mostrar 1 más" }));
  expect(await within(list).findByRole("option", { name: "Norte" })).toBeInTheDocument();
- expect(asked).toEqual(["1/50", "2/50"]);
- expect(screen.queryByRole("button", { name: "Mostrar 50 más" })).not.toBeInTheDocument();
+ expect(asked).toEqual(["1/20", "2/20"]);
+ expect(screen.queryByRole("button", { name: /^Mostrar \d+ más$/ })).not.toBeInTheDocument();
 });
 
 it("clears the value with «Sin zona», the first option", async () => {

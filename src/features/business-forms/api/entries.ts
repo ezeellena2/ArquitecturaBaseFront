@@ -142,7 +142,7 @@ export async function fetchFormEntry(formId: string, signal: AbortSignal): Promi
  */
 export async function fetchFormEntryOptions(formId: string, versionId: string, fieldId: string, page: number, search: string,
   signal: AbortSignal, answers: Readonly<Record<string, string>> = {}, recordId?: string, group?: FormEntryGroup): Promise<FormEntryOptionsPage> {
-  const params = new URLSearchParams({ page: String(page), pageSize: "50" });
+  const params = new URLSearchParams({ page: String(page), pageSize: "20" });
   if (search) params.set("search", search);
   for (const [questionId, optionId] of Object.entries(answers)) params.set(`answers[${uuid.parse(questionId)}]`, uuid.parse(optionId));
   // LD1-A: only the options of the value chosen first, or those without one.

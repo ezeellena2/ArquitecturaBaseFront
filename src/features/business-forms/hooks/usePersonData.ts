@@ -29,11 +29,11 @@ export function usePersonMissing(scope: PersonDataScope, search: string, enabled
  return useQuery({ queryKey: key, queryFn: ({ signal }) => fetchPersonMissing(search, signal),
   enabled: enabled && peopleAccess(scope), staleTime: 0, gcTime: 0, meta: { errorOwner: "local" } });
 }
-/** The options of a catalog datum, fifty at a time and searched in the server; its field asks for them only while its list is open. */
+/** The options of a catalog datum, twenty at a time and searched in the server; its field asks for them only while its list is open (R5). */
 export function usePersonAttributeOptions(scope: PersonDataScope, id: string, search: string, enabled = true) {
  const key = [...personDataScopeKey(scope), "options", id, search] as const;
  useUnobservedQueryCleanup(key);
- return useInfiniteQuery({ queryKey: key, queryFn: ({ pageParam, signal }) => fetchPersonAttributeOptions(id, { page: pageParam, pageSize: 50, search }, signal), initialPageParam: 1, getNextPageParam: last => last.hasNext ? last.page + 1 : undefined, enabled: attributeAccess(scope) && !!id && enabled, staleTime: 0, gcTime: 0, meta: { errorOwner: "local" } });
+ return useInfiniteQuery({ queryKey: key, queryFn: ({ pageParam, signal }) => fetchPersonAttributeOptions(id, { page: pageParam, pageSize: 20, search }, signal), initialPageParam: 1, getNextPageParam: last => last.hasNext ? last.page + 1 : undefined, enabled: attributeAccess(scope) && !!id && enabled, staleTime: 0, gcTime: 0, meta: { errorOwner: "local" } });
 }
 interface State { readonly owner: string; readonly baseline: PersonData | null; readonly values: Readonly<Record<string, string | null>> | null; readonly error: unknown; readonly busy: boolean; readonly conflict: boolean }
 const fresh = (owner: string): State => ({ owner, baseline: null, values: null, error: null, busy: false, conflict: false });
