@@ -58,8 +58,10 @@ export type WhatsAppConnection = z.infer<typeof connection>;
 export type WhatsAppConnectionTemplate = z.infer<typeof template>;
 export const whatsAppConnectionKey = ["whatsapp-settings-connection"] as const;
 
-export async function fetchWhatsAppConnection(signal: AbortSignal): Promise<WhatsAppConnection> {
-  const result = connection.safeParse(await api.get<unknown>("/api/whatsapp/settings/connection?includeIssues=true", { signal, cache: "no-store" }));
+// The server answers with what Meta said last, shared for a few minutes; refresh («Volver a comprobar») asks Meta again (AB-361).
+export async function fetchWhatsAppConnection(signal: AbortSignal, refresh = false): Promise<WhatsAppConnection> {
+  const query = refresh ? "?includeIssues=true&refresh=true" : "?includeIssues=true";
+  const result = connection.safeParse(await api.get<unknown>(`/api/whatsapp/settings/connection${query}`, { signal, cache: "no-store" }));
   if (!result.success) throw new Error("Unsupported WhatsApp connection response.");
   return result.data;
 }

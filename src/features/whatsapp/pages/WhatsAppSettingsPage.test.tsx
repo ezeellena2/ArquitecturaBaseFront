@@ -200,9 +200,13 @@ describe("WhatsApp connection", () => {
 
   it("honors the server cooldown and permits another explicit check when it ends", async () => {
     let reads = 0;
-    server.use(http.get(connectionPath, () => ++reads === 2
-      ? HttpResponse.json({ retryAfter: 1 }, { status: 429, headers: { "Retry-After": "1" } })
-      : HttpResponse.json(connectedWhatsApp)));
+    const refreshes: (string | null)[] = [];
+    server.use(http.get(connectionPath, ({ request }) => {
+      refreshes.push(new URL(request.url).searchParams.get("refresh"));
+      return ++reads === 2
+        ? HttpResponse.json({ retryAfter: 1 }, { status: 429, headers: { "Retry-After": "1" } })
+        : HttpResponse.json(connectedWhatsApp);
+    }));
     renderRouteWithProviders("/configuracion/whatsapp");
     const zone = await connection();
     expect(await zone.findByText("Conectado")).toBeVisible();
@@ -216,6 +220,8 @@ describe("WhatsApp connection", () => {
     expect(reads).toBe(2);
     await userEvent.click(refresh());
     await waitFor(() => expect(reads).toBe(3));
+    // AB-361: entering takes what Meta answered last; each explicit check asks Meta again.
+    expect(refreshes).toEqual([null, "true", "true"]);
   });
 
   it("does not show previous connection details when permission is revoked", async () => {

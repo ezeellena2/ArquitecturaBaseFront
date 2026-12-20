@@ -15,9 +15,15 @@ export function useWhatsAppConnection(actor: string | undefined, enabled: boolea
   const { seconds, isRunning, restart } = useCountdown(0);
   const waitText = useWaitText("long");
   const handledErrors = useRef(0);
+  // Entering reads what Meta answered last; only an explicit check asks Meta again (AB-361).
+  const refreshNext = useRef(false);
   const { data, error, errorUpdateCount, isFetching, isPending, refetch } = useQuery({
     queryKey: [...whatsAppConnectionKey, actor],
-    queryFn: ({ signal }) => fetchWhatsAppConnection(signal),
+    queryFn: ({ signal }) => {
+      const refresh = refreshNext.current;
+      refreshNext.current = false;
+      return fetchWhatsAppConnection(signal, refresh);
+    },
     enabled,
     staleTime: Infinity,
     gcTime: 0,
@@ -29,6 +35,7 @@ export function useWhatsAppConnection(actor: string | undefined, enabled: boolea
   });
   const check = useCallback(() => {
     dismissNotification(noticeId);
+    refreshNext.current = true;
     void refetch({ cancelRefetch: false });
   }, [refetch]);
 

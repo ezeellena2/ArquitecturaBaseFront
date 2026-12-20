@@ -72,10 +72,10 @@ el ancho. El `DataList` toma dos quintos para el dato. Es la regla general de
 
 ## Lo que se fijó al registrar
 
-- **Sin «Última comprobación».** La zona lee a Meta al entrar y con «Volver a comprobar» (no guarda nada ni sondea), así
-  que ese renglón diría siempre «ahora». El backend puede quedarse con `checkedAtUtc` para sus logs; la pantalla no lo
-  muestra.
+- **Sin «Última comprobación».** La zona lee a Meta al entrar y con «Volver a comprobar», sin sondear. Desde el 20/12
+  (AB-361, R4) entrar muestra lo que Meta contestó en los últimos cinco minutos, compartido entre las copias de la Api, y
+  «Volver a comprobar» le pregunta otra vez. El backend conserva `checkedAtUtc`; la pantalla no lo muestra.
 - **Un solo `GET /api/whatsapp/settings/connection`** con su política de `RateLimiter`. El botón vuelve a leer el mismo
-  `GET`; no hace falta `POST …/check`. El 429 trae el plazo que muestra el motivo.
+  `GET` con `refresh=true`; no hace falta `POST …/check`. El 429 trae el plazo que muestra el motivo.
 - **Los tres secretos y las dos plantillas, cada uno en su renglón** (no uno solo con tres valores).
 - Textos en `es` y `en` en el namespace del módulo de WhatsApp; los estados de Meta se traducen por su código.
