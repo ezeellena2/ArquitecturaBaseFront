@@ -19,8 +19,6 @@ const KNOWN_PICKER_DEBT: Readonly<Record<string, { rule: PickerRule; ticket: `AB
   "features/business-forms/components/FolderFormsDialog.tsx": { rule: "remote-picker-without-open", ticket: "AB-362" },
   // La persona de muestra de los filtros de un catálogo llega en `filters/options`, que la página pide al montarse.
   "features/business-forms/pages/CatalogFiltersEditorPage.tsx": { rule: "remote-picker-without-open", ticket: "AB-362" },
-  // El formulario para mandar por WhatsApp: la primera página se pide al abrir el diálogo, no la lista.
-  "features/whatsapp/components/FormComposer.tsx": { rule: "remote-picker-without-open", ticket: "AB-363" },
   // Las opciones de un dato de catálogo de una persona, de a 50.
   "features/business-forms/hooks/usePersonData.ts": { rule: "picker-page-size", ticket: "AB-362" },
   // Las opciones de una pregunta de catálogo para quien carga, de a 50 (`fetchFormEntryOptions`).

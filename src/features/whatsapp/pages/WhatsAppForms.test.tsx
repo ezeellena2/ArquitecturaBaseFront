@@ -224,6 +224,8 @@ it("explains the wait of a form list as help of the form field",async()=>{
  await waitFor(()=>expect(screen.getByRole("button",{name:"Enviar formulario"})).toBeEnabled());
  await userEvent.click(screen.getByRole("button",{name:"Enviar formulario"}));
  const dialog=await screen.findByRole("dialog");
+ // The list is asked for when it opens (R5): its 429 closes it at once and turns the field off.
+ await userEvent.click(within(dialog).getByRole("button",{name:"Formulario Elegí un formulario"}));
  const wait=/^Esperá [0-9]+ segundos antes de volver a consultar o enviar\.$/;
  await waitFor(()=>expect(within(dialog).getByRole("button",{name:"Formulario Elegí un formulario"})).toHaveAccessibleDescription(wait));
  expect(within(dialog).getByRole("button",{name:"Formulario Elegí un formulario"})).toBeDisabled();
@@ -580,6 +582,18 @@ it.each([
 
 // The list of forms is the only piece to choose, from the server (2026-11-22): the wait, the failure with its Retry, the search
 // and «Mostrar N más» are said inside it.
+// R5 (AB-363): opening the dialog reads nothing of the list; opening the list asks for its first page, twenty at a time.
+it("asks for the forms when their list opens, not when the dialog opens", async () => {
+ const lists: URLSearchParams[] = [];
+ server.use(http.get("/api/whatsapp/chats/:id/forms", ({ request }) => { lists.push(new URL(request.url).searchParams); return HttpResponse.json(formsPage()); }));
+ const dialog = await openDialog();
+ await within(dialog).findByRole("button", { name: "Formulario Elegí un formulario" });
+ await act(async () => { await new Promise(resolve => setTimeout(resolve, 50)); });
+ expect(lists).toEqual([]);
+ const list = await openForms(dialog);
+ await within(list).findByRole("option", { name: "Registrar visita" });
+ expect(lists.map(params => Object.fromEntries(params))).toEqual([{ page: "1", pageSize: "20", search: "" }]);
+});
 it("shows the forms loading inside the list until it answers, each with its version and questions in grey", async () => {
  const wait = held();
  server.use(http.get("/api/whatsapp/chats/:id/forms", async () => { await wait.answer; return HttpResponse.json(formsPage()); }));

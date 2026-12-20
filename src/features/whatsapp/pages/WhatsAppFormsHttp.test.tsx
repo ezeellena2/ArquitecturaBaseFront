@@ -160,6 +160,8 @@ for (const culture of ["es", "en"] as const) describe("WhatsApp pages with actua
     server.use(http.get("/api/whatsapp/chats/:id/forms", () => response("choices-forbidden",403)));
     await userEvent.click(screen.getByRole("button",{name:"Enviar formulario"}));
     const dialog = await screen.findByRole("dialog");
+    // The list is asked for when it opens (R5).
+    await userEvent.click(await within(dialog).findByRole("button",{name:/^Formulario /}));
     expect(await within(dialog).findByText("Ya no tenés permiso para esta acción.")).toBeInTheDocument();
     expect(within(dialog).getByRole("button",{name:"Enviar formulario"})).toHaveAttribute("aria-disabled", "true");
     expect(within(dialog).queryByRole("button",{name:/^Formulario /})).not.toBeInTheDocument();

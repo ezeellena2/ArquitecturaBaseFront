@@ -24,7 +24,9 @@ export function useFormComposer(contact: Chat, actor: string, canSend: boolean, 
   const [openedForTemplate, setOpenedForTemplate] = useState(false);
   const [consentRevision, setConsentRevision] = useState<string>();
   // The forms go in the only piece to choose, from the server (2026-11-22): what is typed waits 300 ms, «Mostrar N más» asks for
-  // the next page and keeps the forms already in sight, and another search starts again from the first page.
+  // the next page and keeps the forms already in sight, and another search starts again from the first page. They are asked for
+  // only while that list is open, not the dialog (R5).
+  const [listOpen, setListOpen] = useState(false);
   const [search, setSearch] = useState("");
   const settled = useSettledValue(search.trim());
   const [more, setMore] = useState<{ search: string; page: number; earlier: readonly ChatFormOption[] }>({ search: "", page: 1, earlier: [] });
@@ -60,7 +62,7 @@ export function useFormComposer(contact: Chat, actor: string, canSend: boolean, 
   const formsScope = [...chatKey, actor, "forms", contact.id, eligibility?.recipientContextRevision, eligibility?.recipientCulture];
   const formsStamp = JSON.stringify(formsScope);
   const forms = useQuery({ queryKey: [...formsScope, pages.page, settled],
-    queryFn: async ({signal}) => { try { return await listChatForms(contact.id, pages.page, settled, signal); } catch(error) { const feedback = errorFeedback(error); if(feedback.kind === "wait") beginWait(feedback.retryAfterSeconds); throw error; } }, enabled: open && !denied && !changed && eligibility?.status === "Eligible", retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false, meta: {errorOwner:"local"},
+    queryFn: async ({signal}) => { try { return await listChatForms(contact.id, pages.page, settled, signal); } catch(error) { const feedback = errorFeedback(error); if(feedback.kind === "wait") beginWait(feedback.retryAfterSeconds); throw error; } }, enabled: open && listOpen && !denied && !changed && eligibility?.status === "Eligible", retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false, meta: {errorOwner:"local"},
     // Another page or search keeps the previous answer while it reads; another recipient context starts from zero.
     placeholderData: (previous, previousQuery) => previousQuery && JSON.stringify(previousQuery.queryKey.slice(0, formsScope.length)) === formsStamp ? previous : undefined });
   // What the list shows: the forms of this search, page after page, or that it waits or failed, how many there are and how to
@@ -181,7 +183,7 @@ export function useFormComposer(contact: Chat, actor: string, canSend: boolean, 
     setOpenedForTemplate(replyWindowClosed(contact, Date.now()));
     setConsentRevision(undefined);
     updateDraft(value => ({...value, form:value.form ? {...value.form,recipientCulture:culture,recipientContextRevision:revision,modeRevision:contact.modeRevision,blocked:recipientChanged(value.form,revision,culture)?"recipientChanged":value.form.blocked} : {message:formOpening(t,culture),recipientCulture:culture,recipientContextRevision:revision,modeRevision:contact.modeRevision}}));
-    setMore({ search: "", page: 1, earlier: [] }); setSearch(""); setOpen(true);
+    setMore({ search: "", page: 1, earlier: [] }); setSearch(""); setListOpen(false); setOpen(true);
   }
   function choose(option: ChatFormOption) {
     if (!forms.data?.recipientCulture || !forms.data.recipientContextRevision || !mayReadOptions || form?.attempt) return;
@@ -238,7 +240,7 @@ export function useFormComposer(contact: Chat, actor: string, canSend: boolean, 
       else {const feedback=errorFeedback(error);if(active.current&&feedback.kind==="wait")beginWait(feedback.retryAfterSeconds);if(active.current&&feedback.kind!=="session")notify({id:noticeId,kind:"error",message:feedback.kind==="forbidden"?t("send.forbidden"):t("send.checkFailed"),action:["forbidden","wait"].includes(feedback.kind)?undefined:{label:t("send.check"),onClick:()=>void checkOutcome()}});if(feedback.kind==="forbidden"){setForbidden(true);client.removeQueries({predicate:query=>query.queryKey[0]===chatKey[0]&&query.queryKey[1]===actor&&query.queryKey[2]==="forms"&&query.queryKey[3]===contact.id});}}
     } finally {pending.current=false;if(active.current)setChecking(false);}
   }
-  return {presentationCulture,presentationReady,canOpen,open,setOpen,search,setSearch,forms,formList,preparation,preparationBlocked,form,show,choose,submit,checkOutcome,sending,checking,fieldError,setFieldError,selectionError,denied,mayReadOptions,contextChanged,versionChanged,disabledReason,blockedReason,waiting,waitSeconds,retryForms:()=>{if(Date.now()>=waitDeadline.current&&!denied)void refetchForms();}, updateForm,
+  return {presentationCulture,presentationReady,canOpen,open,setOpen,setListOpen,search,setSearch,forms,formList,preparation,preparationBlocked,form,show,choose,submit,checkOutcome,sending,checking,fieldError,setFieldError,selectionError,denied,mayReadOptions,contextChanged,versionChanged,disabledReason,blockedReason,waiting,waitSeconds,retryForms:()=>{if(Date.now()>=waitDeadline.current&&!denied)void refetchForms();}, updateForm,
     templateMode, approvedTemplate, templateConfirmed, templateReason, templateBlocked, template, windowClosed,
     confirmTemplate: (confirmed: boolean) => setConsentRevision(confirmed ? approvedTemplate?.revision : undefined),
     retryTemplate: () => { if (Date.now() >= waitDeadline.current && !denied) void template.refetch(); }};

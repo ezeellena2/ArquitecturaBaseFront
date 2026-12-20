@@ -110,15 +110,16 @@ export function FormComposer({ contact, actor, canSend, outgoing, draft, updateD
             <DisabledReason reason={waitReason(assistant.busy, assistant.waiting, assistant.waitSeconds)} className={footerReason}>{assistant.attempt && assistant.recovery === "consult" && !sendingSuggestion ? <Button variant="outline" pending={consulting} disabled={assistant.busy || assistant.waiting} onClick={() => void assistant.consult()}>{t(consulting ? "send.checking" : "send.check")}</Button> : <Button pending={sendingSuggestion} disabled={assistant.busy || assistant.waiting || state.windowClosed || Boolean(state.disabledReason) || Boolean(draft.attempt)} onClick={() => void assistant.send()}>{t(sendingSuggestion ? "forms.saving" : assistant.attempt ? "send.retry" : "forms.action")}</Button>}</DisabledReason>
           </DialogFooter>
         </> : <>
-        {/* The forms go in the only piece to choose, from the server (2026-11-22): the search, «Mostrar N más», the wait and the
-            failure with its Retry are said inside its list. The chosen one of another page stays first, chosen, and the field keeps
-            its name (LR3-A). A 429 turns the field off with the wait as its reason. */}
+        {/* The forms go in the only piece to choose, from the server (2026-11-22), asked for only while its list is open (R5): the
+            search, «Mostrar N más», the wait and the failure with its Retry are said inside its list. The chosen one of another page
+            stays first, chosen, and the field keeps its name (LR3-A). A 429 turns the field off with the wait as its reason. */}
         {state.mayReadOptions ? <FormField label={t("forms.formLabel")} htmlFor={formField} error={state.selectionError}>
           <DisabledReason reason={retryReason} className={regionReason}>
             <Picker label={t("forms.formLabel")} placeholder={t("forms.choose")} disabled={frozen||state.sending||state.waiting} value={chosenKey}
               options={state.formList.options.map(formOption)} selectedOptions={selected&&chosenKey ? [formOption(selected)] : undefined}
               search={state.search} onSearchChange={state.setSearch} total={state.formList.total} loading={state.formList.loading} failed={state.formList.failed}
               onRetry={state.retryForms} retryReason={retryReason} onLoadMore={state.formList.onLoadMore} loadingMore={state.formList.loadingMore} pageSize={state.formList.pageSize}
+              onOpenChange={state.setListOpen}
               onChange={key=>{if(key===chosenKey)return;const option=state.formList.options.find(value=>formOptionKey(value)===key);if(option)state.choose(option);}} />
           </DisabledReason>
         </FormField> : null}
