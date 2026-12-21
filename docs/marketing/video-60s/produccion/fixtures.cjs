@@ -125,13 +125,13 @@ function createState() {
   };
   return { contacts, threads, outgoing: {}, sentAt: {}, settings: { appearance: { ...appearance }, defaultCulture: "es",
     defaultTimeZoneId: "America/Argentina/Buenos_Aires", defaultPageSize: 20, registrationMode: "InviteOnly", revision: 3 },
-    assistant: { turn: null, polls: 0 } };
+    assistant: { turn: null } };
 }
 
 const assistantConversationId = "0199a0c0-0000-7000-8000-00000000a001";
 const assistantBootstrap = {
   availability: "available", connectionRevision: 2, configurationDestination: "aiConfiguration",
-  limits: { questionMaxLength: 4000 },
+  limits: { questionMaxLength: 4000, turnTimeoutSeconds: 225 },
   suggestions: [
     { id: "business.information", question: "¿Qué horario tenemos cargado?" },
     { id: "users.summary", question: "¿Cuántas personas hay en el equipo?" },
@@ -247,7 +247,6 @@ async function installMarketingRoutes(page, origin, options = {}) {
         contentAccess: "allowed", lastActivityAtUtc: ago(0) }] : []));
       if (path.endsWith("/turns") && method === "POST") {
         const body = request.postDataJSON();
-        assistant.polls = 0;
         assistant.turn = {
           turnId: "0199a0c0-0000-7000-8000-00000000a002", requestId: body.requestId, conversationId: assistantConversationId,
           ordinal: 1, conversationRevision: 1, turnRevision: 1, state: "running", stage: "consulting", cancelRequestedAtUtc: null,
@@ -257,8 +256,11 @@ async function installMarketingRoutes(page, origin, options = {}) {
         return json(acceptedOf(assistant.turn), 202);
       }
       if (path.includes("/turns/") && method === "GET") {
-        if (assistant.turn && assistant.turn.state === "running" && ++assistant.polls >= (options.assistantPolls ?? 2))
+        if (assistant.turn && assistant.turn.state === "running") {
+          // La grabación no tiene un stream SSE. El primer GET entrega la respuesta después de la espera de la escena.
+          await page.waitForTimeout(1000);
           assistant.turn = assistantAnswer(assistant.turn.question, assistant.turn.requestId, assistant.turn);
+        }
         return assistant.turn ? json(assistant.turn) : json({}, 404);
       }
       if (path.includes("/conversations/") && path.endsWith("/turns")) return json(pageOf(assistant.turn ? [assistant.turn] : []));
