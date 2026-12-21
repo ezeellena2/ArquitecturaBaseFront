@@ -14,6 +14,7 @@ vi.mock("react-oidc-context", async () => ({ ...(await vi.importActual<typeof im
 const registry = "ws_sr_constancia_inscripcion";
 const invoicing = "wsfe";
 const day = 24 * 60 * 60 * 1000;
+const arcaLogin = "https://auth.afip.gob.ar/contribuyente_/login.xhtml";
 const none: ArcaConnection = {
   status: null, mode: null, environment: null, cuit: null, platformCuit: null, platform: null, enabledServices: [], certificates: [], lastTestPassed: null,
   lastTestedAtUtc: null, revision: 0, certificateNoticeDays: 30,
@@ -159,6 +160,28 @@ describe("ARCA settings", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("El certificado ya venció.");
     expect(uploaded).toEqual([{ certificate: "-----BEGIN CERTIFICATE-----", expectedRevision: 1 }]);
+  });
+
+  // R1-05: the certificate zone names the portal of each environment; in homologation, WSASS, opened from Mis Servicios.
+  it("guides the certificate in ARCA's portal in production", async () => {
+    current = awaiting;
+    renderRouteWithProviders("/configuracion/arca");
+
+    expect(await screen.findByText("En ARCA, en «Administración de certificados digitales», agregá el alias «plataforma» con el pedido.")).toBeInTheDocument();
+    expect(screen.getByText("Descargá el certificado que te da ARCA.")).toBeInTheDocument();
+    expect(screen.getByText("En «Administrador de relaciones», autorizá Constancia de inscripción y Facturación electrónica para el alias.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Abrir ARCA" })).toHaveAttribute("href", arcaLogin);
+  });
+
+  it("guides the certificate in WSASS in homologation, opened from Mis Servicios after logging in to ARCA", async () => {
+    current = { ...awaiting, environment: "Testing" };
+    renderRouteWithProviders("/configuracion/arca");
+
+    expect(await screen.findByText("En WSASS, abrí «Nuevo certificado», poné «plataforma» como «Nombre simbólico del DN», pegá el texto entero del pedido (.csr) y tocá «Crear DN y obtener certificado».")).toBeInTheDocument();
+    expect(screen.getByText("Copiá el certificado que muestra WSASS y guardalo como «plataforma.crt», en texto plano.")).toBeInTheDocument();
+    expect(screen.getByText("En «Crear autorización a servicio», autorizá Constancia de inscripción (ws_sr_constancia_inscripcion) y Facturación electrónica (wsfe) para el alias, con la CUIT 20-00000006-0 como «CUIT representado»: una autorización por servicio.")).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/Administración de certificados digitales|Administrador de relaciones/i);
+    expect(screen.getByRole("link", { name: "Abrir WSASS desde Mis Servicios" })).toHaveAttribute("href", arcaLogin);
   });
 
   it("offers the activation only once the certificate is loaded", async () => {
@@ -547,7 +570,27 @@ describe("ARCA settings by delegation", () => {
     expect(await screen.findByText(/En WSASS, «Crear autorización a servicio»: el alias «plataforma», la CUIT 20-00000006-0 como «CUIT representado» y el servicio «wsfe»/))
       .toBeInTheDocument();
     expect(screen.queryByText("Lo hace la empresa, con su clave fiscal")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Abrir WSASS" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Abrir WSASS desde Mis Servicios" })).toHaveAttribute("href", arcaLogin);
+  });
+
+  // R1-05: the platform makes its certificate in WSASS and authorizes the registry with its own CUIT as the represented one.
+  it("asks the platform for its certificate and the registry authorization in WSASS in homologation", async () => {
+    current = { ...delegatedAwaiting, environment: "Testing" };
+    renderRouteWithProviders("/configuracion/arca");
+
+    expect(await screen.findByText("En WSASS, abrí «Nuevo certificado», poné «plataforma» como «Nombre simbólico del DN», pegá el texto entero del pedido (.csr) y tocá «Crear DN y obtener certificado».")).toBeInTheDocument();
+    expect(screen.getByText("En «Crear autorización a servicio», autorizá Constancia de inscripción (ws_sr_constancia_inscripcion) para el alias con la CUIT 30-71999888-3 de Plataforma Ejemplo S.A. como «CUIT representado»: la plataforma la consulta con su CUIT.")).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/Administración de certificados digitales|Administrador de relaciones/i);
+    expect(screen.getByRole("link", { name: "Abrir WSASS desde Mis Servicios" })).toHaveAttribute("href", arcaLogin);
+  });
+
+  it("keeps the platform steps in ARCA's portal in production", async () => {
+    current = delegatedAwaiting;
+    renderRouteWithProviders("/configuracion/arca");
+
+    expect(await screen.findByText("En ARCA, en «Administración de certificados digitales», agregá el alias «plataforma» con el pedido.")).toBeInTheDocument();
+    expect(screen.getByText("En «Administrador de Relaciones de Clave Fiscal», a nombre de Plataforma Ejemplo S.A., autorizá Constancia de inscripción para el alias: la plataforma la consulta con su CUIT.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Abrir ARCA" })).toHaveAttribute("href", arcaLogin);
   });
 
   it("shows the active delegation with its platform, warns when the company revokes it and renews with the same alias", async () => {

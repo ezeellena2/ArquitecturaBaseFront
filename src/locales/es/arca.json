@@ -55,11 +55,15 @@
   },
   "certificate": {
     "title": "Certificado",
-    "testingHelp": "En homologación, estos pasos se hacen en WSASS.",
+    "testingHelp": "En homologación, estos pasos se hacen en WSASS, que se abre desde Mis Servicios al entrar a ARCA con clave fiscal.",
     "stepAlias": "En ARCA, en «Administración de certificados digitales», agregá el alias «{{alias}}» con el pedido.",
     "stepDownload": "Descargá el certificado que te da ARCA.",
     "stepAuthorize": "En «Administrador de relaciones», autorizá {{services}} para el alias.",
+    "testingStepAlias": "En WSASS, abrí «Nuevo certificado», poné «{{alias}}» como «Nombre simbólico del DN», pegá el texto entero del pedido (.csr) y tocá «Crear DN y obtener certificado».",
+    "testingStepDownload": "Copiá el certificado que muestra WSASS y guardalo como «{{alias}}.crt», en texto plano.",
+    "testingStepAuthorize": "En «Crear autorización a servicio», autorizá {{services}} para el alias, con la CUIT {{cuit}} como «CUIT representado»: una autorización por servicio.",
     "openArca": "Abrir ARCA",
+    "openWsass": "Abrir WSASS desde Mis Servicios",
     "file": "Certificado de ARCA (.crt)",
     "choose": "Elegir archivo",
     "drop": "Arrastrá el certificado (.crt) o",
@@ -112,6 +116,7 @@
     "assign": "En «Administrador de Relaciones de Clave Fiscal», representando a la empresa, «Nueva Relación»: «{{service}}» con el computador fiscal «{{alias}}».",
     "assignTesting": "En WSASS, «Crear autorización a servicio»: el alias «{{alias}}», la CUIT {{cuit}} como «CUIT representado» y el servicio «{{code}}».",
     "authorize": "En «Administrador de Relaciones de Clave Fiscal», a nombre de {{platform}}, autorizá {{service}} para el alias: la plataforma la consulta con su CUIT.",
+    "authorizeTesting": "En «Crear autorización a servicio», autorizá {{service}} para el alias con la CUIT {{cuit}} de {{platform}} como «CUIT representado»: la plataforma la consulta con su CUIT.",
     "copyCuit": "Copiar la CUIT {{cuit}}",
     "copied": "Copiamos la CUIT.",
     "current": "Seguí desde acá",
@@ -120,7 +125,6 @@
     "summary": "Delegada en {{platform}}",
     "showGuide": "Ver la guía",
     "hideGuide": "Ocultar la guía",
-    "openWsass": "Abrir WSASS",
     "platformRow": "Plataforma",
     "revoked": "La empresa ya no delega {{services}} en {{platform}}. Hasta que vuelva a delegarlo, no se puede emitir.",
     "delegateService": "Delegá {{service}} en {{platform}} y verificá la delegación."
@@ -135,7 +139,12 @@
     "Failed": "ARCA rechazó la consulta",
     "NotDelegated": "Sin delegar",
     "NotAssigned": "Sin asignar al alias «{{alias}}»",
-    "platformCuit": "Con la CUIT de la plataforma"
+    "platformCuit": "Con la CUIT de la plataforma",
+    "failures": {
+      "vatConditionUnclear": "La constancia tiene observaciones que no dejan saber la condición frente al IVA: revisala en ARCA",
+      "registryWithoutData": "ARCA no devolvió los datos de la CUIT: revisá que sea la correcta",
+      "issuerNotRegistered": "La CUIT no está inscripta en IVA ni en el monotributo: no puede facturar"
+    }
   },
   "services": {
     "title": "Servicios",

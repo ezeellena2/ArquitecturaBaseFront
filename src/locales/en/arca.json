@@ -55,11 +55,15 @@
   },
   "certificate": {
     "title": "Certificate",
-    "testingHelp": "In testing, these steps are done in WSASS.",
+    "testingHelp": "In testing, these steps are done in WSASS, which opens from Mis Servicios after logging in to ARCA with the tax key.",
     "stepAlias": "In ARCA, under “Digital certificate management”, add the alias “{{alias}}” with the request.",
     "stepDownload": "Download the certificate ARCA gives you.",
     "stepAuthorize": "Under “Relationship manager”, authorize {{services}} for the alias.",
+    "testingStepAlias": "In WSASS, open “Nuevo certificado”, enter “{{alias}}” as “Nombre simbólico del DN”, paste the whole text of the request (.csr) and press “Crear DN y obtener certificado”.",
+    "testingStepDownload": "Copy the certificate WSASS shows and save it as “{{alias}}.crt”, in plain text.",
+    "testingStepAuthorize": "In “Crear autorización a servicio”, authorize {{services}} for the alias, with the CUIT {{cuit}} as “CUIT representado”: one authorization per service.",
     "openArca": "Open ARCA",
+    "openWsass": "Open WSASS from Mis Servicios",
     "file": "ARCA certificate (.crt)",
     "choose": "Choose file",
     "drop": "Drop the certificate (.crt) or",
@@ -112,6 +116,7 @@
     "assign": "In “Administrador de Relaciones de Clave Fiscal”, representing the company, “Nueva Relación”: “{{service}}” with the fiscal computer “{{alias}}”.",
     "assignTesting": "In WSASS, “Crear autorización a servicio”: the alias “{{alias}}”, the CUIT {{cuit}} as “CUIT representado” and the service “{{code}}”.",
     "authorize": "In “Administrador de Relaciones de Clave Fiscal”, on behalf of {{platform}}, authorize {{service}} for the alias: the platform queries it with its CUIT.",
+    "authorizeTesting": "In “Crear autorización a servicio”, authorize {{service}} for the alias with {{platform}}'s CUIT {{cuit}} as “CUIT representado”: the platform queries it with its CUIT.",
     "copyCuit": "Copy the CUIT {{cuit}}",
     "copied": "CUIT copied.",
     "current": "Continue here",
@@ -120,7 +125,6 @@
     "summary": "Delegated to {{platform}}",
     "showGuide": "Show the guide",
     "hideGuide": "Hide the guide",
-    "openWsass": "Open WSASS",
     "platformRow": "Platform",
     "revoked": "The company no longer delegates {{services}} to {{platform}}. Until it delegates it again, nothing can be issued.",
     "delegateService": "Delegate {{service}} to {{platform}} and check the delegation."
@@ -135,7 +139,12 @@
     "Failed": "ARCA rejected the request",
     "NotDelegated": "Not delegated",
     "NotAssigned": "Not assigned to the alias “{{alias}}”",
-    "platformCuit": "With the platform's CUIT"
+    "platformCuit": "With the platform's CUIT",
+    "failures": {
+      "vatConditionUnclear": "The registration certificate has remarks that leave the VAT condition unclear: check it in ARCA",
+      "registryWithoutData": "ARCA didn't return the CUIT's details: check it is the right one",
+      "issuerNotRegistered": "The CUIT isn't registered for VAT or as a single-tax payer: it can't invoice"
+    }
   },
   "services": {
     "title": "Services",

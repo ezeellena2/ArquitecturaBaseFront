@@ -62,16 +62,20 @@ export function SetupZones({ connection, canManage, lastTest, onChanged, onTeste
   const active = certificateOf(connection, "Active");
   const alias = pending?.alias ?? active?.alias ?? "";
   const environment = connection.environment ?? "Production";
+  const testing = environment === "Testing";
   const chosen = connection.installedServices.filter(service => connection.enabledServices.includes(service.code));
-  const names = (services: typeof chosen) => new Intl.ListFormat(i18n.language, { type: "conjunction" })
-    .format(services.map(service => t(`services.names.${service.code}`, { defaultValue: service.code })));
+  // En homologación, WSASS elige cada servicio por su código: va entre paréntesis después del nombre.
+  const names = (services: typeof chosen) => new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(services.map(service => {
+    const name = t(`services.names.${service.code}`, { defaultValue: service.code });
+    return testing ? `${name} (${service.code})` : name;
+  }));
   const serviceNames = names(chosen);
   const consulted = chosen.filter(service => !service.delegated);
   const automated = connection.mode === "PlatformDelegationAutomated";
   const robot = useArcaRobotRun(automated);
   const robotDone = robot.data?.company?.state === "Succeeded" && robot.data.platform?.state === "Succeeded";
   const portal = <Button variant="link" asChild>
-    <a href={arcaPortal[environment]} target="_blank" rel="noreferrer">{t(environment === "Testing" && delegation ? "delegation.openWsass" : "certificate.openArca")}<ExternalLinkIcon className="size-4" /></a>
+    <a href={arcaPortal} target="_blank" rel="noreferrer">{t(testing ? "certificate.openWsass" : "certificate.openArca")}<ExternalLinkIcon className="size-4" /></a>
   </Button>;
 
   async function download() {
@@ -118,16 +122,20 @@ export function SetupZones({ connection, canManage, lastTest, onChanged, onTeste
       actions={canManage && pending && !pending.isLoaded ? <Button variant="outline" pending={action.pending === "download"} disabled={action.pending !== null}
         onClick={() => void download()}><DownloadIcon className="size-4" />{t(action.pending === "download" ? "request.downloading" : "request.downloadAgain")}</Button> : undefined} />
     <ArcaZone step={3} title={t(delegation ? "certificate.platformTitle" : "certificate.title")} state={zones.certificate}
-      help={environment === "Testing" ? t("certificate.testingHelp") : undefined}
+      help={testing ? t("certificate.testingHelp") : undefined}
       summary={active?.notAfterUtc ? t("certificate.summary", { date: format.date(active.notAfterUtc) }) : undefined}
       actions={zones.certificate === "open" ? portal : undefined}>
       {delegation ? <p className="text-sm font-medium">{t("certificate.platformBy", { platform: platform.name })}</p> : null}
+      {/* In homologation the certificate and the authorizations are made in WSASS, each service authorized with the represented
+          CUIT: the company's own, or in delegation the platform's for what it queries (the company's goes in the guide). */}
       <StepList steps={[
-        { key: "alias", icon: <DocumentIcon />, content: t("certificate.stepAlias", { alias }) },
-        { key: "download", icon: <DownloadIcon />, content: t("certificate.stepDownload") },
+        { key: "alias", icon: <DocumentIcon />, content: t(testing ? "certificate.testingStepAlias" : "certificate.stepAlias", { alias }) },
+        { key: "download", icon: <DownloadIcon />, content: t(testing ? "certificate.testingStepDownload" : "certificate.stepDownload", { alias }) },
         ...delegation
-          ? consulted.length > 0 ? [{ key: "platform.authorize", icon: <ShieldIcon />, content: t("delegation.authorize", { platform: platform.name, service: names(consulted) }) }] : []
-          : [{ key: "authorize", icon: <ShieldIcon />, content: t("certificate.stepAuthorize", { services: serviceNames }) }],
+          ? consulted.length > 0 ? [{ key: "platform.authorize", icon: <ShieldIcon />,
+            content: t(testing ? "delegation.authorizeTesting" : "delegation.authorize", { platform: platform.name, cuit: platform.cuit, service: names(consulted) }) }] : []
+          : [{ key: "authorize", icon: <ShieldIcon />, content: t(testing ? "certificate.testingStepAuthorize" : "certificate.stepAuthorize",
+            { services: serviceNames, cuit: connection.cuit ? formatCuit(connection.cuit) : "" }) }],
       ]} />
       {canManage ? <CertificatePicker label={t("certificate.choose")} pending={action.pending === "upload"} disabled={action.pending !== null}
         error={certificateError} dropZone onPick={pem => void upload(pem)} /> : null}

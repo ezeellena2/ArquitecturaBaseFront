@@ -79,11 +79,9 @@ export function delegationStepsOf(chosen: readonly ArcaInstalledService[], envir
   };
 }
 
-/// Dónde se hacen los pasos en ARCA: en homologación, en WSASS.
-export const arcaPortal: Record<ArcaEnvironment, string> = {
-  Production: "https://auth.afip.gob.ar/contribuyente_/login.xhtml",
-  Testing: "https://wsass-homo.afip.gob.ar/wsass/portal/main.aspx",
-};
+/// El ingreso a ARCA con clave fiscal, en los dos ambientes: en producción, los pasos se hacen en sus servicios; en
+/// homologación, en WSASS, que se abre desde Mis Servicios y no anda sin esa sesión.
+export const arcaPortal = "https://auth.afip.gob.ar/contribuyente_/login.xhtml";
 
 /// La plataforma de la conexión, con su nombre si la instalación la tiene configurada y su CUIT con guiones.
 export function platformOf(connection: ArcaConnection) {

@@ -22,6 +22,14 @@ interface ServiceRowsProps {
   trailing?: (service: ArcaInstalledService) => ReactNode;
 }
 
+/// Las fallas que el servidor explica con un código: lo que falta en los datos de ARCA, no un permiso. Con otro código, o
+/// sin código, el rechazo general.
+const failureTexts = new Map([
+  ["Arca.Registry.VatConditionUnclear", "checks.failures.vatConditionUnclear"],
+  ["registry.withoutData", "checks.failures.registryWithoutData"],
+  ["Arca.Invoicing.IssuerNotRegistered", "checks.failures.issuerNotRegistered"],
+]);
+
 /// Un renglón por servicio con lo que respondió en la prueba: si responde, hasta cuándo vale su ticket; si no, por qué.
 export function ServiceRows({ services, checks, tested, alias, delegation = false, before = [], trailing }: ServiceRowsProps) {
   const { t } = useTranslation("arca");
@@ -34,9 +42,10 @@ export function ServiceRows({ services, checks, tested, alias, delegation = fals
       {check.ticketExpiresAtUtc ? <span className="text-xs text-[var(--color-content-muted)]">{t("checks.ticket", { time: format.time(check.ticketExpiresAtUtc) })}</span> : null}
       {delegation && !service.delegated ? <span className="text-xs text-[var(--color-content-muted)]">{t("checks.platformCuit")}</span> : null}
     </>;
+    const failure = check.status === "Failed" && check.failureCode ? failureTexts.get(check.failureCode) : undefined;
     const text = check.status === "NotAuthorized" ? t(delegation ? "checks.NotAssigned" : "checks.NotAuthorized", { alias })
       : check.status === "Blocked" && check.retryAfterUtc ? t("checks.Blocked", { time: format.time(check.retryAfterUtc) })
-      : t(`checks.${check.status}`);
+      : t(failure ?? `checks.${check.status}`);
     return <Badge variant="danger">{text}</Badge>;
   }
   return <DataList items={[...before, ...services.map(service => ({
