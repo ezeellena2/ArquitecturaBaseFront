@@ -5,7 +5,7 @@ import { formatNumber } from "@/shared/lib/numberFormat";
 import { cn } from "@/shared/lib/utils";
 import { StatCard } from "@/shared/ui/charts/StatCard";
 import { Surface } from "@/shared/ui/Surface";
-import type { AiUsage, WhatsAppUsage } from "../api/usage";
+import type { AiCosts, WhatsAppUsage } from "../api/usage";
 import { amountText } from "../usageFormat";
 import { zoneLoading } from "../zoneState";
 
@@ -14,26 +14,25 @@ const columns = ["", "sm:grid-cols-1", "sm:grid-cols-2", "sm:grid-cols-3", "sm:g
 /**
  * «Resumen de 11/2026»: only the cards of the configured billing providers (OpenAI, OpenRouter, WhatsApp), each with its name and
  * its provider-reported spend, distributed dynamically across the full available width. A provider that fails to respond displays
- * «No disponible», never USD 0.
+ * «No disponible», never USD 0. The AI cards come from their own reading (AB-441), apart from the table of the zone.
  */
-export function UsageSummary({ monthLabel, ai, whatsapp }: {
+export function UsageSummary({ monthLabel, aiCosts, whatsapp }: {
   monthLabel: string;
   /** Undefined when the zone is not in sight. */
-  ai?: UseQueryResult<AiUsage>;
+  aiCosts?: UseQueryResult<AiCosts>;
   whatsapp?: UseQueryResult<WhatsAppUsage>;
 }) {
   const { t, i18n } = useTranslation("usage");
   const unavailableText = t("unavailable");
   const cells: ReactElement[] = [];
 
-  if (ai) {
-    if (zoneLoading(ai)) {
+  if (aiCosts) {
+    if (zoneLoading(aiCosts)) {
       cells.push(<StatCard key="ai-loading" flush label={t("summary.providers")} loading />);
-    } else if (!ai.data) {
+    } else if (!aiCosts.data) {
       cells.push(<StatCard key="ai-unavailable" flush label={t("summary.providers")} value={unavailableText} />);
     } else {
-      const legacy = ai.data.openAiProjectCost;
-      const reports = ai.data.providerCosts ?? (legacy ? [{ provider: "OpenAI" as const, ...legacy }] : null);
+      const reports = aiCosts.data.providerCosts;
       if (reports?.length === 0) {
         cells.push(<StatCard key="providers-offline" flush label={t("summary.providers")} value={unavailableText} />);
       } else if (reports) {

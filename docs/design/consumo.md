@@ -63,7 +63,7 @@ Meta aclara que son aproximados; lo facturado está en su panel de pagos.»
 
 | Estado | Qué se ve |
 | --- | --- |
-| Cargando | Cada zona por su cuenta: la tabla con su encabezado y dos renglones de carga; en el resumen, el importe de esa zona |
+| Cargando | Cada zona por su cuenta: la tabla con su encabezado y dos renglones de carga; en el resumen, el importe de esa zona. Las tarjetas de la IA tienen su propia lectura y pueden llegar después de la tabla (AB-441) |
 | Un mes sin pedidos a la IA | En la zona, «En 10/2026 no hubo pedidos a la IA» |
 | Meta no respondió (500 con `code` `WhatsApp.Usage.Unavailable`; se decide por el `code`, no por el status) | En la zona, «No pudimos leer el consumo de Meta» con «Reintentar»; el aviso de abajo dice la causa y su tarjeta del resumen muestra «No disponible». La zona de la IA sigue andando |
 | Sin número de WhatsApp | En la zona, «Esta instalación todavía no tiene un número de WhatsApp», y su tarjeta se omite del resumen |

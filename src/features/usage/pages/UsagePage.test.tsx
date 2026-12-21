@@ -15,47 +15,46 @@ import unconfigured from "@/test/fixtures/usage-http/whatsapp-usage-unconfigured
 import { currentUser } from "@/test/mocks/handlers";
 import { server } from "@/test/mocks/server";
 import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
-import type { AiUsage } from "../api/usage";
+import type { AiCosts } from "../api/usage";
 
 vi.mock("react-oidc-context", async () => ({ ...(await vi.importActual<typeof import("react-oidc-context")>("react-oidc-context")), useAuth: () => ({ isAuthenticated: true, isLoading: false, user: { access_token: "t" } }) }));
 vi.setConfig({ testTimeout: 15_000 });
 
 const everything = ["ai.read", "ai.manage", "settings.manage"];
 const checkedAtUtc = "2026-11-27T15:03:00Z";
-const aiWithProviders: AiUsage = {
-  ...aiUsage,
-  providerCosts: [
-    { provider: "OpenRouter", amountUsd: 0.0182, checkedAtUtc },
-    { provider: "OpenAI", amountUsd: 3.9876, checkedAtUtc },
-  ],
-};
-const emptyAiWithProviders: AiUsage = {
-  ...emptyAiUsage,
-  providerCosts: [
-    { provider: "OpenRouter", amountUsd: 0, checkedAtUtc },
-    { provider: "OpenAI", amountUsd: 0, checkedAtUtc },
-  ],
-};
+const costs = (month: string, providerCosts: AiCosts["providerCosts"]): AiCosts => ({ month, providerCosts });
+const novemberCosts = costs("2026-11", [
+  { provider: "OpenRouter", amountUsd: 0.0182, checkedAtUtc },
+  { provider: "OpenAI", amountUsd: 3.9876, checkedAtUtc },
+]);
+const zeroCosts = (month: string) => costs(month, [
+  { provider: "OpenRouter", amountUsd: 0, checkedAtUtc },
+  { provider: "OpenAI", amountUsd: 0, checkedAtUtc },
+]);
+const defaultAiCosts = (month: string) => HttpResponse.json(month === "2026-11" ? novemberCosts : zeroCosts(month));
 
 let permissions: string[];
 let features: string[];
 let reads: string[];
+let costReads: string[];
 
-function serve(ai: (month: string) => Response | Promise<Response>, whatsapp: (month: string) => Response | Promise<Response>) {
+function serve(ai: (month: string) => Response | Promise<Response>, whatsapp: (month: string) => Response | Promise<Response>,
+  aiCosts: (month: string) => Response | Promise<Response> = defaultAiCosts) {
   server.use(
     http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions })),
     http.get("/api/settings/presentation", () => HttpResponse.json({ appearance: initialAppearance, defaultCulture: "es", defaultTimeZoneId: "America/Argentina/Buenos_Aires", defaultPageSize: 20, installedFeatures: features })),
     http.get("/api/ai/usage", ({ request }) => { const month = new URL(request.url).searchParams.get("month")!; reads.push("ai " + month); return ai(month); }),
+    http.get("/api/ai/usage/costs", ({ request }) => { const month = new URL(request.url).searchParams.get("month")!; costReads.push(month); return aiCosts(month); }),
     http.get("/api/whatsapp/usage", ({ request }) => { const month = new URL(request.url).searchParams.get("month")!; reads.push("whatsapp " + month); return whatsapp(month); }),
   );
 }
 
 beforeEach(() => {
-  queryClient.clear(); permissions = everything; features = ["assistant", "whatsapp"]; reads = [];
+  queryClient.clear(); permissions = everything; features = ["assistant", "whatsapp"]; reads = []; costReads = [];
   // The 27th of November in Buenos Aires: the month of the business is 2026-11.
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-27T15:00:00Z"));
-  serve(month => HttpResponse.json(month === "2026-11" ? aiWithProviders : emptyAiWithProviders),
+  serve(month => HttpResponse.json(month === "2026-11" ? aiUsage : emptyAiUsage),
     month => HttpResponse.json(month === "2026-11" ? whatsAppUsage : emptyWhatsAppUsage));
 });
 afterEach(() => { vi.useRealTimers(); queryClient.clear(); toast.dismiss(); vi.restoreAllMocks(); });
@@ -73,8 +72,8 @@ async function openMonths() {
 
 describe("UsagePage", () => {
   it.each([true, false])("distinguishes OpenRouter alone from an unavailable billing service (%s)", async (online) => {
-    const costs = online ? [{ provider: "OpenRouter" as const, amountUsd: 0, checkedAtUtc }] : [];
-    serve(() => HttpResponse.json({ ...aiUsage, providerCosts: costs }), () => HttpResponse.json(whatsAppUsage));
+    const reports = online ? [{ provider: "OpenRouter" as const, amountUsd: 0, checkedAtUtc }] : [];
+    serve(() => HttpResponse.json(aiUsage), () => HttpResponse.json(whatsAppUsage), month => HttpResponse.json(costs(month, reports)));
     renderRouteWithProviders("/configuracion/consumo");
     await aiTable();
     await whatsAppTable();
@@ -87,10 +86,10 @@ describe("UsagePage", () => {
   });
 
   it("keeps OpenRouter and OpenAI cards separate with sub-cent decimal precision and shows No disponible on partial outage", async () => {
-    serve(() => HttpResponse.json({ ...aiUsage, providerCosts: [
+    serve(() => HttpResponse.json(aiUsage), () => HttpResponse.json(whatsAppUsage), month => HttpResponse.json(costs(month, [
       { provider: "OpenAI", amountUsd: null, checkedAtUtc },
       { provider: "OpenRouter", amountUsd: 0.0019475, checkedAtUtc },
-    ] }), () => HttpResponse.json(whatsAppUsage));
+    ])));
     renderRouteWithProviders("/configuracion/consumo");
     await aiTable();
     await whatsAppTable();
@@ -101,20 +100,24 @@ describe("UsagePage", () => {
     expect(summary).not.toHaveTextContent("Total del mes");
   });
 
-  it.each([[0.0019475, "USD 0,0019475"], [0, "USD 0,00"], [null, "No disponible"]])(
-    "supports legacy OpenAI project costs (%s) without estimated totals",
-    async (amountUsd, expected) => {
-      serve(() => HttpResponse.json({ ...aiUsage, openAiProjectCost: { amountUsd, checkedAtUtc } }),
-        () => HttpResponse.json(whatsAppUsage));
-      renderRouteWithProviders("/configuracion/consumo");
-      await aiTable();
-      await whatsAppTable();
-      const summary = screen.getByRole("region", { name: "Resumen de 11/2026" });
-      expect(summary).toHaveTextContent(`OpenAI${expected}`);
-      expect(summary).not.toHaveTextContent("Estimado con tus precios");
-      expect(summary).not.toHaveTextContent("Total del mes");
-    },
-  );
+  it("shows the AI table while the billing service is still waking up, and then its cards", async () => {
+    // AB-441: the billing service sleeps with no replica and takes about 21 s to answer; the table does not wait for it.
+    let answer!: () => void;
+    serve(() => HttpResponse.json(aiUsage), () => HttpResponse.json(whatsAppUsage),
+      month => new Promise<Response>(resolve => { answer = () => resolve(HttpResponse.json(costs(month, novemberCosts.providerCosts))); }));
+    renderRouteWithProviders("/configuracion/consumo");
+    expect(rows(await aiTable())).toContainEqual(["Total", "1.402", "2.315.400", "186.250", "96,5 min"]);
+    await whatsAppTable();
+    const summary = screen.getByRole("region", { name: "Resumen de 11/2026" });
+    expect(summary).toHaveTextContent("WhatsAppUSD 12,90");
+    expect(summary).not.toHaveTextContent("OpenAI");
+    expect(summary).not.toHaveTextContent("No disponible");
+    expect(screen.getByRole("button", { name: "Actualizando…" })).toBeDisabled();
+    answer();
+    await waitFor(() => expect(summary).toHaveTextContent("OpenRouterUSD 0,0182"));
+    expect(summary).toHaveTextContent("OpenAIUSD 3,9876");
+    expect(await screen.findByRole("button", { name: "Actualizar" })).toBeEnabled();
+  });
 
   it("shows only provider spend cards, the clean 5-column AI utilization table, and WhatsApp per message category", async () => {
     const { router } = renderRouteWithProviders("/configuracion/consumo");
@@ -153,6 +156,7 @@ describe("UsagePage", () => {
     expect(summary).not.toHaveTextContent("Total del mes");
     expect(router.state.location.search).toBe("");
     expect(reads).toEqual(["ai 2026-11", "whatsapp 2026-11"]);
+    expect(costReads).toEqual(["2026-11"]);
   });
 
   it("refreshes all visible zones with the Actualizar button, showing Actualizando… while in flight and keeping the selected month", async () => {
@@ -162,18 +166,19 @@ describe("UsagePage", () => {
     let resolveAi!: (response: Response) => void;
     serve(
       month => new Promise<Response>(resolve => {
-        resolveAi = () => resolve(HttpResponse.json({ ...aiWithProviders, month }));
+        resolveAi = () => resolve(HttpResponse.json({ ...aiUsage, month }));
       }),
       month => HttpResponse.json({ ...whatsAppUsage, month }),
     );
     await userEvent.click(await screen.findByRole("button", { name: "Actualizar" }));
     const refreshingButton = await screen.findByRole("button", { name: "Actualizando…" });
     expect(refreshingButton).toBeDisabled();
-    resolveAi(HttpResponse.json(aiWithProviders));
+    resolveAi(HttpResponse.json(aiUsage));
     expect(await screen.findByRole("button", { name: "Actualizar" })).toBeEnabled();
     expect(await screen.findByText("1.402")).toBeVisible();
     expect(await screen.findByText("2.928")).toBeVisible();
     expect(reads).toEqual(["ai 2026-10", "whatsapp 2026-10", "ai 2026-10", "whatsapp 2026-10"]);
+    expect(costReads).toEqual(["2026-10", "2026-10"]);
     expect(router.state.location.search).toBe("?mes=2026-10");
   });
 
@@ -231,6 +236,7 @@ describe("UsagePage", () => {
     expect(reads).toEqual(["ai 2026-11"]);
     await userEvent.click(screen.getByRole("button", { name: "Actualizar" }));
     await waitFor(() => expect(reads).toEqual(["ai 2026-11", "ai 2026-11"]));
+    await waitFor(() => expect(costReads).toEqual(["2026-11", "2026-11"]));
   });
 
   it("shows only the zone of WhatsApp to whoever manages the settings without the AI", async () => {
@@ -240,6 +246,7 @@ describe("UsagePage", () => {
     expect(screen.queryByRole("region", { name: "Inteligencia artificial" })).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Resumen de 11/2026" })).toHaveTextContent("WhatsAppUSD 12,90");
     expect(reads).toEqual(["whatsapp 2026-11"]);
+    expect(costReads).toEqual([]);
   });
 
   it.each([
@@ -251,12 +258,13 @@ describe("UsagePage", () => {
     expect(await screen.findByText("No tenés permiso")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Consumo" })).toBeInTheDocument();
     expect(reads).toEqual([]);
+    expect(costReads).toEqual([]);
   });
 
   it("shows No disponible (never USD 0) when Meta fails to respond, and reads it again on retry", async () => {
     const error = vi.spyOn(toast, "error");
     let failed = false;
-    serve(() => HttpResponse.json(aiWithProviders), () => { if (failed) return HttpResponse.json(whatsAppUsage); failed = true; return HttpResponse.json(unavailable, { status: 500 }); });
+    serve(() => HttpResponse.json(aiUsage), () => { if (failed) return HttpResponse.json(whatsAppUsage); failed = true; return HttpResponse.json(unavailable, { status: 500 }); });
     renderRouteWithProviders("/configuracion/consumo");
     const zone = await screen.findByRole("region", { name: "WhatsApp" });
     expect(await within(zone).findByText("No pudimos leer el consumo de Meta")).toBeVisible();
@@ -271,7 +279,7 @@ describe("UsagePage", () => {
   });
 
   it("omits the WhatsApp summary card when the installation has no WhatsApp number configured", async () => {
-    serve(() => HttpResponse.json(aiWithProviders), () => HttpResponse.json(unconfigured));
+    serve(() => HttpResponse.json(aiUsage), () => HttpResponse.json(unconfigured));
     renderRouteWithProviders("/configuracion/consumo");
     expect(await screen.findByText("Esta instalación todavía no tiene un número de WhatsApp")).toBeVisible();
     await aiTable();

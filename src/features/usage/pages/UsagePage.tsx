@@ -15,7 +15,7 @@ import { ForbiddenPage } from "@/shared/ui/ForbiddenPage";
 import { Page } from "@/shared/ui/Page";
 import { PageLoading } from "@/shared/ui/PageLoading";
 import { Picker } from "@/shared/ui/Picker";
-import { aiUsageKey, fetchAiUsage, fetchWhatsAppUsage, whatsAppUsageKey } from "../api/usage";
+import { aiCostsKey, aiUsageKey, fetchAiCosts, fetchAiUsage, fetchWhatsAppUsage, whatsAppUsageKey } from "../api/usage";
 import { AiUsageZone } from "../components/AiUsageZone";
 import { UsageSummary } from "../components/UsageSummary";
 import { WhatsAppUsageZone } from "../components/WhatsAppUsageZone";
@@ -42,9 +42,11 @@ export function UsagePage() {
   const months = presentation.data ? recentMonths(currentMonth(new Date(), presentation.data.defaultTimeZoneId)) : [];
   const month = months.length ? chosenMonth(params.get("mes"), months) : "";
   const ai = useQuery({ queryKey: aiUsageKey(month), queryFn: ({ signal }) => fetchAiUsage(month, signal), enabled: canReadAi && month !== "" });
+  // AB-441: the providers' spend apart, so the table does not wait for the billing service to wake up.
+  const aiCosts = useQuery({ queryKey: aiCostsKey(month), queryFn: ({ signal }) => fetchAiCosts(month, signal), enabled: canReadAi && month !== "" });
   const whatsapp = useQuery({ queryKey: whatsAppUsageKey(month), queryFn: ({ signal }) => fetchWhatsAppUsage(month, signal),
     enabled: canReadWhatsApp && month !== "", staleTime: 5 * 60_000, refetchOnWindowFocus: false, meta: { errorOwner: "local" } });
-  const aiForbidden = isForbidden(ai.error);
+  const aiForbidden = isForbidden(ai.error) || isForbidden(aiCosts.error);
   const whatsappForbidden = isForbidden(whatsapp.error);
   // SP1-B: a zone whose permission was taken away leaves, and the permissions are read again for the menu.
   useEffect(() => { if (aiForbidden || whatsappForbidden) void client.invalidateQueries({ queryKey: currentUserQueryKeyRoot }); }, [aiForbidden, whatsappForbidden, client]);
@@ -56,9 +58,12 @@ export function UsagePage() {
   const whatsappShown = canReadWhatsApp && !whatsappForbidden;
   if (!aiShown && !whatsappShown) return <ForbiddenPage title={t("title")} />;
 
-  const refreshing = (aiShown && ai.isFetching) || (whatsappShown && whatsapp.isFetching);
+  const refreshing = (aiShown && (ai.isFetching || aiCosts.isFetching)) || (whatsappShown && whatsapp.isFetching);
   function refresh() {
-    if (aiShown) void ai.refetch({ cancelRefetch: false });
+    if (aiShown) {
+      void ai.refetch({ cancelRefetch: false });
+      void aiCosts.refetch({ cancelRefetch: false });
+    }
     if (whatsappShown) void whatsapp.refetch({ cancelRefetch: false });
   }
 
@@ -80,7 +85,7 @@ export function UsagePage() {
       </>
     }>
       <div className="flex flex-col gap-4">
-        <UsageSummary monthLabel={monthLabel} ai={aiShown ? ai : undefined} whatsapp={whatsappShown ? whatsapp : undefined} />
+        <UsageSummary monthLabel={monthLabel} aiCosts={aiShown ? aiCosts : undefined} whatsapp={whatsappShown ? whatsapp : undefined} />
         {aiShown ? <AiUsageZone query={ai} monthLabel={monthLabel} /> : null}
         {whatsappShown ? <WhatsAppUsageZone query={whatsapp} monthLabel={monthLabel} /> : null}
       </div>

@@ -1,4 +1,4 @@
-import type { AiUsage } from "@/features/usage/api/usage";
+import type { AiCosts } from "@/features/usage/api/usage";
 import aiUsage from "../fixtures/usage-http/ai-usage.json" with { type: "json" };
 import emptyAiUsage from "../fixtures/usage-http/ai-usage-empty.json" with { type: "json" };
 import whatsAppUsage from "../fixtures/usage-http/whatsapp-usage.json" with { type: "json" };
@@ -22,15 +22,15 @@ export function createUsageVisualFixtures(language: "es" | "en", scenario: strin
     { provider: "OpenRouter" as const, amountUsd: 0, checkedAtUtc: "2026-11-27T15:00:00Z" },
     { provider: "OpenAI" as const, amountUsd: 0, checkedAtUtc: "2026-11-27T15:00:00Z" },
   ];
-  const ai: AiUsage = { ...aiUsage, providerCosts };
-  const emptyAi: AiUsage = { ...emptyAiUsage, providerCosts: zeroProviderCosts };
+  const costs = (month: string | null): AiCosts => ({ month: month ?? "2026-11", providerCosts: month === "2026-11" ? providerCosts : zeroProviderCosts });
   return {
     permissions: ["ai.read", "ai.manage", "settings.manage"],
     async handle(request: Request): Promise<Response | undefined> {
       const url = new URL(request.url);
       const month = url.searchParams.get("month");
-      if (scenario === "usage-loading" && (url.pathname === "/api/ai/usage" || url.pathname === "/api/whatsapp/usage")) return new Promise<Response>(() => {});
-      if (url.pathname === "/api/ai/usage") return json(month === "2026-11" ? ai : emptyAi);
+      if (scenario === "usage-loading" && ["/api/ai/usage", "/api/ai/usage/costs", "/api/whatsapp/usage"].includes(url.pathname)) return new Promise<Response>(() => {});
+      if (url.pathname === "/api/ai/usage") return json(month === "2026-11" ? aiUsage : emptyAiUsage);
+      if (url.pathname === "/api/ai/usage/costs") return json(costs(month));
       if (url.pathname === "/api/whatsapp/usage") {
         // The server writes its detail in the language of the request.
         if (scenario === "usage-unavailable") return json(language === "en" ? { ...unavailable, detail: "Meta did not answer. Try again in a few minutes." } : unavailable, 500);

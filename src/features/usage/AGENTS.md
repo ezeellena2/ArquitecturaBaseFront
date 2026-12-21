@@ -21,6 +21,8 @@ el gasto informado por los proveedores configurados y las estadísticas de utili
   `WhatsApp`) con su nombre y su importe informado directamente por el proveedor (hasta ocho decimales en OpenAI y OpenRouter,
   dos en WhatsApp), distribuidas dinámicamente en todo el ancho disponible, sin textos secundarios ni costos estimados manuales.
   Cuando un proveedor no responde muestra «No disponible» (nunca `USD 0`), y si WhatsApp no está configurado se omite su tarjeta.
+  Las tarjetas de la IA salen de su propia lectura (`/api/ai/usage/costs`, AB-441), no de la tabla: el servicio de costos puede
+  tardar unos 20 s en despertar y la tabla, que sale de la base, no lo espera. Actualizar relee las dos.
 - **Tabla de utilización de IA** (`AiUsageZone`): únicamente Modelo, Pedidos, Tokens de entrada, Tokens de salida, Audio y la
   fila «Total» (`aiTotals`), sin columnas de costo estimado, sin precios manuales y sin párrafo inferior; las aclaraciones
   técnicas viven en el ícono de información junto al título. Lo que el proveedor no informa es «—» en gris, nunca cero. Las
