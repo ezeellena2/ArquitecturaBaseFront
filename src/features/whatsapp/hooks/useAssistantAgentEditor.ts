@@ -8,7 +8,7 @@ import { useCountdown } from "@/shared/hooks/useCountdown";
 import { useUnsavedChangesGuard } from "@/shared/hooks/useUnsavedChangesGuard";
 import { dismissNotification, notify } from "@/shared/ui/notifications";
 import { fetchAssistantAgent, saveAssistantAgent, type AgentCulture, type AssistantAgent } from "../api/assistantAgent";
-import { caseKey, configOf, draftFromAgent, draftSnapshot, mergeDrafts, moveCase, saveRequest, serverIssueKeys, validateDraft, type AgentConfig, type AgentDraft, type AgentIssue, type DraftAction, type DraftCase, type DraftLimits, type DraftProfile } from "../lib/assistantAgentDraft";
+import { caseKey, configOf, draftFromAgent, draftSnapshot, mergeDrafts, moveCase, saveRequest, serverIssueKeys, validateDraft, type AgentConfig, type AgentDraft, type AgentIssue, type DraftCase, type DraftLimits, type DraftProfile } from "../lib/assistantAgentDraft";
 
 type Work = "save" | "review";
 const noticeId = "whatsapp:assistant-agent";
@@ -163,10 +163,6 @@ export function useAssistantAgentEditor(initial: AssistantAgent, queryKey: reado
     moveCase(id: string, offset: -1 | 1) { setDraft(previous => ({ ...previous, cases: moveCase(previous.cases, id, offset) })); },
     setCaseActive(id: string, isActive: boolean) { setDraft(previous => ({ ...previous, cases: previous.cases.map(item => item.id === id ? { ...item, isActive } : item) })); },
     setSupportCaseActive(supportCaseActive: boolean) { setDraft(previous => ({ ...previous, supportCaseActive })); },
-    setFallback(action: DraftAction) {
-      setDraft(previous => ({ ...previous, fallback: action }));
-      clearServer(under("fallback"));
-    },
     message,
     save,
     discard() { setDraft(draftFromAgent(baseline)); setServerErrors({}); setAttempted(false); },

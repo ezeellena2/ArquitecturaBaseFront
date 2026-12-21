@@ -132,7 +132,8 @@ function TestAction({ action, time }: { action: AgentTestAction; time: { timesta
   return <div className="flex min-w-0 flex-col gap-2">
     <div><AssistantActionTag kind={action.kind} label={label} /></div>
     <DataList items={[
-      { key: "case", label: t("test.case"), value: action.caseSource === "Fallback" ? t("cases.fallback") : action.caseTitle || "—" },
+      // «Fallback» is «without a case» since «Cualquier otra cosa» was removed (2026-12-21): the row does not show.
+      ...(action.caseSource === "Fallback" ? [] : [{ key: "case", label: t("test.case"), value: action.caseTitle || "—" }]),
       { key: "why", label: t("test.why"), value: action.reason || (hidden ? t("test.recordsHidden") : "—") },
       { key: "used", label: t("test.used"), value: action.used.length ? <ul className="flex flex-col gap-1">{action.used.map((item, index) => <li key={index}>{item}</li>)}</ul> : "—" },
     ]} />

@@ -14,7 +14,6 @@ const agent: AssistantAgent = {
       action: { kind: "AskButtons", formDefinitionId: null, text: null, instructions: null, question: { es: "¿Visita o entrega?", en: "Visit or delivery?" }, handoffReason: null,
         buttons: [{ title: { es: "Visita", en: null }, destination: "SendForm", formDefinitionId: form, text: null }, { title: { es: "Otra", en: null }, destination: "ExactText", formDefinitionId: null, text: { es: "Gracias.", en: null } }] } },
   ],
-  fallback: { kind: "NoReply", formDefinitionId: null, text: null, instructions: null, question: null, buttons: null, handoffReason: null },
   limits: { blockedTopics: ["Precios"], cannotPromise: "Plazos", maxReplyLength: 400, dailyReplyLimit: 10, dailyOfferLimit: 2, allowedActions: ["SendForm", "ExactText", "AskButtons", "Handoff", "NoReply"],
     maxSpreadsheetLoads: 3, maxDocumentPages: 10, declinedReofferDays: null, maxLoadInterpreted: 20 },
   forms: [{ definitionId: form, name: "Registrar visita", offerWhen: "Cuando terminó una visita." }],
@@ -22,7 +21,7 @@ const agent: AssistantAgent = {
     sections: [{ key: "Details", state: "Loaded", facts: [{ id: "details.name", label: "Nombre", text: "Tu negocio" }] }, { key: "Location", state: "LegacyUnreviewed", facts: [] }, { key: "Answers", state: "Empty", facts: [] }] },
   assistantAvailability: { state: "available" },
 };
-const save: AssistantAgentSaveRequest = { expectedRevision: 3, originalCulture: "es", profile: agent.profile, cases: agent.cases, fallback: agent.fallback, limits: agent.limits };
+const save: AssistantAgentSaveRequest = { expectedRevision: 3, originalCulture: "es", profile: agent.profile, cases: agent.cases, limits: agent.limits };
 
 describe("the assistant agent contract", () => {
   it("reads the agent with its forms, its knowledge and the availability of the assistant", async () => {
@@ -62,15 +61,16 @@ describe("the assistant agent contract", () => {
   it.each([
     ["an unknown key", { ...agent, prompt: "PRIVATE" }],
     ["an unknown key of a case", { ...agent, cases: [{ ...agent.cases[0], priority: 1 }] }],
-    ["an unknown action", { ...agent, fallback: { ...agent.fallback, kind: "Translate" } }],
-    ["SupportRequest in fallback", { ...agent, fallback: { ...agent.fallback, kind: "SupportRequest" } }],
+    ["an unknown action", { ...agent, cases: [{ ...agent.cases[0], action: { ...agent.cases[0]!.action, kind: "Translate" } }] }],
+    // «Cualquier otra cosa» was removed on 2026-12-21: the server no longer sends it.
+    ["the removed fallback", { ...agent, fallback: { kind: "NoReply", formDefinitionId: null, text: null, instructions: null, question: null, buttons: null, handoffReason: null } }],
     ["SupportRequest in allowedActions", { ...agent, limits: { ...agent.limits, allowedActions: [...agent.limits.allowedActions, "SupportRequest"] } }],
     ["a null supportCase", { ...agent, supportCase: null }],
     ["an empty supportCase when", { ...agent, supportCase: { when: "", isActive: true } }],
     ["an unknown key in supportCase", { ...agent, supportCase: { when: "Cuenta un problema.", isActive: true, prompt: "PRIVATE" } }],
     ["an unknown input type", { ...agent, cases: [{ ...agent.cases[0], inputType: "Photo" }] }],
     ["a text with a third language", { ...agent, profile: { ...agent.profile, handoffMessage: { es: "Hola", en: null, pt: "Olá" } } }],
-    ["an action without one of its fields", { ...agent, fallback: { kind: "NoReply" } }],
+    ["an action without one of its fields", { ...agent, cases: [{ ...agent.cases[0], action: { kind: "NoReply" } }] }],
     ["an unknown knowledge state", { ...agent, knowledge: { ...agent.knowledge, sections: [{ key: "Details", state: "Draft", facts: [] }] } }],
     ["an unknown availability", { ...agent, assistantAvailability: { state: "ready" } }],
     ["a case without a valid id", { ...agent, cases: [{ ...agent.cases[0], id: "case-1" }] }],
@@ -82,11 +82,12 @@ describe("the assistant agent contract", () => {
     expect(JSON.stringify(error)).not.toContain("PRIVATE");
   });
 
-  it("puts the four tabs with the revision read and returns the agent as saved", async () => {
+  it("puts the four tabs with the revision read, without a fallback, and returns the agent as saved", async () => {
     let sent: unknown;
     server.use(http.put("/api/whatsapp/assistant-agent", async ({ request }) => { sent = await request.json(); return HttpResponse.json({ ...agent, revision: 4 }); }));
     expect((await saveAssistantAgent(save)).revision).toBe(4);
     expect(sent).toStrictEqual(save);
+    expect(sent).not.toHaveProperty("fallback");
   });
 
   it("rejects a saved agent that does not follow the contract", async () => {

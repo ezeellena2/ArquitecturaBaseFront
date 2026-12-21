@@ -23,7 +23,7 @@ import { Page } from "@/shared/ui/Page";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/Tabs";
 import { assistantAgentKey, fetchAssistantAgent, type AgentCulture, type AssistantAgent } from "../api/assistantAgent";
 import { AssistantCaseEditor, type CaseEditorTarget } from "../components/AssistantCaseEditor";
-import { caseRowId, fallbackRowId, limitsFieldId, profileFieldId } from "../components/assistantAgentParts";
+import { caseRowId, limitsFieldId, profileFieldId } from "../components/assistantAgentParts";
 import { AssistantCasesTab } from "../components/AssistantCasesTab";
 import { AssistantConflictReview } from "../components/AssistantConflictReview";
 import { AssistantKnowledgeTab } from "../components/AssistantKnowledgeTab";
@@ -150,9 +150,8 @@ function AgentEditorScreen({ initial, live, queryKey, actor, timeZone }: { initi
   const keys = Object.keys(errors);
   const editCase = (id: string) => {
     const index = draft.cases.findIndex(item => item.id === id);
-    if (index >= 0) setEditing({ kind: "case", item: draft.cases[index]!, number: index + 1 });
+    if (index >= 0) setEditing({ item: draft.cases[index]!, number: index + 1 });
   };
-  const fallbackErrors = Object.fromEntries(Object.entries(issuesUnder(errors, "fallback")).map(([key, value]) => [key ? "action." + key : "", value]));
 
   return <Page title={t("title")} status={<span className="text-sm text-[var(--color-content-muted)]">{t("scope")}</span>}
     actions={<>{testButton}{phone ? null : <>{discardButton(false)}{saveButton(false)}</>}</>}>
@@ -164,7 +163,7 @@ function AgentEditorScreen({ initial, live, queryKey, actor, timeZone }: { initi
         <TabsList ref={tabList} aria-label={t("tabs.label")}>
           <TabsTrigger value="perfil">{t("tabs.profile")}{problems(keys.some(key => key.startsWith("profile.")))}</TabsTrigger>
           {knowledgeShown ? <TabsTrigger value="conocimiento">{t("tabs.knowledge")}</TabsTrigger> : null}
-          <TabsTrigger value="casos">{t("tabs.cases")}{" "}<Badge variant="secondary">{caseCount(draft, live.forms, Boolean(live.supportCase))}</Badge>{problems(keys.some(key => key.startsWith("case:") || key.startsWith("fallback")))}</TabsTrigger>
+          <TabsTrigger value="casos">{t("tabs.cases")}{" "}<Badge variant="secondary">{caseCount(draft, live.forms, Boolean(live.supportCase))}</Badge>{problems(keys.some(key => key.startsWith("case:")))}</TabsTrigger>
           <TabsTrigger value="limites">{t("tabs.limits")}{problems(keys.some(key => key.startsWith("limits.")))}</TabsTrigger>
         </TabsList>
         <TabsContent value="perfil" forceMount hidden={tab !== "perfil"}>
@@ -172,11 +171,10 @@ function AgentEditorScreen({ initial, live, queryKey, actor, timeZone }: { initi
         </TabsContent>
         {knowledgeShown ? <TabsContent value="conocimiento" forceMount hidden={tab !== "conocimiento"}><AssistantKnowledgeTab knowledge={live.knowledge} canEdit={has("ai.business.manage")} /></TabsContent> : null}
         <TabsContent value="casos" forceMount hidden={tab !== "casos"}>
-          <AssistantCasesTab cases={draft.cases} supportCase={live.supportCase} supportCaseActive={draft.supportCaseActive ?? true} fallback={draft.fallback} forms={live.forms}
+          <AssistantCasesTab cases={draft.cases} supportCase={live.supportCase} supportCaseActive={draft.supportCaseActive ?? true} forms={live.forms}
             errors={errors} culture={culture} original={original} locked={locked}
             canEditForms={has("formtemplates.manage")} addId={casesAddId} addRef={addRef}
-            onAdd={() => setEditing({ kind: "case", item: newCase(crypto.randomUUID()), number: null })} onEdit={editCase}
-            onEditFallback={() => setEditing({ kind: "fallback", action: draft.fallback })}
+            onAdd={() => setEditing({ item: newCase(crypto.randomUUID()), number: null })} onEdit={editCase}
             onRemove={id => { editor.removeCase(id); addRef.current?.focus(); }} onMove={editor.moveCase} onActive={editor.setCaseActive} onSupportActive={editor.setSupportCaseActive} />
         </TabsContent>
         <TabsContent value="limites" forceMount hidden={tab !== "limites"}>
@@ -188,11 +186,11 @@ function AgentEditorScreen({ initial, live, queryKey, actor, timeZone }: { initi
     {phone ? <div className="sticky bottom-0 z-10 -mx-5 -mb-4 mt-4 grid grid-cols-2 gap-2 border-t border-[var(--color-border)] bg-[var(--color-surface)] p-3">
       {discardButton(true)}{saveButton(true)}
     </div> : null}
-    {editing ? <AssistantCaseEditor key={editing.kind === "case" ? editing.item.id : "fallback"} target={editing} forms={live.forms}
-      allowed={editing.kind === "case" && live.supportCase ? [...draft.limits.allowedActions, "SupportRequest"] : draft.limits.allowedActions}
-      culture={culture} original={original} errors={editing.kind === "case" ? issuesUnder(errors, caseKey(editing.item.id)) : fallbackErrors}
+    {editing ? <AssistantCaseEditor key={editing.item.id} target={editing} forms={live.forms}
+      allowed={live.supportCase ? [...draft.limits.allowedActions, "SupportRequest"] : draft.limits.allowedActions}
+      culture={culture} original={original} errors={issuesUnder(errors, caseKey(editing.item.id))}
       attempted={editor.attempted} message={editor.message} focusFallback={addRef}
-      onDone={value => { if (editing.kind === "case") editor.putCase(value); else editor.setFallback(value.action); }} onClose={() => setEditing(null)}
+      onDone={editor.putCase} onClose={() => setEditing(null)}
       onRemove={id => { editor.removeCase(id); setEditing(null); }} /> : null}
     {testing ? <AssistantTestPanel actor={actor} timeZone={timeZone} unsaved={editor.changed} unavailable={unavailable} draft={testDraft} onDraftChange={setTestDraft}
       onClose={() => setTesting(false)} onForbidden={() => void leaveTest()} /> : null}
@@ -209,7 +207,6 @@ function focusTarget(keys: readonly string[], cases: readonly DraftCase[]): { ta
   if (profile) return { tab: "perfil", id: profileFieldId(profile) };
   const item = cases.find(value => hasIssuesUnder(Object.fromEntries(keys.map(key => [key, true])), caseKey(value.id)));
   if (item) return { tab: "casos", id: caseRowId(item.id) };
-  if (keys.some(key => key === "fallback" || key.startsWith("fallback."))) return { tab: "casos", id: fallbackRowId };
   const limit = limitsOrder.find(([key]) => keys.some(value => value === key || value.startsWith(key + "[")));
   return limit ? { tab: "limites", id: limit[1] } : null;
 }

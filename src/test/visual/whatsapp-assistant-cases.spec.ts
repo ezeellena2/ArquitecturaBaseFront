@@ -2,17 +2,18 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Casos del asistente in the operator's chat (board AS4): «Necesita una persona» in the row, the filter, the header and the strip;
 // «Por qué respondió esto» under each answer; the lines of what the assistant decided without a message; and in Atención manual the
-// text for the composer. es/en at 1440, 390 and 320 px, with the clock fixed and every conversation whole in its history.
+// text for the composer. es/en at 1440, 390 and 320 px, with the clock fixed and every conversation whole in its history. Since
+// 2026-12-21 a reply without a case («Fallback»: the old «Cualquier otra cosa», a notice) shows no «Caso».
 const words = {
   es: { menu: "Menú de Ana Pérez", title: "Chat de WhatsApp", show: "Mostrar", filters: ["Todos", "Sin leer", "Necesita una persona"], mark: "Necesita una persona",
     reason: "Pide hablar con una persona.", why: "Por qué respondió esto", handoffLine: "El asistente derivó la conversación", limit: "Llegó al tope de respuestas del día",
     noReply: "Sin respuesta del asistente", history: "Historial de mensajes", tapped: "«Visita»", first: "1 de 2", second: "2 de 2", take: "Tomar atención manual",
-    reply: "Respuesta al cliente", suggestion: "Sugerencia de respuesta", useAsDraft: "Usar como borrador", fallback: "Cualquier otra cosa",
+    reply: "Respuesta al cliente", suggestion: "Sugerencia de respuesta", useAsDraft: "Usar como borrador", fallback: "Cualquier otra cosa", case: "Caso",
     text: "Sí: al interior enviamos por transporte, a cargo del cliente. En CABA y GBA entregamos nosotros." },
   en: { menu: "Ana Pérez's menu", title: "WhatsApp chat", show: "Show", filters: ["All", "Unread", "Needs a person"], mark: "Needs a person",
     reason: "Asks to talk to a person.", why: "Why it replied this", handoffLine: "The assistant handed off the conversation", limit: "It reached the daily reply limit",
     noReply: "No reply from the assistant", history: "Message history", tapped: "«Visit»", first: "1 of 2", second: "2 of 2", take: "Take manual attention",
-    reply: "Reply to customer", suggestion: "Reply suggestion", useAsDraft: "Use as draft", fallback: "Anything else",
+    reply: "Reply to customer", suggestion: "Reply suggestion", useAsDraft: "Use as draft", fallback: "Anything else", case: "Case",
     text: "Yes: we ship to other provinces by carrier, paid by the customer. In the city and the suburbs we deliver ourselves." },
 } as const;
 // Tall enough for the whole conversation: the history does not scroll and the capture shows it entire.
@@ -50,13 +51,14 @@ for (const language of ["es", "en"] as const) {
       const history = await wholeHistory(page, language);
       const why = history.getByRole("button", { name: text.why, exact: true });
       await expect(why).toHaveCount(2);
-      await expect(history.getByText(text.fallback, { exact: true })).toHaveCount(1);
+      // The line of the limit and the reply about shipping followed no case: neither says «Caso».
       await why.first().click();
       await page.mouse.move(0, 0);
       await expect(why.last()).toHaveAttribute("aria-expanded", "false");
       await expect(history.getByText(text.handoffLine, { exact: true })).toBeVisible();
       await expect(history.getByText(text.limit, { exact: true })).toBeVisible();
-      await expect(history.getByText(text.fallback, { exact: true })).toHaveCount(2);
+      await expect(history.getByText(text.case, { exact: true })).toHaveCount(0);
+      await expect(history.getByText(text.fallback, { exact: true })).toHaveCount(0);
       if (width === 1440) {
         // «Mostrar» is the button of the bar of the piece to choose (2026-11-22): it says the chosen one, without counts.
         await expect(page.getByRole("button", { name: text.show + " " + text.filters[0], exact: true })).toBeVisible();
@@ -103,7 +105,8 @@ for (const language of ["es", "en"] as const) {
       await open(page, language, width, "chat-marta");
       const card = page.getByRole("region", { name: text.suggestion, exact: true });
       await expect(card.getByText(text.text, { exact: true })).toBeVisible();
-      await expect(card.getByText(text.fallback, { exact: true })).toBeVisible();
+      await expect(card.getByText(text.case, { exact: true })).toHaveCount(0);
+      await expect(card.getByText(text.fallback, { exact: true })).toHaveCount(0);
       await settle(page, width);
       await expect(page).toHaveScreenshot(`whatsapp-assistant-draft-${language}-${width}.png`, { fullPage: true });
       await card.getByRole("button", { name: text.useAsDraft, exact: true }).click();

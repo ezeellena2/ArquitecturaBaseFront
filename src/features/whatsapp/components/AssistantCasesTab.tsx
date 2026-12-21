@@ -15,7 +15,7 @@ import { Surface } from "@/shared/ui/Surface";
 import type { AgentCulture, AgentForm, AgentSupportCase } from "../api/assistantAgent";
 import { agentLimits, caseKey, describeAction, emptyAction, formCases, hasIssuesUnder, type DraftAction, type DraftCase } from "../lib/assistantAgentDraft";
 import { AssistantActionTag } from "./AssistantActionTag";
-import { caseRowId, fallbackRowId } from "./assistantAgentParts";
+import { caseRowId } from "./assistantAgentParts";
 // Every row keeps the same first column, for the arrows and the number of an own case: the texts of the three blocks line up.
 const row = "grid grid-cols-[3rem_minmax(0,1fr)] gap-x-3 gap-y-2 px-4 py-3 sm:grid-cols-[3rem_minmax(0,1fr)_auto]";
 const focusable = "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
@@ -23,15 +23,15 @@ const focusable = "outline-none focus-visible:ring-2 focus-visible:ring-inset fo
 /**
  * Casos (AS2 and SO71-A): the list in the order the assistant chooses. Own cases, which move with ↑ ↓ and pause with «Activo»; the
  * cases of the forms, a fixed block that comes from their «Cuándo lo ofrece» and is edited in the form; «De Soporte · 1» when
- * Support is installed (with its lock and its «Activo»); and «Cualquier otra cosa», last.
- * Each row says when, and under it, in grey, the input type, the action as a tag and its configuration.
+ * Support is installed (with its lock and its «Activo»). Nothing comes last: «Cualquier otra cosa» was removed on 2026-12-21, and a
+ * message that fits no case gets no reply. Each row says when, and under it, in grey, the input type, the action as a tag and its configuration.
  */
-export function AssistantCasesTab({ cases, supportCase, supportCaseActive, fallback, forms, errors, culture, original, locked, canEditForms, addId, addRef, onAdd, onEdit, onEditFallback, onRemove, onMove, onActive, onSupportActive }: {
-  cases: readonly DraftCase[]; supportCase?: AgentSupportCase; supportCaseActive: boolean; fallback: DraftAction; forms: readonly AgentForm[];
+export function AssistantCasesTab({ cases, supportCase, supportCaseActive, forms, errors, culture, original, locked, canEditForms, addId, addRef, onAdd, onEdit, onRemove, onMove, onActive, onSupportActive }: {
+  cases: readonly DraftCase[]; supportCase?: AgentSupportCase; supportCaseActive: boolean; forms: readonly AgentForm[];
   errors: Readonly<Record<string, string>>; culture: AgentCulture; original: AgentCulture;
   locked: boolean; canEditForms: boolean;
   /** «Nuevo caso» takes the focus when a case is removed. */
-  addId: string; addRef: RefObject<HTMLButtonElement | null>; onAdd: () => void; onEdit: (id: string) => void; onEditFallback: () => void; onRemove: (id: string) => void;
+  addId: string; addRef: RefObject<HTMLButtonElement | null>; onAdd: () => void; onEdit: (id: string) => void; onRemove: (id: string) => void;
   onMove: (id: string, offset: -1 | 1) => void; onActive: (id: string, active: boolean) => void; onSupportActive: (active: boolean) => void;
 }) {
   const { t } = useTranslation("whatsappAssistant");
@@ -118,22 +118,8 @@ export function AssistantCasesTab({ cases, supportCase, supportCaseActive, fallb
         </li>
       </ul>
     </> : null}
-    {band(t("cases.last"), t("cases.lastHelp"))}
-    <FallbackRow fallback={fallback} forms={forms} culture={culture} original={original} problem={hasIssuesUnder(errors, "fallback") ? t("cases.problems") : null} onEdit={onEditFallback} />
     </div>
   </Surface>;
-}
-
-function FallbackRow({ fallback, forms, culture, original, problem, onEdit }: {
-  fallback: DraftAction; forms: readonly AgentForm[]; culture: AgentCulture; original: AgentCulture; problem: string | null; onEdit: () => void;
-}) {
-  const { t } = useTranslation("whatsappAssistant");
-  const { label, detail } = describeAction(t, fallback, forms, culture, original);
-  return <div id={fallbackRowId} tabIndex={-1} className={cn("grid grid-cols-[3rem_minmax(0,1fr)_auto] gap-x-3 px-4 py-3", focusable)}>
-    <span className="flex justify-end pt-0.5 text-[var(--color-content-muted)]"><LockIcon className="size-3.5" /></span>
-    <CaseText when={t("cases.fallback")} active input={t("inputTypes.Any")} kind={fallback.kind} label={label} detail={detail} problem={problem} />
-    <div className="flex items-start"><RowActions actions={[{ label: t("cases.edit"), accessibleName: t("cases.editFallback"), icon: PencilIcon, onSelect: onEdit }]} /></div>
-  </div>;
 }
 
 /** When, and under it in grey the input type, the action as a tag and its configuration, without labels run into the text. A paused

@@ -14,4 +14,3 @@ export const limitsFieldId = { topics: "agent-limits-topics", cannotPromise: "ag
   dailyReplyLimit: "agent-limits-daily", dailyOfferLimit: "agent-limits-offers", declinedReofferDays: "agent-limits-reoffer-days", allowedActions: "agent-limits-action-" + agentConfigurableActionKinds[0],
   maxSpreadsheetLoads: "agent-limits-loads", maxDocumentPages: "agent-limits-pages", maxLoadInterpreted: "agent-limits-load-messages" } as const;
 export const caseRowId = (id: string) => "agent-case-" + id;
-export const fallbackRowId = "agent-case-fallback";

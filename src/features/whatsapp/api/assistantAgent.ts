@@ -15,7 +15,6 @@ const button = z.strictObject({ title: texts, destination: buttonDestination, fo
 /** An action of the closed menu with only what it uses: the rest comes null. */
 const action = z.strictObject({ kind: actionKind, formDefinitionId: guid.nullable(), text: texts.nullable(), instructions: z.string().nullable(),
   question: texts.nullable(), buttons: z.array(button).nullable(), handoffReason: z.string().nullable() });
-const fallbackAction = action.refine(value => value.kind !== "SupportRequest");
 const agentCase = z.strictObject({ id: guid, when: z.string(), inputType, isActive: z.boolean(), action });
 /** SO71-A: the built-in case that comes when Support is installed; omitted when Support is absent. */
 const supportCase = z.strictObject({ when: z.string().min(1), isActive: z.boolean() });
@@ -31,7 +30,7 @@ const section = z.strictObject({ key: z.enum(["Details", "Location", "Hours", "S
 const knowledge = z.strictObject({ availability: z.enum(["Available", "NotInstalled"]), revision: z.number().int().min(0),
   unansweredQuestions: z.number().int().min(0), sections: z.array(section) });
 const availability = z.strictObject({ state: z.enum(["available", "paused", "modelNotQualified", "notConfigured", "notInstalled"]) });
-const agent = z.strictObject({ revision: z.number().int().min(0), originalCulture: culture, profile, cases: z.array(agentCase), supportCase: supportCase.optional(), fallback: fallbackAction, limits,
+const agent = z.strictObject({ revision: z.number().int().min(0), originalCulture: culture, profile, cases: z.array(agentCase), supportCase: supportCase.optional(), limits,
   forms: z.array(form), knowledge, assistantAvailability: availability });
 
 export type AgentCulture = z.infer<typeof culture>;
@@ -63,10 +62,10 @@ export interface AssistantAgentSaveRequest {
   profile: AgentProfile;
   cases: AgentCase[];
   supportCaseActive?: boolean;
-  fallback: AgentAction;
   limits: AgentLimits;
 }
 
+// «Fallback» means «without a case» since «Cualquier otra cosa» was removed (2026-12-21): history, notices and the database query.
 const testAction = z.strictObject({
   kind: actionKind, caseSource: z.enum(["Own", "Form", "Fallback"]), caseTitle: z.string().nullable(), reason: z.string(), used: z.array(z.string()),
   text: z.string().nullable(), buttons: z.array(z.string()).nullable(),

@@ -28,7 +28,6 @@ export function AssistantConflictReview({ draft, review, forms, culture, working
     "profile.handoffMessage": { group: "profile", label: t("profile.handoffMessage"), text: textIn(version.profile.handoffMessage, culture, original) },
     cases: { group: "cases", label: t("conflict.ownCases"), text: cases(version) },
     supportCaseActive: { group: "cases", label: t("conflict.supportCase"), text: version.supportCaseActive === false ? t("conflict.paused") : t("cases.active") },
-    fallback: { group: "cases", label: t("cases.fallback"), text: action(version.fallback) },
     "limits.blockedTopics": { group: "limits", label: t("limits.topics"), text: version.limits.blockedTopics.join(", ") },
     "limits.cannotPromise": { group: "limits", label: t("limits.cannotPromise"), text: version.limits.cannotPromise },
     "limits.maxReplyLength": { group: "limits", label: t("limits.maxReplyLength"), text: version.limits.maxReplyLength },

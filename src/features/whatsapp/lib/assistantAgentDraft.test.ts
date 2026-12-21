@@ -11,7 +11,6 @@ const agent: AssistantAgent = {
     { id: "0199a0c0-0000-7000-8000-000000000001", when: "Pide hablar con una persona.", inputType: "Any", isActive: true, action: { ...none, kind: "Handoff", handoffReason: "Pide una persona." } },
     { id: "0199a0c0-0000-7000-8000-000000000002", when: "Pregunta el horario.", inputType: "Text", isActive: true, action: { ...none, kind: "ExactText", text: { es: "De 8 a 17.", en: null } } },
   ],
-  fallback: none,
   limits: { blockedTopics: ["Precios"], cannotPromise: "", maxReplyLength: 400, dailyReplyLimit: 10, dailyOfferLimit: 2, allowedActions: ["SendForm", "ExactText", "DraftedReply", "AskButtons", "Handoff", "NoReply"],
     maxSpreadsheetLoads: 3, maxDocumentPages: 10, declinedReofferDays: null, maxLoadInterpreted: 20 },
   forms: [{ definitionId: form, name: "Registrar visita", offerWhen: "Cuando terminó una visita." }, { definitionId: "0199a0c0-0000-7000-8000-0000000000f2", name: "Pedir repuesto", offerWhen: null }],
@@ -21,9 +20,12 @@ const agent: AssistantAgent = {
 const t = ((key: string, values?: Record<string, unknown>) => values ? key + JSON.stringify(values) : key) as never;
 
 describe("the draft of the assistant agent", () => {
-  it("sends back what it read, with the revision and the original language", () => {
+  it("sends back what it read, with the revision and the original language, and no fallback", () => {
     const draft = draftFromAgent(configOf(agent));
-    expect(saveRequest(draft, configOf(agent))).toStrictEqual({ expectedRevision: 2, originalCulture: "es", profile: agent.profile, cases: agent.cases, fallback: agent.fallback, limits: agent.limits });
+    const request = saveRequest(draft, configOf(agent));
+    expect(request).toStrictEqual({ expectedRevision: 2, originalCulture: "es", profile: agent.profile, cases: agent.cases, limits: agent.limits });
+    // «Cualquier otra cosa» was removed on 2026-12-21: the server rejects a fallback.
+    expect(request).not.toHaveProperty("fallback");
   });
 
   it("sends only what the chosen action uses and trims what was typed", () => {
@@ -128,8 +130,8 @@ describe("what Guardar checks", () => {
 
   it("puts the server's problems on the case that was sent at that place, even after moving it", () => {
     const ids = ["0199a0c0-0000-7000-8000-000000000001", "0199a0c0-0000-7000-8000-000000000002"];
-    const mapped = serverIssueKeys({ "cases[1].action.buttons[1].title": ["Repetido."], "profile.name": ["Requerido."], "fallback.kind": ["Apagada."], "limits.blockedTopics[3]": ["Largo."], cases: ["Demasiados."], "cases[7].when": ["Otro."], expectedRevision: ["Mal."] }, ids);
-    expect(mapped.fields).toEqual({ [caseKey(ids[1]!) + ".action.buttons[1].title"]: ["Repetido."], "profile.name": ["Requerido."], "fallback.kind": ["Apagada."], "limits.blockedTopics[3]": ["Largo."] });
+    const mapped = serverIssueKeys({ "cases[1].action.buttons[1].title": ["Repetido."], "profile.name": ["Requerido."], "limits.blockedTopics[3]": ["Largo."], cases: ["Demasiados."], "cases[7].when": ["Otro."], expectedRevision: ["Mal."] }, ids);
+    expect(mapped.fields).toEqual({ [caseKey(ids[1]!) + ".action.buttons[1].title"]: ["Repetido."], "profile.name": ["Requerido."], "limits.blockedTopics[3]": ["Largo."] });
     expect(mapped.others).toEqual(["Demasiados.", "Otro.", "Mal."]);
   });
 });
@@ -159,7 +161,8 @@ describe("how a case reads", () => {
 
 describe("the support case and SupportRequest action", () => {
   it("counts the support case, sends supportCaseActive only when present, validates SupportRequest by installation and merges conflicts", () => {
-    expect(caseCount(draftFromAgent(configOf(agent)), agent.forms, false)).toBe(4);
+    // Two own cases and one form with «Cuándo lo ofrece»: nothing else is counted since «Cualquier otra cosa» was removed.
+    expect(caseCount(draftFromAgent(configOf(agent)), agent.forms, false)).toBe(3);
     expect("supportCaseActive" in saveRequest(draftFromAgent(configOf(agent)), configOf(agent))).toBe(false);
 
     const withoutSupport = draftFromAgent(configOf(agent));
@@ -169,7 +172,7 @@ describe("the support case and SupportRequest action", () => {
 
     const withSupport: AssistantAgent = { ...agent, supportCase: { when: "Cuenta un problema con la app o pide una mejora.", isActive: true } };
     const base = draftFromAgent(configOf(withSupport));
-    expect(caseCount(base, withSupport.forms, true)).toBe(5);
+    expect(caseCount(base, withSupport.forms, true)).toBe(4);
     expect(saveRequest(base, configOf(withSupport))).toMatchObject({ supportCaseActive: true });
 
     const edited: AgentDraft = {

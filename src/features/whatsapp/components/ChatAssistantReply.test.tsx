@@ -42,11 +42,13 @@ it("keeps explanations closed until requested and toggles only the selected answ
   expect(screen.queryByText(reply.reason)).not.toBeInTheDocument();
 });
 
-it("says under a drafted answer the case, the action, why and what it used, in two columns", async () => {
+// «Fallback» is a reply without a case since «Cualquier otra cosa» was removed (2026-12-21): its why has no «Caso».
+it("says under a drafted answer without a case the action, why and what it used, in two columns, without «Caso»", async () => {
   await show([sent("drafted", "Sí: al interior enviamos por transporte.", reply)]);
   const card = await openWhy("Sí: al interior enviamos por transporte.");
   expect(within(card).getByText("Responder con la información del negocio")).toBeInTheDocument();
-  expect(valueOf(card, "Caso")).toHaveTextContent(/^Cualquier otra cosa$/);
+  expect(valueOf(card, "Caso")).toBeNull();
+  expect(card).not.toHaveTextContent("Cualquier otra cosa");
   expect(valueOf(card, "Por qué")).toHaveTextContent(/^Pregunta por envíos: no encaja en ningún caso propio\.$/);
   expect(within(valueOf(card, "Usó") as HTMLElement).getAllByRole("listitem").map(item => item.textContent)).toEqual(["La pregunta frecuente «¿Hacen envíos o entregas?»", "La zona de entrega"]);
   // One action alone has no place, and nothing reads «Caso:» glued to its value.
@@ -100,7 +102,8 @@ it("draws what the assistant decided without a message as lines of the history, 
   expect(valueOf(noReply, "Por qué")).toHaveTextContent(/^Es una cadena\.$/);
   expect(within(noReply).queryByText("No responder")).not.toBeInTheDocument();
   const handoff = within(history).getByText("El asistente derivó la conversación").parentElement!;
-  expect(valueOf(handoff, "Caso")).toHaveTextContent(/^Cualquier otra cosa$/);
+  // A notice of the system followed no case.
+  expect(valueOf(handoff, "Caso")).toBeNull();
   expect(within(handoff).getByText("Llegó al tope de respuestas del día")).toBeInTheDocument();
   expect(within(handoff).getByText("Necesita una persona")).toBeInTheDocument();
   // In order: the chain, its line, the question of Saturday and its line.

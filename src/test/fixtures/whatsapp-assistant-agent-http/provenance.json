@@ -34,8 +34,8 @@
     },
     {
       "name": "agent-defaults.json",
-      "length": 1059,
-      "sha256": "ea9b3040b9cba1379803eab7501cc0e416186dd0821e392d30d416668f748c5d"
+      "length": 921,
+      "sha256": "944f8f945ddb3b44fc8f0deb9d868dc8f21457f316856557d46bdb4699d351fd"
     },
     {
       "name": "agent-invalid.json",
@@ -44,18 +44,18 @@
     },
     {
       "name": "agent-saved.json",
-      "length": 1450,
-      "sha256": "9a1b47d7f1f28689b11b75d27cc51302965ab43d04b2dd727d9ecfef138d5739"
+      "length": 1312,
+      "sha256": "1a464886e6cb4c512d9649b589ab5d4eec874b33cf7d1bc7b8701e08bbef4077"
     },
     {
       "name": "agent-support-saved.json",
-      "length": 1345,
-      "sha256": "17e5e72ea1edc55c272699c1010685302b70d686de5779b91e11f9e81591886d"
+      "length": 1207,
+      "sha256": "68f2402039f7af3faeb029640b5d5e31e42d2471424e074adf7688a6e619e26a"
     },
     {
       "name": "agent-without-support.json",
-      "length": 969,
-      "sha256": "0b43accb1899d0001dc1377237b24dca0ad5a38c9240cacf6fcbc4188a2c99b5"
+      "length": 831,
+      "sha256": "57d78ea98764cfe25185eadb661a4f27b0c4219bb355bfce233917534302af5b"
     },
     {
       "name": "chats-needs-person.json",

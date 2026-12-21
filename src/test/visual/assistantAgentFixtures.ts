@@ -34,7 +34,6 @@ export function createAssistantAgentVisualFixtures(language: "es" | "en", scenar
         action: { ...none, kind: "ExactText", text: own("Gracias por escribir. Por ahora no estamos buscando personal.", "Thanks for writing. We're not hiring right now.") } },
     ],
     supportCase: { when: text("Cuenta un problema con la app o pide una mejora.", "Reports a problem with the app or asks for an improvement."), isActive: true },
-    fallback: { ...none, kind: "DraftedReply", instructions: text("Respondé breve con la información del negocio; si no la tenés, decí que lo pasás a una persona y derivá.", "Reply briefly with the business information; if you don't have it, say you're passing it to a person and hand off.") },
     limits: { blockedTopics: text("Precios y presupuestos|Reclamos|Datos de otros clientes", "Prices and quotes|Complaints|Other customers' data").split("|"),
       cannotPromise: text("Plazos de entrega, descuentos ni disponibilidad de stock.", "Delivery times, discounts or stock availability."), maxReplyLength: 400, dailyReplyLimit: 10, dailyOfferLimit: 2,
       allowedActions: ["SendForm", "ExactText", "DraftedReply", "AskButtons", "Handoff", "NoReply"], maxSpreadsheetLoads: 3, maxDocumentPages: 10, declinedReofferDays: null, maxLoadInterpreted: 20 },
@@ -57,7 +56,7 @@ export function createAssistantAgentVisualFixtures(language: "es" | "en", scenar
   };
   const { supportCase: _supportCase, ...withoutSupport } = saved;
   let agent: AssistantAgent = scenario === "agent-empty"
-    ? { ...saved, revision: 0, profile: { name: "", introduction: "", tone: "", does: "", doesNot: "", handoffMessage: { es: null, en: null } }, cases: [], fallback: none,
+    ? { ...saved, revision: 0, profile: { name: "", introduction: "", tone: "", does: "", doesNot: "", handoffMessage: { es: null, en: null } }, cases: [],
       limits: { ...saved.limits, blockedTopics: [], cannotPromise: "" } }
     : scenario === "agent-without-support" ? withoutSupport : saved;
   const result = (requestId: string, reads: number): AgentTestResult => reads < 2 ? { requestId, state: "pending", failureCode: null, actions: [] } : { requestId, state: "completed", failureCode: null, actions: [
@@ -81,9 +80,9 @@ export function createAssistantAgentVisualFixtures(language: "es" | "en", scenar
       if (!path.startsWith("/api/whatsapp/assistant-agent")) return undefined;
       if (path === "/api/whatsapp/assistant-agent" && request.method === "GET") return json(agent);
       if (path === "/api/whatsapp/assistant-agent" && request.method === "PUT") {
-        const body = await request.json() as Pick<AssistantAgent, "originalCulture" | "profile" | "cases" | "fallback" | "limits"> & { supportCaseActive?: boolean };
+        const body = await request.json() as Pick<AssistantAgent, "originalCulture" | "profile" | "cases" | "limits"> & { supportCaseActive?: boolean };
         agent = {
-          ...agent, revision: agent.revision + 1, originalCulture: body.originalCulture, profile: body.profile, cases: body.cases, fallback: body.fallback, limits: body.limits,
+          ...agent, revision: agent.revision + 1, originalCulture: body.originalCulture, profile: body.profile, cases: body.cases, limits: body.limits,
           ...(agent.supportCase ? { supportCase: { ...agent.supportCase, isActive: body.supportCaseActive ?? agent.supportCase.isActive } } : {}),
         };
         return json(agent);

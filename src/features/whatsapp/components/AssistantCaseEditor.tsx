@@ -8,39 +8,36 @@ import { DisabledReason } from "@/shared/ui/DisabledReason";
 import { FormField } from "@/shared/ui/FormField";
 import { GroupLabel } from "@/shared/ui/GroupLabel";
 import { IconButton } from "@/shared/ui/IconButton";
-import { CloseIcon, LockIcon, PlusIcon, TrashIcon } from "@/shared/ui/icons";
+import { CloseIcon, PlusIcon, TrashIcon } from "@/shared/ui/icons";
 import { Input } from "@/shared/ui/input";
-import { Label } from "@/shared/ui/label";
 import { Picker } from "@/shared/ui/Picker";
 import { Surface } from "@/shared/ui/Surface";
 import { Textarea } from "@/shared/ui/textarea";
 import { agentActionKinds, type AgentActionKind, type AgentButtonDestination, type AgentCulture, type AgentForm, type AgentInputType } from "../api/assistantAgent";
-import { actionSnapshotText, agentLimits, caseSnapshot, destinationKind, newButton, originalReference, validateAction, validateCase, type AgentIssue, type DraftAction, type DraftButton, type DraftCase } from "../lib/assistantAgentDraft";
+import { agentLimits, caseSnapshot, destinationKind, newButton, originalReference, validateCase, type AgentIssue, type DraftAction, type DraftButton, type DraftCase } from "../lib/assistantAgentDraft";
 import { AssistantTextField } from "./AssistantTextField";
 
-/** What the panel edits: an own case (new or with its number in the list) or «Cualquier otra cosa». */
-export type CaseEditorTarget = { kind: "case"; item: DraftCase; number: number | null } | { kind: "fallback"; action: DraftAction };
+/** What the panel edits: an own case, new or with its number in the list. */
+export interface CaseEditorTarget { item: DraftCase; number: number | null }
 const inputTypes: readonly AgentInputType[] = ["Any", "Text", "Audio"];
 
 /**
  * The editor of a case, at the side (AS2): when, the input type, what to do (only the actions allowed in Límites) and the
  * configuration of the chosen one. «Listo» takes it to the list, which is saved with the screen; «Cancelar» leaves it as it was
- * and «Quitar caso» goes apart, on the left. «Cualquier otra cosa» uses the same editor with its «Cuándo» fixed.
+ * and «Quitar caso» goes apart, on the left.
  *
  * The problems of the last save stay at their fields until they are edited; after the first try, what is typed is checked live.
  */
 export function AssistantCaseEditor({ target, forms, allowed, culture, original, errors, attempted, message, focusFallback, onDone, onClose, onRemove }: {
   target: CaseEditorTarget; forms: readonly AgentForm[]; allowed: readonly AgentActionKind[]; culture: AgentCulture; original: AgentCulture;
-  /** The problems of this case, relative to it: `when`, `action.text` (for «Cualquier otra cosa», `action.*` too). */
+  /** The problems of this case, relative to it: `when`, `action.text`. */
   errors: Readonly<Record<string, string>>; attempted: boolean; message: (issue: AgentIssue) => string; focusFallback: RefObject<HTMLElement | null>;
   onDone: (value: DraftCase) => void; onClose: () => void; onRemove: (id: string) => void;
 }) {
   const { t } = useTranslation("whatsappAssistant");
   const ids = useId();
   const restore = useRestoreFocusOnClose(true, focusFallback);
-  const fallback = target.kind === "fallback";
-  const initial = target.kind === "case" ? target.item : { id: "fallback", when: "", inputType: "Any" as const, isActive: true, action: target.action };
-  const [value, setValue] = useState<DraftCase>(initial);
+  const [value, setValue] = useState<DraftCase>(target.item);
   // What was edited no longer shows the problem of the last save: it is checked again, live, after the first try.
   const [touched, setTouched] = useState<readonly string[]>([]);
   // Adding a button takes the focus to its text; removing one, to «Agregar botón», which always stays.
@@ -52,17 +49,17 @@ export function AssistantCaseEditor({ target, forms, allowed, culture, original,
     else if (focusNext.current === "last") Array.from(buttonsRoot.current?.querySelectorAll<HTMLInputElement>("input[data-button-title]") ?? []).at(-1)?.focus();
     focusNext.current = null;
   }, [value.action.buttons]);
-  const local = attempted ? (fallback ? validateAction(value.action, allowed, original, "action") : validateCase(value, allowed, original, "")) : {};
+  const local = attempted ? validateCase(value, allowed, original, "") : {};
   const error = (key: string) => local[key] ? message(local[key]) : touched.some(path => key === path || key.startsWith(path + ".") || key.startsWith(path + "[")) ? undefined : errors[key];
   const touch = (path: string) => setTouched(previous => previous.includes(path) ? previous : [...previous, path]);
   const change = (next: Partial<DraftCase>, path: string) => { setValue(previous => ({ ...previous, ...next })); touch(path); };
   const changeAction = (next: Partial<DraftAction>, path: string) => { setValue(previous => ({ ...previous, action: { ...previous.action, ...next } })); touch("action." + path); };
   const action = value.action;
   const kind = action.kind && allowed.includes(action.kind) ? action.kind : undefined;
-  const isNew = target.kind === "case" && target.number === null;
-  const title = fallback ? t("cases.fallback") : target.number === null ? t("editor.newTitle") : t("editor.title", { number: target.number });
+  const isNew = target.number === null;
+  const title = target.number === null ? t("editor.newTitle") : t("editor.title", { number: target.number });
   const done = () => {
-    const changed = fallback ? actionSnapshotText(value.action) !== actionSnapshotText(target.action) : caseSnapshot(value) !== caseSnapshot(target.item);
+    const changed = caseSnapshot(value) !== caseSnapshot(target.item);
     // Untouched, a new case adds nothing and an existing one keeps the problems the server said about it.
     if (changed) onDone(value);
     onClose();
@@ -71,14 +68,7 @@ export function AssistantCaseEditor({ target, forms, allowed, culture, original,
   // A form that is no longer offered stays first, named as not available, so the field still says what it keeps (DS1-A).
   const formOptions = (current: string | null) => [...current && !formName(current) ? [{ id: current, name: t("cases.formUnavailable") }] : [], ...forms.map(form => ({ id: form.definitionId, name: form.name }))];
 
-  const whenField = fallback ? <div className="flex flex-col gap-1.5">
-    <div className="flex items-center gap-1">
-      <Label htmlFor={ids + "when"}>{t("editor.when")}</Label>
-      {/* As the prefix of a form: the lock says why it is fixed. It is not where the panel puts the focus when it opens. */}
-      <span className="-my-1 inline-flex"><IconButton size="icon-xs" label={t("editor.whenFixed")} data-info-tip=""><LockIcon className="size-3.5 text-[var(--color-content-muted)]" /></IconButton></span>
-    </div>
-    <Input id={ids + "when"} readOnly value={t("cases.fallbackWhen")} />
-  </div> : <FormField label={t("editor.when")} help={t("editor.whenHelp")} required error={error("when")}>
+  const whenField = <FormField label={t("editor.when")} help={t("editor.whenHelp")} required error={error("when")}>
     <Textarea id={ids + "when"} rows={2} maxLength={agentLimits.when} placeholder={t("editor.whenPlaceholder")} value={value.when} onChange={event => change({ when: event.target.value }, "when")} />
   </FormField>;
 
@@ -127,10 +117,10 @@ export function AssistantCaseEditor({ target, forms, allowed, culture, original,
         {whenField}
         {/* The input types go in the shared piece for choosing, like any list (DS1-A, 2026-11-22); choosing the one it has
             changes nothing. */}
-        {fallback ? null : <div className="w-full sm:w-72"><FormField label={t("editor.inputType")} help={t("editor.inputTypeHelp")}>
+        <div className="w-full sm:w-72"><FormField label={t("editor.inputType")} help={t("editor.inputTypeHelp")}>
           <Picker label={t("editor.inputType")} value={value.inputType} options={inputTypes.map(type => ({ id: type, label: t("inputTypes." + type) }))}
             onChange={type => { if (type !== value.inputType) change({ inputType: type as typeof value.inputType }, "inputType"); }} />
-        </FormField></div>}
+        </FormField></div>
         {/* What to do goes in the only piece to choose too (2026-11-22): the help of each action is its grey line. Choosing the
             one it has changes nothing, so its problem stays until another is chosen. */}
         <FormField label={t("editor.kind")} error={error("action.kind")}>
@@ -139,10 +129,10 @@ export function AssistantCaseEditor({ target, forms, allowed, culture, original,
             onChange={next => { if (next === kind) return; changeAction({ kind: next as AgentActionKind }, "kind"); }} />
         </FormField>
         {config ? <Surface title={t("actions." + kind)} headingLevel={3} padded>{config}</Surface> : null}
-        {fallback ? null : <CheckboxField label={t("editor.active")} help={t("editor.activeHelp")} checked={value.isActive} onCheckedChange={isActive => change({ isActive }, "isActive")} />}
+        <CheckboxField label={t("editor.active")} help={t("editor.activeHelp")} checked={value.isActive} onCheckedChange={isActive => change({ isActive }, "isActive")} />
       </div></div>
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-[var(--color-border)] px-4 py-3">
-        {target.kind === "case" && !isNew ? <Button type="button" variant="destructive-outline" onClick={() => onRemove(target.item.id)}><TrashIcon className="size-4" />{t("editor.remove")}</Button> : null}
+        {!isNew ? <Button type="button" variant="destructive-outline" onClick={() => onRemove(target.item.id)}><TrashIcon className="size-4" />{t("editor.remove")}</Button> : null}
         <div className="ml-auto flex gap-2">
           <Button type="button" variant="outline" onClick={onClose}>{t("editor.cancel")}</Button>
           <Button type="button" onClick={done}>{t("editor.done")}</Button>

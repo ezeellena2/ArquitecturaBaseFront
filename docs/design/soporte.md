@@ -768,7 +768,8 @@ Origen: el lienzo aparte [Soporte · fase 7: WhatsApp](https://claude.ai/artifac
 
 ### El caso en «Asistente» (SO71-A)
 
-- **La sección «De Soporte · 1»** va entre «De los formularios» y «Siempre al final», sólo con Soporte instalado. Su
+- **La sección «De Soporte · 1»** va después de «De los formularios», sólo con Soporte instalado; desde el 2026-12-21 es la
+  última, porque «Siempre al final» se quitó ([asistente-casos](asistente-casos.md#cualquier-otra-cosa-se-quitó--2026-12-21)). Su
   fila lleva el candado de lo fijo, «Cuenta un problema con la app o pide una mejora.» y «Cualquier entrada → Pedir al
   soporte», y a la derecha «Activo». No se edita, no se mueve y no se quita. «Activo» se guarda con «Guardar», como los
   demás casos, y el caso suma en la cuenta de la pestaña.
@@ -792,7 +793,7 @@ Origen: el lienzo aparte [Soporte · fase 7: WhatsApp](https://claude.ai/artifac
 
 | Parte | Pieza |
 | --- | --- |
-| La sección y su fila | Las de «De los formularios» en la pestaña «Casos» (`AssistantCasesTab`), con el candado de «Cualquier otra cosa» y el `Checkbox` de «Activo» |
+| La sección y su fila | Las de «De los formularios» en la pestaña «Casos» (`AssistantCasesTab`), con el candado de lo fijo (el de «Cualquier otra cosa» hasta el 2026-12-21) y el `Checkbox` de «Activo» |
 | «Pedir al soporte» en «Qué hacer» | El `Picker` de acciones del editor del caso, con `HelpIcon` de `shared/ui/icons` |
 | «Por WhatsApp» | `RequestPanel` en el renglón gris (`subtitle`) de `SidePanelFrame` |
 

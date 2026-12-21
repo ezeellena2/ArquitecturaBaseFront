@@ -14,9 +14,9 @@ export interface DraftProfile { name: string; introduction: string; tone: string
 /** The numbers stay as typed until they are saved; `declinedReofferDays` null is «Nunca» (RC2-B). */
 export interface DraftLimits { blockedTopics: string[]; cannotPromise: string; maxReplyLength: string; dailyReplyLimit: string; dailyOfferLimit: string; allowedActions: AgentConfigurableActionKind[];
   maxSpreadsheetLoads: string; maxDocumentPages: string; declinedReofferDays: string | null; maxLoadInterpreted: string }
-export interface AgentDraft { profile: DraftProfile; cases: DraftCase[]; supportCaseActive?: boolean; fallback: DraftAction; limits: DraftLimits }
+export interface AgentDraft { profile: DraftProfile; cases: DraftCase[]; supportCaseActive?: boolean; limits: DraftLimits }
 /** What was last read or saved: the draft starts from it and Guardar sends its revision and its original language. */
-export type AgentConfig = Pick<AssistantAgent, "revision" | "originalCulture" | "profile" | "cases" | "fallback" | "limits" | "supportCase">;
+export type AgentConfig = Pick<AssistantAgent, "revision" | "originalCulture" | "profile" | "cases" | "limits" | "supportCase">;
 export type ProfileField = Exclude<keyof DraftProfile, "handoffMessage">;
 
 /** The same limits as the server (`WhatsAppAssistantAgentLimits`). */
@@ -52,7 +52,7 @@ function draftAction(action: AgentAction): DraftAction {
 export function configOf(agent: AssistantAgent): AgentConfig {
   return {
     revision: agent.revision, originalCulture: agent.originalCulture, profile: agent.profile, cases: agent.cases,
-    fallback: agent.fallback, limits: agent.limits, ...(agent.supportCase ? { supportCase: agent.supportCase } : {}),
+    limits: agent.limits, ...(agent.supportCase ? { supportCase: agent.supportCase } : {}),
   };
 }
 
@@ -62,7 +62,6 @@ export function draftFromAgent(agent: AgentConfig): AgentDraft {
     profile: { name: profile.name, introduction: profile.introduction, tone: profile.tone, does: profile.does, doesNot: profile.doesNot, handoffMessage: draftTexts(profile.handoffMessage) },
     cases: agent.cases.map(item => ({ id: item.id, when: item.when, inputType: item.inputType, isActive: item.isActive, action: draftAction(item.action) })),
     ...(agent.supportCase ? { supportCaseActive: agent.supportCase.isActive } : {}),
-    fallback: draftAction(agent.fallback),
     limits: { blockedTopics: [...limits.blockedTopics], cannotPromise: limits.cannotPromise, maxReplyLength: String(limits.maxReplyLength), dailyReplyLimit: String(limits.dailyReplyLimit),
       dailyOfferLimit: String(limits.dailyOfferLimit), allowedActions: [...limits.allowedActions], maxSpreadsheetLoads: String(limits.maxSpreadsheetLoads),
       maxDocumentPages: String(limits.maxDocumentPages), declinedReofferDays: limits.declinedReofferDays === null ? null : String(limits.declinedReofferDays),
@@ -99,7 +98,6 @@ export function saveRequest(draft: AgentDraft, baseline: AgentConfig): Assistant
       handoffMessage: ownTexts(profile.handoffMessage) },
     cases: draft.cases.map(item => ({ id: item.id, when: item.when.trim(), inputType: item.inputType, isActive: item.isActive, action: actionBody(item.action) })),
     ...(draft.supportCaseActive !== undefined ? { supportCaseActive: draft.supportCaseActive } : {}),
-    fallback: actionBody(draft.fallback),
     limits: { blockedTopics: limits.blockedTopics.map(topic => topic.trim()), cannotPromise: limits.cannotPromise.trim(), maxReplyLength: Number(limits.maxReplyLength.trim()),
       dailyReplyLimit: Number(limits.dailyReplyLimit.trim()), dailyOfferLimit: Number(limits.dailyOfferLimit.trim()), allowedActions: ordered(limits.allowedActions),
       maxSpreadsheetLoads: Number(limits.maxSpreadsheetLoads.trim()), maxDocumentPages: Number(limits.maxDocumentPages.trim()),
@@ -115,7 +113,6 @@ const parts = (draft: AgentDraft) => ({
   "profile.does": draft.profile.does.trim(), "profile.doesNot": draft.profile.doesNot.trim(), "profile.handoffMessage": ownTexts(draft.profile.handoffMessage),
   cases: draft.cases.map(item => ({ id: item.id, when: item.when.trim(), inputType: item.inputType, isActive: item.isActive, action: actionSnapshot(item.action) })),
   supportCaseActive: draft.supportCaseActive ?? null,
-  fallback: actionSnapshot(draft.fallback),
   "limits.blockedTopics": draft.limits.blockedTopics.map(topic => topic.trim()), "limits.cannotPromise": draft.limits.cannotPromise.trim(),
   "limits.maxReplyLength": draft.limits.maxReplyLength.trim(), "limits.dailyReplyLimit": draft.limits.dailyReplyLimit.trim(),
   "limits.dailyOfferLimit": draft.limits.dailyOfferLimit.trim(), "limits.declinedReofferDays": draft.limits.declinedReofferDays?.trim() ?? null,
@@ -124,10 +121,9 @@ const parts = (draft: AgentDraft) => ({
   "limits.maxLoadInterpreted": draft.limits.maxLoadInterpreted.trim(),
 });
 type Part = keyof ReturnType<typeof parts>;
-const emptyDraft: AgentDraft = { profile: { name: "", introduction: "", tone: "", does: "", doesNot: "", handoffMessage: emptyTexts() }, cases: [], fallback: emptyAction(), limits: { blockedTopics: [], cannotPromise: "", maxReplyLength: "", dailyReplyLimit: "", dailyOfferLimit: "", allowedActions: [], maxSpreadsheetLoads: "", maxDocumentPages: "", declinedReofferDays: null, maxLoadInterpreted: "" } };
+const emptyDraft: AgentDraft = { profile: { name: "", introduction: "", tone: "", does: "", doesNot: "", handoffMessage: emptyTexts() }, cases: [], limits: { blockedTopics: [], cannotPromise: "", maxReplyLength: "", dailyReplyLimit: "", dailyOfferLimit: "", allowedActions: [], maxSpreadsheetLoads: "", maxDocumentPages: "", declinedReofferDays: null, maxLoadInterpreted: "" } };
 export const draftSnapshot = (draft: AgentDraft) => JSON.stringify(parts(draft));
 export const caseSnapshot = (item: DraftCase) => JSON.stringify(parts({ ...emptyDraft, cases: [item] }).cases);
-export const actionSnapshotText = (action: DraftAction) => JSON.stringify(actionSnapshot(action));
 
 /** A conflict that keeps what was edited (as Información del negocio): what I changed stays and the rest takes what the other person saved. */
 export function mergeDrafts(mine: AgentDraft, base: AgentDraft, theirs: AgentDraft): AgentDraft {
@@ -138,7 +134,7 @@ export function mergeDrafts(mine: AgentDraft, base: AgentDraft, theirs: AgentDra
   return {
     profile: { name: from("profile.name").profile.name, introduction: from("profile.introduction").profile.introduction, tone: from("profile.tone").profile.tone,
       does: from("profile.does").profile.does, doesNot: from("profile.doesNot").profile.doesNot, handoffMessage: from("profile.handoffMessage").profile.handoffMessage },
-    cases: from("cases").cases, ...(supportActive !== undefined ? { supportCaseActive: supportActive } : {}), fallback: from("fallback").fallback,
+    cases: from("cases").cases, ...(supportActive !== undefined ? { supportCaseActive: supportActive } : {}),
     limits: { blockedTopics: from("limits.blockedTopics").limits.blockedTopics, cannotPromise: from("limits.cannotPromise").limits.cannotPromise,
       maxReplyLength: from("limits.maxReplyLength").limits.maxReplyLength, dailyReplyLimit: from("limits.dailyReplyLimit").limits.dailyReplyLimit,
       dailyOfferLimit: from("limits.dailyOfferLimit").limits.dailyOfferLimit, allowedActions: from("limits.allowedActions").limits.allowedActions,
@@ -184,7 +180,7 @@ function integer(issues: AgentIssues, key: string, value: string, min: number, m
   if (!value.trim() || !Number.isInteger(number) || number < min || number > max) issues[key] = { key: "validation.range", values: { min, max } };
 }
 
-/** «Qué hacer» and its configuration, at `prefix` (`case:<id>.action`, `fallback` or, in the editor, `action`). */
+/** «Qué hacer» and its configuration, at `prefix` (`case:<id>.action` or, in the editor, `action`). */
 export function validateAction(action: DraftAction, allowed: readonly AgentActionKind[], original: AgentCulture, prefix: string, issues: AgentIssues = {}): AgentIssues {
   const at = (path: string) => join(prefix, path);
   if (!action.kind) { issues[at("kind")] = { key: "validation.kindRequired" }; return issues; }
@@ -240,7 +236,6 @@ export function validateDraft(draft: AgentDraft, original: AgentCulture, support
   optional(issues, "profile.doesNot", profile.doesNot, agentLimits.doesNot);
   fixed(issues, "profile.handoffMessage", profile.handoffMessage, agentLimits.handoffMessage, original);
   for (const item of draft.cases) validateCase(item, caseAllowed, original, caseKey(item.id), issues);
-  validateAction(draft.fallback, limits.allowedActions, original, "fallback", issues);
   const seen = new Set<string>();
   limits.blockedTopics.forEach((topic, index) => {
     const key = `limits.blockedTopics[${index}]`;
@@ -273,13 +268,13 @@ export function serverIssueKeys(errors: Readonly<Record<string, readonly string[
   for (const [path, messages] of Object.entries(errors)) {
     const match = /^cases\[(\d+)\](.*)$/.exec(path), id = match ? caseIds[Number(match[1])] : undefined;
     if (match && id) fields[caseKey(id) + match[2]] = [...messages];
-    else if (!match && (profileOrLimits.test(path) || /^fallback(\.|$)/.test(path))) fields[path] = [...messages];
+    else if (!match && profileOrLimits.test(path)) fields[path] = [...messages];
     else others.push(...messages);
   }
   return { fields, others };
 }
 
-/** The keys of one case or of «Cualquier otra cosa», relative to it (`when`, `action.text`; for the fallback, `kind`, `text`). */
+/** The keys of one case, relative to it (`when`, `action.text`). */
 export function issuesUnder<T>(issues: Readonly<Record<string, T>>, prefix: string): Record<string, T> {
   return Object.fromEntries(Object.entries(issues).flatMap(([key, value]) => key === prefix ? [["", value]] : key.startsWith(prefix + ".") ? [[key.slice(prefix.length + 1), value]] : []));
 }
@@ -290,9 +285,9 @@ export const textIn = (value: DraftTexts | AgentTexts | null, culture: AgentCult
 /** The original, shown as a datum under the field (never copied) while the menu is in the other language. */
 export const originalReference = (value: DraftTexts, culture: AgentCulture, original: AgentCulture) => culture !== original && value[original].trim() ? value[original].trim() : undefined;
 
-/** The cases of the list: own ones, the forms block («Cuándo lo ofrece»), the optional support case and «Cualquier otra cosa». */
+/** The cases of the list: own ones, the forms block («Cuándo lo ofrece») and the optional support case; nothing comes after them. */
 export const formCases = (forms: readonly AgentForm[]) => forms.filter(form => form.offerWhen?.trim());
-export const caseCount = (draft: AgentDraft, forms: readonly AgentForm[], hasSupport = draft.supportCaseActive !== undefined) => draft.cases.length + formCases(forms).length + (hasSupport ? 1 : 0) + 1;
+export const caseCount = (draft: AgentDraft, forms: readonly AgentForm[], hasSupport = draft.supportCaseActive !== undefined) => draft.cases.length + formCases(forms).length + (hasSupport ? 1 : 0);
 
 /** How an action reads in a row: its label (with the form, to send one) and its configuration, in grey under it. */
 export function describeAction(t: TFunction<"whatsappAssistant">, action: DraftAction, forms: readonly AgentForm[], culture: AgentCulture, original: AgentCulture): { label: string; detail: string } {
