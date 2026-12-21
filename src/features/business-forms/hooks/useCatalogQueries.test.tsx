@@ -72,7 +72,7 @@ describe("Private catalog reads", () => {
 
 it("retains filter metadata only within the same actor, culture and permissions", async () => {
   server.use(http.get("/api/forms/catalog-filter-options", () => HttpResponse.json(options)));
-  const { result, rerender } = renderHook(({ actorId, permissions }) => useCatalogFilterOptions({ ...scope, actorId, permissions }, { page: 1, pageSize: 20 }),
+  const { result, rerender } = renderHook(({ actorId, permissions }) => useCatalogFilterOptions({ ...scope, actorId, permissions }),
     { ...harness(), initialProps: { actorId: "actor-a", permissions: ["formcatalogs.read", "formcatalogs.manage"] } });
   await waitFor(() => expect(result.current.data?.columns).toHaveLength(3));
   rerender({ actorId: "actor-b", permissions: ["formcatalogs.read"] });

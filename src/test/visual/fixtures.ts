@@ -309,7 +309,7 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
     const dashboardResponse = await dashboardFixture?.(request); if (dashboardResponse) return dashboardResponse;
     if (responseFixtures && path.startsWith("/api/forms/")) return responseFixtures.handle(request);
     if (scenario === "file-cards" && /^\/api\/forms\/records\//.test(path)) return new Response(await fileImage(),{headers:{"content-type":"image/jpeg"}});
-    if (catalogsFixture && (path.startsWith("/api/forms/catalogs") || path === "/api/forms/catalog-filter-options" || path === "/api/forms/catalog-previews")) return catalogsFixture.handle(request);
+    if (catalogsFixture && (path.startsWith("/api/forms/catalogs") || path === "/api/forms/catalog-filter-options" || path === "/api/forms/catalog-filter-samples" || path === "/api/forms/catalog-previews")) return catalogsFixture.handle(request);
     if (chatFormsFixture && path.startsWith("/api/whatsapp/chats")) return chatFormsFixture.handle(request);
     const missingResponse=await missingRequestFixture?.(request);if(missingResponse)return missingResponse;
     const libraryResponse = await libraryFixture?.(request); if (libraryResponse) return libraryResponse;

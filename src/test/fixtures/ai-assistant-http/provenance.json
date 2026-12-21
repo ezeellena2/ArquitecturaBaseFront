@@ -1,106 +1,115 @@
 {
-  "repositoryHead": "2c1882b28db6ca4fd3ffefec108984427bf34c45",
   "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
+  "artifactSet": "ai-assistant",
   "schemaVersion": 1,
-  "captures": [
-    {
-      "length": 624,
-      "sha256": "e8014987a67fea5f4cc51409306b397a81b83a166a797a50b3f0028ace6f9de1",
-      "name": "bootstrap.json"
-    },
-    {
-      "length": 728,
-      "sha256": "8ff19a635f27ae69e2624c09bdeb71af7dd40dcf7e801f8dcc5756b9c18c5c4c",
-      "name": "canceled.json"
-    },
-    {
-      "length": 222,
-      "sha256": "50f23f57880f11a1055d6ba27d6111dd8abce3d22af923f10714ac39f0dc00db",
-      "name": "document-status.json"
-    },
-    {
-      "length": 288,
-      "sha256": "6503d9f3b659e6606ccb8cc59f1b2ebec2b4744b3ab06f57c9356548ce83fe50",
-      "name": "file-submitted.json"
-    },
-    {
-      "length": 288,
-      "sha256": "88006f4a82766c75d1123fee3da35b9e4bfccb53e7a1977ff6bc8fb8604d719b",
-      "name": "submitted.json"
-    },
-    {
-      "length": 1103,
-      "sha256": "7f80ef7a44e6970c645633bbc5e3e7784aad6d7a9cf3c61fc38acfcd835516d8",
-      "name": "turn-attachment.json"
-    },
-    {
-      "length": 997,
-      "sha256": "ba4c2c7a00369d9dc469ade430058e32861972f0c957afda3a8eed5af771b138",
-      "name": "turn-completed.json"
-    },
-    {
-      "length": 1107,
-      "sha256": "ff93971b68317a1c29c0b29abfad388e5348a9070634f610f805be4380209d12",
-      "name": "turn-document.json"
-    },
-    {
-      "length": 524,
-      "sha256": "9f5352100fd7a0693ce00a771e6783bf50c43c55b4205cac4b7c926209eca8ad",
-      "name": "turn-pending.json"
-    },
-    {
-      "length": 1085,
-      "sha256": "0e16ed70b24a456c3420bc5dd26f8433a855dc4316f3bd975ca61e5accc617b4",
-      "name": "turn-word.json"
-    },
-    {
-      "length": 1098,
-      "sha256": "17c2cd96ff7bf204bce7b7c92b0d9dcffabfbb50b755b744b06e7e67a0e04e99",
-      "name": "turns.json"
-    }
-  ],
-  "sourceState": [],
+  "producer": "AiAssistantHttpContractTests and AiAssistantContractCapture and AiAssistantExecutionScenario and AiAssistantExecutionProviderHandler and HomeAudioFiles and HomeAttachmentReader and DocumentReadingProviderFixture and AiAssistantResponses and AiAssistantDocumentModels",
   "sources": [
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/ArtificialIntelligence/AiAssistantHttpContractTests.cs",
-      "sha256": "35972a67643976aaa5a36988bfb7091d17c9dde5610cbd04659ed502aa60df07"
+      "sha256": "aaeea4680722ce109dd6197dca0b6532f9e0aef06f8d6317ad6c134f80e3b893"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/ArtificialIntelligence/AiAssistantContractCapture.cs",
-      "sha256": "1c38cc8d6f920f988352ec031a634220fad619a2ad11ad25fa0854c2d75801f4"
+      "sha256": "5be90aee52b0b18f3351014a4bc87065dc35ddd58697b186f22bf6b7560a73a9"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/ArtificialIntelligence/AiAssistantExecutionScenario.cs",
-      "sha256": "aa7429d746a673b37b46420de18a5816ccf9afb7d89bee9ff48ae34e26fe9818"
+      "sha256": "56b4442ade5f0477d16b162293f882ac9f3b4ceb65203aaecd3c971bc3c9eca3"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/ArtificialIntelligence/AiAssistantExecutionProviderHandler.cs",
-      "sha256": "689945df506968b3fab0503fdc1033e3f196943c42126a9c366b97ae85883791"
+      "sha256": "2ee8489688a55c36fed78bf86f6790fe3ab85289fd4190fa71ac34dada2650e2"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/ArtificialIntelligence/HomeAudioFiles.cs",
-      "sha256": "685b3c75e45b3fe8a40e92e9547c1acfa596e89799004ee9262ecd3d6800686e"
+      "sha256": "21d1ce8936c2872bb1d56de0dcdcbd54d3e62b4f6861816eac599f0399b6244d"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/ArtificialIntelligence/HomeAttachmentReader.cs",
-      "sha256": "214d42ab12d54d11d71efb605a6c54b362d30e3e25c7f22bea194c77b0f06c93"
+      "sha256": "1a88de8ac6b1bd9c5eb816b9db8fa6fe17f2808ccacdca3a586994538cfaab58"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/ArtificialIntelligence/DocumentReadingProviderFixture.cs",
-      "sha256": "5b3240118e978c3141bda38c4bffe9ae283b0bcf8aa4c367346acdd57104bdbe"
+      "sha256": "b81d34dec1437b4c082db0fa8e995e489247787481b23d929cb714cfabf0848a"
     },
     {
       "path": "src/ArquitecturaBase.Application/Modules/ArtificialIntelligence/Models/AiAssistantResponses.cs",
-      "sha256": "aed9f9e6373d78e75a65bef9e9fe43f450ed9c011e2c6f668d21da8ca82a6513"
+      "sha256": "f3d5f4a3016377a116f9000906c508f3f9917128d34525aceb15c2584036f44d"
     },
     {
       "path": "src/ArquitecturaBase.Application/Modules/ArtificialIntelligence/Models/AiAssistantDocumentModels.cs",
-      "sha256": "39e87c758b43242d5c276509c3d902071b72ca062243d94bb4a37c1fd6023f7b"
+      "sha256": "1702f76fe147ddc34f42aed47a68db61194b41c0c0ad56d82d1d4badf5bb9d6c"
     }
   ],
-  "producer": "AiAssistantHttpContractTests and AiAssistantContractCapture and AiAssistantExecutionScenario and AiAssistantExecutionProviderHandler and HomeAudioFiles and HomeAttachmentReader and DocumentReadingProviderFixture and AiAssistantResponses and AiAssistantDocumentModels",
-  "generatedAtUtc": "2026-12-15T02:11:44.8997613Z",
-  "runId": "20261215-015035-26060930be264d58b13ce07436173cb7",
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj --no-build --no-restore -- --filter-class *.AiAssistantHttpContractTests *.ExternalDatabaseEndpointsTests *.FormAssistantProposalHttpTests *.FormCalculationHttpTests *.FormCatalogAssistantImportHttpTests *.FormCatalogDeletionIntegrationTests *.FormCatalogEndpointsTests *.FormCatalogFieldInUseIntegrationTests *.FormCatalogFieldsCapacityIntegrationTests *.FormCatalogFieldsPdfTests *.FormCatalogFiltersEndpointsTests *.FormCatalogProposalHttpTests *.FormCatalogValuePdfTests *.FormConditionHttpTests *.FormDashboardHttpTests *.FormDashboardQueryTests *.FormDocumentProposalHttpTests *.FormDraftEndpointsTests *.FormEntryDependentListHttpTests *.FormEntryGroupByHttpTests *.FormEntryHttpTests *.FormEntryRowsHttpTests *.FormEntrySectionHttpTests *.FormFolderHttpTests *.FormLocationHttpTests *.FormLocationRenderingTests *.FormMissingRequestHttpTests *.FormMultipleChoiceRenderingTests *.FormPdfRendererTests *.FormPersonDataHttpTests *.FormPublicationEndpointsTests *.FormReceivedDocumentHttpTests *.FormReceivedDocumentRowHttpTests *.FormRecipientFilterIntegrationTests *.FormRecordAmendmentHttpTests *.FormResponseEndpointsTests *.FormResponseEntryHttpTests *.FormRuleEndpointsTests *.HelpdeskConfirmationTests *.HelpdeskJoinTests *.HelpdeskReplyTests *.HelpdeskRequestDetailTests *.HelpdeskRequestEndpointsTests *.HelpdeskRequestListTests *.HelpdeskSettingsEndpointsTests *.HelpdeskSimilarRequestsTests *.HelpdeskSyncTests *.HelpdeskSystemRequestTests *.McpEndpointsTests *.WhatsAppAssistantAgentEndpointsTests *.WhatsAppAssistantDocumentIntegrationTests *.WhatsAppAssistantHttpTests *.WhatsAppAssistantIsolationIntegrationTests *.WhatsAppAssistantLatencyIntegrationTests *.WhatsAppAssistantSpreadsheetLoadTests *.WhatsAppChatTests *.WhatsAppConnectionEndpointsTests *.WhatsAppFormActionHttpTests *.WhatsAppFormSendingTests *.WhatsAppRoleNoticeQueueTests",
-  "artifactSet": "ai-assistant"
+  "repositoryHead": "033ac6412c8fe4848f982794f6640f13ba8e8799",
+  "generatedAtUtc": "2026-12-21T16:03:44.5285716Z",
+  "sourceState": [
+    " M docs/architecture/backend.md",
+    " M tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormDashboardQueryTests.cs",
+    " M tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormFolderHttpTests.cs",
+    " M tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormOverviewHttpTests.cs",
+    " M tests/ArquitecturaBase.Api.IntegrationTests/Support/AGENTS.md",
+    " M tests/ArquitecturaBase.Api.IntegrationTests/Support/ApiFactory.cs",
+    " M tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Messaging/IdleMessagingScenario.cs",
+    "?? tests/ArquitecturaBase.Api.IntegrationTests/Support/ApiFactoryPostgresTests.cs"
+  ],
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj --no-build --no-restore -- --filter-class *.AiAssistantHttpContractTests *.ExternalDatabaseEndpointsTests *.FormAssistantProposalHttpTests *.FormCalculationHttpTests *.FormCatalogAssistantImportHttpTests *.FormCatalogDeletionIntegrationTests *.FormCatalogEndpointsTests *.FormCatalogFieldInUseIntegrationTests *.FormCatalogFieldsCapacityIntegrationTests *.FormCatalogFieldsPdfTests *.FormCatalogFiltersEndpointsTests *.FormCatalogProposalHttpTests *.FormCatalogValuePdfTests *.FormConditionHttpTests *.FormDashboardHttpTests *.FormDashboardQueryTests *.FormDocumentProposalHttpTests *.FormDraftEndpointsTests *.FormEntryDependentListHttpTests *.FormEntryGroupByHttpTests *.FormEntryHttpTests *.FormEntryRowsHttpTests *.FormEntrySectionHttpTests *.FormFolderHttpTests *.FormLocationHttpTests *.FormLocationRenderingTests *.FormMissingRequestHttpTests *.FormMultipleChoiceRenderingTests *.FormPdfRendererTests *.FormPersonDataHttpTests *.FormPublicationEndpointsTests *.FormReceivedDocumentHttpTests *.FormReceivedDocumentRowHttpTests *.FormRecipientFilterIntegrationTests *.FormRecordAmendmentHttpTests *.FormResponseEndpointsTests *.FormResponseEntryHttpTests *.FormRuleEndpointsTests *.HelpdeskConfirmationTests *.HelpdeskJoinTests *.HelpdeskReplyTests *.HelpdeskRequestDetailTests *.HelpdeskRequestEndpointsTests *.HelpdeskRequestListTests *.HelpdeskSettingsEndpointsTests *.HelpdeskSimilarRequestsTests *.HelpdeskSyncTests *.HelpdeskSystemRequestTests *.IdleMessagingTests *.McpEndpointsTests *.RabbitLoadTests *.WhatsAppAssistantAgentEndpointsTests *.WhatsAppAssistantDocumentIntegrationTests *.WhatsAppAssistantHttpTests *.WhatsAppAssistantIsolationIntegrationTests *.WhatsAppAssistantLatencyIntegrationTests *.WhatsAppAssistantSpreadsheetLoadTests *.WhatsAppChatTests *.WhatsAppConnectionEndpointsTests *.WhatsAppFormActionHttpTests *.WhatsAppFormSendingTests *.WhatsAppRoleNoticeQueueTests",
+  "captures": [
+    {
+      "name": "bootstrap.json",
+      "length": 649,
+      "sha256": "3a7a7642b647b7c524417e74d5177318ffa00f7592569291738e1eee5c9723be"
+    },
+    {
+      "name": "canceled.json",
+      "length": 728,
+      "sha256": "9fa683870f348f2bb4ecc824903e977950795cc8720fd8475c83ebad8b3e8fdf"
+    },
+    {
+      "name": "document-status.json",
+      "length": 222,
+      "sha256": "d2e68ef2afdb6f22cf4b7c9ff76e3b7e980c8d141f4ff56b113c2aef9a71dcc2"
+    },
+    {
+      "name": "file-submitted.json",
+      "length": 288,
+      "sha256": "79721c971910c253906413b9d46addd048860cd0075483688f2db0f6bf6a417f"
+    },
+    {
+      "name": "submitted.json",
+      "length": 288,
+      "sha256": "c7a5afebf019795af88a8fe84a2ea54a961f4fbfd11aa1a042696427fea2fbb1"
+    },
+    {
+      "name": "turn-attachment.json",
+      "length": 1152,
+      "sha256": "e114bedd08efbafa5ca026d42d538a364fa258020c3e70f7680a56f6cc2a5a97"
+    },
+    {
+      "name": "turn-completed.json",
+      "length": 1046,
+      "sha256": "6eab36d93bbc273f25dc4a23f5e6d46ad0f3cd96417a9f8f1bcb97519fad8921"
+    },
+    {
+      "name": "turn-document.json",
+      "length": 1156,
+      "sha256": "3d237bbe46642728acfde393a1dc818dddcf9eacc1a938feee3b403145e6340e"
+    },
+    {
+      "name": "turn-pending.json",
+      "length": 524,
+      "sha256": "27d10aa718b7ded204af5a61c0e58a7b54f6245ca9db39e14d4876cf09fd200f"
+    },
+    {
+      "name": "turn-word.json",
+      "length": 1134,
+      "sha256": "bd2c469201d37762aa77e309a94958e46109a279aa741098f54a89a88cd16bab"
+    },
+    {
+      "name": "turns.json",
+      "length": 1147,
+      "sha256": "315f48b07ffb81d71a326c4275dfa680b48d7b8d651cbe493bca7c0f7f59cc28"
+    }
+  ],
+  "runId": "20261221-154707-f9dc1307cde343c48f32bf68f8c89225"
 }

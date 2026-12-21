@@ -31,7 +31,7 @@ import { CatalogActionsMenu } from "../components/CatalogActionsMenu";
 import { catalogDeletionDisabledReason } from "../catalogDeletion";
 import { CatalogMetadataFields } from "../components/CatalogMetadataFields";
 import { useCatalogDraftEditor, type CatalogReadScope } from "../hooks/useCatalogDraftEditor";
-import { catalogActorKey, useCatalogFilterOptions } from "../hooks/useCatalogQueries";
+import { catalogActorKey, useCatalogFilterOptions, useCatalogFilterSamples } from "../hooks/useCatalogQueries";
 import { folderActorKey } from "../hooks/useFormFolders";
 import { usePickerPages } from "../hooks/usePickerPages";
 
@@ -43,8 +43,10 @@ export function CatalogFiltersEditorPage({ scope, initial, latestDetail, onRefre
   const culture = scope.culture;
   const original = initial?.originalCulture ?? scope.culture;
   const [sample, setSample] = useState<{ id: string; name: string } | null>(null);
-  // The sample people, searched in the server twenty at a time with «Mostrar N más» inside the list (DS1-A).
+  // The sample people, searched in the server twenty at a time with «Mostrar N más» inside the list (DS1-A), and read only while
+  // that list is open (R5): the columns arrive apart.
   const samplePages = usePickerPages<{ id: string; name: string }>();
+  const [samplesOpen, setSamplesOpen] = useState(false);
   const [previousManage, setPreviousManage] = useState(scope.permissions.includes("formcatalogs.manage"));
   const [reviewOpen, setReviewOpen] = useState(false); const [discardOpen, setDiscardOpen] = useState(false);
   const [discardProposalOpen, setDiscardProposalOpen] = useState(false);
@@ -55,7 +57,8 @@ export function CatalogFiltersEditorPage({ scope, initial, latestDetail, onRefre
   // Save does not wait for the sample person: trying it without one marks the person, and from then on it validates live.
   const [attempted, setAttempted] = useState(false);
   const proposalResult = useRef<HTMLDivElement>(null); const sampleField = useRef<HTMLDivElement>(null);
-  const options = useCatalogFilterOptions(scope, { page: samplePages.page, pageSize: 20, sort: "name", search: samplePages.settled });
+  const options = useCatalogFilterOptions(scope);
+  const sampleQuery = useCatalogFilterSamples(scope, { page: samplePages.page, pageSize: 20, sort: "name", search: samplePages.settled }, samplesOpen);
   const canManage = scope.permissions.includes("formcatalogs.manage");
   const draft = editor.draft;
   const proposal = draft?.proposal; const pendingProposal = proposal?.state === "Pending";
@@ -83,12 +86,12 @@ export function CatalogFiltersEditorPage({ scope, initial, latestDetail, onRefre
   const fieldPaths = ["name.es", "name.en", "description.es", "description.en", "sampleUserId", "filters.textColumn", "filters.detailColumn", "filters.sortColumn", ...(draft?.filters?.conditions.map((_, index) => `filters.conditions[${index}]`) ?? [])];
   const fieldPathsStamp = JSON.stringify(fieldPaths);
   useEffect(() => {
-    const error = editor.error ?? options.error;
+    const error = editor.error ?? options.error ?? sampleQuery.error;
     if (!error) { dismissNotification(feedbackId); return; }
     const feedback = errorFeedback(error, { writing: !!editor.error, fields: JSON.parse(fieldPathsStamp) as string[], conflictCodes: ["Forms.Catalog.RevisionConflict"] });
     if (["cancelled", "session", "forbidden", "fields", "conflict"].includes(feedback.kind)) return;
     notify({ id: feedbackId, kind: "error", message: editor.error ? operationalErrorMessage(error, t, "save") : readErrorMessage(error, t) });
-  }, [editor.error, options.error, fieldPathsStamp, feedbackId, t]);
+  }, [editor.error, options.error, sampleQuery.error, fieldPathsStamp, feedbackId, t]);
   useEffect(() => { if (editor.previewResult?.exceedsLimit) notify({ id: feedbackId, kind: "warning", message: t("catalogs.filters.exceedsLimit") }); }, [editor.previewResult, feedbackId, t]);
   const columns = options.data?.columns.map(column => ({ ...column, label: t("catalogs.filters.columnLabels." + column.key),
     operators: column.operators.map(key => ({ key, label: t("catalogs.filters.operatorLabels." + key) })),
@@ -111,7 +114,7 @@ export function CatalogFiltersEditorPage({ scope, initial, latestDetail, onRefre
     if (discarded) notify({ id: feedbackId, kind: "success", message: t("catalogs.proposal.discarded") });
   };
   if (!draft?.filters || [editor.error, options.error].some(error => error instanceof ApiError && error.status === 403)) return <ForbiddenPage title={t("catalogs.title")} />;
-  const samples = samplePages.list({ ...options, data: options.data?.sampleUsers ?? undefined });
+  const samples = samplePages.list(sampleQuery);
   // Each wait shows on the control that started it (LC1-A), and the preview spins only for what fills it.
   const saving = editor.working === "save", rereading = editor.working === "readCurrent", previewing = saving || editor.working === "preview";
   const confirmed = editor.confirmed ?? initial;
@@ -138,8 +141,8 @@ export function CatalogFiltersEditorPage({ scope, initial, latestDetail, onRefre
         <div ref={sampleField}><FormField label={t("catalogs.filters.sample")} error={fields["sampleUserId"]?.join(" ") ?? (attempted && needsSample && !sample ? t("catalogs.filters.sampleRequired") : undefined)}>
           <Picker label={t("catalogs.filters.sample")} value={sample?.id ?? null} placeholder={t("catalogs.filters.samplePlaceholder")} disabled={editor.busy || editor.requiresReview}
             options={samples.options.map(person => ({ id: person.id, label: person.name }))} selectedOptions={sample ? [{ id: sample.id, label: sample.name }] : undefined}
-            search={samplePages.search} onSearchChange={samplePages.onSearchChange} total={samples.total} loading={samples.loading} failed={samples.failed} onRetry={() => void options.refetch()}
-            onLoadMore={samples.onLoadMore} loadingMore={samples.loadingMore} pageSize={samples.pageSize}
+            search={samplePages.search} onSearchChange={samplePages.onSearchChange} total={samples.total} loading={samples.loading} failed={samples.failed} onRetry={() => void sampleQuery.refetch()}
+            onLoadMore={samples.onLoadMore} loadingMore={samples.loadingMore} pageSize={samples.pageSize} onOpenChange={setSamplesOpen}
             onChange={id => { const person = samples.options.find(item => item.id === id); if (person && person.id !== sample?.id) { setSample(person); editor.clearPreview(); } }} />
         </FormField></div>
         {previewing ? <Spinner /> : editor.previewResult && !editor.previewResult.exceedsLimit ? <>

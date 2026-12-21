@@ -2,7 +2,7 @@ import type { CatalogValueType } from "../catalogValues";
 import type { FormCulture } from "../model";
 import { ApiError } from "@/shared/api/ApiError";
 import { api } from "@/shared/api/httpClient";
-import { catalogId, readCatalog, readCatalogItems, readCatalogLookup, readCatalogLookupResult, readCatalogPage, readCatalogPresentationCheck, readCatalogSave, readCatalogFilterOptions, readCatalogFilterPreview, readCatalogFiltersSave, UnsupportedCatalogResponse } from "./catalogResponse";
+import { catalogId, readCatalog, readCatalogItems, readCatalogLookup, readCatalogLookupResult, readCatalogPage, readCatalogPresentationCheck, readCatalogSave, readCatalogFilterOptions, readCatalogFilterPreview, readCatalogFilterSamples, readCatalogFiltersSave, UnsupportedCatalogResponse } from "./catalogResponse";
 
 import type { CatalogFiltersBody } from "../catalogFilterDraft";
 import type { CatalogFieldBody } from "../catalogFields";
@@ -81,12 +81,17 @@ export async function fetchCatalogLookup(id: string, signal?: AbortSignal) {
 export const lookupCatalogParty = async (id: string, taxId: string, signal?: AbortSignal) =>
   readCatalogLookupResult(await api.post<unknown>(`/api/forms/catalogs/${catalogId(id)}/lookup`, { taxId }, { signal, cache: "no-store" }));
 
-export interface CatalogFilterOptionsQuery { readonly page: number; readonly pageSize: number; readonly search?: string; readonly sort?: "name" | "-name" }
+export interface CatalogFilterSamplesQuery { readonly page: number; readonly pageSize: number; readonly search?: string; readonly sort?: "name" | "-name" }
 export interface FiltersCatalogBody { readonly name: Readonly<Partial<Record<FormCulture, string>>>; readonly description: Readonly<Partial<Record<FormCulture, string>>>; readonly filters: CatalogFiltersBody; readonly requestId?: string }
 export interface CatalogFilterPreviewBody { readonly sampleUserId: string; readonly filters: CatalogFiltersBody }
-export async function fetchCatalogFilterOptions(query: CatalogFilterOptionsQuery, signal?: AbortSignal) {
+/** The columns of a Filters catalog, with the roles to filter by. */
+export async function fetchCatalogFilterOptions(signal?: AbortSignal) {
+  return readCatalogFilterOptions(await api.get<unknown>("/api/forms/catalog-filter-options", { signal }));
+}
+/** A page of the people to try a Filters catalog as, only for whoever manages catalogs. */
+export async function fetchCatalogFilterSamples(query: CatalogFilterSamplesQuery, signal?: AbortSignal) {
   const params = new URLSearchParams(Object.entries(query).filter(([, value]) => value !== undefined).map(([key, value]) => [key, String(value)]));
-  return readCatalogFilterOptions(await api.get<unknown>(`/api/forms/catalog-filter-options?${params}`, { signal }));
+  return readCatalogFilterSamples(await api.get<unknown>(`/api/forms/catalog-filter-samples?${params}`, { signal }));
 }
 export const previewCatalogFilters = async (body: CatalogFilterPreviewBody, signal?: AbortSignal) => readCatalogFilterPreview(await api.post<unknown>("/api/forms/catalog-previews", body, { signal }));
 export const createFiltersCatalog = async (body: FiltersCatalogBody, signal?: AbortSignal) => readCatalogFiltersSave(await api.post<unknown>("/api/forms/catalogs/filters", body, { signal }));

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
-import { checkCatalogPresentation, fetchCatalog, fetchCatalogItems, fetchCatalogLookup, fetchCatalogPage, type CatalogItemsQuery, type CatalogListQuery, fetchCatalogFilterOptions, type CatalogFilterOptionsQuery } from "../api/catalogs";
+import { checkCatalogPresentation, fetchCatalog, fetchCatalogItems, fetchCatalogLookup, fetchCatalogPage, type CatalogItemsQuery, type CatalogListQuery, fetchCatalogFilterOptions, fetchCatalogFilterSamples, type CatalogFilterSamplesQuery } from "../api/catalogs";
 import type { CatalogPresentation } from "../api/catalogResponse";
 import type { CatalogReadScope } from "./useCatalogDraftEditor";
 import { useUnobservedQueryCleanup } from "./useUnobservedQueryCleanup";
@@ -74,14 +74,22 @@ export function useCatalogPage(scope: CatalogReadScope, query: CatalogListQuery,
   return { ...list, data: list.data ?? (lastLoaded?.owner === owner ? lastLoaded.data : undefined) };
 }
 
-export function useCatalogFilterOptions(scope: CatalogReadScope, query: CatalogFilterOptionsQuery) {
-  const root = [...catalogScopeKey(scope), "filter-options"] as const;
+/** The columns of a Filters catalog, which its editor needs as it mounts. */
+export function useCatalogFilterOptions(scope: CatalogReadScope) {
+  const key = [...catalogScopeKey(scope), "filter-options"] as const;
+  useUnobservedQueryCleanup(key);
+  return useQuery({ queryKey: key, queryFn: ({ signal }) => fetchCatalogFilterOptions(signal), enabled: canRead(scope), gcTime: 0, meta: { errorOwner: "local" } });
+}
+/**
+ * The people to try a Filters catalog as, a page at a time and only while their list is open (`enabled`, R5); only whoever
+ * manages catalogs reads them. Another page or search of the same owner keeps the previous one in sight while it arrives.
+ */
+export function useCatalogFilterSamples(scope: CatalogReadScope, query: CatalogFilterSamplesQuery, enabled: boolean) {
+  const root = [...catalogScopeKey(scope), "filter-samples"] as const;
   useUnobservedQueryCleanup(root);
   const owner = JSON.stringify(root);
-  const [lastLoaded, setLastLoaded] = useState<{ owner: string; data: Awaited<ReturnType<typeof fetchCatalogFilterOptions>> } | null>(null);
-  const options = useQuery({ queryKey: [...root, query], queryFn: ({ signal }) => fetchCatalogFilterOptions(query, signal), enabled: canRead(scope),
+  return useQuery({ queryKey: [...root, query], queryFn: ({ signal }) => fetchCatalogFilterSamples(query, signal),
+    enabled: enabled && canRead(scope) && scope.permissions.includes("formcatalogs.manage"),
     placeholderData: (previous, previousQuery) => JSON.stringify(previousQuery?.queryKey.slice(0, root.length)) === owner ? keepPreviousData(previous) : undefined,
     gcTime: 0, meta: { errorOwner: "local" } });
-  if (options.data && !options.isPlaceholderData && (lastLoaded?.owner !== owner || lastLoaded.data !== options.data)) setLastLoaded({ owner, data: options.data });
-  return { ...options, data: options.data ?? (lastLoaded?.owner === owner ? lastLoaded.data : undefined) };
 }

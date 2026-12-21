@@ -8,4 +8,6 @@ export const proposalOptions = { source: "users", columns: [
  { key: "name", dataType: "text", canDisplay: true, canFilter: true, canSort: true, operators: ["eq"], choices: null },
  { key: "active", dataType: "boolean", canDisplay: true, canFilter: true, canSort: true, operators: ["eq"], choices: [{ key: "true", label: "Sí" }, { key: "false", label: "No" }] },
  { key: "role", dataType: "text", canDisplay: true, canFilter: true, canSort: true, operators: ["has"], choices: [{ key: proposalActorId, label: "Supervisor" }] }
- ], sampleUsers: { items: [{ id: proposalActorId, name: "Ana Pérez" }], page: 1, pageSize: 20, totalCount: 1, totalPages: 1, hasPrevious: false, hasNext: false } };
+ ] };
+// The people to try it as, which have their own page (R5).
+export const proposalSamples = { items: [{ id: proposalActorId, name: "Ana Pérez" }], page: 1, pageSize: 20, totalCount: 1, totalPages: 1, hasPrevious: false, hasNext: false };

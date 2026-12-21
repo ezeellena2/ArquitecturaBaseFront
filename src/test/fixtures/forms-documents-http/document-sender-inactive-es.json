@@ -1,1 +1,1 @@
-{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflicto","status":409,"detail":"Quien mandó el documento ya no está activo.","traceId":"00-cc0c4d1ae1156eb05c3e7d8ec02de6b2-992f42b66acb7ea1-01","code":"Forms.ReceivedDocument.SenderInactive"}
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflicto","status":409,"detail":"Quien mandó el documento ya no está activo.","traceId":"00-0ba602d6c803c9c7347708c877758b3a-74d0fd191aa4c674-01","code":"Forms.ReceivedDocument.SenderInactive"}

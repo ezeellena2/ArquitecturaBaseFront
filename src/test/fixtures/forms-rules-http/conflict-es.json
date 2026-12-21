@@ -1,1 +1,1 @@
-{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflicto","status":409,"detail":"Las reglas cambiaron. Recargá la revisión vigente antes de guardar.","traceId":"00-619ce10bb2fd28d40c48b9d6ea63d1d9-4fa3952659997ea9-01","code":"Forms.Rule.RevisionConflict"}
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflicto","status":409,"detail":"Las reglas cambiaron. Recargá la revisión vigente antes de guardar.","traceId":"00-91f1d9094511068f038e8ed1a9f069aa-d4065f8b78b5a0c4-01","code":"Forms.Rule.RevisionConflict"}

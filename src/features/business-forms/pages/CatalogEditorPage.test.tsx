@@ -13,8 +13,6 @@ import { recordRequests } from "@/test/mocks/requestRecorder";
 import * as notifications from "@/shared/ui/notifications";
 import { notify } from "@/shared/ui/notifications";
 import { hasUnsavedChanges } from "@/shared/hooks/useUnsavedChangesGuard";
-import capturedOptionsRaw from "@/test/fixtures/catalogs-http/filters/options.json?raw";
-import { readCatalogFilterOptions } from "../api/catalogResponse";
 import * as catalogImports from "../api/catalogImports";
 import { catalogImportPreviewFixture } from "@/test/catalogImportFixtures";
 import { assistantImportState } from "../assistantImport";
@@ -1093,14 +1091,19 @@ describe("Manual catalog page with synthetic current DTO responses", () => {
 });
 
 const filtersDetail = { ...initial, kind: "Filters", filters: { textColumn: "name", detailColumn: "role", conditions: [], excludeRecipient: true, sortColumn: "name", sortDescending: false }, fields: null, presentation: null, presentationCheck: null };
+const filterColumns = { source: "users", columns: [
+  { key: "name", dataType: "text", canDisplay: true, canFilter: true, canSort: true, operators: ["contains", "equals"], choices: null },
+  { key: "role", dataType: "text", canDisplay: true, canFilter: true, canSort: true, operators: ["has"], choices: [{ key: "01990000-0000-7000-8000-000000000601", label: "Operario" }] },
+  { key: "active", dataType: "boolean", canDisplay: true, canFilter: true, canSort: true, operators: ["equals"], choices: [{ key: "true", label: "Active" }, { key: "false", label: "Inactive" }] },
+] };
 function filterSetup(permissions = ["formcatalogs.read", "formcatalogs.manage"]) {
   setup(permissions);
-  server.use(http.get("/api/forms/catalogs/" + id, () => HttpResponse.json(filtersDetail)), http.get("/api/forms/catalog-filter-options", () => HttpResponse.json({ source: "users", columns: [
-    { key: "name", dataType: "text", canDisplay: true, canFilter: true, canSort: true, operators: ["contains", "equals"], choices: null },
-    { key: "role", dataType: "text", canDisplay: true, canFilter: true, canSort: true, operators: ["has"], choices: [{ key: "01990000-0000-7000-8000-000000000601", label: "Operario" }] },
-    { key: "active", dataType: "boolean", canDisplay: true, canFilter: true, canSort: true, operators: ["equals"], choices: [{ key: "true", label: "Active" }, { key: "false", label: "Inactive" }] }
-  ], sampleUsers: permissions.includes("formcatalogs.manage") ? { items: [{ id: itemId, name: "Ana" }], page: 1, pageSize: 20, totalCount: 1, totalPages: 1, hasPrevious: false, hasNext: false } : null })));
+  server.use(http.get("/api/forms/catalogs/" + id, () => HttpResponse.json(filtersDetail)), http.get("/api/forms/catalog-filter-options", () => HttpResponse.json(filterColumns)),
+    http.get("/api/forms/catalog-filter-samples", () => HttpResponse.json(samplePage([{ id: itemId, name: "Ana" }]))));
 }
+// A page of the sample people, which have their own route (R5, AB-362).
+const samplePage = (items: { id: string; name: string }[], page = 1, totalCount = items.length) =>
+  ({ items, page, pageSize: 20, totalCount, totalPages: Math.ceil(totalCount / 20), hasPrevious: page > 1, hasNext: page * 20 < totalCount });
 async function selectSample() { await pick(await screen.findByRole("button", { name: /^Como si lo recibiera/ }), "Ana"); }
 // The sample people are the only piece to choose (DS1-A): its list opens with the keyboard and searches inside.
 async function openSamples() {
@@ -1282,13 +1285,32 @@ it("edits fixed Users filters without source availability flags", async () => {
   expect(screen.getByRole("button", { name: "Guardar" })).toBeEnabled();
 });
 
+// R5 (AB-362): the columns arrive with the page; the sample people, twenty at a time and only once their list opens.
+it("asks for the sample people only when their list opens, twenty at a time", async () => {
+  filterSetup(); const asked: string[] = [];
+  server.use(
+    http.get("/api/forms/catalog-filter-options", ({ request }) => { asked.push("options" + new URL(request.url).search); return HttpResponse.json(filterColumns); }),
+    http.get("/api/forms/catalog-filter-samples", ({ request }) => {
+      const params = new URL(request.url).searchParams;
+      asked.push("samples " + params.get("page") + "/" + params.get("pageSize"));
+      return HttpResponse.json(samplePage([{ id: itemId, name: "Ana" }]));
+    }));
+  await mount("/catalogos/" + id);
+  await screen.findByRole("button", { name: /^Texto de cada opción / });
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 50)); });
+  expect(asked).toEqual(["options"]);
+  const list = await openSamples();
+  expect(await within(list).findByRole("option", { name: "Ana" })).toBeInTheDocument();
+  expect(asked).toEqual(["options", "samples 1/20"]);
+});
+
 it("keeps sample search focused and enabled while its next page is loading", async () => {
-  filterSetup(); const options = readCatalogFilterOptions(JSON.parse(capturedOptionsRaw));
+  filterSetup();
   let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; }); let searches = 0;
-  server.use(http.get("/api/forms/catalog-filter-options", async ({ request }) => {
-    if (!new URL(request.url).searchParams.get("search")) return HttpResponse.json(options);
+  server.use(http.get("/api/forms/catalog-filter-samples", async ({ request }) => {
+    if (!new URL(request.url).searchParams.get("search")) return HttpResponse.json(samplePage([{ id: itemId, name: "Ana" }]));
     searches++; await gate;
-    return HttpResponse.json({ ...options, sampleUsers: { items: [{ id: itemId, name: "Persona buscada" }], page: 1, pageSize: 20, totalCount: 1, totalPages: 1, hasPrevious: false, hasNext: false } });
+    return HttpResponse.json(samplePage([{ id: itemId, name: "Persona buscada" }]));
   }));
   await mount("/catalogos/" + id); const user = userEvent.setup(); const list = await openSamples();
   const input = screen.getByRole("combobox", { name: "Buscar en Como si lo recibiera" });
@@ -1305,12 +1327,12 @@ it("keeps sample search focused and enabled while its next page is loading", asy
 });
 
 it("says in their list that the sample people failed and reads them again with «Reintentar»", async () => {
-  filterSetup(); const options = readCatalogFilterOptions(JSON.parse(capturedOptionsRaw)); let fail = false, release: (() => void) | undefined;
-  server.use(http.get("/api/forms/catalog-filter-options", async ({ request }) => {
-    if (!new URL(request.url).searchParams.get("search")) return HttpResponse.json(options);
+  filterSetup(); let fail = false, release: (() => void) | undefined;
+  server.use(http.get("/api/forms/catalog-filter-samples", async ({ request }) => {
+    if (!new URL(request.url).searchParams.get("search")) return HttpResponse.json(samplePage([{ id: itemId, name: "Ana" }]));
     if (fail) return HttpResponse.json({}, { status: 503 });
     await new Promise<void>(resolve => { release = resolve; });
-    return HttpResponse.json(options);
+    return HttpResponse.json(samplePage([{ id: itemId, name: "Ana" }]));
   }));
   await mount("/catalogos/" + id); const user = userEvent.setup(); const list = await openSamples();
   fail = true; await user.type(screen.getByRole("combobox", { name: "Buscar en Como si lo recibiera" }), "Ana");
@@ -1326,8 +1348,8 @@ it("says in their list that the sample people failed and reads them again with �
 
  it("preserves the filters editor and its draft when sample search fails", async () => {
   filterSetup();
-  server.use(http.get("/api/forms/catalog-filter-options", ({ request }) => new URL(request.url).searchParams.get("search")
-    ? HttpResponse.json({}, { status: 503 }) : HttpResponse.json(readCatalogFilterOptions(JSON.parse(capturedOptionsRaw)))));
+  server.use(http.get("/api/forms/catalog-filter-samples", ({ request }) => new URL(request.url).searchParams.get("search")
+    ? HttpResponse.json({}, { status: 503 }) : HttpResponse.json(samplePage([{ id: itemId, name: "Ana" }]))));
   await mount("/catalogos/" + id); const user = userEvent.setup();
   const text = await screen.findByRole("button", { name: /^Texto de cada opción / });
   const detail = screen.getByRole("button", { name: /^Detalle / });
@@ -1459,10 +1481,9 @@ it.each([false,true].flatMap(filters=>["network",500,503].map(failure=>({filters
 
 it("keeps the sample people of the next page when its initial search is unchanged", async () => {
   filterSetup();
-  const options = readCatalogFilterOptions(JSON.parse(capturedOptionsRaw));
-  server.use(http.get("/api/forms/catalog-filter-options", ({request}) => {
+  server.use(http.get("/api/forms/catalog-filter-samples", ({request}) => {
     const page = Number(new URL(request.url).searchParams.get("page") ?? 1);
-    return HttpResponse.json({...options,sampleUsers:{items:[{id:page===1 ? itemId : "01990000-0000-7000-8000-000000000999",name:page===1 ? "Primera persona" : "Segunda persona"}],page,pageSize:20,totalCount:21,totalPages:2,hasPrevious:page>1,hasNext:page===1}});
+    return HttpResponse.json(samplePage([{id:page===1 ? itemId : "01990000-0000-7000-8000-000000000999",name:page===1 ? "Primera persona" : "Segunda persona"}], page, 21));
   }));
   await mount("/catalogos/" + id);
   const list = await openSamples();
@@ -1473,11 +1494,11 @@ it("keeps the sample people of the next page when its initial search is unchange
 });
 
 it("says it loads on «Mostrar N más» while the next sample people are read", async () => {
-  filterSetup(); const options = readCatalogFilterOptions(JSON.parse(capturedOptionsRaw)); let release: (() => void) | undefined;
-  server.use(http.get("/api/forms/catalog-filter-options", async ({ request }) => {
+  filterSetup(); let release: (() => void) | undefined;
+  server.use(http.get("/api/forms/catalog-filter-samples", async ({ request }) => {
     const page = Number(new URL(request.url).searchParams.get("page") ?? 1);
     if (page === 2) await new Promise<void>(resolve => { release = resolve; });
-    return HttpResponse.json({ ...options, sampleUsers: { items: [{ id: page === 1 ? itemId : "01990000-0000-7000-8000-000000000999", name: page === 1 ? "Primera persona" : "Segunda persona" }], page, pageSize: 20, totalCount: 21, totalPages: 2, hasPrevious: page > 1, hasNext: page === 1 } });
+    return HttpResponse.json(samplePage([{ id: page === 1 ? itemId : "01990000-0000-7000-8000-000000000999", name: page === 1 ? "Primera persona" : "Segunda persona" }], page, 21));
   }));
   await mount("/catalogos/" + id);
   const list = await openSamples();

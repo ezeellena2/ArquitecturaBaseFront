@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readCatalog, readCatalogFilterOptions, readCatalogFilterPreview, readCatalogItems, readCatalogPage, readCatalogPresentationCheck } from "./catalogResponse";
+import { readCatalog, readCatalogFilterOptions, readCatalogFilterPreview, readCatalogFilterSamples, readCatalogItems, readCatalogPage, readCatalogPresentationCheck } from "./catalogResponse";
 
 // Synthetic responses from the current .NET DTOs; real K4 exports qualify the contract at closure.
 const id = "01990000-0000-7000-8000-000000000020";
@@ -24,10 +24,13 @@ const columns = [{ key: "role", dataType: "text", canDisplay: true, canFilter: t
     const unavailable = { ...catalog, kind: "Filters", filters: { ...filters, textColumn: "retiredColumn" }, unavailableReasonCode: "Forms.Catalog.FilterInvalid", fields: null, presentation: null, presentationCheck: null };
     expect(readCatalog(unavailable)).toEqual(unavailable);
   });
-  it("reads permitted columns and paged sample people without inventing role identities", () => {
-    const response = { source: "users", columns, sampleUsers: { items: [{ id, name: "Ana Pérez" }], page: 2, pageSize: 1, totalCount: 3, totalPages: 3, hasPrevious: true, hasNext: true } };
+  it("reads the permitted columns without inventing role identities, and the sample people apart, a page at a time", () => {
+    const response = { source: "users", columns };
     expect(readCatalogFilterOptions(response)).toEqual(response);
-    expect(readCatalogFilterOptions({ ...response, sampleUsers: null }).sampleUsers).toBeNull();
+    // The people have their own route (R5): options that still bring them are another contract.
+    expect(() => readCatalogFilterOptions({ ...response, sampleUsers: null })).toThrow();
+    const samples = { items: [{ id, name: "Ana Pérez" }], page: 2, pageSize: 1, totalCount: 3, totalPages: 3, hasPrevious: true, hasNext: true };
+    expect(readCatalogFilterSamples(samples)).toEqual(samples);
   });
   it("reads preview items and the explicit limit result", () => {
     const response = { items: [{ id, text: "Ana Pérez", detail: null, canSend:true }], totalCount: 1, exceedsLimit: false };

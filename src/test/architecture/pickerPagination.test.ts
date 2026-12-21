@@ -11,11 +11,7 @@ type PickerRule = "eager-infinite-pagination" | "unbounded-picker-loading" | "re
  * R5, desplegables de a 20 (paso 16 de la revisión integral del 12/12, AB-349): lo que ya violaba una regla cuando se escribió,
  * por archivo y con su ticket. Si un archivo listado deja de violar su regla, el test falla para que la entrada no quede abierta.
  */
-const KNOWN_PICKER_DEBT: Readonly<Record<string, { rule: PickerRule; ticket: `AB-${number}` }>> = {
-  // La persona de muestra de los filtros de un catálogo llega en `filters/options`, que la página pide al montarse por las columnas.
-  // Pedirla recién al abrir la lista exige que el back la sirva aparte.
-  "features/business-forms/pages/CatalogFiltersEditorPage.tsx": { rule: "remote-picker-without-open", ticket: "AB-362" },
-};
+const KNOWN_PICKER_DEBT: Readonly<Record<string, { rule: PickerRule; ticket: `AB-${number}` }>> = {};
 
 const PAGE_SIZE = 20;
 /** Lo que pide la página siguiente: el de TanStack Query y el de `Picker`. */

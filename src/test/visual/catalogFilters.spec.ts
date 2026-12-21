@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import seedOptions from "../fixtures/catalogs-http/filters/options.json" with { type: "json" };
+import seedSamples from "../fixtures/catalogs-http/filters/samples.json" with { type: "json" };
 import seedDetail from "../fixtures/catalogs-http/filters/detail.json" with { type: "json" };
 import seedPreviewRequest from "../fixtures/catalogs-http/filters/preview-request.json" with { type: "json" };
 import seedPreview from "../fixtures/catalogs-http/filters/preview.json" with { type: "json" };
@@ -18,7 +18,7 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
       await page.evaluate(() => document.fonts.ready);
     };
     const geometry = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    const sample = async () => { await page.getByRole("button", { name: new RegExp("^" + label("Como si lo recibiera", "As if received by")) }).click(); await page.getByRole("listbox", { name: label("Como si lo recibiera", "As if received by"), exact: true }).getByRole("option", { name: seedOptions.sampleUsers.items.find(person => person.id === seedPreviewRequest.sampleUserId)!.name, exact: true }).click(); };
+    const sample = async () => { await page.getByRole("button", { name: new RegExp("^" + label("Como si lo recibiera", "As if received by")) }).click(); await page.getByRole("listbox", { name: label("Como si lo recibiera", "As if received by"), exact: true }).getByRole("option", { name: seedSamples.items.find(person => person.id === seedPreviewRequest.sampleUserId)!.name, exact: true }).click(); };
     await enter("/catalogos");
     // The origin is the button of the bar of the piece to choose (2026-11-22): it says the chosen one, without counts.
     await expect(page.getByRole("button", { name: label("De dónde salen Todos", "Where options come from All"), exact: true })).toBeVisible();
@@ -46,7 +46,7 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
       await page.evaluate(() => document.fonts.ready);
     };
     const geometry = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    const sample = async () => { await page.getByRole("button", { name: new RegExp("^" + label("Como si lo recibiera", "As if received by")) }).click(); await page.getByRole("listbox", { name: label("Como si lo recibiera", "As if received by"), exact: true }).getByRole("option", { name: seedOptions.sampleUsers.items.find(person => person.id === seedPreviewRequest.sampleUserId)!.name, exact: true }).click(); };
+    const sample = async () => { await page.getByRole("button", { name: new RegExp("^" + label("Como si lo recibiera", "As if received by")) }).click(); await page.getByRole("listbox", { name: label("Como si lo recibiera", "As if received by"), exact: true }).getByRole("option", { name: seedSamples.items.find(person => person.id === seedPreviewRequest.sampleUserId)!.name, exact: true }).click(); };
     await enter("/catalogos/" + visualCatalogId);
     await expect(page.getByRole("button", { name: label("Guardar", "Save"), exact: true })).toBeDisabled();
     // DS1-A: the sample people are the only piece to choose: «Mostrar N más» reads the next ones inside the list, and its search
@@ -79,7 +79,7 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
       await page.evaluate(() => document.fonts.ready);
     };
     const geometry = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    const sample = async () => { await page.getByRole("button", { name: new RegExp("^" + label("Como si lo recibiera", "As if received by")) }).click(); await page.getByRole("listbox", { name: label("Como si lo recibiera", "As if received by"), exact: true }).getByRole("option", { name: seedOptions.sampleUsers.items.find(person => person.id === seedPreviewRequest.sampleUserId)!.name, exact: true }).click(); };
+    const sample = async () => { await page.getByRole("button", { name: new RegExp("^" + label("Como si lo recibiera", "As if received by")) }).click(); await page.getByRole("listbox", { name: label("Como si lo recibiera", "As if received by"), exact: true }).getByRole("option", { name: seedSamples.items.find(person => person.id === seedPreviewRequest.sampleUserId)!.name, exact: true }).click(); };
     await enter("/catalogos/" + visualCatalogId, "catalogs-filters-conflict"); await sample();
     await page.getByRole("textbox", { name: label("Nombre", "Name"), exact: true }).fill("Mi borrador");
     await page.getByRole("button", { name: label("Guardar", "Save"), exact: true }).click();
@@ -119,7 +119,7 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
       await page.evaluate(() => document.fonts.ready);
     };
     const geometry = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    const sample = async () => { await page.getByRole("button", { name: new RegExp("^" + label("Como si lo recibiera", "As if received by")) }).click(); await page.getByRole("listbox", { name: label("Como si lo recibiera", "As if received by"), exact: true }).getByRole("option", { name: seedOptions.sampleUsers.items.find(person => person.id === seedPreviewRequest.sampleUserId)!.name, exact: true }).click(); };
+    const sample = async () => { await page.getByRole("button", { name: new RegExp("^" + label("Como si lo recibiera", "As if received by")) }).click(); await page.getByRole("listbox", { name: label("Como si lo recibiera", "As if received by"), exact: true }).getByRole("option", { name: seedSamples.items.find(person => person.id === seedPreviewRequest.sampleUserId)!.name, exact: true }).click(); };
     await enter("/catalogos/" + visualCatalogId, "catalogs-filters-read");
     await expect(page.getByRole("button", { name: new RegExp("^" + label("Texto de cada opción", "Option text") + " ") })).toBeDisabled(); await expect(page.getByRole("button", { name: label("Guardar", "Save"), exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: new RegExp("^" + label("Como si lo recibiera", "As if received by")) })).toHaveCount(0);
@@ -140,7 +140,7 @@ for (const language of ["es","en"] as const) for (const width of [1440,390,320])
     const es=language==="es";
     await page.goto("/src/test/visual/index.html?"+new URLSearchParams({screen:"/catalogos/"+visualCatalogId,lang:language,scenario:"catalogs-filters-long"}));
     await page.getByRole("button",{name:new RegExp("^"+(es?"Como si lo recibiera":"As if received by"))}).click();
-    await page.getByRole("option",{name:seedOptions.sampleUsers.items.find(person=>person.id===seedPreviewRequest.sampleUserId)!.name,exact:true}).click();
+    await page.getByRole("option",{name:seedSamples.items.find(person=>person.id===seedPreviewRequest.sampleUserId)!.name,exact:true}).click();
     await page.getByRole("button",{name:es?"Probar":"Test",exact:true}).click();
     await expect(page.getByText("Long display name that exceeds WhatsApp limits",{exact:true})).toBeVisible();
     const warning=page.getByText(es?"No entra en WhatsApp: máximo 30 caracteres de texto y 300 de detalle.":"Does not fit in WhatsApp: up to 30 characters of text and 300 of detail.",{exact:true});

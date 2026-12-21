@@ -260,7 +260,7 @@ describe("BC1-A · Deleting an unused catalog", () => {
     const deletedBodies: unknown[] = [];
     server.use(
       http.get("/api/forms/catalogs/" + filtersId, () => HttpResponse.json(filtersDetail)),
-      http.get("/api/forms/catalog-filter-options", () => HttpResponse.json({ source: "users", columns: [], sampleUsers: null })),
+      http.get("/api/forms/catalog-filter-options", () => HttpResponse.json({ source: "users", columns: [] })),
       http.get("/api/forms/catalogs", () => HttpResponse.json({
         items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0, hasPrevious: false, hasNext: false,
         filterCounts: { byKind: { all: 0, manual: 0, filters: 0 } },

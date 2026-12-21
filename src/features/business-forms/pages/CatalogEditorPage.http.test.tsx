@@ -9,10 +9,11 @@ import { queryClient } from "@/shared/api/queryClient";
 import i18n from "@/shared/i18n";
 import { server } from "@/test/mocks/server";
 import capturedOptionsRaw from "@/test/fixtures/catalogs-http/filters/options.json?raw";
+import capturedSamplesRaw from "@/test/fixtures/catalogs-http/filters/samples.json?raw";
 import capturedDetailRaw from "@/test/fixtures/catalogs-http/filters/detail.json?raw";
 import capturedPreviewRequest from "@/test/fixtures/catalogs-http/filters/preview-request.json";
 import capturedPreviewRaw from "@/test/fixtures/catalogs-http/filters/preview.json?raw";
-import { readCatalog, readCatalogFilterOptions, readCatalogFilterPreview } from "../api/catalogResponse";
+import { readCatalog, readCatalogFilterOptions, readCatalogFilterPreview, readCatalogFilterSamples } from "../api/catalogResponse";
 import { CatalogEditorPage } from "./CatalogEditorPage";
 
 vi.mock("react-oidc-context", async () => ({ ...await vi.importActual<typeof import("react-oidc-context")>("react-oidc-context"), useAuth: () => ({ isAuthenticated: true, isLoading: false, user: { access_token: "test" } }) }));
@@ -33,12 +34,12 @@ function setup() {
 beforeEach(async () => { queryClient.clear(); await i18n.changeLanguage("es"); });
 afterEach(() => { cleanup(); queryClient.clear(); });
 // It opens the whole editor and fills each condition: with the full suite or the backend running it went past the 5 s.
-it("renders unchanged real K4 detail/options and the result of the captured preview request", async () => {
+it("renders unchanged real K4 detail/options/samples and the result of the captured preview request", async () => {
   setup(); const detail = readCatalog(JSON.parse(capturedDetailRaw)); const options = readCatalogFilterOptions(JSON.parse(capturedOptionsRaw)); const preview = readCatalogFilterPreview(JSON.parse(capturedPreviewRaw));
-  const person = options.sampleUsers!.items.find(person => person.id === capturedPreviewRequest.sampleUserId)!;
+  const person = readCatalogFilterSamples(JSON.parse(capturedSamplesRaw)).items.find(person => person.id === capturedPreviewRequest.sampleUserId)!;
   const json = (body: string) => new HttpResponse(body, { headers: { "content-type": "application/json" } });
   const received: unknown[] = [];
-  server.use(http.get("/api/forms/catalogs/" + detail.id, () => json(capturedDetailRaw)), http.get("/api/forms/catalog-filter-options", () => json(capturedOptionsRaw)), http.post("/api/forms/catalog-previews", async ({ request }) => { received.push(await request.json()); return json(capturedPreviewRaw); }));
+  server.use(http.get("/api/forms/catalogs/" + detail.id, () => json(capturedDetailRaw)), http.get("/api/forms/catalog-filter-options", () => json(capturedOptionsRaw)), http.get("/api/forms/catalog-filter-samples", () => json(capturedSamplesRaw)), http.post("/api/forms/catalog-previews", async ({ request }) => { received.push(await request.json()); return json(capturedPreviewRaw); }));
   await mount("/catalogos/" + detail.id); const user = userEvent.setup();
   expect(await screen.findByRole("textbox", { name: "Nombre" })).toHaveValue(detail.name.es);
   // The Picker opens with the keyboard and chooses by the option's name: the page names the columns and the comparisons, and the

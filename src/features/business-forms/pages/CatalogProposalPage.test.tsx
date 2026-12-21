@@ -10,7 +10,7 @@ import { queryClient } from "@/shared/api/queryClient";
 import i18n from "@/shared/i18n";
 import { notify } from "@/shared/ui/notifications";
 import { server } from "@/test/mocks/server";
-import { proposalCatalog, proposalCatalogId as id, proposalActorId as actor, proposalOptions } from "@/test/mocks/catalogProposal";
+import { proposalCatalog, proposalCatalogId as id, proposalActorId as actor, proposalOptions, proposalSamples } from "@/test/mocks/catalogProposal";
 import { CatalogEditorPage } from "./CatalogEditorPage";
 vi.mock("react-oidc-context", async () => ({ ...await vi.importActual<typeof import("react-oidc-context")>("react-oidc-context"), useAuth: () => ({ isAuthenticated: true, isLoading: false, user: { access_token: "test" } }) }));
 vi.mock("@/shared/ui/notifications", async () => ({ ...await vi.importActual<typeof import("@/shared/ui/notifications")>("@/shared/ui/notifications"), notify: vi.fn() }));
@@ -23,7 +23,8 @@ async function mount(permissions = ["formcatalogs.read", "formcatalogs.manage"],
  await i18n.changeLanguage(culture);
  server.use(http.get("/api/me", () => HttpResponse.json({ id: operator, displayName: "Laura", email: "laura@example.com", emailConfirmed: true, phoneNumber: null, formattedPhoneNumber: null, maskedPhoneNumber: null, phoneNumberConfirmed: false, hasGoogleLogin: false, culture, timeZoneId: "America/Argentina/Buenos_Aires", lastLoginAtUtc: null, roles: [], permissions })),
  http.get("/api/forms/catalogs/" + id, () => HttpResponse.json(current)),
- http.get("/api/forms/catalog-filter-options", () => HttpResponse.json({ ...proposalOptions, sampleUsers: permissions.includes("formcatalogs.manage") ? proposalOptions.sampleUsers : null })),
+ http.get("/api/forms/catalog-filter-options", () => HttpResponse.json(proposalOptions)),
+ http.get("/api/forms/catalog-filter-samples", () => permissions.includes("formcatalogs.manage") ? HttpResponse.json(proposalSamples) : HttpResponse.json({ code: "Forms.Definition.Forbidden" }, { status: 403 })),
  http.post("/api/forms/catalog-previews", () => HttpResponse.json({ items: [{ id: actor, text: "Ana Pérez", detail: "Supervisor", canSend: true }], totalCount: 1, exceedsLimit: false })),
  http.post("/api/forms/catalogs/" + id + "/proposal/approve", async ({ request }) => { writes.push(await request.json()); current = approved(); return HttpResponse.json({ catalog: current, itemIdentityMap: {}, fieldIdentityMap: {} }); }),
  http.post("/api/forms/catalogs/" + id + "/proposal/discard", async ({ request }) => { discarded.push(await request.json()); current = { ...current, revision: current.revision + 1, proposal: { ...current.proposal, state: "Discarded", decidedBy: { userId: operator, displayName: "Laura" }, decidedAtUtc: "2026-10-17T13:00:00Z" } }; return HttpResponse.json(current); }));

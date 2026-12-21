@@ -1,5 +1,6 @@
 import { createCatalogImportVisualStore } from "./catalogImportVisualFixtures";
 import filterOptions from "../fixtures/catalogs-http/filters/options.json" with { type: "json" };
+import filterSamples from "../fixtures/catalogs-http/filters/samples.json" with { type: "json" };
 import filterPreview from "../fixtures/catalogs-http/filters/preview.json" with { type: "json" };
 import filterPreviewRequest from "../fixtures/catalogs-http/filters/preview-request.json" with { type: "json" };
 import type { FiltersCatalogBody, CatalogFilterPreviewBody } from "@/features/business-forms/api/catalogs";
@@ -144,7 +145,7 @@ function createFiltersFixtureStore(culture: "es" | "en", scenario: string) {
   const missingRole = scenario === "catalogs-filters-missing-role";
   if (missingRole) catalog = { ...catalog, filters: { ...filterPreviewRequest.filters, conditions: [{ column: "role", operator: "has", value: "01990000-0000-7000-8000-000000000699" }] } };
   let conflict = scenario === "catalogs-filters-conflict";
-  const people = [...filterOptions.sampleUsers.items, ...Array.from({ length: 22 }, (_, index) => ({ id: "01990000-0000-7000-8000-" + String(index + 200).padStart(12, "0"), name: "Persona de muestra " + String(index + 1).padStart(2, "0") }))];
+  const people = [...filterSamples.items, ...Array.from({ length: 22 }, (_, index) => ({ id: "01990000-0000-7000-8000-" + String(index + 200).padStart(12, "0"), name: "Persona de muestra " + String(index + 1).padStart(2, "0") }))];
   const writes: { method: string; body: FiltersCatalogBody & { expectedRevision?: number; isActive?: boolean } }[] = [];
   const previews: CatalogFilterPreviewBody[] = []; const reads: string[] = [];
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -153,10 +154,16 @@ function createFiltersFixtureStore(culture: "es" | "en", scenario: string) {
     const url = new URL(request.url);
     if (url.pathname === "/api/forms/catalog-filter-options") {
       reads.push(url.pathname + url.search);
-      const rows = people.filter(person => person.name.toLowerCase().includes((url.searchParams.get("search") ?? "").toLowerCase()));
       const options: CatalogFilterOptions = { source: "users",
-        columns: filterOptions.columns.map(column => ({ ...column, choices: column.key === "active" ? [{ key: "true", label: culture === "es" ? "Activo" : "Active" }, { key: "false", label: culture === "es" ? "Inactivo" : "Inactive" }] : column.choices })), sampleUsers: !readOnly ? paged(rows, url.searchParams) : null };
+        columns: filterOptions.columns.map(column => ({ ...column, choices: column.key === "active" ? [{ key: "true", label: culture === "es" ? "Activo" : "Active" }, { key: "false", label: culture === "es" ? "Inactivo" : "Inactive" }] : column.choices })) };
       return json(options);
+    }
+    // The sample people have their own page, which only whoever manages catalogs reads (R5).
+    if (url.pathname === "/api/forms/catalog-filter-samples") {
+      reads.push(url.pathname + url.search);
+      if (readOnly) return json({ code: "Authorization.Forbidden" }, 403);
+      const rows = people.filter(person => person.name.toLowerCase().includes((url.searchParams.get("search") ?? "").toLowerCase()));
+      return json(paged(rows, url.searchParams));
     }
     if (url.pathname === "/api/forms/catalog-previews") {
       const body = await request.json() as CatalogFilterPreviewBody; previews.push(body);

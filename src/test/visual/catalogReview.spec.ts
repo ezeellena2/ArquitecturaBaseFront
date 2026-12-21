@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { visualCatalogId } from "./catalogFixtures";
-import filterOptions from "../fixtures/catalogs-http/filters/options.json" with { type: "json" };
+import filterSamples from "../fixtures/catalogs-http/filters/samples.json" with { type: "json" };
 
 for (const language of ["es", "en"] as const) for (const width of [1440, 390, 320]) {
   for (const filters of [false, true]) test(`Catalog lifecycle ${filters ? "Filters" : "Manual"} ${language} ${width}`, async ({ page }, info) => {
@@ -25,7 +25,7 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
     await page.getByRole("dialog").getByRole("button", { name: label("Reactivar", "Reactivate"), exact: true }).click();
     if (filters) {
       await page.getByRole("button", { name: new RegExp("^" + label("Como si lo recibiera", "As if received by")) }).click();
-      await page.getByRole("option", { name: filterOptions.sampleUsers.items[0]!.name, exact: true }).click();
+      await page.getByRole("option", { name: filterSamples.items[0]!.name, exact: true }).click();
     }
     await page.getByRole("button", { name: label("Guardar", "Save"), exact: true }).click();
     await expect(page.getByText(label("Cambios sin guardar", "Unsaved changes"), { exact: true })).toHaveCount(0);

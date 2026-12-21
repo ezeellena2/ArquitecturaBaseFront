@@ -54,7 +54,8 @@ const proposal = z.strictObject({
   .refine(value => (value.originalProposal === undefined) !== (value.manual === undefined));
 const filterColumn = z.strictObject({ key: z.string(), dataType: z.string(), canDisplay: z.boolean(), canFilter: z.boolean(), canSort: z.boolean(), operators: z.array(z.string()), choices: z.array(z.strictObject({ key: z.string(), label: z.string() })).nullable() });
 const sampleUsers = z.strictObject({ items: z.array(z.strictObject({ id: guid, name: z.string() })), page: z.number().int().min(1), pageSize: z.number().int().min(1).max(100), totalCount: count, totalPages: count, hasPrevious: z.boolean(), hasNext: z.boolean() });
-const filterOptions = z.strictObject({ source: z.literal("users"), columns: z.array(filterColumn), sampleUsers: sampleUsers.nullable() });
+// The columns of a Filters catalog; its sample people have their own page (`catalog-filter-samples`, R5).
+const filterOptions = z.strictObject({ source: z.literal("users"), columns: z.array(filterColumn) });
 const filterPreview = z.strictObject({ items: z.array(z.strictObject({ id: guid, text: z.string(), detail: z.string().nullable(), canSend: z.boolean() })), totalCount: count, exceedsLimit: z.boolean() });
 // An External catalog (one an installed module keeps, read-only) says when its source last answered and its last failure, with
 // its stable code; a successful read clears the failure. The others do not bring it.
@@ -155,6 +156,7 @@ export type CatalogPresentation = FormCatalogPresentation;
 export type CatalogPresentationCheck = z.infer<typeof catalogPresentationCheckSchema>;
 
 export const readCatalogFilterOptions = (value: unknown) => read(filterOptions, value);
+export const readCatalogFilterSamples = (value: unknown) => read(sampleUsers, value);
 export const readCatalogFilterPreview = (value: unknown) => read(filterPreview, value);
 export type CatalogFilterOptions = z.infer<typeof filterOptions>;
 export type CatalogFilterPreview = z.infer<typeof filterPreview>;
