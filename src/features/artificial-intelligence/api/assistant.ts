@@ -75,6 +75,8 @@ const turn = z.object({
     .object({
       inputTokens: z.number().int().nullable(),
       outputTokens: z.number().int().nullable(),
+      cachedInputTokens: z.number().int().nullable(),
+      cacheWriteTokens: z.number().int().nullable(),
       audioSeconds: z.number().nullable(),
     })
     .nullable(),

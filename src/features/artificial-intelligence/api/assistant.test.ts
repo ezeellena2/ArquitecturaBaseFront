@@ -35,7 +35,7 @@ const turn = {
     },
   ],
   failure: null,
-  usage: { inputTokens: 20, outputTokens: 4, audioSeconds: null },
+  usage: { inputTokens: 20, outputTokens: 4, cachedInputTokens: null, cacheWriteTokens: null, audioSeconds: null },
   culture: "es",
   timeZoneId: "America/Argentina/Buenos_Aires",
   submittedAtUtc: "2026-10-04T12:00:00Z",
