@@ -2,9 +2,11 @@
 
 Elegidas por el usuario el 2026-12-13, las recomendadas en CC-D1 a CC-D10 («Sí, las A») y en CC8 («Sí, la A»). Este documento congela lo elegido
 para las pantallas: el editor de formularios, el chat del operador y lo que ve la persona en WhatsApp cuando completa un formulario conversando, sin
-abrir el formulario de WhatsApp. Las reglas, la tabla de lo que se carga y las etapas están en el
-[plan](../../../ArquitecturaBase/docs/plans/formularios/README.md#carga-conversacional-con-resumen--decidida-2026-12-13), con
-la [enmienda del ADR 0034](../../../ArquitecturaBase/docs/decisions/0034-acciones-del-asistente.md#enmienda-2026-12-13-la-carga-conversacional-de-formularios).
+abrir el formulario de WhatsApp. Las reglas y lo que se carga están en
+[WhatsApp](../../../ArquitecturaBase/docs/features/whatsapp.md#carga-conversacional--ab-338-alcance-y-cierre-2026-12-21) y
+[los modos de Formularios](../../../ArquitecturaBase/docs/features/formularios.md#los-modos-de-whatsapp-el-formulario-o-conversando--cc1-a-2026-12-13), con
+la [enmienda del ADR 0034](../../../ArquitecturaBase/docs/decisions/0034-acciones-del-asistente.md#enmienda-2026-12-13-la-carga-conversacional-de-formularios); las etapas, en el
+[historial](../../../ArquitecturaBase/docs/history/README.md#carga-conversacional-por-whatsapp-2026-12-21).
 
 **Tableros:** lienzo aparte [Carga conversacional por WhatsApp](https://claude.ai/artifact/D41dC9rJ3qwLUCC4TFumKU). Es
 privado y puede cambiar fuera de Git. El ejemplo es «Reporte de incidencia», de ningún rubro.
@@ -100,7 +102,7 @@ alcanza.
 
 ## Estado
 
-Elegido el 2026-12-13 (AB-338). El editor y el diálogo de publicar se programaron en la etapa E3 (2026-12-13), ocultos hasta
-E6 por `form-conversation`. El aviso sale enseguida del borrador que se edita; sólo el peso de la lectura viene del servidor, al
+Elegido el 2026-12-13 (AB-338) y disponible desde el 21/12/2026 en cada instalación con WhatsApp que tenga la versión publicada.
+El editor y el diálogo de publicar se programaron en la etapa E3 (2026-12-13) y se ven donde el servidor declara `form-conversation`. El aviso sale enseguida del borrador que se edita; sólo el peso de la lectura viene del servidor, al
 guardar (`conversationProblems`). Con sólo la conversación y preguntas que no entran, «Publicar» queda apagado con ese motivo.
-El chat del operador (CC8-A) se programó en la etapa E4 (2026-12-14, AB-367), sin ofrecer: el toque en pausa va en una burbuja gris, no punteada, porque la burbuja común no tiene ese borde. Al programar, abrir los tableros y comparar la pantalla con ellos, no sólo con este documento.
+El chat del operador (CC8-A) se programó en la etapa E4 (2026-12-14, AB-367): el toque en pausa va en una burbuja gris, no punteada, porque la burbuja común no tiene ese borde. Al programar, abrir los tableros y comparar la pantalla con ellos, no sólo con este documento.
