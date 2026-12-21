@@ -68,7 +68,7 @@ export function hasSubfolders(folders: readonly FormFolder[], id: string): boole
   return folders.some(folder => folder.parentId === id);
 }
 
-/// The icon a new folder of the first level starts with: the first of the twelve that no folder of the first level uses, or the
+/// The icon a new folder of the first level starts with: the first of the menu icons that no folder of the first level uses, or the
 /// folder once all of them are taken.
 export function firstFreeIcon(folders: readonly FormFolder[]): MenuIconName {
   const taken = new Set(folders.flatMap(folder => folder.parentId === null && folder.icon !== null ? [folder.icon] : []));

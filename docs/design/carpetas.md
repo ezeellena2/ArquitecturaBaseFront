@@ -34,7 +34,8 @@ niveles. Los tableros fueron revisados contra las capturas reales y la lista de 
 - **Los grupos:** `NavBranch`. Su ⋮ aparece al pasar el mouse o con el foco, y siempre con `@media (hover: none)`.
 - **«Nueva carpeta» y «Agregar formularios»:** son renglones del menú, con su +. Es una diferencia aceptada con «Navegación»,
   porque el menú es el único lugar de las carpetas y lo escondido en un «…» fue lo que el usuario no encontró.
-- **Los diálogos:** de 32 rem. El ícono se elige con el `Select` de hoy, con el dibujo y el nombre. Los formularios, con un
+- **Los diálogos:** de 32 rem. El ícono se eligió primero con el `Select` de entonces, con el dibujo y el nombre, y desde el
+  2026-12-21 en «Elegir ícono» ([IC1-C](#ic1-c-e-ic2-a-elegir-el-ícono-elegidos-el-2026-12-21)). Los formularios, con un
   buscador y `CheckboxField`.
 - **El filtro «Carpeta»:** un `FilterMenuTrigger` con un `DropdownMenuRadioGroup`.
 
@@ -97,14 +98,35 @@ niveles. Los tableros fueron revisados contra las capturas reales y la lista de 
 | Lo que llega de ARCA o de la biblioteca | Una carpeta que se crea sola en el primer nivel, con el primer ícono libre, y es como cualquier otra |
 | Tercer nivel | No hay: una subcarpeta no ofrece «Nueva subcarpeta…» y una carpeta con subcarpetas no puede entrar en otra |
 
+## IC1-C e IC2-A: elegir el ícono (elegidos el 2026-12-21)
+
+El usuario pidió «la lista de TODOS los iconos posibles, no solo 12» y verlos mejor al elegir, «no en un desplegable». En el
+lienzo aparte [Carpetas · elegir el ícono](https://claude.ai/artifact/4bhHiVFwQB9nybsbbPK4P6) eligió IC2-A e IC1-C, y se
+programó el mismo día (AB-440). Es la [excepción](visual-baseline.md#elegir-ícono-con-los-dibujos-a-la-vista--2026-12-21) de
+«todo lo que se elige va en la pieza».
+
+| Tablero | Qué define |
+| --- | --- |
+| **IC2-A · Unos 200, por rubros** | Los íconos de Lucide que sirven para un negocio, en once rubros: General, Personas, Logística, Comercio, Campo y clima, Tiempo, Taller, Salud y seguridad, Datos, Comunicación y Lugares (204). Cada uno con su nombre en español y en inglés, y palabras para encontrarlo: se busca «lluvia», «factura», «vaca» o «truck». Los doce de CM1 siguen primeros, así que una carpeta nueva toma el mismo primer libre. |
+| **IC1-C · Un diálogo para elegir** | El diálogo de la carpeta muestra el ícono elegido en grande, su nombre y «Cambiar ícono». Ese botón abre «Elegir ícono», más ancho y encima del primero: el buscador, los rubros a la izquierda con cuántos responden y cada ícono con su nombre debajo. Un clic marca; «Elegir» o un doble clic lo toma. |
+
+Descartadas: IC2-B (los 2.112 de Lucide, sin nombres en español ni rubros), IC1-A (la pieza de siempre, abierta en grilla)
+e IC1-B (la grilla a la vista dentro del diálogo de la carpeta).
+
+**Cómo quedó:** `MenuIconField` y la lista `menuIcons`, en `shared/ui`. «Elegir ícono» mide 48 rem; la grilla tiene seis
+columnas y 22,5 rem de alto, con los rubros en una columna de 10 rem. En el celular va a pantalla completa, con cuatro
+columnas y los rubros en una fila que se desplaza. El marcado va relleno con el tono de los enlaces (OE1-A) y los íconos son
+un grupo de radios: las flechas marcan. El servidor guarda nombres propios de hasta 16 caracteres
+(`BusinessFormFolder.MenuIcons`), sin migración.
+
 ## Lo que se fijó al programar
 
 - **El panel de una carpeta** es el de Administración (`PanelTrigger`, 14 rem y banda de 3 rem), y su ⋮ es
   `ActionsMenu size="icon-xs"`, de 1,5 rem y sin recuadro. El ⋮ de un grupo aparece al pasar el mouse o con el foco, y siempre
   en una pantalla táctil.
 - **En el cajón** cada carpeta es un `NavBranch` con lo mismo adentro, y se abre una a la vez, como los paneles.
-- **Crear y editar** es un solo diálogo de 32 rem: el nombre y, en una carpeta del primer nivel, el ícono, en un `Select` con
-  el dibujo y el nombre de cada uno, que en una carpeta nueva arranca en el primero libre; una subcarpeta lleva sólo el nombre.
+- **Crear y editar** es un solo diálogo de 32 rem: el nombre y, en una carpeta del primer nivel, el ícono, con
+  `MenuIconField` (IC1-C, arriba), que en una carpeta nueva arranca en el primero libre; una subcarpeta lleva sólo el nombre.
   La carpeta creada desde el menú se abre en él; desde «Carpetas…», queda elegida.
 - **«Agregar formularios»** abre «Formularios de «Compras»»: un campo «Formularios» con la pieza múltiple, que dice los
   elegidos con «y N más», y «Guardar» (2026-11-22). Abre con los nombres de los formularios ya asignados y la primera página
@@ -127,8 +149,8 @@ niveles. Los tableros fueron revisados contra las capturas reales y la lista de 
   conserva búsqueda y filtros.
 - **Conflictos:** un 409 de revisión (`Forms.Folder.RevisionConflict`) o de conjunto cambiado (`Forms.Folder.SetChanged`)
   conserva lo elegido o escrito y avisa abajo con «Volver a leer».
-- **Los doce íconos** son genéricos y viven en `shared/ui/menuIcons`: carpeta, camión, paquete, recibo, personas,
-  calendario, portapapeles, gráfico, llave, negocio, hoja y archivo.
+- **Los íconos** son genéricos y viven en `shared/ui/menuIcons`: desde IC2-A, 204 por rubros. Los doce primeros son los de
+  CM1: carpeta, camión, paquete, recibo, personas, calendario, portapapeles, gráfico, llave, negocio, hoja y archivo.
 
 ## Correspondencia con `shared/ui`
 
@@ -136,6 +158,6 @@ En el caparazón, cada carpeta usa `PanelTrigger` y el panel de Administración;
 de 1,5 rem, con el motivo de un ítem apagado adentro; «Nueva carpeta» y «Agregar formularios» son renglones del menú con su +
 (`MenuActionRow`, con `ActionTooltip` en la barra contraída), y el aviso del menú con «Reintentar» es el de siempre. En la
 feature: `DialogContent` (crear y editar, los formularios de una carpeta, mover, con `mobileFullscreen`, y borrar),
-`FormField` e `Input` (el nombre), y desde el 2026-11-22 la pieza para elegir (`Picker`, DS1-A): el ícono, los formularios
-de una carpeta y las carpetas de un formulario o un catálogo con `multiple` (CP2-A), mover con el motivo de la opción que no se
+`FormField` e `Input` (el nombre), `MenuIconField` (el ícono, IC1-C, 2026-12-21), y desde el 2026-11-22 la pieza para elegir
+(`Picker`, DS1-A): los formularios de una carpeta y las carpetas de un formulario o un catálogo con `multiple` (CP2-A), mover con el motivo de la opción que no se
 puede elegir y el filtro con `trigger="button"`; `EmptyState` (los vacíos de un listado), `Skeleton` (lo que lee un diálogo) y el aviso común (resultados y errores).

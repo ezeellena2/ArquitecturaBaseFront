@@ -8,7 +8,7 @@ const texts = {
   es: {
     forms: "Formularios", catalogs: "Catálogos", crumbs: "Migas de pan", mainMenu: "Navegación principal", drawer: "Menú de navegación", collapse: "Contraer menú",
     billing: "Facturación", delivery: "Repartos", north: "Norte", south: "Sur", northIn: "Norte, en Repartos", southIn: "Sur, en Repartos", maintenance: "Mantenimiento y obras", control: "Control de carga",
-    whatsapp: "WhatsApp", administration: "Administración", newFolder: "Nueva carpeta", name: "Nombre", icon: "Ícono", create: "Crear", purchases: "Compras",
+    whatsapp: "WhatsApp", administration: "Administración", newFolder: "Nueva carpeta", name: "Nombre", changeIcon: "Cambiar ícono", chooseIcon: "Elegir ícono", create: "Crear", purchases: "Compras",
     empty: "Todavía no hay formularios en «Compras»", addForms: "Agregar formularios", formsOf: "Formularios de «Compras»", formsField: "Formularios", foldersField: "Carpetas", draft: "Borrador",
     actions: (name: string) => `Acciones de «${name}»`, move: /^Mover a…/, moveReason: "Tiene subcarpetas: no puede ir adentro de otra.", addFormsItem: "Agregar formularios…",
     moveTitle: "Mover «Norte» a…", where: "Dónde va", into: (name: string) => `Adentro de «${name}»`, delete: "Borrar", deleteTitle: "¿Borrar «Repartos»?", deleteConfirm: "Borrar carpeta",
@@ -17,7 +17,7 @@ const texts = {
   en: {
     forms: "Forms", catalogs: "Catalogs", crumbs: "Breadcrumb", mainMenu: "Main navigation", drawer: "Navigation menu", collapse: "Collapse menu",
     billing: "Billing", delivery: "Deliveries", north: "North", south: "South", northIn: "North, in Deliveries", southIn: "South, in Deliveries", maintenance: "Maintenance and works", control: "Load check",
-    whatsapp: "WhatsApp", administration: "Administration", newFolder: "New folder", name: "Name", icon: "Icon", create: "Create", purchases: "Purchases",
+    whatsapp: "WhatsApp", administration: "Administration", newFolder: "New folder", name: "Name", changeIcon: "Change icon", chooseIcon: "Choose an icon", create: "Create", purchases: "Purchases",
     empty: "There are no forms in “Purchases” yet", addForms: "Add forms", formsOf: "Forms of “Purchases”", formsField: "Forms", foldersField: "Folders", draft: "Draft",
     actions: (name: string) => `Actions of “${name}”`, move: /^Move to…/, moveReason: "It has subfolders: it can't go inside another one.", addFormsItem: "Add forms…",
     moveTitle: "Move “North” to…", where: "Where it goes", into: (name: string) => `Inside “${name}”`, delete: "Delete", deleteTitle: "Delete “Deliveries”?", deleteConfirm: "Delete folder",
@@ -109,15 +109,18 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
     await menu.getByRole("button", { name: text.newFolder, exact: true }).click();
     const dialog = page.getByRole("dialog", { name: text.newFolder, exact: true });
     await dialog.getByRole("textbox", { name: text.name, exact: true }).fill(text.purchases);
-    // The icon is the only piece to choose: its button says the label and the chosen icon.
-    const icon = dialog.getByRole("button", { name: new RegExp(`^${text.icon} `) });
+    // IC1-C: the icon, large with its name and «Cambiar ícono», which opens «Elegir ícono» with the drawings in sight.
+    const icon = dialog.getByRole("button", { name: new RegExp(`^${text.changeIcon} \\(`) });
     await expect(icon).toBeVisible();
     await noSideScroll(page, width);
     await shot(page, "new");
     await icon.click();
-    await expect(page.getByRole("option").first()).toBeVisible();
+    const icons = page.getByRole("dialog", { name: text.chooseIcon, exact: true });
+    await expect(icons.getByRole("radio").first()).toBeVisible();
+    await noSideScroll(page, width);
     await shot(page, "new-icons");
     await page.keyboard.press("Escape");
+    await expect(icons).toBeHidden();
     await dialog.getByRole("button", { name: text.create, exact: true }).click();
     await expect(dialog).toBeHidden();
     const folder = mobile ? menu : page.getByRole("navigation", { name: text.purchases, exact: true });

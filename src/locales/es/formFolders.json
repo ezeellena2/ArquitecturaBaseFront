@@ -64,20 +64,6 @@
     "saving": "Guardando…",
     "done": "Guardamos los formularios de «{{name}}»."
   },
-  "icons": {
-    "folder": "Carpeta",
-    "truck": "Camión",
-    "package": "Paquete",
-    "receipt": "Recibo",
-    "users": "Personas",
-    "calendar": "Calendario",
-    "clipboard": "Portapapeles",
-    "chart": "Gráfico",
-    "wrench": "Llave",
-    "store": "Negocio",
-    "leaf": "Hoja",
-    "file": "Archivo"
-  },
   "item": {
     "action": "Carpetas…",
     "actionFor": "Carpetas de «{{name}}»",

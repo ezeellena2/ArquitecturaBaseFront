@@ -64,20 +64,6 @@
     "saving": "Saving…",
     "done": "We saved the forms of “{{name}}”."
   },
-  "icons": {
-    "folder": "Folder",
-    "truck": "Truck",
-    "package": "Package",
-    "receipt": "Receipt",
-    "users": "People",
-    "calendar": "Calendar",
-    "clipboard": "Clipboard",
-    "chart": "Chart",
-    "wrench": "Wrench",
-    "store": "Store",
-    "leaf": "Leaf",
-    "file": "File"
-  },
   "item": {
     "action": "Folders…",
     "actionFor": "Folders of “{{name}}”",

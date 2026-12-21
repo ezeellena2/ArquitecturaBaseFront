@@ -5,9 +5,9 @@ import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { FormField } from "@/shared/ui/FormField";
 import { Input } from "@/shared/ui/input";
-import { isMenuIconName, menuIconNames, menuIcons, type MenuIconName } from "@/shared/ui/menuIcons";
+import { MenuIconField } from "@/shared/ui/MenuIconField";
+import type { MenuIconName } from "@/shared/ui/menuIcons";
 import { notify } from "@/shared/ui/notifications";
-import { Picker } from "@/shared/ui/Picker";
 import { folderNameMaxLength, type FormFolder } from "../api/folders";
 import { firstFreeIcon } from "../folderTree";
 import { useFolderWrites, type FolderScope } from "../hooks/useFormFolders";
@@ -18,7 +18,7 @@ export type FolderEditTarget = { readonly kind: "create"; readonly parent: FormF
 type Errors = { readonly name?: string; readonly icon?: string };
 
 /// «Nueva carpeta», «Nueva subcarpeta en «Repartos»» and «Editar «Repartos»» (CM2, CM4). A folder of the first level is a menu, so
-/// it has a name and one of the twelve icons, which for a new one starts in the first free one; a subfolder has only the name.
+/// it has a name and one of the menu icons, which for a new one starts in the first free one; a subfolder has only the name.
 /// Enter saves; a repeated name goes under the name, and a folder that someone changed in between keeps what was written and
 /// offers to read again. `folders` are the folders the caller shows (the tree or the menu), for the first free icon; the folder
 /// being edited comes from them too, so after reading again it saves with its new revision.
@@ -71,16 +71,11 @@ export function FolderEditDialog({ scope, folders, target, onSaved, onClose, foc
             <Input autoFocus value={name} maxLength={folderNameMaxLength} readOnly={pending}
               onChange={event => { setName(event.target.value); setErrors(previous => ({ ...previous, name: undefined })); }} />
           </FormField>
-          {/* The icon is the only piece to choose (DS1-A): the drawing of each icon before its name, also in the closed field,
-              and the tick on the left (OE1-A). */}
+          {/* The icon, large with its name and «Cambiar ícono», which opens «Elegir ícono» (IC1-C, 2026-12-21). */}
           {topLevel ? (
             <FormField label={t("editDialog.icon")} error={errors.icon}>
-              <Picker className="sm:w-56" label={t("editDialog.icon")} value={icon} disabled={pending}
-                onChange={value => { if (isMenuIconName(value)) { setIcon(value); setErrors(previous => ({ ...previous, icon: undefined })); } }}
-                options={menuIconNames.map(option => {
-                  const Icon = menuIcons[option];
-                  return { id: option, label: t("icons." + option), icon: <Icon className="size-4" /> };
-                })} />
+              <MenuIconField value={icon} disabled={pending}
+                onChange={value => { setIcon(value); setErrors(previous => ({ ...previous, icon: undefined })); }} />
             </FormField>
           ) : null}
           <DialogFooter>

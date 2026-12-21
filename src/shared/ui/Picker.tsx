@@ -2,6 +2,7 @@ import { Fragment, useId, useLayoutEffect, useRef, useState, type FocusEvent, ty
 import { Popover as PopoverPrimitive } from "radix-ui";
 import { useTranslation } from "react-i18next";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
+import { foldSearchText } from "@/shared/lib/searchText";
 import { summarizeChoices } from "@/shared/lib/summarizeChoices";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "./button";
@@ -101,16 +102,14 @@ const TABBABLE = "a[href], button, input, select, textarea, [tabindex]";
 /** A button inside the list leaves the focus in the search or the list: what is typed next still searches. */
 const keepFocus = { onMouseDown: (event: MouseEvent) => event.preventDefault() };
 
-const fold = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase();
-
 /** How well an option answers a search, without accents: first the names that start with it, then a word of the name, then
  * anywhere in the name and, last, the grey line or the other words (a country, an identifier). -1 does not answer it. */
 function rank(option: PickerOption, needle: string): number {
-  const label = fold(option.label);
+  const label = foldSearchText(option.label);
   if (label.startsWith(needle)) return 0;
   if (label.split(/[\s/-]+/).some(word => word.startsWith(needle))) return 1;
   if (label.includes(needle)) return 2;
-  return fold([option.description, option.keywords].filter(Boolean).join(" ")).includes(needle) ? 3 : -1;
+  return foldSearchText([option.description, option.keywords].filter(Boolean).join(" ")).includes(needle) ? 3 : -1;
 }
 
 /** Scrolls only the list, never the page, so the option is seen: centered when the list opens, the least while walking it. */
@@ -168,7 +167,7 @@ export function Picker(props: PickerProps) {
   const searching = search.trim() !== "";
   const full = multiple && props.max !== undefined && chosen.size >= props.max;
   const others = (props.selectedOptions ?? []).filter(option => !props.options.some(item => item.id === option.id));
-  const needle = fold(search.trim());
+  const needle = foldSearchText(search.trim());
   const shown = server || !searching ? props.options : props.options.map((option, index) => ({ option, index, rank: rank(option, needle) }))
     .filter(item => item.rank >= 0).sort((a, b) => a.rank - b.rank || a.index - b.index).map(item => item.option);
 
@@ -260,10 +259,10 @@ export function Picker(props: PickerProps) {
   function jumpTo(key: string, time: number) {
     const text = time - typed.current.at < 500 ? typed.current.text + key : key;
     typed.current = { text, at: time };
-    const needle = fold(text), start = text.length === 1 ? current + 1 : Math.max(current, 0);
+    const needle = foldSearchText(text), start = text.length === 1 ? current + 1 : Math.max(current, 0);
     for (let step = 0; step < rows.length; step++) {
       const index = (start + step) % rows.length;
-      if (fold(rows[index].option.label).startsWith(needle)) { setActive(index); return; }
+      if (foldSearchText(rows[index].option.label).startsWith(needle)) { setActive(index); return; }
     }
   }
 

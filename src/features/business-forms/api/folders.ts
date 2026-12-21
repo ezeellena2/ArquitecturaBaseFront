@@ -6,7 +6,7 @@ import { menuIconNames, type MenuIconName } from "@/shared/ui/menuIcons";
 export const folderListings = ["designs", "catalogs"] as const;
 export type FolderListing = (typeof folderListings)[number];
 export const folderNameMaxLength = 80;
-/// Two levels (CM1 a CM6, 2026-11-20): a folder of the first level is a menu of the side menu and always has one of the twelve
+/// Two levels (CM1 a CM6, 2026-11-20): a folder of the first level is a menu of the side menu and always has one of the menu
 /// icons; a subfolder is a group of its panel and has none. There is no third level.
 export const folderMaxDepth = 2;
 /// The folders of one form or catalog travel whole, up to the server's limit.

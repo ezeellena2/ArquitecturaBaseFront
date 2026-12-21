@@ -88,7 +88,8 @@ compara la pantalla con ese tablero. Por qué hizo falta: [diálogos con la list
    varias opciones de una lista, aunque sean dos a cuatro fijas (también el idioma, «Filas por página» y un Sí o No), un
    filtro de un listado y la carga de un formulario, nunca en radios, un segmentado, una lista de casillas ni un modal
    que sólo sirve para elegir; una casilla, sólo para un sí o no suelto? ¿Un filtro de opciones va sin cantidades?
-   «Ingresar con» del acceso es la excepción y conserva su segmentado con subrayado ([la excepción](#ingresar-con-con-su-subrayado--2026-11-24)).
+   «Ingresar con» del acceso es la excepción y conserva su segmentado con subrayado ([la excepción](#ingresar-con-con-su-subrayado--2026-11-24)),
+   y el ícono de una carpeta del menú se elige en «Elegir ícono», con los dibujos a la vista ([la otra](#elegir-ícono-con-los-dibujos-a-la-vista--2026-12-21)).
    ([estructura](../guides/premisas-de-desarrollo.md#estructura-de-una-pantalla),
    [elegir de una lista](#elegir-de-una-lista), [filtros](#listados-y-filtros))
 4. **Lo que se lee, en su lugar:** ¿cada dato va en un lugar fijo: los datos de algo en `DataList`, lo que pasa en orden
@@ -424,8 +425,9 @@ Para varias eligió la **DS2-A**, los nombres y «y N más»; descartó DS2-B (c
 **Todo lo que se elige va en la pieza** (2026-11-22, por decisión del usuario): una o varias opciones, de dos a cuatro
 fijas, un Sí o No, los filtros de los listados (con el botón de la barra y sin cantidades, [FO1-A](#listados-y-filtros))
 y la carga de un formulario. Para elegir ya no se usan `RadioGroupField`, `SegmentedControl` ni listas de casillas; una
-casilla suelta de sí o no sigue siendo casilla. La excepción es «Ingresar con» del acceso, que conserva su segmentado con
-subrayado ([abajo](#ingresar-con-con-su-subrayado--2026-11-24)).
+casilla suelta de sí o no sigue siendo casilla. Las excepciones son «Ingresar con» del acceso, que conserva su segmentado con
+subrayado ([abajo](#ingresar-con-con-su-subrayado--2026-11-24)), y el ícono de una carpeta del menú, que se elige en su
+diálogo con los dibujos a la vista ([abajo](#elegir-ícono-con-los-dibujos-a-la-vista--2026-12-21)).
 
 - **Cerrada, un campo con su flecha fina** que dice lo elegido, igual para una y para varias; sin nada elegido, lo dice
   en gris («Sin zona», «Elegí una opción»). En la barra de un listado el filtro conserva su botón («Cualquier rol»,
@@ -460,8 +462,8 @@ subrayado ([abajo](#ingresar-con-con-su-subrayado--2026-11-24)).
     todo en desplegable»), con el botón de la barra y sin cantidades, e «Ingresar con» del acceso, del ancho de la
     tarjeta y con los íconos de correo y WhatsApp. El 2026-11-24 «Ingresar con» volvió a su segmentado con subrayado, a
     pedido del usuario ([abajo](#ingresar-con-con-su-subrayado--2026-11-24)).
-  - Quedan afuera sólo las vistas previas que imitan WhatsApp, las pestañas, los menús de acciones e «Ingresar con» del
-    acceso (abajo).
+  - Quedan afuera sólo las vistas previas que imitan WhatsApp, las pestañas, los menús de acciones, «Ingresar con» del
+    acceso y, desde el 2026-12-21, el ícono de una carpeta del menú (abajo).
   - La carga de un formulario también entra («Sí, también», decisión del usuario del 2026-11-22): el Sí o No, elegir una
     con cualquier cantidad de opciones y elegir varias van en la pieza, en lugar del segmentado, las opciones en fila y las
     casillas de AR1-A.
@@ -497,6 +499,25 @@ desplegable que decía «Correo» sobre «Correo electrónico» y «Enviar códi
 > SENTIDO. el desplegable de ingresar con me refiero. volvamos a como estaba antes
 
 La captura `login-390` de `design.spec.ts` lo muestra.
+
+### «Elegir ícono», con los dibujos a la vista — 2026-12-21
+
+El ícono de una carpeta del menú es la otra excepción. El usuario pidió poder elegirlo entre todos los posibles, «y no en
+un desplegable», y eligió en el lienzo aparte [Carpetas · elegir el ícono](https://claude.ai/artifact/4bhHiVFwQB9nybsbbPK4P6)
+IC2-A (unos doscientos íconos por rubros, con su nombre en español y en inglés) e IC1-C (un diálogo propio). Lo que se
+elige es el dibujo, así que se ve entero y con su nombre: en una lista de doscientos renglones no se compara nada.
+
+- **En el diálogo de la carpeta**, el ícono elegido en grande, su nombre y «Cambiar ícono» (`MenuIconField`), que abre
+  «Elegir ícono» encima: el buscador, los rubros a la izquierda con cuántos responden («Todos 204») y los íconos con su
+  nombre debajo, en una grilla de seis (cuatro en el celular, a pantalla completa, con los rubros en una fila que se
+  desplaza). El marcado va relleno con el tono de los enlaces (OE1-A).
+- **Elegir:** un clic o las flechas marcan; «Elegir» o un doble clic lo toma y el foco vuelve a «Cambiar ícono». Cancelar,
+  Escape o el mismo ícono no cambian nada.
+- **Buscar** compara sin tildes el nombre (primero los que empiezan así) y las palabras de cada ícono, que incluyen su
+  nombre en el otro idioma: «camion», «factura», «vaca» o «truck». Sin resultados: «No hay íconos con «reparto» en Campo
+  y clima.».
+- **No es un modal que sólo sirve para elegir de una lista** en el sentido de la regla: es la vista de los dibujos. Otra
+  elección que no sea un ícono sigue yendo en la pieza.
 
 ## Lecturas
 
@@ -859,6 +880,7 @@ Información del negocio, y el [diseño](ubicacion-por-lugar.md) queda como ante
 | Una sola pieza para elegir · DS1 y DS2, en el lienzo aparte «Desplegables: una sola pieza» | Todo lo que elige de una lista: los selects, los combos, Roles, el país del teléfono, los filtros de la barra, «Columnas» y la pregunta de catálogo en el celular | DS1-A y DS2-A [implementadas](#elegir-de-una-lista) en toda la app entre el 2026-11-20 y el 2026-11-23, con «Ingresar con» del acceso como excepción desde el 2026-11-24; falta pasar los tableros al lienzo del sistema visual |
 | Sin permiso · SP1-A, SP1-B, SP2 y SP3, en el lienzo aparte «Sin permiso» | `ForbiddenPage`, `ProtectedRoute`, la 404 (la ruta `/sin-permiso` se retiró), el filtro de opciones de Respuestas, la vista rápida y el diálogo «Editar usuario» abierto desde otra pantalla | SP1-B [elegida](#la-falta-de-permiso--2026-11-24), programada y probada a mano el 2026-11-24; falta pasar los tableros al lienzo del sistema visual |
 | Prellenado con ítems (C1) · PI1-A, PI2-A y PI3-A, en el lienzo aparte «Prellenado con ítems (C1)» | La carga con la propuesta del asistente en la compu y el celular, el desplegable de una opción dudosa, WhatsApp, el aviso de volver a publicar y un documento con ítems | [Elegidas](prellenado-con-items.md) el 2026-12-01; se programan en las etapas 5, 6 y 8 de C1 |
+| Carpetas · elegir el ícono · IC1-A a IC1-C e IC2-A e IC2-B, en el lienzo aparte «Carpetas · elegir el ícono» | El ícono de una carpeta del menú: cuáles se ofrecen y cómo se elige (`MenuIconField`, `menuIcons`) | IC2-A e IC1-C [elegidas](carpetas.md#ic1-c-e-ic2-a-elegir-el-ícono-elegidos-el-2026-12-21) y programadas el 2026-12-21 (AB-440); faltan la prueba manual y pasar los tableros al lienzo del sistema visual |
 | Carga conversacional por WhatsApp · CC1-A a CC8-A, en el lienzo aparte «Carga conversacional por WhatsApp» | «Por WhatsApp, se completa» en el editor de formularios, el diálogo de publicar, la carga en curso en el chat del operador, lo que ve la persona en WhatsApp (faltantes, resumen, corregir, cancelar, aclarar y estados límite) y las etapas | [Elegidas](carga-conversacional.md) el 2026-12-13 (CC-D1 a CC-D10 y CC8-A); programadas en E3 y E4 y disponibles desde el 21/12/2026 (AB-338) |
 
 Pendiente: comprobar el Artifact y sincronizarlo con el estándar local. La nota «Propuesta para aprobar» junto a

@@ -183,9 +183,11 @@ shared/ui/assistant y sus tokens; los demás campos conservan las reglas siguien
   pieza en modo múltiple, también adentro de un diálogo que guarda (2026-11-22). Todo lo que se elige va en la
   pieza (decisión del usuario, 2026-11-22, en toda la app): dos a cuatro opciones fijas, un Sí o No, los filtros de los
   listados, sin cantidades, y la carga de un formulario, nunca radios ni un segmentado; una casilla es sólo un sí o no
-  suelto. Quedan afuera las vistas previas que imitan WhatsApp, las pestañas, los menús de acciones e «Ingresar con» del
+  suelto. Quedan afuera las vistas previas que imitan WhatsApp, las pestañas, los menús de acciones, «Ingresar con» del
   acceso, que conserva su segmentado con subrayado a pedido del usuario (2026-11-24,
-  [la excepción](../design/visual-baseline.md#ingresar-con-con-su-subrayado--2026-11-24)).
+  [la excepción](../design/visual-baseline.md#ingresar-con-con-su-subrayado--2026-11-24)), y el ícono de una carpeta del
+  menú, que se elige en «Elegir ícono» con los dibujos a la vista (`MenuIconField`, 2026-12-21,
+  [la excepción](../design/visual-baseline.md#elegir-ícono-con-los-dibujos-a-la-vista--2026-12-21)).
 - Un texto nombra su idioma sólo cuando no es el del menú (decisión del usuario, 2026-11-03; tablero NI1-A): «Original
   (Español): …», «En inglés: …», «· Inglés», la fila «Idioma» con «Inglés» al mandar un formulario. Lo que está en el idioma del menú (un error, un
   problema al publicar, un cambio, un PDF, la vista previa) no lo dice, y un formulario en un solo idioma, el del menú,
