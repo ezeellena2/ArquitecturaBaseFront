@@ -84,7 +84,8 @@ cabecera clara. No acumular opciones y explicaciones de temas independientes en 
 ## Filtros y búsqueda
 
 - Envolver los controles en `FilterBar`, separado de la tabla. Compone buscador, filtros principales y
-  filtros secundarios; deja que los controles pasen a otra línea en móvil.
+  filtros secundarios; deja que los controles pasen a otra línea en móvil. Esto último cambia: desde el
+  2026-12-22 en el celular [no se apilan](../design/visual-baseline.md#filtros-con-varias-opciones--2026-12-22), y falta elegir cómo.
 - Usar `SearchInput` para búsqueda con espera. Todo filtro de opciones es un desplegable simple (abajo),
   también las pocas opciones excluyentes y frecuentes que iban en un segmentado (2026-11-22). Los filtros
   menos usados van en “Más filtros” o en «Filtros»; lo aplicado se muestra y se puede quitar individualmente.

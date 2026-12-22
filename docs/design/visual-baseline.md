@@ -886,6 +886,7 @@ Información del negocio, y el [diseño](ubicacion-por-lugar.md) queda como ante
 | Carpetas · elegir el ícono · IC1-A a IC1-C e IC2-A e IC2-B, en el lienzo aparte «Carpetas · elegir el ícono» | El ícono de una carpeta del menú: cuáles se ofrecen y cómo se elige (hoy `EmojiField` y `EmojiDialog`) | IC2-A, reemplazada por IW1-B el 2026-12-22, e IC1-C [elegidas](carpetas.md#ic1-c-e-ic2-a-elegir-el-ícono-elegidos-el-2026-12-21) y programadas el 2026-12-21 (AB-440); faltan la prueba manual y pasar los tableros al lienzo del sistema visual |
 | Formularios y catálogos · íconos en WhatsApp · IW1-A a IW3-B y AP-1 y AP-2, en su [lienzo](https://claude.ai/artifact/3sHgrHBxst3CMqiFuUUrLD) | El emoji de carpetas, formularios y catálogos, y dónde se ve | IW1-B, IW2-B e IW3-A [elegidas](carpetas.md#iw1-b-e-iw3-a-emojis-en-carpetas-formularios-y-catálogos-elegidos-el-2026-12-22) el 2026-12-22; programadas salvo el menú «Cargar datos» (IW2-B); falta la prueba manual |
 | Carga conversacional por WhatsApp · CC1-A a CC8-A, en el lienzo aparte «Carga conversacional por WhatsApp» | «Por WhatsApp, se completa» en el editor de formularios, el diálogo de publicar, la carga en curso en el chat del operador, lo que ve la persona en WhatsApp (faltantes, resumen, corregir, cancelar, aclarar y estados límite) y las etapas | [Elegidas](carga-conversacional.md) el 2026-12-13 (CC-D1 a CC-D10 y CC8-A); programadas en E3 y E4 y disponibles desde el 21/12/2026 (AB-338) |
+| Filtros con varias opciones · FV1-A a FV1-C y FV2-A a FV2-C, en su [lienzo](https://claude.ai/artifact/Xr6G3iF8vojQEoHQh5s4PE) | `FilterBar`, `FilterChip` y `Picker`; los filtros de Usuarios, Respuestas, Documentos recibidos y Soporte, en la compu y en el celular | [Sin elegir](#filtros-con-varias-opciones--2026-12-22) (AB-447) |
 
 Pendiente: comprobar el Artifact y sincronizarlo con el estándar local. La nota «Propuesta para aprobar» junto a
 «Ingreso con WhatsApp» quedó vieja: sus seis tableros están implementados.
@@ -1243,12 +1244,29 @@ de esa regla sigue igual: es la misma pieza, sin cantidades y sin apagar opcione
   «Todos»).
 - **La lista de varias** muestra casillas y no lleva «Todos»: sin nada tildado, el combo lo dice. Cada tilde aplica enseguida; en el
   celular, con «Listo».
-- **Un recuadrito por filtro**, con sus valores en el orden del combo («Estado: Pendiente, Rechazada»). Desde cuatro, «4 elegidos».
+- **Un recuadrito por filtro**, con sus valores en el orden del combo («Estado: Pendiente, Rechazada»). Con más de tres, «Compras, Consulta
+  y 3 más», igual que el combo ([DS2-A](#elegir-de-una-lista)). Es la FV1-A del tablero, sin elegir todavía.
 - **Tocar un gráfico o un dato de la tabla** deja sólo ese valor, y tocarlo de nuevo lo quita. Para sumar está el combo.
-- **La lista recuerda lo tildado mientras está abierta.** Si espera a que la dirección se actualice, dos clics seguidos pierden el
-  primero.
+- **La barra guarda todo lo elegido** y la dirección la sigue. Si espera a que la dirección se actualice, dos clics seguidos pierden el
+  primero, también entre dos filtros distintos.
 
-Está decidido y sin programar. Las pantallas que lo adoptan y las etapas están en el
+**En el celular los desplegables no se apilan.** El usuario lo rechazó el mismo día: «una lista así de filtros/combos se ve muy feo». Con
+cuatro filtros, la tabla empieza a mitad de la pantalla. Reemplaza, en toda la app (RF3), lo aprobado
+[el 07/12](#botones-en-el-celular--2026-12-07) cuando había dos. Hay tres propuestas, sin elegir:
+
+| Propuesta | Cómo es |
+| --- | --- |
+| FV2-A | Un botón al lado del buscador. Adentro van los filtros y el orden; afuera queda lo elegido, en un renglón |
+| FV2-B | Una fila de botones que se desliza. El que tiene algo elegido queda pintado |
+| FV2-C | Dos botones, «Filtros» y «Ordenar», y lo elegido en su renglón |
+
+En las tres los controles miden 44 px, la barra ocupa siempre lo mismo, las opciones se abren a pantalla completa y se aplican al tildarlas, y
+el alta es el + redondo.
+
+Los tableros están en el lienzo aparte [Filtros con varias opciones](https://claude.ai/artifact/Xr6G3iF8vojQEoHQh5s4PE), con capturas de la
+aplicación y datos inventados. No entran en el del sistema visual: admite 512 archivos y tiene 506.
+
+La regla de varias está decidida y sin programar. Las pantallas que lo adoptan y las etapas están en el
 [diseño](../../../ArquitecturaBase/docs/specs/2026-12-22-filtrar-exportar-y-enviar-design.md#dónde-conviene-prenderlo). Hasta entonces, los
 filtros de la aplicación aceptan una.
 
@@ -1766,7 +1784,8 @@ para toda la app (RF3), en el celular (menos de 640 px):
   sombra fuera de los popovers: flota sobre lo que se desplaza.
 - **El botón de una zona** («Volver a comprobar») baja al segundo renglón de su banda, a todo el ancho.
 - **Las migas de más de tres niveles** empiezan con «…» y muestran los dos últimos: nunca tapan el avatar.
-- Los filtros, que el titular aprobó así: el buscador a todo el ancho y, debajo, los desplegables repartidos en un renglón.
+- Los filtros, que el titular aprobó así: el buscador a todo el ancho y, debajo, los desplegables repartidos en un renglón. Con cuatro se
+  apilan y los rechazó el 2026-12-22: [se elige otra forma](#filtros-con-varias-opciones--2026-12-22).
 
 `Fab` vive en `shared/ui` y se estrenó en Bases externas. Quedan por adoptar la regla Usuarios, Roles, Formularios y
 Carpetas, que tienen su primaria en `Page`.
