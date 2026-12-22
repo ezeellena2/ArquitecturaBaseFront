@@ -1,66 +1,63 @@
 {
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
-  "artifactSet": "catalog-proposals",
-  "schemaVersion": 1,
-  "producer": "FormCatalogProposalHttpTests and FormCatalogProposalScenario and FormCatalogProposalContractCapture",
   "sources": [
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormCatalogProposalHttpTests.cs",
-      "sha256": "d8deef17d23992e471a8480b6b5e323c49a58ef1e0cc74fd9b94369b4843a5c4"
+      "sha256": "17bb661be182b52f01ed3c2e177840927991efa38178db15afdbada37e8a9679"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormCatalogProposalScenario.cs",
-      "sha256": "b2a970b20c04446b1b90169ac398683c070a7f26788632d7d97ab1238a8ccb0b"
+      "sha256": "578e893c12dba892f89d18259d0cd12d14f6f9e2228ebd1dc2e272e174e02430"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormCatalogProposalContractCapture.cs",
-      "sha256": "393918492feca3da79522683ca9da35984458d3d65cd164ce2635730906942ff"
+      "sha256": "672eab0c9908e6fd935aae5511a9049457171ad8526d20b1069282afa58a1fa7"
     }
   ],
-  "repositoryHead": "033ac6412c8fe4848f982794f6640f13ba8e8799",
-  "generatedAtUtc": "2026-12-21T16:03:44.5285716Z",
-  "sourceState": [
-    " M docs/architecture/backend.md",
-    " M tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormDashboardQueryTests.cs",
-    " M tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormFolderHttpTests.cs",
-    " M tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormOverviewHttpTests.cs",
-    " M tests/ArquitecturaBase.Api.IntegrationTests/Support/AGENTS.md",
-    " M tests/ArquitecturaBase.Api.IntegrationTests/Support/ApiFactory.cs",
-    " M tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Messaging/IdleMessagingScenario.cs",
-    "?? tests/ArquitecturaBase.Api.IntegrationTests/Support/ApiFactoryPostgresTests.cs"
-  ],
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj --no-build --no-restore -- --filter-class *.AiAssistantHttpContractTests *.ExternalDatabaseEndpointsTests *.FormAssistantProposalHttpTests *.FormCalculationHttpTests *.FormCatalogAssistantImportHttpTests *.FormCatalogDeletionIntegrationTests *.FormCatalogEndpointsTests *.FormCatalogFieldInUseIntegrationTests *.FormCatalogFieldsCapacityIntegrationTests *.FormCatalogFieldsPdfTests *.FormCatalogFiltersEndpointsTests *.FormCatalogProposalHttpTests *.FormCatalogValuePdfTests *.FormConditionHttpTests *.FormDashboardHttpTests *.FormDashboardQueryTests *.FormDocumentProposalHttpTests *.FormDraftEndpointsTests *.FormEntryDependentListHttpTests *.FormEntryGroupByHttpTests *.FormEntryHttpTests *.FormEntryRowsHttpTests *.FormEntrySectionHttpTests *.FormFolderHttpTests *.FormLocationHttpTests *.FormLocationRenderingTests *.FormMissingRequestHttpTests *.FormMultipleChoiceRenderingTests *.FormPdfRendererTests *.FormPersonDataHttpTests *.FormPublicationEndpointsTests *.FormReceivedDocumentHttpTests *.FormReceivedDocumentRowHttpTests *.FormRecipientFilterIntegrationTests *.FormRecordAmendmentHttpTests *.FormResponseEndpointsTests *.FormResponseEntryHttpTests *.FormRuleEndpointsTests *.HelpdeskConfirmationTests *.HelpdeskJoinTests *.HelpdeskReplyTests *.HelpdeskRequestDetailTests *.HelpdeskRequestEndpointsTests *.HelpdeskRequestListTests *.HelpdeskSettingsEndpointsTests *.HelpdeskSimilarRequestsTests *.HelpdeskSyncTests *.HelpdeskSystemRequestTests *.IdleMessagingTests *.McpEndpointsTests *.RabbitLoadTests *.WhatsAppAssistantAgentEndpointsTests *.WhatsAppAssistantDocumentIntegrationTests *.WhatsAppAssistantHttpTests *.WhatsAppAssistantIsolationIntegrationTests *.WhatsAppAssistantLatencyIntegrationTests *.WhatsAppAssistantSpreadsheetLoadTests *.WhatsAppChatTests *.WhatsAppConnectionEndpointsTests *.WhatsAppFormActionHttpTests *.WhatsAppFormSendingTests *.WhatsAppRoleNoticeQueueTests",
   "captures": [
     {
-      "name": "approved-en.json",
       "length": 1756,
-      "sha256": "997e413ae7b4fe2521e91db43140c15412b0a3f890f1810a115e2bd15be08b34"
+      "sha256": "0c5fe54c615163371c990f726b5822715c99bafa92873bfa1309d4381b927916",
+      "name": "approved-en.json"
     },
     {
-      "name": "conflict.json",
       "length": 267,
-      "sha256": "108815069bbb81d84405ad47dec808f9211fa7c2055a23d5a5f41086d8600623"
+      "sha256": "cbd8f4f2ce9365cbee41be4bd91c01f94f5d7daa86205743786e32f32b10abf4",
+      "name": "conflict.json"
     },
     {
-      "name": "detail-pending-en.json",
       "length": 1648,
-      "sha256": "5981f20a332ee9fa4bd0ef25d0d1efc96abfcf23bcf90e5822fa8d053e8cb0e2"
+      "sha256": "9ad8d0086999cb2c7817447cfa9844b64b1ef8a7e3fbc0c9fc82e6f3d23c737f",
+      "name": "detail-pending-en.json"
     },
     {
-      "name": "detail-pending-es.json",
       "length": 1654,
-      "sha256": "b5f2f5e2abcc4badfa6f4ae711590ed48d765e078770f96ff999c613ec3a6e69"
+      "sha256": "2d8d00f397b669d6f595629418fa0c9ad3b9f7797e8cbdab2a63d00cbf6ce04a",
+      "name": "detail-pending-es.json"
     },
     {
-      "name": "discarded-es.json",
       "length": 1634,
-      "sha256": "b3a053fe9a4f4a6a8e2a093167d7c01f2a40fe2d835bbab4439769972d474e44"
+      "sha256": "54dad71dacdc8f98570b0835f0ec22a014204c23b84b0049e1dfea3b33974883",
+      "name": "discarded-es.json"
     },
     {
-      "name": "list-original-en-in-es.json",
       "length": 402,
-      "sha256": "17582b21e0e1751f0a761a37165babb45ab74c5055706c6df7d46fd6631eaf38"
+      "sha256": "9495f65cd256edc9eb185cb4fc64df1ad09e6b1742ab70ab95ed47ae30ebf793",
+      "name": "list-original-en-in-es.json"
     }
   ],
-  "runId": "20261221-154707-f9dc1307cde343c48f32bf68f8c89225"
+  "producer": "FormCatalogProposalHttpTests and FormCatalogProposalScenario and FormCatalogProposalContractCapture",
+  "sourceState": [
+    " M docs/decisions/README.md",
+    " M docs/plans/2026-10-21-casos-del-asistente.md",
+    " M docs/plans/2026-12-17-ab-352-herramientas-del-asistente.md",
+    " M docs/plans/README.md",
+    "?? docs/decisions/0054-piezas-y-recorridos-en-un-diagrama.md"
+  ],
+  "generatedAtUtc": "2026-12-22T13:47:46.1839051Z",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj --no-build --no-restore -- --filter-class *.AiAssistantHttpContractTests *.ExternalDatabaseEndpointsTests *.FormAssistantProposalHttpTests *.FormCalculationHttpTests *.FormCatalogAssistantImportHttpTests *.FormCatalogDeletionIntegrationTests *.FormCatalogEndpointsTests *.FormCatalogFieldInUseIntegrationTests *.FormCatalogFieldsCapacityIntegrationTests *.FormCatalogFieldsPdfTests *.FormCatalogFiltersEndpointsTests *.FormCatalogProposalHttpTests *.FormCatalogValuePdfTests *.FormConditionHttpTests *.FormDashboardHttpTests *.FormDashboardQueryTests *.FormDocumentProposalHttpTests *.FormDraftEndpointsTests *.FormEntryDependentListHttpTests *.FormEntryGroupByHttpTests *.FormEntryHttpTests *.FormEntryRowsHttpTests *.FormEntrySectionHttpTests *.FormFolderHttpTests *.FormLocationHttpTests *.FormLocationRenderingTests *.FormMissingRequestHttpTests *.FormMultipleChoiceRenderingTests *.FormPdfRendererTests *.FormPersonDataHttpTests *.FormPublicationEndpointsTests *.FormReceivedDocumentHttpTests *.FormReceivedDocumentRowHttpTests *.FormRecipientFilterIntegrationTests *.FormRecordAmendmentHttpTests *.FormResponseEndpointsTests *.FormResponseEntryHttpTests *.FormRuleEndpointsTests *.HelpdeskConfirmationTests *.HelpdeskJoinTests *.HelpdeskReplyTests *.HelpdeskRequestDetailTests *.HelpdeskRequestEndpointsTests *.HelpdeskRequestListTests *.HelpdeskSettingsEndpointsTests *.HelpdeskSimilarRequestsTests *.HelpdeskSyncTests *.HelpdeskSystemRequestTests *.IdleMessagingTests *.McpEndpointsTests *.RabbitLoadTests *.WhatsAppAssistantAgentEndpointsTests *.WhatsAppAssistantDocumentIntegrationTests *.WhatsAppAssistantHttpTests *.WhatsAppAssistantIsolationIntegrationTests *.WhatsAppAssistantLatencyIntegrationTests *.WhatsAppAssistantSpreadsheetLoadTests *.WhatsAppChatTests *.WhatsAppConnectionEndpointsTests *.WhatsAppFormActionHttpTests *.WhatsAppFormReplyCompositionTests *.WhatsAppFormSendingTests *.WhatsAppRoleNoticeQueueTests",
+  "runId": "20261222-133133-4b7ec88b97284d43a895bbc0e001be10",
+  "artifactSet": "catalog-proposals",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
+  "repositoryHead": "6779d7f0091c474cfc50b17b14313c12676d821d",
+  "schemaVersion": 1
 }

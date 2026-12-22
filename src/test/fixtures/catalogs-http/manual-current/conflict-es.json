@@ -1,1 +1,1 @@
-{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflicto","status":409,"detail":"El catálogo cambió. Recargalo e intentá de nuevo.","traceId":"00-32ff4f0d14737258d2e665d7d16b8ff7-81562480d46f56d6-01","code":"Forms.Catalog.RevisionConflict"}
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflicto","status":409,"detail":"El catálogo cambió. Recargalo e intentá de nuevo.","traceId":"00-a950f28aeb34d10abe949a6ff2e0d8ba-7d51cd6a027fbe4a-01","code":"Forms.Catalog.RevisionConflict"}

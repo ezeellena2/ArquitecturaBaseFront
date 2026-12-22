@@ -1,24 +1,20 @@
 {
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
-  "artifactSet": "whatsapp-assistant",
-  "schemaVersion": 1,
-  "producer": "WhatsAppAssistantHttpTests and WhatsAppAssistantHttpTests.Suggestions and WhatsAppAssistantScenario and WhatsAppAssistantContractCapture and WhatsAppAssistantOperationsDouble and WhatsAppAssistantCaptureFixture and CapturingStructuredRecordPort",
   "sources": [
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppAssistantHttpTests.cs",
-      "sha256": "386dfc5b55a1fff9ff4625c27b75020b1e4a889e8a9c113c7ca74e1d50845664"
+      "sha256": "d100d855503c8924e730386dd1a1a21a731427a3ac4a9e34db5535784fa62ac4"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppAssistantHttpTests.Suggestions.cs",
-      "sha256": "d14063908a57a9633a962a473a303ae0331fd190cd81b1914bad26f56eda1ce7"
+      "sha256": "a48d071e448d3f2e5e26c62d389513863893341f5c4f3af5677154a91f277997"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/WhatsAppAssistantScenario.cs",
-      "sha256": "b23c1172541b5b3c3d44065180c5438f4f8bade3219b1c98a7365d74661d2a7c"
+      "sha256": "0ee28b81e4d718d2f16fb2a8a9fc328ae1a48367eeee053bbc9bbbed2d1ea5bd"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/WhatsAppAssistantContractCapture.cs",
-      "sha256": "84bf4b52317021d162349493604868dcbb40e29b3825f5d26d923aadc7e8ce29"
+      "sha256": "9618c6084fad29b02023a6061043ee1bd270266aa73de1537a2a6ea4b1243652"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/WhatsApp/WhatsAppAssistantOperationsDouble.cs",
@@ -33,80 +29,81 @@
       "sha256": "4c0c974863fd7de7d57bb9870bcd33cf37379f0eb23427c80cda12447b7eadfb"
     }
   ],
-  "repositoryHead": "033ac6412c8fe4848f982794f6640f13ba8e8799",
-  "generatedAtUtc": "2026-12-21T16:03:44.5285716Z",
-  "sourceState": [
-    " M docs/architecture/backend.md",
-    " M tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormDashboardQueryTests.cs",
-    " M tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormFolderHttpTests.cs",
-    " M tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormOverviewHttpTests.cs",
-    " M tests/ArquitecturaBase.Api.IntegrationTests/Support/AGENTS.md",
-    " M tests/ArquitecturaBase.Api.IntegrationTests/Support/ApiFactory.cs",
-    " M tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Messaging/IdleMessagingScenario.cs",
-    "?? tests/ArquitecturaBase.Api.IntegrationTests/Support/ApiFactoryPostgresTests.cs"
-  ],
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj --no-build --no-restore -- --filter-class *.AiAssistantHttpContractTests *.ExternalDatabaseEndpointsTests *.FormAssistantProposalHttpTests *.FormCalculationHttpTests *.FormCatalogAssistantImportHttpTests *.FormCatalogDeletionIntegrationTests *.FormCatalogEndpointsTests *.FormCatalogFieldInUseIntegrationTests *.FormCatalogFieldsCapacityIntegrationTests *.FormCatalogFieldsPdfTests *.FormCatalogFiltersEndpointsTests *.FormCatalogProposalHttpTests *.FormCatalogValuePdfTests *.FormConditionHttpTests *.FormDashboardHttpTests *.FormDashboardQueryTests *.FormDocumentProposalHttpTests *.FormDraftEndpointsTests *.FormEntryDependentListHttpTests *.FormEntryGroupByHttpTests *.FormEntryHttpTests *.FormEntryRowsHttpTests *.FormEntrySectionHttpTests *.FormFolderHttpTests *.FormLocationHttpTests *.FormLocationRenderingTests *.FormMissingRequestHttpTests *.FormMultipleChoiceRenderingTests *.FormPdfRendererTests *.FormPersonDataHttpTests *.FormPublicationEndpointsTests *.FormReceivedDocumentHttpTests *.FormReceivedDocumentRowHttpTests *.FormRecipientFilterIntegrationTests *.FormRecordAmendmentHttpTests *.FormResponseEndpointsTests *.FormResponseEntryHttpTests *.FormRuleEndpointsTests *.HelpdeskConfirmationTests *.HelpdeskJoinTests *.HelpdeskReplyTests *.HelpdeskRequestDetailTests *.HelpdeskRequestEndpointsTests *.HelpdeskRequestListTests *.HelpdeskSettingsEndpointsTests *.HelpdeskSimilarRequestsTests *.HelpdeskSyncTests *.HelpdeskSystemRequestTests *.IdleMessagingTests *.McpEndpointsTests *.RabbitLoadTests *.WhatsAppAssistantAgentEndpointsTests *.WhatsAppAssistantDocumentIntegrationTests *.WhatsAppAssistantHttpTests *.WhatsAppAssistantIsolationIntegrationTests *.WhatsAppAssistantLatencyIntegrationTests *.WhatsAppAssistantSpreadsheetLoadTests *.WhatsAppChatTests *.WhatsAppConnectionEndpointsTests *.WhatsAppFormActionHttpTests *.WhatsAppFormSendingTests *.WhatsAppRoleNoticeQueueTests",
   "captures": [
     {
-      "name": "always-send-receipt.json",
       "length": 790,
-      "sha256": "757dd76b45bb3a6fa6c585be53ab091b20fdaf765d7efd645f545f6822135500"
+      "sha256": "82642aa34d73e012f680be68a2e209e27639a2619d839cee548fd4d094902c6b",
+      "name": "always-send-receipt.json"
     },
     {
-      "name": "send-receipt.json",
       "length": 782,
-      "sha256": "102f6d8ee21d4603a5ad7191c549ecf1c9d67dd9901b69f0741041d0a35f432c"
+      "sha256": "7268ca750742ee9a625b7f3ee7afebaf3f2f8f31668f258f8084d81eb7aecc18",
+      "name": "send-receipt.json"
     },
     {
-      "name": "suggestion-always-ready.json",
       "length": 507,
-      "sha256": "c76e5fb435d9f2b33941bc117fa435c53c180d3c1bf80396a3df8f5a30be217a"
+      "sha256": "ad8804c7e22c375357803a657b1839fb666c9c3a92d472b6a1e0844257a851a8",
+      "name": "suggestion-always-ready.json"
     },
     {
-      "name": "suggestion-blocked.json",
       "length": 159,
-      "sha256": "1bd8f85f7e52ad12734d3176548a18f00f7e1f0fba0282842bfe3ff2aa6f19d7"
+      "sha256": "7d5588d1db710e0b2de62488328ef7893406cfb077c69bb50e54edc39080bbb9",
+      "name": "suggestion-blocked.json"
     },
     {
-      "name": "suggestion-discarded.json",
       "length": 161,
-      "sha256": "cb9038241179efb61fee6891be6b7d1cf118541d98bdb87e5d15c0f351fe6925"
+      "sha256": "b41cc9bfa04fed0ee73c6dd5fd77e9d1c598ded6c435f703a2bbba48c553aea4",
+      "name": "suggestion-discarded.json"
     },
     {
-      "name": "suggestion-no-reply.json",
       "length": 159,
-      "sha256": "e037a9c1fbe47b4f65dfc4b1572db17d42f170cd30b9e98e8b328ce03e884187"
+      "sha256": "5454c9fbe341ebfaee01fedd73c86f8f117d3da9517fb44aa3dc9c3b94c0ad43",
+      "name": "suggestion-no-reply.json"
     },
     {
-      "name": "suggestion-pending.json",
       "length": 159,
-      "sha256": "6a90a1faab015fb61eaed867b7e1a338be57fad80bcf296602ae2511d5ac2552"
+      "sha256": "e900d652e0f325e543733c79f299b39daf0a9ad3739f973c95d69441c1d03896",
+      "name": "suggestion-pending.json"
     },
     {
-      "name": "suggestion-ready.json",
       "length": 550,
-      "sha256": "92cd28c538f9e1dfff9ad2b06464fe47ecc6216771a3b5616800df380743fd62"
+      "sha256": "f541b0ba7411c0abdbe84b84b98ab328f6de5ef48a2388a316179ac8e17bd082",
+      "name": "suggestion-ready.json"
     },
     {
-      "name": "suggestion-sent.json",
       "length": 954,
-      "sha256": "710da19209da96d9d06f4dfc6a8f083af4ae6ba9b83b81d61ef406bf3b5a7eec"
+      "sha256": "5084385f9303857428bb22e4e72382f7e49d193865a8db66ac4f1af0e938c505",
+      "name": "suggestion-sent.json"
     },
     {
-      "name": "thread-always-ready.json",
       "length": 2663,
-      "sha256": "71e5d2d5c41378b285952b0c07fc5d2adb07c8389e1ecd43d17cf960775fb056"
+      "sha256": "454843d2ff2ae7f7c6169938e90709281f681d54163f52de1dbf4cc4a998ea56",
+      "name": "thread-always-ready.json"
     },
     {
-      "name": "thread-restricted.json",
       "length": 2007,
-      "sha256": "4bc18389d6162faa008a8bdb85667dab4d5ab19c71b08fd926135e2fee3517d9"
+      "sha256": "0af662e589612921fbeb6651b0772e8aedde499bf69d00e79d01cb884766053f",
+      "name": "thread-restricted.json"
     },
     {
-      "name": "thread.json",
       "length": 2191,
-      "sha256": "9df65305281f9ac452d51417dd17a476051271c314bccedac0b6eb3e8e5492ab"
+      "sha256": "6eec4d6617e9841bb156832292a55dc7985014e87a66ca1885e12eeb42d29613",
+      "name": "thread.json"
     }
   ],
-  "runId": "20261221-154707-f9dc1307cde343c48f32bf68f8c89225"
+  "producer": "WhatsAppAssistantHttpTests and WhatsAppAssistantHttpTests.Suggestions and WhatsAppAssistantScenario and WhatsAppAssistantContractCapture and WhatsAppAssistantOperationsDouble and WhatsAppAssistantCaptureFixture and CapturingStructuredRecordPort",
+  "sourceState": [
+    " M docs/decisions/README.md",
+    " M docs/plans/2026-10-21-casos-del-asistente.md",
+    " M docs/plans/2026-12-17-ab-352-herramientas-del-asistente.md",
+    " M docs/plans/README.md",
+    "?? docs/decisions/0054-piezas-y-recorridos-en-un-diagrama.md"
+  ],
+  "generatedAtUtc": "2026-12-22T13:47:46.1839051Z",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj --no-build --no-restore -- --filter-class *.AiAssistantHttpContractTests *.ExternalDatabaseEndpointsTests *.FormAssistantProposalHttpTests *.FormCalculationHttpTests *.FormCatalogAssistantImportHttpTests *.FormCatalogDeletionIntegrationTests *.FormCatalogEndpointsTests *.FormCatalogFieldInUseIntegrationTests *.FormCatalogFieldsCapacityIntegrationTests *.FormCatalogFieldsPdfTests *.FormCatalogFiltersEndpointsTests *.FormCatalogProposalHttpTests *.FormCatalogValuePdfTests *.FormConditionHttpTests *.FormDashboardHttpTests *.FormDashboardQueryTests *.FormDocumentProposalHttpTests *.FormDraftEndpointsTests *.FormEntryDependentListHttpTests *.FormEntryGroupByHttpTests *.FormEntryHttpTests *.FormEntryRowsHttpTests *.FormEntrySectionHttpTests *.FormFolderHttpTests *.FormLocationHttpTests *.FormLocationRenderingTests *.FormMissingRequestHttpTests *.FormMultipleChoiceRenderingTests *.FormPdfRendererTests *.FormPersonDataHttpTests *.FormPublicationEndpointsTests *.FormReceivedDocumentHttpTests *.FormReceivedDocumentRowHttpTests *.FormRecipientFilterIntegrationTests *.FormRecordAmendmentHttpTests *.FormResponseEndpointsTests *.FormResponseEntryHttpTests *.FormRuleEndpointsTests *.HelpdeskConfirmationTests *.HelpdeskJoinTests *.HelpdeskReplyTests *.HelpdeskRequestDetailTests *.HelpdeskRequestEndpointsTests *.HelpdeskRequestListTests *.HelpdeskSettingsEndpointsTests *.HelpdeskSimilarRequestsTests *.HelpdeskSyncTests *.HelpdeskSystemRequestTests *.IdleMessagingTests *.McpEndpointsTests *.RabbitLoadTests *.WhatsAppAssistantAgentEndpointsTests *.WhatsAppAssistantDocumentIntegrationTests *.WhatsAppAssistantHttpTests *.WhatsAppAssistantIsolationIntegrationTests *.WhatsAppAssistantLatencyIntegrationTests *.WhatsAppAssistantSpreadsheetLoadTests *.WhatsAppChatTests *.WhatsAppConnectionEndpointsTests *.WhatsAppFormActionHttpTests *.WhatsAppFormReplyCompositionTests *.WhatsAppFormSendingTests *.WhatsAppRoleNoticeQueueTests",
+  "runId": "20261222-133133-4b7ec88b97284d43a895bbc0e001be10",
+  "artifactSet": "whatsapp-assistant",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
+  "repositoryHead": "6779d7f0091c474cfc50b17b14313c12676d821d",
+  "schemaVersion": 1
 }

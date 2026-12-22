@@ -1,1 +1,1 @@
-{"type":"https://tools.ietf.org/html/rfc9110#section-15.6.4","title":"Servicio no disponible","status":503,"detail":"No pudimos consultar a Meta.","traceId":"00-b01ae1cf65c7828837ea2b10706a62d8-6f5be681c3b21e6d-01","code":"WhatsApp.Connection.MetaUnavailable"}
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.6.4","title":"Servicio no disponible","status":503,"detail":"No pudimos consultar a Meta.","traceId":"00-632ce7cdae7f622860e3b11868a6a33b-87e415c806d44dca-01","code":"WhatsApp.Connection.MetaUnavailable"}

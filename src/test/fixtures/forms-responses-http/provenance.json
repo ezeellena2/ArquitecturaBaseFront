@@ -1,36 +1,32 @@
 {
-  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
-  "artifactSet": "responses",
-  "schemaVersion": 1,
-  "producer": "FormCatalogFieldsReadHttpTests and FormMultipleChoiceReadHttpTests and FormRowsReadHttpTests and FormRowsCaptureIntegrationTests and FormRecordCaptureIntegrationTests and FormResponseHttpTests and FormRecordResultHttpTests and FormOverviewHttpTests and FormRecordNavigationHttpTests and FormPublishedVersionFixture and FormResponseApprovalHttpTests and FormResponseStateHttpTests and FormResponseUnresolvedActionsHttpTests and WhatsAppFormFilesIntegrationTests and WhatsAppLocationCompositionTests and WhatsAppSharedContentCompositionTests and ResponseContractCapture",
   "sources": [
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormCatalogFieldsReadHttpTests.cs",
-      "sha256": "2e587675d9a6bde4c06dc27bb023303d1c06cafdfaefd011420dfd4fd58d57b5"
+      "sha256": "f3edcf2a097bdac4c130b6c7ca942d9784366d7a66e7567bbde395a75e857801"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormMultipleChoiceReadHttpTests.cs",
-      "sha256": "1a267e16016e6b8d58cb206442a39f48e74eace88c9627788ebf34bcafbc9f14"
+      "sha256": "316b326fbb620c921910d82d0baa590b814aae87ffe4d4dc4f97bb42b033222d"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormRowsReadHttpTests.cs",
-      "sha256": "49bd6be1029e84ded63e8b4ace5beaf104026c5dee80552869f9c9b24f6cf090"
+      "sha256": "167b1f99e53810e9f8405c13c82f406c14159d0dae8f0d2777c4b5fa4f2dd6bb"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormRowsCaptureIntegrationTests.cs",
-      "sha256": "d25ecf0affe957ee49432374ddc908a1f335f6cc63a65233b06d15d3487f55e4"
+      "sha256": "e2ff3e1f529a73402efc2dc0f554b9ab93ebf3f41ee0f51b975fd730cb1cd540"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormRecordCaptureIntegrationTests.cs",
-      "sha256": "3618ec193a8f8aa1b901919d33969e686bdbeb24159364798345a9a76d88db36"
+      "sha256": "c15655dd6e2fc13eb8aa27fbb816684b2b03f99b485f9281a104edf9e55c31e9"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormResponseHttpTests.cs",
-      "sha256": "016b50b354d66f49a5c0a667d90d7d1b1f173e07e7b9af8ca5771720baa97af2"
+      "sha256": "72b35bb4ea861b474143f2835edb0103efd7a268bd03bd4b47c9ad510de9e962"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormRecordResultHttpTests.cs",
-      "sha256": "94646a7b04b63904040cd4eacc5a7ff90a7027ab47287258dce25c47fc456b5c"
+      "sha256": "4bf8bc5b022ff5406c52f1a70d050953758f74b8b108cffe0e3ff67129c3684c"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormOverviewHttpTests.cs",
@@ -38,395 +34,396 @@
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormRecordNavigationHttpTests.cs",
-      "sha256": "518e2ddd011a6afd4b2d2204cd403d7d42e3ca1bfaed14adc859db219b5d41a7"
+      "sha256": "2e0b9e6d161a1bdf36b38ccc7864386ccbb07c0f7ec3fe3954cdce16ca6821e3"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Modules/BusinessForms/FormPublishedVersionFixture.cs",
-      "sha256": "28be67ff079c282e3fd509fda9e83e18c0f22b460e3aa4619d7b0f46bbc4f885"
+      "sha256": "f1975415a9f01c5a64e5b7cde87827918db029d0f012e7b95bc72e66c0f259ca"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormResponseApprovalHttpTests.cs",
-      "sha256": "bab23831ab3898c6199ad66be735b97e27a4bb8cf8bbc8ac30aa55c18d9702ca"
+      "sha256": "9feeb318b2f71b0f6f7ce1d587fc28f3c54344898d8c5f3b8b013811de2197b9"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormResponseStateHttpTests.cs",
-      "sha256": "8ed6c1d84dab21bd09c64a3ba0e6032cf2e0e7fdf55d51f53559449c2b5c8200"
+      "sha256": "298e1263068ac765eae62a2b2b9fb84fa4d649e82f6d9b29508d795d74ab6c48"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormResponseUnresolvedActionsHttpTests.cs",
-      "sha256": "13727727c9fd8610c69d03bbda9080d6e0f9dcb5990016d2c69d6fb6e8b1a8b2"
+      "sha256": "71cefe72fd101d310e638aa6c734411c535383c1487240b115faf282363943c4"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppFormFilesIntegrationTests.cs",
-      "sha256": "d27811ce5bb96155d6fa93b82c53691a46627aafb31cbbdab53938efb3e48282"
+      "sha256": "306d9668591cada60488f319ec6b357088681ccab44f83221cce04ffa1398fd2"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppLocationCompositionTests.cs",
-      "sha256": "b9fa596a7ce8c659e372e4a625f63eb520ee9a3c75b72396034cca062c4081c5"
+      "sha256": "831c6322efeb2b3de9bccc37603e328d531499148242b9c17acef61e2dae86de"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Modules/WhatsApp/WhatsAppSharedContentCompositionTests.cs",
-      "sha256": "83734ff4571dccd12744e18286e6e96e52c8b314cef4adb6d2fd1c69b5473293"
+      "sha256": "813b3caafdb3a7bb990b9113dd19f41c1615a89b3c48b0fe11f50898411a1edc"
     },
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/ResponseContractCapture.cs",
-      "sha256": "fa691ebc0cac034c30eaf0b2541f6ad366f85e28f53c836bea4a9db4470faae3"
+      "sha256": "4bcc2823ae88e286e663611db62af81844214d76b519304993549890edf6f75e"
     }
   ],
-  "repositoryHead": "033ac6412c8fe4848f982794f6640f13ba8e8799",
-  "generatedAtUtc": "2026-12-21T16:03:44.5285716Z",
-  "sourceState": [
-    " M docs/architecture/backend.md",
-    " M tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormDashboardQueryTests.cs",
-    " M tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormFolderHttpTests.cs",
-    " M tests/ArquitecturaBase.Api.IntegrationTests/Modules/BusinessForms/FormOverviewHttpTests.cs",
-    " M tests/ArquitecturaBase.Api.IntegrationTests/Support/AGENTS.md",
-    " M tests/ArquitecturaBase.Api.IntegrationTests/Support/ApiFactory.cs",
-    " M tests/ArquitecturaBase.Api.IntegrationTests/TestFeatures/Messaging/IdleMessagingScenario.cs",
-    "?? tests/ArquitecturaBase.Api.IntegrationTests/Support/ApiFactoryPostgresTests.cs"
-  ],
-  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj --no-build --no-restore -- --filter-class *.AiAssistantHttpContractTests *.ExternalDatabaseEndpointsTests *.FormAssistantProposalHttpTests *.FormCalculationHttpTests *.FormCatalogAssistantImportHttpTests *.FormCatalogDeletionIntegrationTests *.FormCatalogEndpointsTests *.FormCatalogFieldInUseIntegrationTests *.FormCatalogFieldsCapacityIntegrationTests *.FormCatalogFieldsPdfTests *.FormCatalogFiltersEndpointsTests *.FormCatalogProposalHttpTests *.FormCatalogValuePdfTests *.FormConditionHttpTests *.FormDashboardHttpTests *.FormDashboardQueryTests *.FormDocumentProposalHttpTests *.FormDraftEndpointsTests *.FormEntryDependentListHttpTests *.FormEntryGroupByHttpTests *.FormEntryHttpTests *.FormEntryRowsHttpTests *.FormEntrySectionHttpTests *.FormFolderHttpTests *.FormLocationHttpTests *.FormLocationRenderingTests *.FormMissingRequestHttpTests *.FormMultipleChoiceRenderingTests *.FormPdfRendererTests *.FormPersonDataHttpTests *.FormPublicationEndpointsTests *.FormReceivedDocumentHttpTests *.FormReceivedDocumentRowHttpTests *.FormRecipientFilterIntegrationTests *.FormRecordAmendmentHttpTests *.FormResponseEndpointsTests *.FormResponseEntryHttpTests *.FormRuleEndpointsTests *.HelpdeskConfirmationTests *.HelpdeskJoinTests *.HelpdeskReplyTests *.HelpdeskRequestDetailTests *.HelpdeskRequestEndpointsTests *.HelpdeskRequestListTests *.HelpdeskSettingsEndpointsTests *.HelpdeskSimilarRequestsTests *.HelpdeskSyncTests *.HelpdeskSystemRequestTests *.IdleMessagingTests *.McpEndpointsTests *.RabbitLoadTests *.WhatsAppAssistantAgentEndpointsTests *.WhatsAppAssistantDocumentIntegrationTests *.WhatsAppAssistantHttpTests *.WhatsAppAssistantIsolationIntegrationTests *.WhatsAppAssistantLatencyIntegrationTests *.WhatsAppAssistantSpreadsheetLoadTests *.WhatsAppChatTests *.WhatsAppConnectionEndpointsTests *.WhatsAppFormActionHttpTests *.WhatsAppFormSendingTests *.WhatsAppRoleNoticeQueueTests",
   "captures": [
     {
-      "name": "approval-sheet-en.json",
       "length": 1561,
-      "sha256": "64817361d06c817c2ac74eb8bd1f55e728b1d5ad9193e384218fcee7b7b506c9"
+      "sha256": "6583294bba919b2ce7063cbaff2d527c3b79e56f782cddf58baebb9391bcfa81",
+      "name": "approval-sheet-en.json"
     },
     {
-      "name": "approval-sheet-es.json",
       "length": 1564,
-      "sha256": "d51fc3327b776a01f259c052c28d3db3fed68df7d57c55d049a93d031f7c0039"
+      "sha256": "af03cd8b0323d725501d9b95dcacaa8390c9132148cced11518f37ae0024d2e9",
+      "name": "approval-sheet-es.json"
     },
     {
-      "name": "counts-es.json",
       "length": 180,
-      "sha256": "8d2cc9a166f4bf48a382bf4cd86ba068de2819dffd11198068db069ea18fd694"
+      "sha256": "8d2cc9a166f4bf48a382bf4cd86ba068de2819dffd11198068db069ea18fd694",
+      "name": "counts-es.json"
     },
     {
-      "name": "detail-es.json",
       "length": 2656,
-      "sha256": "dd63b322af60fb75ac24d02bdec88eeafd84cafe0d059b463903eeb6d598c34f"
+      "sha256": "0e1d90e64d53b200adc4644ccac5f4ed5a36a25a6f66ef868e03f015de41ff94",
+      "name": "detail-es.json"
     },
     {
-      "name": "detail-location-whatsapp-es.json",
       "length": 2557,
-      "sha256": "5827bbfd34bc419bbdcca3d5234946ff1b48f7a1c6039db31159ba6fa38f7662"
+      "sha256": "36f770b5b8530fddd76cd5c8822487234fb67fa0bb3fdd43ed01429db47a7a51",
+      "name": "detail-location-whatsapp-es.json"
     },
     {
-      "name": "detail-shared-whatsapp-es.json",
       "length": 3728,
-      "sha256": "c08a633bed274e4c868e35a4286f64e4b708a61d92dfd86269d7c03c354eadf1"
+      "sha256": "72761d74d7568cb39d14966b2e7fbcef3c07999954c95f5eaac7813accf8d923",
+      "name": "detail-shared-whatsapp-es.json"
     },
     {
-      "name": "export-state-approved-d2.xlsx",
-      "length": 2614,
-      "sha256": "268c77b48426067892d0b60f3275fd7709c7d6bb3d614edb758985c406782660"
+      "length": 2621,
+      "sha256": "38f1582b7bac115cc0dcae08c7c5d27c21b59bf253976446c17e2f749da26f92",
+      "name": "export-state-approved-d2.xlsx"
     },
     {
-      "name": "export-state-pendingapproval-d2.xlsx",
-      "length": 2564,
-      "sha256": "d00d0b7d91a6d978c5a02fbdb2c0c5781c978f7e60207b1fdcaae6c9f4164e20"
+      "length": 2572,
+      "sha256": "2972f39c65de28c8264008a553bfba3896461f6228596859b6ab97db4ffb518c",
+      "name": "export-state-pendingapproval-d2.xlsx"
     },
     {
-      "name": "export-state-received-d2.xlsx",
-      "length": 2561,
-      "sha256": "cc1f0b26da994ccc2ca212f775e9b58b6d6b723d21ad21db5836c6cb72292d3b"
+      "length": 2568,
+      "sha256": "8196d5ecaa1296598246081d7fa7c0d13d5fe3369655b61743770788a4b450b6",
+      "name": "export-state-received-d2.xlsx"
     },
     {
-      "name": "export-state-rejected-d2.xlsx",
-      "length": 2565,
-      "sha256": "e687f19d422817cd54937fb6718d3bda89997991406ca2d1757a2943cba6994a"
+      "length": 2571,
+      "sha256": "1189d6839519b96db4194c28892de202c01e7f795976b3e6ddd3f0f1e202f814",
+      "name": "export-state-rejected-d2.xlsx"
     },
     {
-      "name": "export.xlsx",
-      "length": 2611,
-      "sha256": "e5d73ec6385eba9129b4bd896c60445ab2124fe26dd049bc3b444773a765d672"
+      "length": 2618,
+      "sha256": "4c513291a3a9591c21c48280e6a48c1fba9b17788b32e8c72689ab678c5656f7",
+      "name": "export.xlsx"
     },
     {
-      "name": "extra-fields-detail-en.json",
       "length": 4085,
-      "sha256": "0abe5bde29d2122e87f3b0d4b7224aed7b560db0f8581b4c9543ffda40328ec8"
+      "sha256": "b9e78d32b5925f622658792b4ebff71bd48d5f1abc18146260d106e1fa289015",
+      "name": "extra-fields-detail-en.json"
     },
     {
-      "name": "extra-fields-detail-es.json",
       "length": 4117,
-      "sha256": "b705b889259fc4980978153ce357c29abcbe6e0b012ef1109167e70d5a1981ce"
+      "sha256": "dcf88de3d076d707d4c1090503a223181a3382582e2dc0ee73bb9a092131b108",
+      "name": "extra-fields-detail-es.json"
     },
     {
-      "name": "extra-fields-export-en.xlsx",
-      "length": 2664,
-      "sha256": "df66a020fa358f06d19cedb2c0318ab83d7f644d6c17b19e60bc96cca53b4d4c"
+      "length": 2670,
+      "sha256": "e146a56e74510189787b803b34289ba53d04b3e6a243760ab7d7421cb45b9c1b",
+      "name": "extra-fields-export-en.xlsx"
     },
     {
-      "name": "extra-fields-export-es.xlsx",
-      "length": 2653,
-      "sha256": "8e02b34ce528a22e83defe595312b69c46dc5d70c43b512dbb8208854a83bbb8"
+      "length": 2660,
+      "sha256": "3a7295ef1cecbb56a486d9ae3bdcb5a6710681e05535cec099a5d943347b7479",
+      "name": "extra-fields-export-es.xlsx"
     },
     {
-      "name": "extra-fields-legacy-en.json",
       "length": 3048,
-      "sha256": "887c8b2dbffb104952888a92c910b5c156fb40a603ea1786ab36cef8ad867d85"
+      "sha256": "356bfeee857db185404ec7da8cea08b104c477a9d86a353adfc994f7aca63c11",
+      "name": "extra-fields-legacy-en.json"
     },
     {
-      "name": "extra-fields-legacy-es.json",
       "length": 3058,
-      "sha256": "bd75c3bf2338e1293cb29abde060e1f67a2e121b9bf64dfc3eb64e931944ab58"
+      "sha256": "262e3e66e9b05229d04a5fd8a998d23e59a44eef2b7c0b53789fc6c9e3cbb91d",
+      "name": "extra-fields-legacy-es.json"
     },
     {
-      "name": "extra-fields-sheet-en.json",
       "length": 5015,
-      "sha256": "e93b2976fcf4613928ccf494984de7423650bf32db8050241ff9667b10f47aee"
+      "sha256": "8b8ce3e958332c0b7b4ecd4deb68afd5c9f0df7d5dca8cf99c562fc731ee4e6d",
+      "name": "extra-fields-sheet-en.json"
     },
     {
-      "name": "extra-fields-sheet-es.json",
       "length": 5043,
-      "sha256": "c7581a7bea8cbc83ba966bc85fda68bf316875cd13a5507aca9b74deea29e725"
+      "sha256": "9c37df26d9bed12aa6a2b621702d73ab1a45eb1781ec568ebffac90f7f3908f6",
+      "name": "extra-fields-sheet-es.json"
     },
     {
-      "name": "extra-fields-visible-export-en.xlsx",
-      "length": 2539,
-      "sha256": "1273ea10bcc708868403e6526e185f188f636e4e901df03f164ce1d9abd02ac8"
+      "length": 2547,
+      "sha256": "85a6422a2f38089420b577db34e400762c31dc329cc6d41071af729609930770",
+      "name": "extra-fields-visible-export-en.xlsx"
     },
     {
-      "name": "extra-fields-visible-export-es.xlsx",
-      "length": 2535,
-      "sha256": "90bfce39d86b1addf0f69d0728cb84b6b09222e61b6df7195289c8cee99534dc"
+      "length": 2542,
+      "sha256": "2acee8bc41c188d7aee7d445995aa01c9164d3e3c2354beab629c38f1e022b10",
+      "name": "extra-fields-visible-export-es.xlsx"
     },
     {
-      "name": "files-detail-es.json",
       "length": 3198,
-      "sha256": "18a3918f06ec6a307beb604d18566ed785220d5aacd24da2dc99476bcbbb1905"
+      "sha256": "773ec86b9b510aa81867414672862f93d224a09052045e6004eea73a79bd48a7",
+      "name": "files-detail-es.json"
     },
     {
-      "name": "files-detail-without-chat-d2-es.json",
       "length": 3164,
-      "sha256": "7dd9821ccaef4e3821ebe9b586f44f76e974af6cdc4f4b57458c20aa51625197"
+      "sha256": "05eaac2f9fbbe53a7c48308fca0b304dbb459fa6e9817a44867411db80749e4e",
+      "name": "files-detail-without-chat-d2-es.json"
     },
     {
-      "name": "files-sheet-es.json",
       "length": 1611,
-      "sha256": "3d5eee3eca45e28be7eba3f370b2b3ce6e3a2b5a06d255cbd693351ebcbaee6f"
+      "sha256": "336453070931f69624287881d2cc375c43180d54d1a81f95a4ce7d398c5886cf",
+      "name": "files-sheet-es.json"
     },
     {
-      "name": "filtered-es.json",
       "length": 3022,
-      "sha256": "cf697685541965276230cd50829170a3bb0a793a6ec2f26a58d15cf964a14fab"
+      "sha256": "d60af3b70daa68f2369f7fdb34060be6638a0d583426b0fdda5f96ce83e4de48",
+      "name": "filtered-es.json"
     },
     {
-      "name": "multi-counts-en.json",
       "length": 243,
-      "sha256": "7b38bfc867f2126bb5912905dbcd0ade1e4b9ed285859796a8f8eee7dc4c8956"
+      "sha256": "fe802ec8fd462bbb83027752eee397c7ec18075baec715690814ad6b14a9e009",
+      "name": "multi-counts-en.json"
     },
     {
-      "name": "multi-counts-es.json",
       "length": 248,
-      "sha256": "09e5553b2d62d99c13b26ffae08471dff1f3a8c1e6b5c8c43b3a49eb8d24c0ca"
+      "sha256": "48ce70ca868b6899bd9de80b34f937ec6e6e8f5b06bfc73bbab736189a9c708c",
+      "name": "multi-counts-es.json"
     },
     {
-      "name": "multi-detail-en.json",
       "length": 4143,
-      "sha256": "8693b55d06ce07cedd4a6dee801c6f877bd5f5339acdad42193c2aaf715b7b0b"
+      "sha256": "c466c5bcf1a6892f8f9d88abc11ab39ecc8dc3b327614bdfd8462a145303d2f5",
+      "name": "multi-detail-en.json"
     },
     {
-      "name": "multi-detail-es.json",
       "length": 4213,
-      "sha256": "c3234d455cd1d1ebd1ffd18da37b213f617b20f51b7728ff182d4a23af7c6cb6"
+      "sha256": "25d4053b5abf68a8dbd7ae234269823c304df9806e57467d420af230611233ae",
+      "name": "multi-detail-es.json"
     },
     {
-      "name": "multi-export-en.xlsx",
-      "length": 2586,
-      "sha256": "0bb641c986412132bbc6481de14f898a8ee69b8c154b790426c9616c19b7aac7"
+      "length": 2594,
+      "sha256": "73cd00d65dd5c0e001355b981609c1a2384bf4a0f5c0d3e45d26143da90986aa",
+      "name": "multi-export-en.xlsx"
     },
     {
-      "name": "multi-export-es.xlsx",
-      "length": 2583,
-      "sha256": "298f45a32bde0d2166b496b609518e706d2ab19dc21887e9e067b42f4d969d77"
+      "length": 2590,
+      "sha256": "deba0c2be974eb888dfa4401808251843e419246542d50bb710af896d1398310",
+      "name": "multi-export-es.xlsx"
     },
     {
-      "name": "multi-sheet-en.json",
       "length": 5615,
-      "sha256": "03d7422e9254b5d77578f4a7653c3cc75347c9ef5de37cf42542d6e75008b468"
+      "sha256": "feac78007fae08645c666b1c848c95d2546f972235a214962dc0eb3d32b8c5ca",
+      "name": "multi-sheet-en.json"
     },
     {
-      "name": "multi-sheet-es.json",
       "length": 5683,
-      "sha256": "6bc68ad67ec2ad2deb0c9cebf2bed7a39832883076179f9d6f385681a6ff3223"
+      "sha256": "22ab5b543d05261e075fa347ce792b6a438a3f45bd9c52541bbc60ba1cbff3b3",
+      "name": "multi-sheet-es.json"
     },
     {
-      "name": "overview-combined-en.json",
       "length": 491,
-      "sha256": "819f699d00d788985c568cbc01389e2980b48f1fdfd330889b4f6eb6f6f1a248"
+      "sha256": "0ae12d5820e46017a800f1fd0a7f42a33cfdde34e2bfb7e9960b3cb40fa125ac",
+      "name": "overview-combined-en.json"
     },
     {
-      "name": "overview-combined-es.json",
       "length": 494,
-      "sha256": "23942760b26bcc91f87d4ca648054a8cf1da4e595ed42618d33aea8c30f4f9ef"
+      "sha256": "3eb247b2b59ee1ff9390043119df3af7afce5ac53d07438ab1812429771e7fe1",
+      "name": "overview-combined-es.json"
     },
     {
-      "name": "overview-deactivated-en.json",
       "length": 509,
-      "sha256": "a98a50f36c1b04009af67048ac41a8b282b7997e4a8e7ff91036f55cbb3414dc"
+      "sha256": "90d351735f60bf489fdb1847bdf105f9134d17a724bc8ee42674d0e0fdf71067",
+      "name": "overview-deactivated-en.json"
     },
     {
-      "name": "overview-deactivated-es.json",
       "length": 512,
-      "sha256": "2e078c8ac8b31e3ebf86af62c1fca5ec51946096c4b219ca6244e0344483da44"
+      "sha256": "ea6dbd08f109dc09b53d46df5c3fbd0e79764e638b23fa4c6e6309eb55b43f83",
+      "name": "overview-deactivated-es.json"
     },
     {
-      "name": "overview-decide-en.json",
       "length": 359,
-      "sha256": "a7fb7e352c55c7e8d73e038d240e7688b2be788849fb7da5a70e16c72a907707"
+      "sha256": "6b7115af656752cffe97f1d88d9f61ade449506b5514eba555b87f47f68e0dbc",
+      "name": "overview-decide-en.json"
     },
     {
-      "name": "overview-decide-es.json",
       "length": 362,
-      "sha256": "e664efdb2d3a5f9bafa8cf7b3949f1283e0af5d03351bc7e046df510372aabf4"
+      "sha256": "f327ade28abf4bdb014085cc89bab4c72a82a84360b14e3d1fff2937f2a5c5cd",
+      "name": "overview-decide-es.json"
     },
     {
-      "name": "overview-pending-en.json",
       "length": 507,
-      "sha256": "fa833acef5d261059d82f8ec0075a59bd67bbf7f1d4b02ef8050ee25b328f6a4"
+      "sha256": "43af090a222df5739b4efa2493fecb42b3904d4b40d97a68371299865b06b76b",
+      "name": "overview-pending-en.json"
     },
     {
-      "name": "overview-pending-es.json",
       "length": 510,
-      "sha256": "bf73e6afa6bbce0c0c5e10708d27929d6dea16c7eb9d5aa23352bfc2798d0905"
+      "sha256": "36bea6829bb83fbcaaa49afd8691041a1dc82e17ce0de8605639a0d363c75625",
+      "name": "overview-pending-es.json"
     },
     {
-      "name": "overview-read-en.json",
       "length": 497,
-      "sha256": "f4fc911909b8693de7c696faf28871262ab748a1beca7b25c9644a021fc7d735"
+      "sha256": "8d80df3b83cc0296b8e3a730dba9c52fe5d8f07ed5bcef21c89613e9358824ae",
+      "name": "overview-read-en.json"
     },
     {
-      "name": "overview-read-es.json",
       "length": 500,
-      "sha256": "cee228eef5e0e75655672f825bbedd81a3f9da6afc657e21ab27576a2876afa6"
+      "sha256": "6c1818a016e18a8ca5341efe574534f5e604f930f06b713b95ca28340fb4beac",
+      "name": "overview-read-es.json"
     },
     {
-      "name": "record-navigation-first-en.json",
       "length": 146,
-      "sha256": "6aa7614701de630b1baec78a2e462f6cae5777ed24ce2aee9b9a1b094618d768"
+      "sha256": "9b5a34a3fb84085eb3d2fb5cd7b52a69cc62923b888ea9e9957e832555f76876",
+      "name": "record-navigation-first-en.json"
     },
     {
-      "name": "record-navigation-first-es.json",
       "length": 146,
-      "sha256": "9951ab8549a1c22c2648ba94c718f7cea5d7eedc6e0706b82068da63ff9a932d"
+      "sha256": "5dbca5090a7565ee7f936723fbc4bf1c50ea0ee8547fcc5e95759f6e05a053f8",
+      "name": "record-navigation-first-es.json"
     },
     {
-      "name": "record-navigation-last-en.json",
       "length": 147,
-      "sha256": "ad8e9432227f1b459c277b86b571273b27e6f1a4cfad5745134711d5686343fb"
+      "sha256": "a412ababb6d964a2160d40ec32c0a07515ffb5cc0c9c02aff5fe4ff7f31f8433",
+      "name": "record-navigation-last-en.json"
     },
     {
-      "name": "record-navigation-last-es.json",
       "length": 147,
-      "sha256": "61ebc40877a91dc97e4fbf3fb9ca611472c4753ccb8d8f0445761b7669363cf8"
+      "sha256": "026da26fb0b22074d986a2ed94c0a0d9f3f41995d8bcce885bd79b2722f90061",
+      "name": "record-navigation-last-es.json"
     },
     {
-      "name": "record-navigation-middle-en.json",
       "length": 180,
-      "sha256": "c89500613c334ff6aecdc37298178bab1dcfc1dfcffd64fdf4de7658b672e507"
+      "sha256": "a801b17f684a8c73d7e88e38b56ffd6bc98760b34d7c1673e58a72cf75accc1b",
+      "name": "record-navigation-middle-en.json"
     },
     {
-      "name": "record-navigation-middle-es.json",
       "length": 180,
-      "sha256": "bb04189b3d848b1aafc7cf93d24bcd39369851d3cda65fd4708900c077dd8883"
+      "sha256": "7d8c40a428aae757ac08bfb57cd6416d62a868b59e88b65128d7c678f7fd0005",
+      "name": "record-navigation-middle-es.json"
     },
     {
-      "name": "record-navigation-singleton-en.json",
       "length": 111,
-      "sha256": "09718d429fdcf5ddc16164febd177b7a4f9eba20fa23d2d677d2b9dd8fb86d75"
+      "sha256": "4659cff083c77abbeed74ac5fc3e33e68c21dee3ab99ceb1885817f5c3a478da",
+      "name": "record-navigation-singleton-en.json"
     },
     {
-      "name": "record-navigation-singleton-es.json",
       "length": 111,
-      "sha256": "9413de657236745448b5d0de2bb03cf40c9539d52c4738fa67784194cee506d8"
+      "sha256": "54180cd5d9aa46aa2e2e98611266adff217ee63965ec3fc8389c684e99dea428",
+      "name": "record-navigation-singleton-es.json"
     },
     {
-      "name": "result-detail-es.json",
       "length": 2671,
-      "sha256": "24c99fa5d7d88ba73a3ecb7b6902b7183e8b235d74f736ffacc58747676cde0f"
+      "sha256": "358f6e05002c320a217eb8983a21cafd1ee9679efad10540e45f31cc7e077f02",
+      "name": "result-detail-es.json"
     },
     {
-      "name": "result-sheet-es.json",
       "length": 2212,
-      "sha256": "ba015f721655bc4e67714334a2316fc65ae65f13ec821928fe3d8d15ccf84ca7"
+      "sha256": "f915586fa5bdf0031452aea53671bb0db2d540d2ee8aeee9d1e16781f18778a9",
+      "name": "result-sheet-es.json"
     },
     {
-      "name": "rows-counts-en.json",
       "length": 245,
-      "sha256": "cccecb756ddaac3c608a6c99df6b519fac2f7bcc14c81a955f52f58a1c179b94"
+      "sha256": "447b884328e2f0daf51cad5376634c6549ccfc4e0c0835fe16f38228f58ab708",
+      "name": "rows-counts-en.json"
     },
     {
-      "name": "rows-counts-es.json",
       "length": 250,
-      "sha256": "4b351e2e0b74ecdba7081c292f51ea8733dd835ddaa782bac7c6398dd6089892"
+      "sha256": "ee07145d5d5bc4fa01fdf3cc2309a28de8585ce4776251b61da31236a5c9442e",
+      "name": "rows-counts-es.json"
     },
     {
-      "name": "rows-detail-en.json",
       "length": 5303,
-      "sha256": "2f7328a49377b5bd69e4e9b6b908efa804a888b95200f6433e44fb9822fe08eb"
+      "sha256": "e2f89369fa3386d17d771d1d77535c608a96f14dd43d38e75c477f13ceba16a4",
+      "name": "rows-detail-en.json"
     },
     {
-      "name": "rows-detail-es.json",
       "length": 5517,
-      "sha256": "77066f093c03b53575c96ed792a5b572159742e33bd4d7c13c4bf10e27c15dc8"
+      "sha256": "4c9ead1dc2e76ac862e913a722784bad43c82c109d7827082fae9131d111900f",
+      "name": "rows-detail-es.json"
     },
     {
-      "name": "rows-export-en.xlsx",
-      "length": 2768,
-      "sha256": "84d29c1f923c0164045c4ac416826b888f051906eec72d21412ea80418ed818a"
+      "length": 2774,
+      "sha256": "d6b8f4d44d6905e3294e7f0a6f8674b6c29151f5c079f4adb7d8efdba1ca2945",
+      "name": "rows-export-en.xlsx"
     },
     {
-      "name": "rows-export-es.xlsx",
-      "length": 2768,
-      "sha256": "33c3047261c4c2216e29b3fa9f32e314796f6c377279933ae9a11280f0856d2d"
+      "length": 2775,
+      "sha256": "ec6a01abd5f61eaf5cce9f232fcd0442abb49739c03c869a5614ba5a9be22a38",
+      "name": "rows-export-es.xlsx"
     },
     {
-      "name": "rows-sheet-en.json",
       "length": 3398,
-      "sha256": "7840a5d12640f9d63ee3f22fa5c3473bcd6c9d36ebfb72610b48d0b139e9ea55"
+      "sha256": "8c4ea3521f647dc691902d1fc79c3364da45570d45ffc993ab064a79b4cb8b54",
+      "name": "rows-sheet-en.json"
     },
     {
-      "name": "rows-sheet-es.json",
       "length": 3535,
-      "sha256": "55bfde16c7babbc11ad940c1ba6c39982604ee4c8bb311fbb2ccb821e39eb9a3"
+      "sha256": "5e9a1882eaf76d52b0d5bf6932ffb400f3927edd29b8b40a74eb6b33dc8f79c4",
+      "name": "rows-sheet-es.json"
     },
     {
-      "name": "sheet-en.json",
       "length": 15446,
-      "sha256": "daa4ee005914a1633bb1f452f73b12feee3bb9d20c155f99826fc7ccb21281f1"
+      "sha256": "04b089c9d8bb69fe534a7d1258c16c0db519089abc9bd5e1f49d344b0025f4ca",
+      "name": "sheet-en.json"
     },
     {
-      "name": "sheet-es.json",
       "length": 15449,
-      "sha256": "1231aa29bd5ef1795a90e3250250f1b689af457d7fa94bfabba637eeb2c9ce41"
+      "sha256": "cdf0fba08d507d6f84d192568a3d798bec0f8bea02536a8a889e80d45a9a3b35",
+      "name": "sheet-es.json"
     },
     {
-      "name": "state-approved-d2-es.json",
       "length": 2285,
-      "sha256": "6d428d40684d390e10b637571eca8a771c6ff0921fdb4192e58df91889280a76"
+      "sha256": "768a63ee157ddc36083cf43f153d42574113c487553783c81f1223a2c11333bb",
+      "name": "state-approved-d2-es.json"
     },
     {
-      "name": "state-pendingapproval-d2-es.json",
       "length": 1565,
-      "sha256": "d3c4c46ef9c1d653435332880a2e581729a7cc463ed79ec5c9515900a9bd2368"
+      "sha256": "de03cfda0b1fe5175605149a300530719085607655aa71e58243ff91de1f36ef",
+      "name": "state-pendingapproval-d2-es.json"
     },
     {
-      "name": "state-received-d2-es.json",
       "length": 1557,
-      "sha256": "7f35f75d83e3bf6bff9d5f7ca1b91cd47768ee7384011e1066e811827559012f"
+      "sha256": "e3521c8d76703b4d5154ab24ccda986dd38127759f85b14e0d3c92620475c1dd",
+      "name": "state-received-d2-es.json"
     },
     {
-      "name": "state-rejected-d2-es.json",
       "length": 1558,
-      "sha256": "ec620ae5b0d7c5287cd08bcc17222d13fc888eab687685c5f2643e5facf67e7a"
+      "sha256": "9702546c562c1af876f95bec89a3aae7f674dbbee9bae1230692c63b2e695552",
+      "name": "state-rejected-d2-es.json"
     },
     {
-      "name": "unresolved-sheet-es.json",
       "length": 2370,
-      "sha256": "4303834949a003f4878e36b2e93eb4bb0c04c8a5c6e423013ae40e2efb376725"
+      "sha256": "cccb2b3e54a94c69c8257dea018e8d95911d91ffcf587df8a7b96c0dc0af636e",
+      "name": "unresolved-sheet-es.json"
     }
   ],
-  "runId": "20261221-154707-f9dc1307cde343c48f32bf68f8c89225"
+  "producer": "FormCatalogFieldsReadHttpTests and FormMultipleChoiceReadHttpTests and FormRowsReadHttpTests and FormRowsCaptureIntegrationTests and FormRecordCaptureIntegrationTests and FormResponseHttpTests and FormRecordResultHttpTests and FormOverviewHttpTests and FormRecordNavigationHttpTests and FormPublishedVersionFixture and FormResponseApprovalHttpTests and FormResponseStateHttpTests and FormResponseUnresolvedActionsHttpTests and WhatsAppFormFilesIntegrationTests and WhatsAppLocationCompositionTests and WhatsAppSharedContentCompositionTests and ResponseContractCapture",
+  "sourceState": [
+    " M docs/decisions/README.md",
+    " M docs/plans/2026-10-21-casos-del-asistente.md",
+    " M docs/plans/2026-12-17-ab-352-herramientas-del-asistente.md",
+    " M docs/plans/README.md",
+    "?? docs/decisions/0054-piezas-y-recorridos-en-un-diagrama.md"
+  ],
+  "generatedAtUtc": "2026-12-22T13:47:46.1839051Z",
+  "command": "dotnet build ArquitecturaBase.slnx --no-restore; dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj --no-build --no-restore -- --filter-class *.AiAssistantHttpContractTests *.ExternalDatabaseEndpointsTests *.FormAssistantProposalHttpTests *.FormCalculationHttpTests *.FormCatalogAssistantImportHttpTests *.FormCatalogDeletionIntegrationTests *.FormCatalogEndpointsTests *.FormCatalogFieldInUseIntegrationTests *.FormCatalogFieldsCapacityIntegrationTests *.FormCatalogFieldsPdfTests *.FormCatalogFiltersEndpointsTests *.FormCatalogProposalHttpTests *.FormCatalogValuePdfTests *.FormConditionHttpTests *.FormDashboardHttpTests *.FormDashboardQueryTests *.FormDocumentProposalHttpTests *.FormDraftEndpointsTests *.FormEntryDependentListHttpTests *.FormEntryGroupByHttpTests *.FormEntryHttpTests *.FormEntryRowsHttpTests *.FormEntrySectionHttpTests *.FormFolderHttpTests *.FormLocationHttpTests *.FormLocationRenderingTests *.FormMissingRequestHttpTests *.FormMultipleChoiceRenderingTests *.FormPdfRendererTests *.FormPersonDataHttpTests *.FormPublicationEndpointsTests *.FormReceivedDocumentHttpTests *.FormReceivedDocumentRowHttpTests *.FormRecipientFilterIntegrationTests *.FormRecordAmendmentHttpTests *.FormResponseEndpointsTests *.FormResponseEntryHttpTests *.FormRuleEndpointsTests *.HelpdeskConfirmationTests *.HelpdeskJoinTests *.HelpdeskReplyTests *.HelpdeskRequestDetailTests *.HelpdeskRequestEndpointsTests *.HelpdeskRequestListTests *.HelpdeskSettingsEndpointsTests *.HelpdeskSimilarRequestsTests *.HelpdeskSyncTests *.HelpdeskSystemRequestTests *.IdleMessagingTests *.McpEndpointsTests *.RabbitLoadTests *.WhatsAppAssistantAgentEndpointsTests *.WhatsAppAssistantDocumentIntegrationTests *.WhatsAppAssistantHttpTests *.WhatsAppAssistantIsolationIntegrationTests *.WhatsAppAssistantLatencyIntegrationTests *.WhatsAppAssistantSpreadsheetLoadTests *.WhatsAppChatTests *.WhatsAppConnectionEndpointsTests *.WhatsAppFormActionHttpTests *.WhatsAppFormReplyCompositionTests *.WhatsAppFormSendingTests *.WhatsAppRoleNoticeQueueTests",
+  "runId": "20261222-133133-4b7ec88b97284d43a895bbc0e001be10",
+  "artifactSet": "responses",
+  "transport": "Actual HTTP; PostgreSQL/Redis Testcontainers; synthetic records and private files",
+  "repositoryHead": "6779d7f0091c474cfc50b17b14313c12676d821d",
+  "schemaVersion": 1
 }

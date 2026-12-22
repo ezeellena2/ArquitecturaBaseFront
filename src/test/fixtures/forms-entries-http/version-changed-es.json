@@ -1,1 +1,1 @@
-{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflicto","status":409,"detail":"Se publicó una versión nueva del formulario.","traceId":"00-a711b7c0ab96ac1852e08db4fe13c12c-c978607c3d630d15-01","code":"Forms.Entry.VersionChanged"}
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflicto","status":409,"detail":"Se publicó una versión nueva del formulario.","traceId":"00-883f08b25d4b0059ac40648ce98a27b5-e007f546b8bc8256-01","code":"Forms.Entry.VersionChanged"}

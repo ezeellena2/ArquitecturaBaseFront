@@ -1,1 +1,1 @@
-{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"Datos inválidos","status":400,"detail":"La solicitud tiene un formato inválido.","traceId":"00-3a8990965b84eaf434bdcdf8e31025c6-720e7811ba43c6f5-01","code":"Request.Invalid"}
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"Datos inválidos","status":400,"detail":"La solicitud tiene un formato inválido.","traceId":"00-27298253ed99d04c8a73be0283e90710-fcaa979e76b454c2-01","code":"Request.Invalid"}

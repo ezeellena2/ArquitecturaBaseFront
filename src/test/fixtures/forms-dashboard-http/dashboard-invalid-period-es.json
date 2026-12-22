@@ -1,1 +1,1 @@
-{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"Datos inválidos","status":400,"detail":"Elegí cómo agrupar el tablero: por día, por semana o por mes.","traceId":"00-5d8feb5933bc3624341bd5bf5cbab1a8-19e2dd7fb4e9888f-01","code":"Forms.Record.PeriodInvalid"}
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"Datos inválidos","status":400,"detail":"Elegí cómo agrupar el tablero: por día, por semana o por mes.","traceId":"00-12e58e73f8e838207d85868274964c09-d6749bb5a4a881ac-01","code":"Forms.Record.PeriodInvalid"}

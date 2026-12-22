@@ -1,1 +1,1 @@
-{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflicto","status":409,"detail":"El diseño del PDF cambió. Volvé a cargarlo.","traceId":"00-5b78b73a1219c0e34c6b599d7cb9ec3d-8d26688523e2f3ef-01","code":"Forms.Pdf.RevisionConflict"}
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"Conflicto","status":409,"detail":"El diseño del PDF cambió. Volvé a cargarlo.","traceId":"00-f72b9abb97cc5a5773651340700dc506-54b116c53cf9c9d1-01","code":"Forms.Pdf.RevisionConflict"}
