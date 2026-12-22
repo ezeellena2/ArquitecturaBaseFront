@@ -26,9 +26,9 @@ const delivery = "0199a0c0-0000-7000-8000-0000000000f2";
 const north = "0199a0c0-0000-7000-8000-0000000000f3";
 const created = "0199a0c0-0000-7000-8000-0000000000f9";
 const catalog = "0199a0c0-0000-7000-8000-0000000000c1";
-const folder = (id: string, parentId: string | null, name: string, icon: FormFolder["icon"] = null, revision = 1): FormFolder => ({ id, parentId, name, revision, icon });
+const folder = (id: string, parentId: string | null, name: string, icon: FormFolder["icon"] = "📁", revision = 1): FormFolder => ({ id, parentId, name, revision, icon });
 // Facturación and Repartos use the folder and the truck: the first free icon is the package.
-const tree = [folder(billing, null, "Facturación", "folder"), folder(delivery, null, "Repartos", "truck"), folder(north, delivery, "Norte")];
+const tree = [folder(billing, null, "Facturación", "📁"), folder(delivery, null, "Repartos", "🚚"), folder(north, delivery, "Norte")];
 const manager = ["formcatalogs.read", "formcatalogs.manage", "formtemplates.read", "formtemplates.manage"];
 
 function WithScope({ children }: { children: (scope: ReturnType<typeof useFolderScope>) => React.ReactNode }) {
@@ -91,10 +91,10 @@ describe("«Carpetas…» of a catalog (CP2-A, CM3)", () => {
     const dialog = await screen.findByRole("dialog", { name: "Carpetas de «Artículos»" });
     await userEvent.click(await within(dialog).findByRole("button", { name: "Nueva carpeta" }));
     const create = await screen.findByRole("dialog", { name: "Nueva carpeta" });
-    expect(within(create).getByRole("button", { name: "Cambiar ícono (Paquete)" })).toBeInTheDocument();
+    expect(within(create).getByRole("button", { name: "Cambiar ícono (📁)" })).toBeInTheDocument();
     await userEvent.type(within(create).getByRole("textbox", { name: "Nombre" }), "Compras{Enter}");
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Nueva carpeta" })).not.toBeInTheDocument());
-    expect(posted).toEqual([{ parentId: null, name: "Compras", icon: "package" }]);
+    expect(posted).toEqual([{ parentId: null, name: "Compras", icon: "📁" }]);
     expect(await within(dialog).findByRole("button", { name: "Carpetas Compras" })).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Guardar" })).toBeEnabled();
   });
@@ -141,7 +141,7 @@ describe("«Carpetas…» of a catalog (CP2-A, CM3)", () => {
 });
 
 describe("creating and editing a folder (CM2, CM4)", () => {
-  it("creates a folder of the first level with its name and the first free icon, which can be another of the menu icons", async () => {
+  it("creates a folder of the first level with its name and the folder, which can be another emoji", async () => {
     const posted: unknown[] = [];
     server.use(http.post("/api/forms/folders", async ({ request }) => {
       const body = await request.json() as { name: string; icon: FormFolder["icon"] };
@@ -150,73 +150,73 @@ describe("creating and editing a folder (CM2, CM4)", () => {
     }));
     const onSaved = vi.fn();
     const onClose = vi.fn();
-    renderDialog(scope => <FolderEditDialog scope={scope} folders={tree} target={{ kind: "create", parent: null }} onSaved={onSaved} onClose={onClose} />);
+    renderDialog(scope => <FolderEditDialog scope={scope} target={{ kind: "create", parent: null }} onSaved={onSaved} onClose={onClose} />);
     const dialog = await screen.findByRole("dialog", { name: "Nueva carpeta" });
     const name = within(dialog).getByRole("textbox", { name: "Nombre" });
     expect(name).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     expect(await within(dialog).findByText("Escribí un nombre.")).toBeInTheDocument();
     expect(posted).toEqual([]);
-    await userEvent.click(within(dialog).getByRole("button", { name: "Cambiar ícono (Paquete)" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cambiar ícono (📁)" }));
     const icons = await screen.findByRole("dialog", { name: "Elegir ícono" });
     await userEvent.click(within(icons).getByRole("searchbox", { name: "Buscar ícono" }));
     await userEvent.paste("tractor");
-    await userEvent.click(within(icons).getByRole("radio", { name: "Tractor", hidden: true }));
+    await userEvent.click(await within(icons).findByRole("radio", { name: "tractor", hidden: true }));
     await userEvent.click(within(icons).getByRole("button", { name: "Elegir" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Elegir ícono" })).not.toBeInTheDocument());
-    expect(within(dialog).getByRole("button", { name: "Cambiar ícono (Tractor)" })).toHaveFocus();
+    expect(within(dialog).getByRole("button", { name: "Cambiar ícono (🚜)" })).toHaveFocus();
     await userEvent.type(name, "Compras{Enter}");
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(posted).toEqual([{ parentId: null, name: "Compras", icon: "tractor" }]);
+    expect(posted).toEqual([{ parentId: null, name: "Compras", icon: "🚜" }]);
     expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ id: created, name: "Compras" }));
     expect(await screen.findByText("Agregamos la carpeta «Compras».")).toBeInTheDocument();
   });
 
-  it("creates a subfolder with only its name", async () => {
+  it("creates a subfolder with the folder as its emoji", async () => {
     const posted: unknown[] = [];
     server.use(http.post("/api/forms/folders", async ({ request }) => { posted.push(await request.json()); return HttpResponse.json(folder(created, delivery, "Sur")); }));
     const onClose = vi.fn();
-    renderDialog(scope => <FolderEditDialog scope={scope} folders={tree} target={{ kind: "create", parent: tree[1] }} onClose={onClose} />);
+    renderDialog(scope => <FolderEditDialog scope={scope} target={{ kind: "create", parent: tree[1] }} onClose={onClose} />);
     const dialog = await screen.findByRole("dialog", { name: "Nueva subcarpeta en «Repartos»" });
-    expect(within(dialog).queryByRole("button", { name: /^Cambiar ícono/ })).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Cambiar ícono (📁)" })).toBeInTheDocument();
     await userEvent.type(within(dialog).getByRole("textbox", { name: "Nombre" }), "Sur");
     await userEvent.click(within(dialog).getByRole("button", { name: "Crear" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(posted).toEqual([{ parentId: delivery, name: "Sur", icon: null }]);
+    expect(posted).toEqual([{ parentId: delivery, name: "Sur", icon: "📁" }]);
   });
 
   it("edits the name and the icon of a folder of the first level, with Guardar once something changed", async () => {
     const saved: unknown[] = [];
-    server.use(http.put(`/api/forms/folders/${delivery}`, async ({ request }) => { saved.push(await request.json()); return HttpResponse.json(folder(delivery, null, "Repartos", "package", 2)); }));
+    server.use(http.put(`/api/forms/folders/${delivery}`, async ({ request }) => { saved.push(await request.json()); return HttpResponse.json(folder(delivery, null, "Repartos", "📦", 2)); }));
     const onClose = vi.fn();
-    renderDialog(scope => <FolderEditDialog scope={scope} folders={tree} target={{ kind: "edit", folder: tree[1] }} onClose={onClose} />);
+    renderDialog(scope => <FolderEditDialog scope={scope} target={{ kind: "edit", folder: tree[1] }} onClose={onClose} />);
     const dialog = await screen.findByRole("dialog", { name: "Editar «Repartos»" });
     expect(within(dialog).getByRole("textbox", { name: "Nombre" })).toHaveValue("Repartos");
     expect(within(dialog).getByRole("button", { name: "Guardar" })).toBeDisabled();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Cambiar ícono (Camión)" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cambiar ícono (🚚)" }));
     const icons = await screen.findByRole("dialog", { name: "Elegir ícono" });
-    await userEvent.click(within(icons).getByRole("radio", { name: "Paquete", hidden: true }));
+    await userEvent.click(within(icons).getByRole("button", { name: "Objetos" }));
+    await userEvent.click(await within(icons).findByRole("radio", { name: "paquete", hidden: true }));
     await userEvent.click(within(icons).getByRole("button", { name: "Elegir" }));
     await userEvent.click(within(dialog).getByRole("button", { name: "Guardar" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(saved).toEqual([{ expectedRevision: 1, name: "Repartos", parentId: null, icon: "package" }]);
+    expect(saved).toEqual([{ expectedRevision: 1, name: "Repartos", parentId: null, icon: "📦" }]);
     expect(await screen.findByText("Guardamos la carpeta «Repartos».")).toBeInTheDocument();
   });
 
-  it("edits only the name of a subfolder, says a repeated name under it and keeps what was written when it changed in between", async () => {
+  it("edits a subfolder, says a repeated name under it and keeps what was written when it changed in between", async () => {
     const revision = 2;
     const saved: unknown[] = [];
     server.use(http.put(`/api/forms/folders/${north}`, async ({ request }) => {
       const body = await request.json() as { expectedRevision: number; name: string };
       saved.push(body);
       if (body.name === "Sur") return HttpResponse.json({ code: "Forms.Folder.NameTaken", detail: "Ya hay una carpeta con ese nombre en este lugar.", errors: { name: ["Ya hay una carpeta con ese nombre en este lugar."] } }, { status: 400 });
-      return body.expectedRevision === revision ? HttpResponse.json(folder(north, delivery, body.name, null, revision + 1))
+      return body.expectedRevision === revision ? HttpResponse.json(folder(north, delivery, body.name, undefined, revision + 1))
         : conflict("Forms.Folder.RevisionConflict", "La carpeta cambió. Recargala e intentá de nuevo.");
     }));
     const onClose = vi.fn();
-    renderDialog(scope => <FolderEditDialog scope={scope} folders={tree} target={{ kind: "edit", folder: tree[2] }} onClose={onClose} />);
+    renderDialog(scope => <FolderEditDialog scope={scope} target={{ kind: "edit", folder: tree[2] }} onClose={onClose} />);
     const dialog = await screen.findByRole("dialog", { name: "Editar «Norte»" });
-    expect(within(dialog).queryByRole("button", { name: /^Cambiar ícono/ })).not.toBeInTheDocument();
     const name = within(dialog).getByRole("textbox", { name: "Nombre" });
     await userEvent.clear(name);
     await userEvent.type(name, "Sur{Enter}");
@@ -228,14 +228,14 @@ describe("creating and editing a folder (CM2, CM4)", () => {
     expect(name).toHaveValue("Zona norte");
     expect(screen.getByRole("button", { name: "Volver a leer", hidden: true })).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
-    expect(saved).toEqual([{ expectedRevision: 1, name: "Sur", parentId: delivery, icon: null }, { expectedRevision: 1, name: "Zona norte", parentId: delivery, icon: null }]);
+    expect(saved).toEqual([{ expectedRevision: 1, name: "Sur", parentId: delivery, icon: "📁" }, { expectedRevision: 1, name: "Zona norte", parentId: delivery, icon: "📁" }]);
   });
 });
 
 describe("moving and deleting a folder (CM4)", () => {
   it("moves a subfolder to the menu as a folder of its own, starting where it is", async () => {
     const moved: unknown[] = [];
-    server.use(http.put(`/api/forms/folders/${north}`, async ({ request }) => { moved.push(await request.json()); return HttpResponse.json(folder(north, null, "Norte", "package", 2)); }));
+    server.use(http.put(`/api/forms/folders/${north}`, async ({ request }) => { moved.push(await request.json()); return HttpResponse.json(folder(north, null, "Norte", "📦", 2)); }));
     const onClose = vi.fn();
     renderDialog(scope => <FolderMoveDialog scope={scope} folders={tree} folder={tree[2]} onClose={onClose} />);
     const dialog = await screen.findByRole("dialog", { name: "Mover «Norte» a…" });

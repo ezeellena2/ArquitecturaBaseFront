@@ -5,11 +5,10 @@ import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { FormField } from "@/shared/ui/FormField";
 import { Input } from "@/shared/ui/input";
-import { MenuIconField } from "@/shared/ui/MenuIconField";
-import type { MenuIconName } from "@/shared/ui/menuIcons";
+import { EmojiField } from "@/shared/ui/EmojiField";
+import { folderEmoji } from "@/shared/ui/emojis/emojis";
 import { notify } from "@/shared/ui/notifications";
 import { folderNameMaxLength, type FormFolder } from "../api/folders";
-import { firstFreeIcon } from "../folderTree";
 import { useFolderWrites, type FolderScope } from "../hooks/useFormFolders";
 import { folderWriteFailure } from "./folderFeedback";
 
@@ -17,14 +16,13 @@ import { folderWriteFailure } from "./folderFeedback";
 export type FolderEditTarget = { readonly kind: "create"; readonly parent: FormFolder | null } | { readonly kind: "edit"; readonly folder: FormFolder };
 type Errors = { readonly name?: string; readonly icon?: string };
 
-/// «Nueva carpeta», «Nueva subcarpeta en «Repartos»» and «Editar «Repartos»» (CM2, CM4). A folder of the first level is a menu, so
-/// it has a name and one of the menu icons, which for a new one starts in the first free one; a subfolder has only the name.
+/// «Nueva carpeta», «Nueva subcarpeta en «Repartos»» and «Editar «Repartos»» (CM2, CM4). Each has its name and its
+/// emoji (IW1-B, 2026-12-22), which for a new one starts in the folder.
 /// Enter saves; a repeated name goes under the name, and a folder that someone changed in between keeps what was written and
-/// offers to read again. `folders` are the folders the caller shows (the tree or the menu), for the first free icon; the folder
-/// being edited comes from them too, so after reading again it saves with its new revision.
-export function FolderEditDialog({ scope, folders, target, onSaved, onClose, focusFallback }: {
+/// offers to read again. The folder being edited comes from what the caller shows (the tree or the menu), so after reading
+/// again it saves with its new revision.
+export function FolderEditDialog({ scope, target, onSaved, onClose, focusFallback }: {
   scope: FolderScope;
-  folders: readonly FormFolder[];
   target: FolderEditTarget;
   onSaved?: (folder: FormFolder) => void;
   onClose: () => void;
@@ -34,14 +32,13 @@ export function FolderEditDialog({ scope, folders, target, onSaved, onClose, foc
   const restoreFocus = useRestoreFocusOnClose(true, focusFallback);
   const writes = useFolderWrites(scope);
   const editing = target.kind === "edit" ? target.folder : null;
-  const topLevel = editing ? editing.parentId === null : target.kind === "create" && target.parent === null;
   const [name, setName] = useState(editing?.name ?? "");
-  const [icon, setIcon] = useState<MenuIconName>(() => editing?.icon ?? firstFreeIcon(folders));
+  const [icon, setIcon] = useState(editing?.icon ?? folderEmoji);
   const [errors, setErrors] = useState<Errors>({});
   const pending = writes.create.pending || writes.update.pending;
   const title = editing ? t("editDialog.edit", { name: editing.name })
     : target.kind === "create" && target.parent ? t("newSubfolder", { name: target.parent.name }) : t("newFolder");
-  const changed = !editing || name.trim() !== editing.name || topLevel && icon !== editing.icon;
+  const changed = !editing || name.trim() !== editing.name || icon !== editing.icon;
   const feedbackId = "form-folders:write";
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -50,8 +47,8 @@ export function FolderEditDialog({ scope, folders, target, onSaved, onClose, foc
     if (clean === "") { setErrors({ name: t("name.required") }); return; }
     try {
       const saved = editing
-        ? await writes.update.run(editing.id, editing.revision, clean, editing.parentId, topLevel ? icon : null)
-        : await writes.create.run(target.kind === "create" ? target.parent?.id ?? null : null, clean, topLevel ? icon : null);
+        ? await writes.update.run(editing.id, editing.revision, clean, editing.parentId, icon)
+        : await writes.create.run(target.kind === "create" ? target.parent?.id ?? null : null, clean, icon);
       notify({ id: feedbackId, kind: "success", message: t(editing ? "editDialog.done" : "created", { name: saved.name }) });
       onSaved?.(saved);
       onClose();
@@ -71,13 +68,11 @@ export function FolderEditDialog({ scope, folders, target, onSaved, onClose, foc
             <Input autoFocus value={name} maxLength={folderNameMaxLength} readOnly={pending}
               onChange={event => { setName(event.target.value); setErrors(previous => ({ ...previous, name: undefined })); }} />
           </FormField>
-          {/* The icon, large with its name and «Cambiar ícono», which opens «Elegir ícono» (IC1-C, 2026-12-21). */}
-          {topLevel ? (
-            <FormField label={t("editDialog.icon")} error={errors.icon}>
-              <MenuIconField value={icon} disabled={pending}
-                onChange={value => { setIcon(value); setErrors(previous => ({ ...previous, icon: undefined })); }} />
-            </FormField>
-          ) : null}
+          {/* The emoji, large, and «Cambiar ícono», which opens «Elegir ícono» (IC1-C, IW1-B). */}
+          <FormField label={t("editDialog.icon")} error={errors.icon}>
+            <EmojiField value={icon} disabled={pending}
+              onChange={value => { setIcon(value); setErrors(previous => ({ ...previous, icon: undefined })); }} />
+          </FormField>
           <DialogFooter>
             <Button type="button" variant="outline" disabled={pending} onClick={onClose}>{t("common:actions.cancel")}</Button>
             <Button type="submit" disabled={!changed} pending={pending}>

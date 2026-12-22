@@ -16,23 +16,23 @@ const ids = {
 } as const;
 
 function sampleTree(english: boolean): FormFolder[] {
-  const folder = (id: string, parentId: string | null, name: string, icon: FormFolder["icon"] = null): FormFolder => ({ id, parentId, name, revision: 1, icon });
+  const folder = (id: string, parentId: string | null, name: string, icon: FormFolder["icon"] = "📁"): FormFolder => ({ id, parentId, name, revision: 1, icon });
   return [
-    folder(ids.billing, null, english ? "Billing" : "Facturación", "receipt"),
-    folder(ids.delivery, null, english ? "Deliveries" : "Repartos", "truck"),
+    folder(ids.billing, null, english ? "Billing" : "Facturación", "🧾"),
+    folder(ids.delivery, null, english ? "Deliveries" : "Repartos", "🚚"),
     folder(ids.north, ids.delivery, english ? "North" : "Norte"),
     folder(ids.south, ids.delivery, english ? "South" : "Sur"),
-    folder(ids.maintenance, null, english ? "Maintenance and works" : "Mantenimiento y obras", "leaf"),
+    folder(ids.maintenance, null, english ? "Maintenance and works" : "Mantenimiento y obras", "🍃"),
   ];
 }
 
 // The active forms right in each folder, and the catalogs. «Control de carga» is the form of the responses' scenes, so the one opened
 // from the menu shows its sheet.
 function sampleContents(english: boolean) {
-  const forms = new Map<string, { id: string; name: string }[]>([
+  const forms = new Map<string, { id: string; name: string; icon?: string }[]>([
     [ids.billing, [{ id: "0199a0c0-0000-7000-8000-0000000000a3", name: english ? "Invoice" : "Factura" }]],
     [ids.delivery, [{ id: "0199a0c0-0000-7000-8000-0000000000a1", name: english ? "Route sheet" : "Hoja de ruta" }]],
-    [ids.north, [{ id: responseFormId, name: english ? "Load check" : "Control de carga" }]],
+    [ids.north, [{ id: responseFormId, name: english ? "Load check" : "Control de carga", icon: "📋" }]],
   ]);
   return { forms, catalogs: new Map<string, number>([[ids.maintenance, 2]]) };
 }
@@ -52,9 +52,9 @@ export function createFolderVisualFixtures(language: "es" | "en", scenario: stri
   const formsIn = (id: string) => contents.forms.get(id) ?? [];
   function menu(): FormMenu {
     const menus = folders.filter(folder => folder.parentId === null).map(folder => ({
-      folderId: folder.id, name: folder.name, icon: folder.icon ?? "folder", revision: folder.revision, forms: formsIn(folder.id),
+      folderId: folder.id, name: folder.name, icon: folder.icon, revision: folder.revision, forms: formsIn(folder.id),
       catalogCount: canManage ? subtree(folder.id).reduce((total, id) => total + (contents.catalogs.get(id) ?? 0), 0) : 0,
-      groups: folders.filter(child => child.parentId === folder.id).map(child => ({ folderId: child.id, name: child.name, revision: child.revision, forms: formsIn(child.id) }))
+      groups: folders.filter(child => child.parentId === folder.id).map(child => ({ folderId: child.id, name: child.name, icon: child.icon, revision: child.revision, forms: formsIn(child.id) }))
         .filter(group => canManage || group.forms.length > 0),
     }));
     return { canManage, menus: canManage ? menus : menus.filter(section => section.forms.length > 0 || section.groups.length > 0) };
@@ -73,7 +73,7 @@ export function createFolderVisualFixtures(language: "es" | "en", scenario: stri
     if (path === "/api/forms/folders" && request.method === "POST") {
       const body = await request.json() as { parentId: string | null; name: string; icon: FormFolder["icon"] };
       const created: FormFolder = { id: `0199a0c0-0000-7000-8000-0000000001${(serial++).toString(16).padStart(2, "0")}`, parentId: body.parentId, name: body.name.trim(), revision: 1,
-        icon: body.parentId === null ? body.icon ?? "folder" : null };
+        icon: body.icon ?? "📁" };
       folders = [...folders, created].sort((left, right) => left.name.localeCompare(right.name, language));
       return json(created);
     }
@@ -96,7 +96,7 @@ export function createFolderVisualFixtures(language: "es" | "en", scenario: stri
     if (request.method === "DELETE") { const gone = subtree(current.id); folders = folders.filter(folder => !gone.includes(folder.id)); return new Response(null, { status: 204 }); }
     const body = await request.json() as { name?: string; parentId?: string | null; icon?: FormFolder["icon"] };
     const parentId = body.parentId ?? null;
-    const changed: FormFolder = { ...current, revision: current.revision + 1, name: body.name?.trim() ?? current.name, parentId, icon: parentId === null ? body.icon ?? current.icon ?? "folder" : null };
+    const changed: FormFolder = { ...current, revision: current.revision + 1, name: body.name?.trim() ?? current.name, parentId, icon: body.icon ?? current.icon };
     folders = folders.map(folder => folder.id === current.id ? changed : folder).sort((left, right) => left.name.localeCompare(right.name, language));
     return json(changed);
   }

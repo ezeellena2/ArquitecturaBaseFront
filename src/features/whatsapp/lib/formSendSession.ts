@@ -19,9 +19,15 @@ export function formOptionName(option: ChatFormOption, culture: RecipientCulture
   return option.name[culture]?.trim() ? option.name[culture]! : option.name[culture === "es" ? "en" : "es"]!;
 }
 
+/** The name as the message writes it: with the emoji of the form before it, like the server (IW1-B). */
+export function formOptionTitle(option: ChatFormOption, culture: RecipientCulture): string {
+  const name = formOptionName(option, culture);
+  return option.icon ? `${option.icon} ${name}` : name;
+}
+
 /** The opening above «Abrir formulario», like the server's default: it names the chosen form; before choosing, it is generic. */
 export function formOpening(t: TFunction<"whatsapp">, culture: RecipientCulture, option?: ChatFormOption): string {
-  return option ? t("forms.defaultMessage", { lng: culture, name: formOptionName(option, culture) }) : t("forms.defaultMessageUnselected", { lng: culture });
+  return option ? t("forms.defaultMessage", { lng: culture, name: formOptionTitle(option, culture) }) : t("forms.defaultMessageUnselected", { lng: culture });
 }
 
 /** The question whose list depends on another answer, in the recipient's language when it has it: the form cannot be sent. */

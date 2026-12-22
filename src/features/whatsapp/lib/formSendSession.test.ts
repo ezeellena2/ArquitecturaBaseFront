@@ -42,6 +42,10 @@ describe("Form opening", () => {
     expect(formOpening(t, "es", chosen)).toBe("Completá el formulario «Prueba renglones 1».");
     expect(formOpening(t, "en", chosen)).toBe("Complete the form “Rows test 1”.");
   });
+  it("puts the emoji of the form before its name (IW1-B)", async () => {
+    const t = await translate();
+    expect(formOpening(t, "es", { ...chosen, icon: "🌧️" })).toBe("Completá el formulario «🌧️ Prueba renglones 1».");
+  });
   it("stays generic before a form is chosen", async () => {
     const t = await translate();
     expect(formOpening(t, "es")).toBe("Completá este formulario.");

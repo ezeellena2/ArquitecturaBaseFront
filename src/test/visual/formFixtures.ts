@@ -220,6 +220,7 @@ export function createFormFixtureStore(culture: FormCulture = "es", scenario = "
     publications.set(guid(93), { definitionId: fixtureFormId, requestId: guid(93), operationId: guid(94), versionId: guid(95), versionNumber: 2, draftRevision: 1, state: "Accepted", acceptedAtUtc: audit.createdAtUtc, recoveryPath: "/api/forms/definitions/" + fixtureFormId + "/publications/" + guid(93) });
     publicationStates.set(guid(93), "Accepted"); publicationCultures.set(guid(93), ["es", "en"]);
   }
+  const icons = new Map<string, string | null>(scenario.endsWith("-folders") ? [...definitions.keys()].slice(0, 1).map(id => [id, "🔧"]) : []);
   function overview(id:string) {
    const operation=[...publications.values()].filter(p=>p.definitionId===id).at(-1);
    const state=operation?publicationStates.get(operation.requestId)??operation.state:"Draft";
@@ -393,6 +394,12 @@ export function createFormFixtureStore(culture: FormCulture = "es", scenario = "
       definitions.delete(id); lifecycles.delete(id);
       return new Response(null, { status: 204 });
     }
+    // IW1-B: the emoji of a form is saved apart from its draft.
+    if (request.method === "PUT" && path.endsWith("/icon")) {
+      const { icon } = await request.json() as { icon: string | null };
+      icons.set(path.split("/").at(-2)!, icon);
+      return json({ icon });
+    }
     if (path.endsWith("/deactivation")) {
       const definition = definitions.get(path.split("/").at(-2)!);
       if (!definition) return json({ code: "Forms.Definition.NotFound" }, 404);
@@ -419,7 +426,7 @@ export function createFormFixtureStore(culture: FormCulture = "es", scenario = "
       values.sort((a, b) => (sort.includes("questionCount") ? a.draft.fields.length - b.draft.fields.length : administrativeName(a.name, culture).localeCompare(administrativeName(b.name, culture))) * (sort.startsWith("-") ? -1 : 1));
       const page = Number(url.searchParams.get("page") ?? 1); const pageSize = Number(url.searchParams.get("pageSize") ?? 20);
       return json({ items: values.slice((page - 1) * pageSize, page * pageSize).map(d => ({ id: d.id, name: d.name, prefix: d.prefix, questionCount: d.draft.fields.length,
-        activeVersionNumber: overview(d.id).activeVersion?.versionNumber ?? null, displayState: overview(d.id).displayState, lastChangedAtUtc: audit.lastChangedAtUtc, lastChangedBy: audit.lastChangedBy, canEdit: canSave, lifecycle: lifecycleOf(d),
+        activeVersionNumber: overview(d.id).activeVersion?.versionNumber ?? null, displayState: overview(d.id).displayState, lastChangedAtUtc: audit.lastChangedAtUtc, lastChangedBy: audit.lastChangedBy, canEdit: canSave, lifecycle: lifecycleOf(d), icon: icons.get(d.id) ?? undefined,
         // SA3-A: a form never published says where its draft will be; the store publishes only by WhatsApp, which omits it.
         ...!overview(d.id).activeVersion && d.draft.appOnly ? { appOnly: true as const } : {} })),
         page, pageSize, totalCount: values.length, totalPages: Math.ceil(values.length / pageSize), hasPrevious: page > 1, hasNext: page * pageSize < values.length });

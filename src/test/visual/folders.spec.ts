@@ -12,7 +12,7 @@ const texts = {
     empty: "Todavía no hay formularios en «Compras»", addForms: "Agregar formularios", formsOf: "Formularios de «Compras»", formsField: "Formularios", foldersField: "Carpetas", draft: "Borrador",
     actions: (name: string) => `Acciones de «${name}»`, move: /^Mover a…/, moveReason: "Tiene subcarpetas: no puede ir adentro de otra.", addFormsItem: "Agregar formularios…",
     moveTitle: "Mover «Norte» a…", where: "Dónde va", into: (name: string) => `Adentro de «${name}»`, delete: "Borrar", deleteTitle: "¿Borrar «Repartos»?", deleteConfirm: "Borrar carpeta",
-    filter: "Carpeta Todas las carpetas", withoutFolder: "Sin carpeta", rowFolders: /^Carpetas de «/, catalogsLink: "Ver sus 2 catálogos", loadError: "No pudimos cargar tu menú.", retry: "Reintentar",
+    filter: "Carpeta Todas las carpetas", withoutFolder: "Sin carpeta", rowFolders: /^Carpetas de «/, rowIcon: /^Ícono de «/, icons: "Íconos", removeIcon: "Quitar ícono", animals: "Animales y naturaleza", catalogsLink: "Ver sus 2 catálogos", loadError: "No pudimos cargar tu menú.", retry: "Reintentar",
   },
   en: {
     forms: "Forms", catalogs: "Catalogs", crumbs: "Breadcrumb", mainMenu: "Main navigation", drawer: "Navigation menu", collapse: "Collapse menu",
@@ -21,7 +21,7 @@ const texts = {
     empty: "There are no forms in “Purchases” yet", addForms: "Add forms", formsOf: "Forms of “Purchases”", formsField: "Forms", foldersField: "Folders", draft: "Draft",
     actions: (name: string) => `Actions of “${name}”`, move: /^Move to…/, moveReason: "It has subfolders: it can't go inside another one.", addFormsItem: "Add forms…",
     moveTitle: "Move “North” to…", where: "Where it goes", into: (name: string) => `Inside “${name}”`, delete: "Delete", deleteTitle: "Delete “Deliveries”?", deleteConfirm: "Delete folder",
-    filter: "Folder All folders", withoutFolder: "No folder", rowFolders: /^Folders of “/, catalogsLink: "See its 2 catalogs", loadError: "We couldn't load your menu.", retry: "Retry",
+    filter: "Folder All folders", withoutFolder: "No folder", rowFolders: /^Folders of “/, rowIcon: /^Icon of “/, icons: "Icons", removeIcon: "Remove icon", animals: "Animals and nature", catalogsLink: "See its 2 catalogs", loadError: "We couldn't load your menu.", retry: "Retry",
   },
 } as const;
 type Texts = (typeof texts)[keyof typeof texts];
@@ -79,8 +79,9 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
   test("CM1 · the folders go after WhatsApp and a form opened from the menu stays marked, with the breadcrumbs naming its folder", async ({ page }) => {
     await open(page, "/perfil", "responses-folders", language, current => current.getByRole("button", { name: mobile ? text.drawer : text.delivery, exact: true }));
     const { menu, folder } = await openFolder(page, text, mobile, text.delivery);
+    // Each folder carries its emoji before the name (IW1-B).
     const names = await menu.locator("a, button").evaluateAll(elements => elements.map(element => element.textContent?.trim() ?? ""));
-    const order = [text.whatsapp, text.billing, text.delivery, text.maintenance, text.newFolder, text.administration].map(name => names.indexOf(name));
+    const order = [text.whatsapp, text.billing, text.delivery, text.maintenance, text.newFolder, text.administration].map(name => names.findIndex(label => label.endsWith(name)));
     expect(order.every((position, index) => position >= 0 && (index === 0 || position > order[index - 1]))).toBe(true);
     await folder.getByRole("button", { name: text.north, exact: true }).click();
     await folder.getByRole("link", { name: text.control, exact: true }).click();
@@ -109,7 +110,7 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
     await menu.getByRole("button", { name: text.newFolder, exact: true }).click();
     const dialog = page.getByRole("dialog", { name: text.newFolder, exact: true });
     await dialog.getByRole("textbox", { name: text.name, exact: true }).fill(text.purchases);
-    // IC1-C: the icon, large with its name and «Cambiar ícono», which opens «Elegir ícono» with the drawings in sight.
+    // IC1-C: the icon, large with its name and «Cambiar ícono», which opens «Elegir ícono» with the emojis in sight, one group at a time.
     const icon = dialog.getByRole("button", { name: new RegExp(`^${text.changeIcon} \\(`) });
     await expect(icon).toBeVisible();
     await noSideScroll(page, width);
@@ -155,6 +156,22 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
     await expect(page.getByRole("option", { name: text.north, exact: true })).toBeVisible();
     await noSideScroll(page, width);
     await shot(page, "item");
+  });
+
+  test("IW1-B · «Ícono…» of a row opens the emojis by group, saves the chosen one and puts it before the name", async ({ page }) => {
+    await open(page, "/formularios", "forms-folders", language, current => current.getByRole("heading", { name: text.forms, exact: true }));
+    await page.getByRole("button", { name: text.rowIcon }).first().click();
+    const dialog = page.getByRole("dialog", { name: text.rowIcon });
+    await expect(dialog.getByRole("radiogroup", { name: text.icons, exact: true })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: text.removeIcon, exact: true })).toBeVisible();
+    await noSideScroll(page, width);
+    await shot(page, "item-icon");
+    await dialog.getByRole("button", { name: text.animals, exact: true }).click();
+    await dialog.getByRole("radio").nth(3).dblclick();
+    await expect(dialog).toBeHidden();
+    await dismissNotices(page);
+    await noSideScroll(page, width);
+    await shot(page, "listing-icon");
   });
 
   test("CM3 · Catálogos has no panel, with the «Carpeta» filter", async ({ page }) => {

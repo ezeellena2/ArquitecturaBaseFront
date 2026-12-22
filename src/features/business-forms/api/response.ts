@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { itemIconSchema } from "./folders";
 import type { PagedResult } from "@/shared/api/pagedResult";
 import { conversationProblemCodes, type DraftQuestion, type CanonicalQuestion, type FormDefinitionSnapshot, type FormDraftSaveResult } from "../model";
 
@@ -133,7 +134,7 @@ const lifecycle = z.strictObject({ deprecationState: z.enum(["Pending", "Uncerta
 const deactivation = z.strictObject({ definitionId: guid, revision, lifecycle });
 const deactivationPreview = deactivation.extend({ affectedSuggestions: z.array(z.strictObject({ definitionId: guid, name: nameText })) });
 const detail = z.strictObject({ definition, lifecycle, capabilities: z.strictObject({ canSave: z.boolean(), canPublish: z.boolean(), canPreview: z.boolean() }),
-  audit, publication: publicationProjection, catalogNames: z.record(guid, nameText).optional() });
+  audit, publication: publicationProjection, catalogNames: z.record(guid, nameText).optional(), icon: itemIconSchema.optional() });
 const commit = z.strictObject({ requestId: guid, definition,
   identityMap: z.strictObject({ fields: z.array(z.strictObject({ localId: z.string(), fieldId: guid, key: z.string(), replacesFieldId: guid.nullable() })),
     choices: z.array(z.strictObject({ fieldLocalId: z.string(), localId: z.string(), fieldId: guid, choiceId: guid })) }),
@@ -143,7 +144,7 @@ const recovered = z.strictObject({ requestId: guid, kind: z.enum(["Create", "Upd
   .refine(value => value.requestId === value.result.requestId && value.currentRevision >= value.result.definition.revision);
 // `appOnly`: the active version, or a form never published, its draft, is completed only in the app (SA3-A).
 const row = z.strictObject({ id: guid, name: nameText, prefix: z.string(), questionCount: z.number().int().min(0), activeVersionNumber: revision.nullable(),
-  displayState, lastChangedAtUtc: utc, lastChangedBy: author.nullable(), canEdit: z.boolean(), lifecycle, appOnly: z.literal(true).optional(),
+  displayState, lastChangedAtUtc: utc, lastChangedBy: author.nullable(), canEdit: z.boolean(), lifecycle, appOnly: z.literal(true).optional(), icon: itemIconSchema.optional(),
   // FU2-A: what awaits the decision of whoever asks, only for whoever decides approvals; without the permission it does not come.
   pendingDecisionCount: z.number().int().min(0).optional() });
 const checkedRow = row.refine(value => Object.values(value.name).some(name => !!name.trim()));

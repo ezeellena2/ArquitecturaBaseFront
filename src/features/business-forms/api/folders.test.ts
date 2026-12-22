@@ -10,7 +10,7 @@ const delivery = "0199a0c0-0000-7000-8000-0000000000f2";
 const north = "0199a0c0-0000-7000-8000-0000000000f3";
 const maintenance = "0199a0c0-0000-7000-8000-0000000000f5";
 const form = "0199a0c0-0000-7000-8000-0000000000a1";
-function syntheticFolder(id: string, parentId: string | null, name: string, icon: string | null = parentId === null ? "folder" : null) {
+function syntheticFolder(id: string, parentId: string | null, name: string, icon = "📁") {
   return { id, parentId, name, revision: 1, icon };
 }
 function syntheticTree() {
@@ -20,8 +20,8 @@ function syntheticMenu() {
   return {
     canManage: false,
     menus: [
-      { folderId: billing, name: "Facturación", icon: "receipt", revision: 2, catalogCount: 0, forms: [{ id: form, name: "Hoja de ruta" }], groups: [] as unknown[] },
-      { folderId: delivery, name: "Repartos", icon: "truck", revision: 1, catalogCount: 0, forms: [] as unknown[], groups: [{ folderId: north, name: "Norte", revision: 1, forms: [{ id: form, name: "Hoja de ruta" }] }] },
+      { folderId: billing, name: "Facturación", icon: "🧾", revision: 2, catalogCount: 0, forms: [{ id: form, name: "Hoja de ruta" }], groups: [] as unknown[] },
+      { folderId: delivery, name: "Repartos", icon: "🚚", revision: 1, catalogCount: 0, forms: [] as unknown[], groups: [{ folderId: north, name: "Norte", icon: "📁", revision: 1, forms: [{ id: form, name: "Hoja de ruta" }] }] },
     ],
   };
 }
@@ -32,9 +32,9 @@ function rejects(read: () => unknown) {
 type Tree = ReturnType<typeof syntheticTree>;
 
 describe("folder contracts (CM1 a CM6)", () => {
-  it("reads a tree of two levels whose parents are in it, with the icon only in the first level", () => {
+  it("reads a tree of two levels whose parents are in it, each with its emoji", () => {
     const tree = syntheticTree();
-    tree.folders[1] = { ...tree.folders[1], icon: "truck" };
+    tree.folders[1] = { ...tree.folders[1], icon: "🚚" };
     expect(readFolderTree(tree)).toEqual(tree);
     expect(readFolderTree({ folders: [], canManage: false })).toEqual({ folders: [], canManage: false });
   });
@@ -44,9 +44,8 @@ describe("folder contracts (CM1 a CM6)", () => {
     ["an unknown folder member", (tree: Tree) => ({ ...tree, folders: [{ ...tree.folders[0], marker: "PRIVATE_MARKER" }] })],
     ["a parent that is not in the tree", (tree: Tree) => ({ ...tree, folders: tree.folders.slice(2) })],
     ["a repeated folder", (tree: Tree) => ({ ...tree, folders: [...tree.folders, tree.folders[0]] })],
-    ["a folder of the first level without an icon", (tree: Tree) => ({ ...tree, folders: [{ ...tree.folders[0], icon: null }] })],
-    ["a subfolder with an icon", (tree: Tree) => ({ ...tree, folders: [tree.folders[0], tree.folders[1], { ...tree.folders[2], icon: "truck" }] })],
-    ["an icon out of the list", (tree: Tree) => ({ ...tree, folders: [{ ...tree.folders[0], icon: "PRIVATE_MARKER" }] })],
+    ["a folder without an icon", (tree: Tree) => ({ ...tree, folders: [{ ...tree.folders[0], icon: null }] })],
+    ["an icon longer than an emoji", (tree: Tree) => ({ ...tree, folders: [{ ...tree.folders[0], icon: "PRIVATE_MARKER".repeat(3) }] })],
     ["the old place in the menu", (tree: Tree) => ({ ...tree, folders: [{ id: billing, parentId: null, name: "Facturación", revision: 1, menuPlacement: "Own", menuIcon: "truck" }] })],
     ["a name with spaces around", (tree: Tree) => ({ ...tree, folders: [{ ...tree.folders[0], name: " PRIVATE_MARKER " }] })],
     ["a name longer than 80", (tree: Tree) => ({ ...tree, folders: [{ ...tree.folders[0], name: "x".repeat(81) }] })],
@@ -80,12 +79,12 @@ describe("folder contracts (CM1 a CM6)", () => {
   it("reads the menu, with every folder and its catalogs for whoever administers and nothing empty for anyone else", () => {
     expect(readFormMenu(syntheticMenu())).toEqual(syntheticMenu());
     expect(readFormMenu({ canManage: false, menus: [] }).menus).toEqual([]);
-    const empty = { folderId: maintenance, name: "Mantenimiento", icon: "leaf", revision: 1, catalogCount: 3, forms: [], groups: [{ folderId: north, name: "Norte", revision: 1, forms: [] }] };
+    const empty = { folderId: maintenance, name: "Mantenimiento", icon: "🍃", revision: 1, catalogCount: 3, forms: [], groups: [{ folderId: north, name: "Norte", icon: "📁", revision: 1, forms: [] }] };
     expect(readFormMenu({ canManage: true, menus: [empty] }).menus[0]).toEqual(empty);
     rejects(() => readFormMenu({ canManage: false, menus: [empty] }));
     rejects(() => readFormMenu({ canManage: false, menus: [{ ...empty, catalogCount: 0, groups: [] }] }));
     rejects(() => readFormMenu({ canManage: false, menus: [{ ...syntheticMenu().menus[0], catalogCount: 2 }] }));
-    rejects(() => readFormMenu({ ...syntheticMenu(), menus: [{ ...syntheticMenu().menus[0], icon: "PRIVATE_MARKER" }] }));
+    rejects(() => readFormMenu({ ...syntheticMenu(), menus: [{ ...syntheticMenu().menus[0], icon: null }] }));
     rejects(() => readFormMenu({ ...syntheticMenu(), menus: [{ ...syntheticMenu().menus[0], revision: 0 }] }));
     rejects(() => readFormMenu({ ...syntheticMenu(), marker: "PRIVATE_MARKER" }));
     // The groups in «Gestión de formularios» and «Administración» are gone.
@@ -99,7 +98,7 @@ describe("folder contracts (CM1 a CM6)", () => {
     server.use(
       http.get("/api/forms/folders", async info => { await record(info); return HttpResponse.json(syntheticTree()); }),
       http.post("/api/forms/folders", async info => { await record(info); return HttpResponse.json(syntheticFolder(north, delivery, "Norte")); }),
-      http.put("/api/forms/folders/:id", async info => { await record(info); return HttpResponse.json({ ...syntheticFolder(billing, null, "Cobranzas", "receipt"), revision: 2 }); }),
+      http.put("/api/forms/folders/:id", async info => { await record(info); return HttpResponse.json({ ...syntheticFolder(billing, null, "Cobranzas", "🧾"), revision: 2 }); }),
       http.get("/api/forms/folders/:id/forms", async info => { await record(info); return HttpResponse.json({ formIds: [form] }); }),
       http.put("/api/forms/folders/:id/forms", async info => { await record(info); return HttpResponse.json({ formIds: [] }); }),
       http.delete("/api/forms/folders/:id", async info => { await record(info); return new HttpResponse(null, { status: 204 }); }),
@@ -108,8 +107,8 @@ describe("folder contracts (CM1 a CM6)", () => {
     );
     await fetchFolderTree("catalogs");
     await createFolder({ parentId: delivery, name: "Norte" });
-    await createFolder({ parentId: null, name: "Compras", icon: "package" });
-    await updateFolder(billing, { expectedRevision: 1, name: "Cobranzas", parentId: null, icon: "receipt" });
+    await createFolder({ parentId: null, name: "Compras", icon: "📦" });
+    await updateFolder(billing, { expectedRevision: 1, name: "Cobranzas", parentId: null, icon: "🧾" });
     await fetchFolderForms(delivery);
     await saveFolderForms(delivery, { expectedFormIds: [form], formIds: [] });
     await deleteFolder(north, 4);
@@ -118,8 +117,8 @@ describe("folder contracts (CM1 a CM6)", () => {
     expect(seen).toEqual([
       { method: "GET", url: "/api/forms/folders?kind=catalogs", body: null },
       { method: "POST", url: "/api/forms/folders", body: { parentId: delivery, name: "Norte", icon: null } },
-      { method: "POST", url: "/api/forms/folders", body: { parentId: null, name: "Compras", icon: "package" } },
-      { method: "PUT", url: `/api/forms/folders/${billing}`, body: { expectedRevision: 1, name: "Cobranzas", parentId: null, icon: "receipt" } },
+      { method: "POST", url: "/api/forms/folders", body: { parentId: null, name: "Compras", icon: "📦" } },
+      { method: "PUT", url: `/api/forms/folders/${billing}`, body: { expectedRevision: 1, name: "Cobranzas", parentId: null, icon: "🧾" } },
       { method: "GET", url: `/api/forms/folders/${delivery}/forms?includeChoices=true`, body: null },
       { method: "PUT", url: `/api/forms/folders/${delivery}/forms`, body: { expectedFormIds: [form], formIds: [] } },
       { method: "DELETE", url: `/api/forms/folders/${north}`, body: { expectedRevision: 4 } },

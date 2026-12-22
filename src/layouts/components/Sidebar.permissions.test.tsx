@@ -74,7 +74,7 @@ it("draws no line when there is nothing to build forms with", async () => {
 it("keeps «Documentos recibidos» in its place when the folders arrive", async () => {
   server.use(http.get("/api/me", () => HttpResponse.json({ ...currentUser, permissions: ["formrecords.read", "formtemplates.read", "formtemplates.manage", "formdocuments.read"] })));
   const form = "0199a0c0-0000-7000-8000-0000000000a1";
-  const folders: FolderMenuContent = { canManage: true, menus: [{ id: "maintenance", label: "Mantenimiento", icon: "leaf", revision: 1, catalogCount: 0,
+  const folders: FolderMenuContent = { canManage: true, menus: [{ id: "maintenance", label: "Mantenimiento", icon: "🍃", revision: 1, catalogCount: 0,
     links: [{ id: form, label: "Hoja de ruta", to: `/formularios/${form}/respuestas` }], groups: [] }] };
   const shell = (content?: FolderMenuContent) => <MemoryRouter>
     <FolderMenuNavigationContext.Provider value={{ content, pending: !content, failed: false, retry: () => undefined, entry: null, enter: vi.fn() }}>

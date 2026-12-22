@@ -95,10 +95,10 @@ it("cancels discarding at the exact trigger and records an explicit discard with
  await waitFor(() => expect(discarded).toEqual([{ expectedRevision: 1 }]));
  await screen.findByText(/Propuesta descartada/);
  expect(screen.queryByRole("button", { name: "Aprobar y activar" })).not.toBeInTheDocument();
- // A discarded proposal is not reactivated: its ⋮ only has «Carpetas…» (AC1-A, CP2-A).
+ // A discarded proposal is not reactivated: its ⋮ only has «Carpetas…» and «Ícono…» (AC1-A, CP2-A, IW1-B).
  const actions = screen.getByRole("button", { name: "Acciones del catálogo" });
  act(() => actions.focus()); await userEvent.keyboard("{Enter}");
- expect(within(await screen.findByRole("menu")).getAllByRole("menuitem").map(item => item.textContent)).toEqual(["Carpetas…"]);
+ expect(within(await screen.findByRole("menu")).getAllByRole("menuitem").map(item => item.textContent)).toEqual(["Carpetas…", "Ícono…"]);
  expect(writes).toEqual([]);
 });
 // The confirmation waits open with «Descartando…» until the server answers, and takes no second request (LC1-A).

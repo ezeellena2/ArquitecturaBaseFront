@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Calendar, ChartColumn, Clipboard, File, Folder, Leaf, Package, Receipt, Sparkles, Store, Truck, Undo2, Wrench } from "lucide-react";
+import { Calendar, ChartColumn, Clipboard, File, Folder, Leaf, Package, Receipt, SmilePlus, Sparkles, Store, Truck, Undo2, Wrench } from "lucide-react";
 
 // El acceso público conserva los dibujos Lucide de su diseño aprobado. También
 // se consumen desde este módulo, para que una feature no arme otro set propio.
@@ -404,6 +404,7 @@ export { EllipsisVertical as MoreVerticalIcon } from "lucide-react";
 export { MapPin as MapPinIcon } from "lucide-react";
 
 /// The generic icons of a folder of the side menu (CM1, 2026-11-20), with the stroke of the set; «users» is `UsersIcon`.
+export function EmojiIcon({ className }: IconProps) { return <SmilePlus className={className} strokeWidth={1.5} aria-hidden="true" />; }
 export function FolderIcon({ className }: IconProps) { return <Folder className={className} strokeWidth={1.5} aria-hidden="true" />; }
 export function TruckIcon({ className }: IconProps) { return <Truck className={className} strokeWidth={1.5} aria-hidden="true" />; }
 export function PackageIcon({ className }: IconProps) { return <Package className={className} strokeWidth={1.5} aria-hidden="true" />; }

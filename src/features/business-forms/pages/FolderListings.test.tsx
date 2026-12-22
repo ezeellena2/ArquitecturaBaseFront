@@ -17,7 +17,7 @@ const billing = "0199a0c0-0000-7000-8000-0000000000f1";
 const delivery = "0199a0c0-0000-7000-8000-0000000000f2";
 const north = "0199a0c0-0000-7000-8000-0000000000f3";
 const gone = "0199a0c0-0000-7000-8000-0000000000f9";
-const folder = (id: string, parentId: string | null, name: string) => ({ id, parentId, name, revision: 1, icon: parentId === null ? "folder" : null });
+const folder = (id: string, parentId: string | null, name: string) => ({ id, parentId, name, revision: 1, icon: "📁" });
 const tree = (canManage: boolean) => ({ folders: [folder(billing, null, "Facturación"), folder(delivery, null, "Repartos"), folder(north, delivery, "Norte")], canManage });
 const emptyPage = { items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0, hasPrevious: false, hasNext: false };
 const catalogRow = { valueType: "Text", id: "01990000-0000-7000-8000-000000000030", name: "Artículos", description: null, origin: "Manual", optionsCount: 3, usageCount: null, state: "Active", stateReason: null, canEdit: true };
@@ -171,6 +171,38 @@ describe("Diseñar formularios with the «Carpeta» filter", () => {
     expect(await within(dialog).findByRole("button", { name: /^Carpetas / })).not.toHaveAccessibleName(/Repartos/);
     expect(within(dialog).getByRole("button", { name: "Nueva carpeta" })).toBeInTheDocument();
     expect(facetReads).not.toHaveBeenCalled();
+  });
+
+  it("puts the emoji of a form before its name and changes it from «Ícono…», which leaves the listing with the new one (IW1-B)", async () => {
+    asUser(["formtemplates.read", "formtemplates.manage"]);
+    let icon = "📦";
+    const saved: unknown[] = [];
+    server.use(
+      http.get("/api/forms/definitions", () => HttpResponse.json({ ...emptyPage, items: [{ ...formRow, icon }], totalCount: 1, totalPages: 1 })),
+      http.put(`/api/forms/definitions/${formRow.id}/icon`, async ({ request }) => {
+        const body = await request.json() as { icon: string };
+        saved.push(body);
+        icon = body.icon;
+        return HttpResponse.json({ icon });
+      }),
+    );
+    await act(async () => { renderRouteWithProviders("/formularios?pageSize=20"); });
+    const cell = (await screen.findByRole("link", { name: "Hoja de ruta" })).closest("td")!;
+    expect(cell).toHaveTextContent("📦Hoja de ruta");
+    await userEvent.click(screen.getByRole("button", { name: "Ícono de «Hoja de ruta»" }));
+    const dialog = await screen.findByRole("dialog", { name: "Ícono de «Hoja de ruta»" });
+    await userEvent.click(await within(dialog).findByRole("radio", { name: "martillo", hidden: true }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Elegir" }));
+    await waitFor(() => expect(screen.getByRole("link", { name: "Hoja de ruta" }).closest("td")).toHaveTextContent("🔨Hoja de ruta"));
+    expect(saved).toEqual([{ expectedIcon: "📦", icon: "🔨" }]);
+  });
+
+  it("leaves «Ícono…» out of the row for whoever only reads forms", async () => {
+    asUser(["formtemplates.read"]);
+    server.use(http.get("/api/forms/definitions", () => HttpResponse.json({ ...emptyPage, items: [formRow], totalCount: 1, totalPages: 1 })));
+    await act(async () => { renderRouteWithProviders("/formularios?pageSize=20"); });
+    expect(await screen.findByRole("link", { name: "Hoja de ruta" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ícono de «Hoja de ruta»" })).not.toBeInTheDocument();
   });
 
   it("says that a folder is empty with its name, and offers «Buscar en todas» with a search", async () => {

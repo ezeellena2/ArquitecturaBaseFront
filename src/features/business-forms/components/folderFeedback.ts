@@ -4,7 +4,7 @@ import { notify } from "@/shared/ui/notifications";
 import type { FormFolderDeletion } from "../api/folders";
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
-const conflictCodes = ["Forms.Folder.RevisionConflict", "Forms.Folder.SetChanged"];
+const conflictCodes = ["Forms.Folder.RevisionConflict", "Forms.Folder.SetChanged", "Forms.Icon.Changed"];
 
 /// One owner for the failure of a folder write. A problem of a visible field (the name, where it goes, the icon) comes back to
 /// be shown under it, without a notice. A changed revision or set keeps what was chosen or written and offers to read again;

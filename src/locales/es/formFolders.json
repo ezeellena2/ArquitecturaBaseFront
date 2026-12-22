@@ -82,5 +82,12 @@
     "catalogsIn": "No hay catálogos en «{{name}}»",
     "matchesIn": "No hay coincidencias en «{{name}}»",
     "searchAll": "Buscar en todas"
+  },
+  "itemIcon": {
+    "action": "Ícono…",
+    "actionFor": "Ícono de «{{name}}»",
+    "title": "Ícono de «{{name}}»",
+    "done": "Cambiamos el ícono de «{{name}}».",
+    "removed": "Quitamos el ícono de «{{name}}»."
   }
 }

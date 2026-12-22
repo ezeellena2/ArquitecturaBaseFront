@@ -64,8 +64,8 @@ it("discards a Manual proposal after confirming, and it stays inactive", async (
   await userEvent.click(within(dialog).getByRole("button", { name: "Descartar propuesta" }));
   expect(await screen.findByText(/Propuesta descartada\./)).toBeInTheDocument();
   expect(discards).toEqual([{ expectedRevision: 1 }]);
-  // A discarded proposal is not reactivated: its ⋮ only has «Carpetas…» (AC1-A, CP2-A).
+  // A discarded proposal is not reactivated: its ⋮ only has «Carpetas…» and «Ícono…» (AC1-A, CP2-A, IW1-B).
   const actions = screen.getByRole("button", { name: "Acciones del catálogo" });
   act(() => actions.focus()); await userEvent.keyboard("{Enter}");
-  expect(within(await screen.findByRole("menu")).getAllByRole("menuitem").map(item => item.textContent)).toEqual(["Carpetas…"]);
+  expect(within(await screen.findByRole("menu")).getAllByRole("menuitem").map(item => item.textContent)).toEqual(["Carpetas…", "Ícono…"]);
 });

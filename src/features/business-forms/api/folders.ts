@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { api } from "@/shared/api/httpClient";
-import { menuIconNames, type MenuIconName } from "@/shared/ui/menuIcons";
+import { emojiMaxLength } from "@/shared/ui/emojis/emojis";
 
 /// The listings with the «Carpeta» filter, which read the folder tree: «Diseñar formularios» and «Catálogos» (CM3).
 export const folderListings = ["designs", "catalogs"] as const;
 export type FolderListing = (typeof folderListings)[number];
 export const folderNameMaxLength = 80;
-/// Two levels (CM1 a CM6, 2026-11-20): a folder of the first level is a menu of the side menu and always has one of the menu
-/// icons; a subfolder is a group of its panel and has none. There is no third level.
+/// Two levels (CM1 a CM6, 2026-11-20): a folder of the first level is a menu of the side menu and a subfolder is a group of its
+/// panel, each with its emoji (IW1-B, 2026-12-22). There is no third level.
 export const folderMaxDepth = 2;
 /// The folders of one form or catalog travel whole, up to the server's limit.
 export const maxFoldersPerItem = 100;
@@ -18,11 +18,11 @@ const guid = z.string().uuid();
 const revision = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
 const count = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 const folderName = z.string().min(1).max(folderNameMaxLength).refine(name => name === name.trim());
-const icon = z.enum(menuIconNames);
+/// The emoji of a folder, a form or a catalog.
+export const itemIconSchema = z.string().min(1).max(emojiMaxLength);
+const icon = itemIconSchema;
 const uniqueIds = (ids: readonly string[]) => new Set(ids).size === ids.length;
-// The icon goes with the first level and only with it.
-const folderSchema = z.strictObject({ id: guid, parentId: guid.nullable(), name: folderName, revision, icon: icon.nullable() })
-  .refine(folder => (folder.parentId === null) === (folder.icon !== null));
+const folderSchema = z.strictObject({ id: guid, parentId: guid.nullable(), name: folderName, revision, icon });
 export type FormFolder = z.infer<typeof folderSchema>;
 
 // The tree comes whole: unique folders, and each subfolder under a folder of the first level that is in the list (a pruned tree
@@ -50,8 +50,8 @@ export type FolderForms = z.infer<typeof folderFormsSchema>;
 const formChoicesPageSchema = z.strictObject({ items: z.array(formChoiceSchema).max(100), page: z.number().int().min(1), pageSize: z.number().int().min(1).max(100),
   totalCount: count, totalPages: count, hasPrevious: z.boolean(), hasNext: z.boolean() });
 
-const menuForm = z.strictObject({ id: guid, name: z.string().min(1).max(120) });
-const menuGroup = z.strictObject({ folderId: guid, name: folderName, revision, forms: z.array(menuForm) });
+const menuForm = z.strictObject({ id: guid, name: z.string().min(1).max(120), icon: icon.optional() });
+const menuGroup = z.strictObject({ folderId: guid, name: folderName, icon, revision, forms: z.array(menuForm) });
 const menuSection = z.strictObject({ folderId: guid, name: folderName, icon, revision, catalogCount: count, forms: z.array(menuForm), groups: z.array(menuGroup) });
 // Whoever administers forms gets every folder, also the empty ones, with its catalogs. Anyone else gets nothing empty and no
 // catalogs.
@@ -91,12 +91,11 @@ const itemPath = (kind: FolderItemKind, id: string) => `/api/forms/${kind}/${fol
 
 export const fetchFolderTree = async (listing: FolderListing, signal?: AbortSignal) =>
   readFolderTree(await api.get<unknown>(`/api/forms/folders?${new URLSearchParams({ kind: listing })}`, { signal, cache: "no-store" }));
-/// A folder of the first level takes the icon it gets, or the server gives it the first free one; a subfolder takes none.
-export const createFolder = async (body: { parentId: string | null; name: string; icon?: MenuIconName | null }, signal?: AbortSignal) =>
+/// Without an emoji, the server gives it the default folder.
+export const createFolder = async (body: { parentId: string | null; name: string; icon?: string | null }, signal?: AbortSignal) =>
   readFolder(await api.post<unknown>("/api/forms/folders", { parentId: body.parentId, name: body.name, icon: body.icon ?? null }, { signal }));
-/// Renames, moves and changes the icon. Without an icon, a folder that stays in the first level keeps its own and one that comes
-/// up from being a subfolder takes the first free one; a folder that goes into another always goes without.
-export const updateFolder = async (id: string, body: { expectedRevision: number; name: string; parentId: string | null; icon?: MenuIconName | null }, signal?: AbortSignal) =>
+/// Renames, moves and changes the emoji; without one, the folder keeps its own.
+export const updateFolder = async (id: string, body: { expectedRevision: number; name: string; parentId: string | null; icon?: string | null }, signal?: AbortSignal) =>
   readFolder(await api.put<unknown>(`/api/forms/folders/${folderId(id)}`, { expectedRevision: body.expectedRevision, name: body.name, parentId: body.parentId, icon: body.icon ?? null }, { signal }), id);
 export const fetchFolderDeletion = async (id: string, signal?: AbortSignal) =>
   readFolderDeletion(await api.get<unknown>(`/api/forms/folders/${folderId(id)}/deletion`, { signal, cache: "no-store" }));
@@ -106,6 +105,9 @@ export const fetchItemFolders = async (kind: FolderItemKind, id: string, signal?
   readItemFolders(await api.get<unknown>(itemPath(kind, id), { signal, cache: "no-store" }));
 export const saveItemFolders = async (kind: FolderItemKind, id: string, body: { expectedFolderIds: readonly string[]; folderIds: readonly string[] }, signal?: AbortSignal) =>
   readItemFolders(await api.put<unknown>(itemPath(kind, id), body, { signal }));
+/// The emoji of a form or a catalog, with the one that was read: one that changed in between is a 409 `Forms.Icon.Changed`.
+export const saveItemIcon = async (kind: FolderItemKind, id: string, body: { expectedIcon: string | null; icon: string | null }, signal?: AbortSignal) =>
+  read(z.strictObject({ icon: icon.nullable() }), await api.put<unknown>(`/api/forms/${kind}/${folderId(id)}/icon`, body, { signal })).icon;
 export const fetchFolderForms = async (id: string, signal?: AbortSignal) =>
   readFolderForms(await api.get<unknown>(`/api/forms/folders/${folderId(id)}/forms?includeChoices=true`, { signal, cache: "no-store" }));
 export const fetchFolderFormChoices = async (page: number, pageSize: number, search: string, signal?: AbortSignal) => {

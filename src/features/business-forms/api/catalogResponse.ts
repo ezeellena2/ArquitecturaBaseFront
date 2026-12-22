@@ -1,3 +1,4 @@
+import { itemIconSchema } from "./folders";
 import type { FormCatalogPresentation } from "../model";
 import { catalogValueTypes } from "../catalogValues";
 import { z } from "zod";
@@ -79,7 +80,7 @@ export const catalogDeletionSchema = z.strictObject({
 }).refine(value => value.canDelete === (value.uses.length === 0));
 // The key is the id without hyphens, or the stable key a standard or a feed gave it («arca.customers»), as the server checks it.
 const standardKey = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
-const catalog = z.strictObject({ id: guid, key: z.string(), name: textMap(120), description: textMap(1000), originalCulture: z.enum(["es", "en"]), kind: z.enum(["Manual", "Filters", "External"]), valueType: z.enum(catalogValueTypes), revision, isActive: z.boolean(), itemsCount: count.nullable(), usageCount: count.nullable(), unavailableReasonCode: z.string().nullable(), filters: filters.nullable(), proposal: proposal.nullable(), fields: z.array(catalogField).max(20).nullable(), presentation: presentation.nullable(), presentationCheck: catalogPresentationCheckSchema.nullable(), feed: catalogFeed.optional(), deletion: catalogDeletionSchema.optional() })
+const catalog = z.strictObject({ id: guid, icon: itemIconSchema.optional(), key: z.string(), name: textMap(120), description: textMap(1000), originalCulture: z.enum(["es", "en"]), kind: z.enum(["Manual", "Filters", "External"]), valueType: z.enum(catalogValueTypes), revision, isActive: z.boolean(), itemsCount: count.nullable(), usageCount: count.nullable(), unavailableReasonCode: z.string().nullable(), filters: filters.nullable(), proposal: proposal.nullable(), fields: z.array(catalogField).max(20).nullable(), presentation: presentation.nullable(), presentationCheck: catalogPresentationCheckSchema.nullable(), feed: catalogFeed.optional(), deletion: catalogDeletionSchema.optional() })
   .refine(value => value.proposal ? (value.kind === "Filters" ? value.filters !== null && !!value.proposal.originalProposal : !!value.proposal.manual)
     && !!value.name[value.proposal.originalCulture]?.trim() && (value.proposal.state === "Approved" || !value.isActive) : anyText(value.name))
   .refine(value => value.key === value.id.replaceAll("-", "").toLowerCase() || value.key.length <= 32 && standardKey.test(value.key))
@@ -92,7 +93,7 @@ const catalog = z.strictObject({ id: guid, key: z.string(), name: textMap(120), 
 const item = z.strictObject({ id: guid, code: z.string().min(1).max(80), text: z.record(cultureKey, z.string().min(1).max(200).nullable()).refine(anyText), detail: nullableText(500), value: z.string().max(64).nullable(), position: z.number().int().min(1).max(10000), isActive: z.boolean(), fields: z.record(guid, z.string().max(300)), fieldTexts: z.record(guid, textMap(200).refine(anyText)) });
 const itemPage = z.strictObject({ items: z.array(item), page: z.number().int().min(1), pageSize: z.number().int().min(1).max(100), totalCount: count, totalPages: count, hasPrevious: z.boolean(), hasNext: z.boolean(), catalogRevision: revision.optional() })
   .refine(value => new Set(value.items.map(row => row.id.toLowerCase())).size === value.items.length);
-const listItem = z.strictObject({ id: guid, name: z.string().min(1), description: z.string().nullable(), origin: z.enum(["Manual", "Filters", "External"]), valueType: z.enum(catalogValueTypes), optionsCount: count.nullable(), usageCount: count.nullable(), state: z.enum(["Active", "Inactive", "Unavailable"]), stateReason: z.string().nullable(), canEdit: z.boolean(), deletion: catalogDeletionSchema.optional() })
+const listItem = z.strictObject({ id: guid, icon: itemIconSchema.optional(), name: z.string().min(1), description: z.string().nullable(), origin: z.enum(["Manual", "Filters", "External"]), valueType: z.enum(catalogValueTypes), optionsCount: count.nullable(), usageCount: count.nullable(), state: z.enum(["Active", "Inactive", "Unavailable"]), stateReason: z.string().nullable(), canEdit: z.boolean(), deletion: catalogDeletionSchema.optional() })
   .refine(value => value.origin !== "Filters" || value.valueType === "Text")
   .refine(value => !value.deletion || value.origin !== "External" && (value.origin === "Manual" ? value.deletion.itemsCount !== null : value.deletion.itemsCount === null));
 // `external` comes only when some catalog is External.

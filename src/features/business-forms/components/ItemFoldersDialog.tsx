@@ -87,7 +87,7 @@ export function ItemFoldersDialog({ kind, id, name, onClose, focusFallback }: { 
             {pending ? t("item.saving") : t("item.save")}
           </Button>
         </DialogFooter>
-        {creating ? <FolderEditDialog scope={scope} folders={folders} target={{ kind: "create", parent: null }} onSaved={folder => toggle(folder.id, true)} onClose={() => setCreating(false)} /> : null}
+        {creating ? <FolderEditDialog scope={scope} target={{ kind: "create", parent: null }} onSaved={folder => toggle(folder.id, true)} onClose={() => setCreating(false)} /> : null}
       </DialogContent>
     </Dialog>
   );

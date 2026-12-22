@@ -1404,7 +1404,7 @@ describe("«Carpetas…», «Dar de baja» and «Reactivar» in ⋮ (AC1-A)", ()
     expect(screen.queryByRole("button", { name: "Dar de baja" })).not.toBeInTheDocument();
     for (const name of ["Descartar", "Guardar"]) expect(screen.getByRole("button", { name }).compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const { trigger, menu } = await openCatalogActions();
-    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent)).toEqual(["Carpetas…", "Dar de baja"]);
+    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent)).toEqual(["Carpetas…", "Ícono…", "Dar de baja"]);
     // Neither is destructive: in the editors only deleting is red.
     expect(within(menu).queryByRole("separator")).not.toBeInTheDocument();
     const deactivate = within(menu).getByRole("menuitem", { name: "Dar de baja" });

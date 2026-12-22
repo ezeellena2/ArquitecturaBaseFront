@@ -82,5 +82,12 @@
     "catalogsIn": "There are no catalogs in “{{name}}”",
     "matchesIn": "No matches in “{{name}}”",
     "searchAll": "Search in all"
+  },
+  "itemIcon": {
+    "action": "Icon…",
+    "actionFor": "Icon of “{{name}}”",
+    "title": "Icon of “{{name}}”",
+    "done": "We changed the icon of “{{name}}”.",
+    "removed": "We removed the icon of “{{name}}”."
   }
 }

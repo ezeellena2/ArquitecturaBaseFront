@@ -1,3 +1,4 @@
+import { ItemName } from "../components/ItemName";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { usePermissions } from "@/auth/usePermissions";
@@ -67,7 +68,7 @@ export function FormOverviewPage() {
     ? <time dateTime={row.lastResponse.submittedAtUtc}>{formatDateTimeInZone(row.lastResponse.submittedAtUtc, i18n.language, scope.user?.timeZoneId)}</time> : "—";
   // Each column's id is the server's field to order by (OT1-C).
   const columns: Column<FormOverviewRow>[] = [
-    { id: "name", header: t("formColumn"), sortable: true, sortKind: "text", cell: row => canOpen ? <Link to={formPath(row.id)} className="font-medium text-[var(--color-brand-700)] underline">{row.name}</Link> : <span className="font-medium">{row.name}</span> },
+    { id: "name", header: t("formColumn"), sortable: true, sortKind: "text", cell: row => <ItemName icon={row.icon}>{canOpen ? <Link to={formPath(row.id)} className="font-medium text-[var(--color-brand-700)] underline">{row.name}</Link> : <span className="font-medium">{row.name}</span>}</ItemName> },
     ...(mixed ? [{ id: "formState", header: t("overview.formState"), sortable: true as const, sortKind: "state" as const, cell: (row: FormOverviewRow) => t(row.deactivatedAtUtc ? "overview.formStates.Deactivated" : "overview.formStates.Active") }] : []),
     ...(scope.canDecide ? [{ id: "pendingApprovalCount", header: t("overview.pendingColumn"), sortable: true as const, sortKind: "number" as const, numeric: true, cell: (row: FormOverviewRow) => row.pendingApprovalCount ? <Link to={formPath(row.id)} aria-label={t("overview.pendingFor", { name: row.name, count: row.pendingApprovalCount })}><Badge variant="warning">{formatNumber(row.pendingApprovalCount, i18n.language)}</Badge></Link> : "—" }] : []),
     ...(scope.canRead ? [

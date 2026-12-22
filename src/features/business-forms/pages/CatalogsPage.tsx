@@ -25,6 +25,7 @@ import { CatalogDeletionDialog } from "../components/CatalogDeletionDialog";
 import { catalogListColumns, type CatalogListActions } from "../components/catalogListColumns";
 import { FolderFilter } from "../components/FolderFilter";
 import { ItemFoldersDialog } from "../components/ItemFoldersDialog";
+import { ItemIconDialog } from "../components/ItemIconDialog";
 import { folderListQuery } from "../folderTree";
 import { folderActorKey, useFolderEmpty, useListingFolders } from "../hooks/useFormFolders";
 import { CatalogOriginDialog } from "../components/CatalogOriginDialog";
@@ -51,6 +52,7 @@ export function CatalogsPage() {
   // CM3: the «Carpeta» filter of the address filters the listing, with its subfolders, before paging.
   const folders = useListingFolders("catalogs");
   const [foldersOf, setFoldersOf] = useState<{ id: string; name: string } | null>(null);
+  const [iconOf, setIconOf] = useState<{ id: string; name: string; icon: string | null } | null>(null);
   const [deleting, setDeleting] = useState<{ id: string; name: string; revision: number; itemsCount: number | null } | null>(null);
   const scope: CatalogReadScope = { actorId: pagination.ready ? user?.id ?? null : null, culture: i18n.language.startsWith("en") ? "en" : "es", permissions: user?.permissions ?? [] };
   const query: CatalogListQuery = { page: pagination.page, pageSize: pagination.pageSize, search: pagination.search, sort: sortFields.find(field => field === pagination.sort), kind, state, ...folderListQuery(folders.selection) };
@@ -61,6 +63,7 @@ export function CatalogsPage() {
   const canManage = !!user?.permissions.includes("formcatalogs.manage");
   const rowActions: CatalogListActions = { canManage, onEdit: id => { void navigate("/catalogos/" + id); }, onViewUsage: id => { void navigate("/catalogos/" + id); },
     onFolders: row => setFoldersOf({ id: row.id, name: row.name }),
+    onIcon: row => setIconOf({ id: row.id, name: row.name, icon: row.icon ?? null }),
     onDelete: row => { if (row.deletion?.canDelete) setDeleting({ id: row.id, name: row.name, revision: row.deletion.revision, itemsCount: row.deletion.itemsCount }); } };
   // The catalogs a module keeps (External) are a choice only when the server counts some, or when the address already chose them.
   const kindOptions = ["Manual", "Filters", ...(list.data?.filterCounts.byKind.external !== undefined || kind === "External" ? ["External"] as const : [])] as const;
@@ -95,6 +98,7 @@ export function CatalogsPage() {
       emptyAction={folderEmpty?.searchAll ? <div className="flex flex-wrap justify-center gap-2"><Button type="button" variant="outline" onClick={folderEmpty.searchAll.run}>{folderEmpty.searchAll.label}</Button><Button type="button" variant="outline" onClick={filters.clear}>{t("clearFilters")}</Button></div>
         : folderEmpty ? undefined : hasFilters ? <Button type="button" variant="outline" onClick={filters.clear}>{t("clearFilters")}</Button> : newAction} />
     {foldersOf && canManage ? <ItemFoldersDialog kind="catalogs" id={foldersOf.id} name={foldersOf.name} onClose={() => setFoldersOf(null)} /> : null}
+    {iconOf && canManage ? <ItemIconDialog kind="catalogs" {...iconOf} onClose={() => setIconOf(null)} /> : null}
     {deleting && canManage ? <CatalogDeletionDialog id={deleting.id} name={deleting.name} revision={deleting.revision} itemsCount={deleting.itemsCount} scope={scope}
       onChanged={() => { void queryClient.invalidateQueries({ queryKey: catalogActorKey(scope.actorId) }); }}
       onDeleted={() => { void queryClient.invalidateQueries({ queryKey: catalogActorKey(scope.actorId) }); void queryClient.invalidateQueries({ queryKey: folderActorKey(scope.actorId) }); }}

@@ -19,7 +19,7 @@ import type { ChatDraft } from "./ChatComposer";
 import { useFormComposer } from "../hooks/useFormComposer";
 import { FormCatalogPreparation } from "./FormCatalogPreparation";
 import { ChatTemplatePreview } from "./ChatTemplatePreview";
-import { formOptionDependentQuestion, formOptionKey, formOptionName } from "../lib/formSendSession";
+import { formOptionDependentQuestion, formOptionKey, formOptionTitle } from "../lib/formSendSession";
 
 export function FormComposer({ contact, actor, canSend, outgoing, draft, updateDraft, timeZone, openRequest = 0, onAvailabilityChange, assistant, focusFallback }: { assistant?: AssistantComposerState; focusFallback?: RefObject<HTMLElement | null>; contact: Chat; actor: string; canSend: boolean; outgoing: Outgoing[]; draft: ChatDraft; updateDraft: (update: (value: ChatDraft) => ChatDraft) => void; timeZone?: string; openRequest?: number; onAvailabilityChange?: (canOpen: boolean) => void }) {
   const { t, i18n } = useTranslation("whatsapp");
@@ -54,7 +54,7 @@ export function FormComposer({ contact, actor, canSend, outgoing, draft, updateD
     const culture = selected && formOptionKey(option) === formOptionKey(selected) && presentationCulture ? presentationCulture : form?.recipientCulture ?? "es";
     const dependent = formOptionDependentQuestion(option, culture);
     const unavailable = form?.blocked === "formUnavailable" && option.versionId === selected?.versionId;
-    return { id: formOptionKey(option), label: formOptionName(option, culture),
+    return { id: formOptionKey(option), label: formOptionTitle(option, culture),
       description: dependent ? null : t("forms.optionDescription", { version: option.versionNumber, count: option.questionCount }),
       disabledReason: dependent ? t("forms.dependsOnAnswer", { question: dependent }) : unavailable ? t("forms.optionUnavailable") : null };
   };

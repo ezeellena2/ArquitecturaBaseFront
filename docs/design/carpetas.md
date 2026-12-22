@@ -95,7 +95,7 @@ niveles. Los tableros fueron revisados contra las capturas reales y la lista de 
 | Otro la cambió | Un 409 conserva lo escrito o lo marcado y avisa con «Volver a leer» |
 | Borrar | La confirmación dice de dónde sale («Sale del menú.» o «Sale de «Repartos».») y cuenta las subcarpetas que se borran y los formularios y catálogos que quedan en sus otras carpetas o sin carpeta |
 | La carpeta abierta se borra o se mueve adentro de otra | Su panel se cierra y el foco va a «Nueva carpeta» |
-| Lo que llega de ARCA o de la biblioteca | Una carpeta que se crea sola en el primer nivel, con el primer ícono libre, y es como cualquier otra |
+| Lo que llega de ARCA o de la biblioteca | Una carpeta que se crea sola en el primer nivel, con 📁, y es como cualquier otra |
 | Tercer nivel | No hay: una subcarpeta no ofrece «Nueva subcarpeta…» y una carpeta con subcarpetas no puede entrar en otra |
 
 ## IC1-C e IC2-A: elegir el ícono (elegidos el 2026-12-21)
@@ -113,11 +113,27 @@ programó el mismo día (AB-440). Es la [excepción](visual-baseline.md#elegir-�
 Descartadas: IC2-B (los 2.112 de Lucide, sin nombres en español ni rubros), IC1-A (la pieza de siempre, abierta en grilla)
 e IC1-B (la grilla a la vista dentro del diálogo de la carpeta).
 
-**Cómo quedó:** `MenuIconField` y la lista `menuIcons`, en `shared/ui`. «Elegir ícono» mide 48 rem; la grilla tiene seis
+**Cómo quedó** (los dibujos se cambiaron por emojis al día siguiente, abajo): «Elegir ícono» mide 48 rem; la grilla tiene seis
 columnas y 22,5 rem de alto, con los rubros en una columna de 10 rem. En el celular va a pantalla completa, con cuatro
 columnas y los rubros en una fila que se desplaza. El marcado va relleno con el tono de los enlaces (OE1-A) y los íconos son
-un grupo de radios: las flechas marcan. El servidor guarda nombres propios de hasta 16 caracteres
-(`BusinessFormFolder.MenuIcons`), sin migración.
+un grupo de radios: las flechas marcan.
+
+## IW1-B e IW3-A: emojis en carpetas, formularios y catálogos (elegidos el 2026-12-22)
+
+Reemplazan los dibujos de IC2-A; el diálogo de IC1-C sigue. En el lienzo [Formularios y catálogos · íconos en
+WhatsApp](https://claude.ai/artifact/3sHgrHBxst3CMqiFuUUrLD) el usuario eligió el emoji directo, igual en la app y en WhatsApp, y el
+mismo selector en todos lados.
+
+- **Carpetas y subcarpetas** tienen siempre uno; sin elegir, 📁. Las que ya existían pasaron al más parecido.
+- **Formularios y catálogos**, si quieren: «Ícono…», al lado de «Carpetas…» en la fila y en el ⋮ del editor guardado, abre
+  «Ícono de «X»» y guarda al elegir, sin publicar. «Quitar ícono» lo saca. Sin emoji se ve el dibujo de formulario, en gris.
+- **Dónde se ve:** delante del nombre, en el menú lateral y en los listados de Formularios, Diseñar formularios y
+  Catálogos. En WhatsApp va delante del nombre del formulario; el del catálogo y sus opciones no salen (IW3-A).
+- **«Elegir ícono»** (`EmojiDialog`) muestra un grupo por vez y abre en el del emoji elegido, o en Objetos. Buscar mira todos
+  los grupos, y elegir un grupo deja la búsqueda. No ofrece banderas de países, tonos de piel ni la misma persona por género.
+- Si otra persona lo cambió, un 409 (`Forms.Icon.Changed`) conserva lo marcado y ofrece «Volver a leer».
+
+El menú «Cargar datos» de WhatsApp (IW2-B) está elegido y todavía no se programa.
 
 ## Lo que se fijó al programar
 
@@ -125,8 +141,8 @@ un grupo de radios: las flechas marcan. El servidor guarda nombres propios de ha
   `ActionsMenu size="icon-xs"`, de 1,5 rem y sin recuadro. El ⋮ de un grupo aparece al pasar el mouse o con el foco, y siempre
   en una pantalla táctil.
 - **En el cajón** cada carpeta es un `NavBranch` con lo mismo adentro, y se abre una a la vez, como los paneles.
-- **Crear y editar** es un solo diálogo de 32 rem: el nombre y, en una carpeta del primer nivel, el ícono, con
-  `MenuIconField` (IC1-C, arriba), que en una carpeta nueva arranca en el primero libre; una subcarpeta lleva sólo el nombre.
+- **Crear y editar** es un solo diálogo de 32 rem: el nombre y el emoji, con `EmojiField`, que en una nueva
+  arranca en 📁.
   La carpeta creada desde el menú se abre en él; desde «Carpetas…», queda elegida.
 - **«Agregar formularios»** abre «Formularios de «Compras»»: un campo «Formularios» con la pieza múltiple, que dice los
   elegidos con «y N más», y «Guardar» (2026-11-22). Abre con los nombres de los formularios ya asignados y la primera página
@@ -149,8 +165,7 @@ un grupo de radios: las flechas marcan. El servidor guarda nombres propios de ha
   conserva búsqueda y filtros.
 - **Conflictos:** un 409 de revisión (`Forms.Folder.RevisionConflict`) o de conjunto cambiado (`Forms.Folder.SetChanged`)
   conserva lo elegido o escrito y avisa abajo con «Volver a leer».
-- **Los íconos** son genéricos y viven en `shared/ui/menuIcons`: desde IC2-A, 204 por rubros. Los doce primeros son los de
-  CM1: carpeta, camión, paquete, recibo, personas, calendario, portapapeles, gráfico, llave, negocio, hoja y archivo.
+- **Los íconos** son emojis de `shared/ui/emojis` (IW1-B, arriba).
 
 ## Correspondencia con `shared/ui`
 
@@ -158,6 +173,6 @@ En el caparazón, cada carpeta usa `PanelTrigger` y el panel de Administración;
 de 1,5 rem, con el motivo de un ítem apagado adentro; «Nueva carpeta» y «Agregar formularios» son renglones del menú con su +
 (`MenuActionRow`, con `ActionTooltip` en la barra contraída), y el aviso del menú con «Reintentar» es el de siempre. En la
 feature: `DialogContent` (crear y editar, los formularios de una carpeta, mover, con `mobileFullscreen`, y borrar),
-`FormField` e `Input` (el nombre), `MenuIconField` (el ícono, IC1-C, 2026-12-21), y desde el 2026-11-22 la pieza para elegir
+`FormField` e `Input` (el nombre), `EmojiField` (el emoji, IC1-C e IW1-B), y desde el 2026-11-22 la pieza para elegir
 (`Picker`, DS1-A): los formularios de una carpeta y las carpetas de un formulario o un catálogo con `multiple` (CP2-A), mover con el motivo de la opción que no se
 puede elegir y el filtro con `trigger="button"`; `EmptyState` (los vacíos de un listado), `Skeleton` (lo que lee un diálogo) y el aviso común (resultados y errores).

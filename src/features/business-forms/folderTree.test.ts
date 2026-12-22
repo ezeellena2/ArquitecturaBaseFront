@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { FormFolder } from "./api/folders";
-import { menuIconNames } from "@/shared/ui/menuIcons";
-import { ancestorIds, canAddSubfolder, firstFreeIcon, folderListQuery, folderPath, hasSubfolders, parseFolderParam, folderParamOf, treeOrder, withoutFolderParam } from "./folderTree";
+import { ancestorIds, canAddSubfolder, folderListQuery, folderPath, hasSubfolders, parseFolderParam, folderParamOf, treeOrder, withoutFolderParam } from "./folderTree";
 
-const folder = (id: string, parentId: string | null, name = id, icon: FormFolder["icon"] = parentId === null ? "folder" : null): FormFolder => ({ id, parentId, name, revision: 1, icon });
+const folder = (id: string, parentId: string | null, name = id, icon: FormFolder["icon"] = "📁"): FormFolder => ({ id, parentId, name, revision: 1, icon });
 // Facturación; Repartos > Norte, Sur; Mantenimiento: two levels (CM1 a CM6).
-const folders = [folder("billing", null, "Facturación", "receipt"), folder("delivery", null, "Repartos", "truck"), folder("north", "delivery", "Norte"), folder("south", "delivery", "Sur"),
+const folders = [folder("billing", null, "Facturación", "🧾"), folder("delivery", null, "Repartos", "🚚"), folder("north", "delivery", "Norte"), folder("south", "delivery", "Sur"),
   folder("maintenance", null, "Mantenimiento")];
 
 describe("the folder tree", () => {
@@ -28,16 +27,6 @@ describe("the folder tree", () => {
     expect(canAddSubfolder(folders, "north")).toBe(false);
     expect(hasSubfolders(folders, "delivery")).toBe(true);
     expect(hasSubfolders(folders, "billing")).toBe(false);
-  });
-
-  it("starts a new folder in the first icon that no folder of the first level uses, or the folder once all are taken", () => {
-    // Repartos takes the truck and Facturación the receipt; Mantenimiento the folder. A subfolder takes none.
-    expect(firstFreeIcon(folders)).toBe("package");
-    expect(firstFreeIcon([])).toBe("folder");
-    expect(firstFreeIcon([folder("one", null, "Uno", "truck")])).toBe("folder");
-    const all = menuIconNames.map((icon, index) => folder(`f${index}`, null, `Carpeta ${index}`, icon));
-    expect(firstFreeIcon(all)).toBe("folder");
-    expect(firstFreeIcon(all.filter(entry => entry.icon !== "leaf"))).toBe("leaf");
   });
 
   it("reads the folder of the address and turns it into the listing filter", () => {

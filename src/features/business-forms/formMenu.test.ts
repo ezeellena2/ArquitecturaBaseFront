@@ -5,9 +5,9 @@ import { menuFolders, menuFormPath, shapeFormMenu } from "./formMenu";
 const menu: FormMenu = {
   canManage: true,
   menus: [
-    { folderId: "delivery", name: "Repartos", icon: "truck", revision: 3, catalogCount: 2, forms: [{ id: "route", name: "Hoja de ruta" }],
-      groups: [{ folderId: "north", name: "Norte", revision: 1, forms: [{ id: "visit", name: "Visita" }] }, { folderId: "south", name: "Sur", revision: 2, forms: [] }] },
-    { folderId: "purchases", name: "Compras", icon: "package", revision: 1, catalogCount: 0, forms: [], groups: [] },
+    { folderId: "delivery", name: "Repartos", icon: "🚚", revision: 3, catalogCount: 2, forms: [{ id: "route", name: "Hoja de ruta", icon: "🧭" }],
+      groups: [{ folderId: "north", name: "Norte", icon: "📁", revision: 1, forms: [{ id: "visit", name: "Visita" }] }, { folderId: "south", name: "Sur", icon: "📁", revision: 2, forms: [] }] },
+    { folderId: "purchases", name: "Compras", icon: "📦", revision: 1, catalogCount: 0, forms: [], groups: [] },
   ],
 };
 
@@ -25,9 +25,9 @@ describe("the folders in the side menu (CM1)", () => {
     expect(shapeFormMenu(menu, ["formrecords.create"])).toEqual({
       canManage: true,
       menus: [
-        { id: "delivery", label: "Repartos", icon: "truck", revision: 3, catalogCount: 2, links: [{ id: "route", label: "Hoja de ruta", to: "/formularios/route/cargar" }],
-          groups: [{ id: "north", label: "Norte", revision: 1, links: [{ id: "visit", label: "Visita", to: "/formularios/visit/cargar" }] }, { id: "south", label: "Sur", revision: 2, links: [] }] },
-        { id: "purchases", label: "Compras", icon: "package", revision: 1, catalogCount: 0, links: [], groups: [] },
+        { id: "delivery", label: "Repartos", icon: "🚚", revision: 3, catalogCount: 2, links: [{ id: "route", label: "Hoja de ruta", icon: "🧭", to: "/formularios/route/cargar" }],
+          groups: [{ id: "north", label: "Norte", icon: "📁", revision: 1, links: [{ id: "visit", label: "Visita", to: "/formularios/visit/cargar" }] }, { id: "south", label: "Sur", icon: "📁", revision: 2, links: [] }] },
+        { id: "purchases", label: "Compras", icon: "📦", revision: 1, catalogCount: 0, links: [], groups: [] },
       ],
     });
   });
@@ -36,12 +36,12 @@ describe("the folders in the side menu (CM1)", () => {
     expect(shapeFormMenu(menu, ["formcatalogs.manage"]).menus[0].links).toEqual([]);
   });
 
-  it("hands the menu to the folder dialogs as folders of two levels, with the icon only in the first", () => {
+  it("hands the menu to the folder dialogs as folders of two levels, each with its emoji", () => {
     expect(menuFolders(shapeFormMenu(menu, ["formrecords.read"]))).toEqual([
-      { id: "delivery", parentId: null, name: "Repartos", revision: 3, icon: "truck" },
-      { id: "north", parentId: "delivery", name: "Norte", revision: 1, icon: null },
-      { id: "south", parentId: "delivery", name: "Sur", revision: 2, icon: null },
-      { id: "purchases", parentId: null, name: "Compras", revision: 1, icon: "package" },
+      { id: "delivery", parentId: null, name: "Repartos", revision: 3, icon: "🚚" },
+      { id: "north", parentId: "delivery", name: "Norte", revision: 1, icon: "📁" },
+      { id: "south", parentId: "delivery", name: "Sur", revision: 2, icon: "📁" },
+      { id: "purchases", parentId: null, name: "Compras", revision: 1, icon: "📦" },
     ]);
   });
 });

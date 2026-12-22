@@ -1,17 +1,17 @@
 import { createContext, type RefObject } from "react";
-import type { MenuIconName } from "@/shared/ui/menuIcons";
 
 /// The folders in the side menu (CM1 a CM6, 2026-11-20), already pruned, ordered and with where each form leads. The shell draws
 /// them without knowing the forms module: `app` reads them and hands them over here.
-export interface FolderMenuLink { readonly id: string; readonly label: string; readonly to: string }
+/// `icon` is the emoji of the form, if it has one.
+export interface FolderMenuLink { readonly id: string; readonly label: string; readonly icon?: string; readonly to: string }
 /// A subfolder: a group of its menu's panel.
-export interface FolderMenuGroup { readonly id: string; readonly label: string; readonly revision: number; readonly links: readonly FolderMenuLink[] }
+export interface FolderMenuGroup { readonly id: string; readonly label: string; readonly icon: string; readonly revision: number; readonly links: readonly FolderMenuLink[] }
 /// A folder of the first level: a menu after WhatsApp, with its icon, its panel, its forms and a group per subfolder.
 /// `catalogCount` counts the catalogs in it and in its subfolders, only for whoever administers forms.
 export interface FolderMenuSection {
   readonly id: string;
   readonly label: string;
-  readonly icon: MenuIconName;
+  readonly icon: string;
   readonly revision: number;
   readonly catalogCount: number;
   readonly links: readonly FolderMenuLink[];

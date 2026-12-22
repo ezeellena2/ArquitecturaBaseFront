@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { api } from "@/shared/api/httpClient";
+import { itemIconSchema } from "./folders";
 
 const count = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 const row = z.strictObject({
   id: z.string().uuid(),
   name: z.string().min(1),
+  icon: itemIconSchema.optional(),
   prefix: z.string().min(1),
   deactivatedAtUtc: z.iso.datetime().nullable(),
   pendingApprovalCount: count.nullable(),

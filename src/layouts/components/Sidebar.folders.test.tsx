@@ -18,12 +18,12 @@ vi.mock("react-oidc-context", async () => {
 
 const route = "0199a0c0-0000-7000-8000-0000000000a1";
 const visit = "0199a0c0-0000-7000-8000-0000000000a2";
-const north: FolderMenuGroup = { id: "north", label: "Norte", revision: 1, links: [{ id: visit, label: "Visita", to: `/formularios/${visit}/respuestas` }] };
-const south: FolderMenuGroup = { id: "south", label: "Sur", revision: 1, links: [] };
-const delivery: FolderMenuSection = { id: "delivery", label: "Repartos", icon: "truck", revision: 1, catalogCount: 0,
+const north: FolderMenuGroup = { id: "north", label: "Norte", icon: "📁", revision: 1, links: [{ id: visit, label: "Visita", to: `/formularios/${visit}/respuestas` }] };
+const south: FolderMenuGroup = { id: "south", label: "Sur", icon: "📁", revision: 1, links: [] };
+const delivery: FolderMenuSection = { id: "delivery", label: "Repartos", icon: "🚚", revision: 1, catalogCount: 0,
   links: [{ id: route, label: "Hoja de ruta", to: `/formularios/${route}/respuestas` }], groups: [north] };
-const purchases: FolderMenuSection = { id: "purchases", label: "Compras", icon: "package", revision: 1, catalogCount: 0, links: [], groups: [] };
-const maintenance: FolderMenuSection = { id: "maintenance", label: "Mantenimiento", icon: "leaf", revision: 1, catalogCount: 1234, links: [], groups: [south] };
+const purchases: FolderMenuSection = { id: "purchases", label: "Compras", icon: "📦", revision: 1, catalogCount: 0, links: [], groups: [] };
+const maintenance: FolderMenuSection = { id: "maintenance", label: "Mantenimiento", icon: "🍃", revision: 1, catalogCount: 1234, links: [], groups: [south] };
 // Whoever only loads gets the folders with something to open; whoever administers, every folder, also the empty ones (CM1).
 const loads: FolderMenuContent = { canManage: false, menus: [delivery] };
 const manages: FolderMenuContent = { canManage: true, menus: [purchases, { ...delivery, groups: [north, south] }, maintenance] };
@@ -62,7 +62,7 @@ describe("the folders are menus of the side menu (CM1 to CM6)", () => {
     const nav = await mainMenu();
     await within(nav).findByRole("button", { name: "Administración" });
     expect([...nav.querySelectorAll("a, button")].map(element => element.textContent).filter(Boolean))
-      .toEqual(["Inicio", "Gestión de formularios", "WhatsApp", "Compras", "Repartos", "Mantenimiento", "Nueva carpeta", "Administración"]);
+      .toEqual(["Inicio", "Gestión de formularios", "WhatsApp", "📦Compras", "🚚Repartos", "🍃Mantenimiento", "Nueva carpeta", "Administración"]);
     // The line of always separates them from WhatsApp and from Administración.
     const section = within(nav).getByRole("button", { name: "Compras" }).closest(".border-t");
     expect(section).toContainElement(within(nav).getByRole("button", { name: "Nueva carpeta" }));
@@ -249,7 +249,7 @@ describe("the folders are menus of the side menu (CM1 to CM6)", () => {
     const remaining: FolderMenuContent = { ...manages, menus: manages.menus.filter(menu => menu.id !== purchases.id) };
     view.rerender(tree({ state: { content: remaining, act } }));
     expect(screen.queryByRole("navigation", { name: "Compras" })).not.toBeInTheDocument();
-    const tools: FolderMenuSection = { id: "tools", label: "Herramientas", icon: "wrench", revision: 1, catalogCount: 0, links: [], groups: [] };
+    const tools: FolderMenuSection = { id: "tools", label: "Herramientas", icon: "🔧", revision: 1, catalogCount: 0, links: [], groups: [] };
     view.rerender(tree({ state: { content: remaining, act, created: tools.id } }));
     expect(screen.queryByRole("navigation", { name: "Herramientas" })).not.toBeInTheDocument();
     const arrived: FolderMenuContent = { ...remaining, menus: [...remaining.menus, tools] };

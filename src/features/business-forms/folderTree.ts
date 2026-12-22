@@ -1,4 +1,3 @@
-import { menuIconNames, type MenuIconName } from "@/shared/ui/menuIcons";
 import { folderMaxDepth, type FormFolder } from "./api/folders";
 
 /// What the listings show (CP1-A): everything, what has no folder, or a folder with its subfolders.
@@ -66,11 +65,4 @@ export function canAddSubfolder(folders: readonly FormFolder[], id: string): boo
 /// A folder with subfolders cannot go into another: it would make a third level (CM4).
 export function hasSubfolders(folders: readonly FormFolder[], id: string): boolean {
   return folders.some(folder => folder.parentId === id);
-}
-
-/// The icon a new folder of the first level starts with: the first of the menu icons that no folder of the first level uses, or the
-/// folder once all of them are taken.
-export function firstFreeIcon(folders: readonly FormFolder[]): MenuIconName {
-  const taken = new Set(folders.flatMap(folder => folder.parentId === null && folder.icon !== null ? [folder.icon] : []));
-  return menuIconNames.find(name => !taken.has(name)) ?? "folder";
 }

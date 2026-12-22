@@ -19,8 +19,8 @@ import {
 } from "../navigation";
 import { FormsOverviewNavigationContext } from "../formsOverviewNavigation";
 import { FolderMenuNavigationContext, isEntryPath, type FolderMenuAction, type FolderMenuContent, type FolderMenuEntry, type FolderMenuGroup, type FolderMenuLink, type FolderMenuSection } from "../folderMenuNavigation";
-import { FolderIcon, FormIcon, PlusIcon, PublicTrackingIcon, TripleChevronLeftIcon, TripleChevronRightIcon } from "@/shared/ui/icons";
-import { menuIcons } from "@/shared/ui/menuIcons";
+import { FormIcon, PlusIcon, PublicTrackingIcon, TripleChevronLeftIcon, TripleChevronRightIcon } from "@/shared/ui/icons";
+import { emojiIcon } from "@/shared/ui/emojiIcon";
 import { accountDetailOf, accountNameOf, initialOf } from "@/auth/accountName";
 import { useCurrentUser } from "@/auth/useCurrentUser";
 import { usePermissions, type PermissionRequirement } from "@/auth/usePermissions";
@@ -328,20 +328,20 @@ function folderMenuModel(content: FolderMenuContent | undefined, entry: FolderMe
   const link = (panel: string, menuLabel: string, scope: string, form: FolderMenuLink): NavigationLink => {
     const key = `folder-form:${scope}:${form.id}`;
     labels.set(key, form.label);
-    return { labelKey: key, to: form.to, icon: FormIcon, current: entry?.key === key,
+    return { labelKey: key, to: form.to, icon: form.icon ? emojiIcon(form.icon) : FormIcon, current: entry?.key === key,
       onSelect: () => enter?.({ key, formId: form.id, panel, menuLabel, formLabel: form.label }) };
   };
   const group = (panel: string, menuLabel: string, source: FolderMenuGroup): NavigationBranch => {
     const key = `folder-group:${panel}:${source.id}`;
     labels.set(key, source.label);
-    return { labelKey: key, icon: FolderIcon, children: source.links.map(form => link(panel, menuLabel, `${panel}:${source.id}`, form)) };
+    return { labelKey: key, icon: emojiIcon(source.icon), children: source.links.map(form => link(panel, menuLabel, `${panel}:${source.id}`, form)) };
   };
   const own = (content?.menus ?? []).map((section): FolderPanel => {
     const key = folderPanelPrefix + section.id;
     labels.set(key, section.label);
     const links = section.links.map(form => link(key, section.label, key, form));
     const groups = section.groups.map(source => ({ branch: group(key, section.label, source), group: source }));
-    return { labelKey: key, icon: menuIcons[section.icon], items: [...links, ...groups.map(({ branch }) => branch)], folder: section, links, groups };
+    return { labelKey: key, icon: emojiIcon(section.icon), items: [...links, ...groups.map(({ branch }) => branch)], folder: section, links, groups };
   });
   const activeGroup = own.flatMap(panel => panel.groups).find(({ branch }) => branch.children.some(child => child.current))?.branch.labelKey;
   return { labels, own, activeGroup };

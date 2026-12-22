@@ -1,11 +1,12 @@
 import { Link } from "react-router";
 import { Button } from "@/shared/ui/button";
 import type { Column } from "@/shared/ui/DataTable";
-import { AlertTriangleIcon, FolderIcon, PencilIcon, TrashIcon } from "@/shared/ui/icons";
+import { AlertTriangleIcon, EmojiIcon, FolderIcon, PencilIcon, TrashIcon } from "@/shared/ui/icons";
 import { RowActions } from "@/shared/ui/RowActions";
 import { catalogDeletionDisabledReason } from "../catalogDeletion";
 import { catalogOriginKey } from "../catalogOrigin";
 import type { CatalogListRow } from "./CatalogListTable";
+import { ItemName } from "./ItemName";
 
 /// What a row can do: the page decides it, and the columns need it to draw their cells.
 export interface CatalogListActions {
@@ -14,6 +15,8 @@ export interface CatalogListActions {
   onEdit: (id: string) => void;
   /** «Carpetas…» of the row (CP2-A), for whoever manages catalogs. */
   onFolders?: (row: CatalogListRow) => void;
+  /** «Ícono…» of the row (IW3-A). */
+  onIcon?: (row: CatalogListRow) => void;
   /** «Borrar» of the row (BC1-A), for Manual and Filters catalogs when the operator manages catalogs. */
   onDelete?: (row: CatalogListRow) => void;
 }
@@ -23,9 +26,9 @@ type Translate = (key: string, options?: Record<string, unknown>) => string;
 /// The columns of the list; the page also gives them to «Ordenar por». Every one with a datum orders in the server (OT1-C), with
 /// the backend's field as its id: the origin is the catalog's kind and orders as the segment does (by hand, from the base, from
 /// another system), the state puts the active ones first, and an empty count («—») goes last.
-export function catalogListColumns(t: Translate, { canManage, onViewUsage, onEdit, onFolders, onDelete }: CatalogListActions): Column<CatalogListRow>[] {
+export function catalogListColumns(t: Translate, { canManage, onViewUsage, onEdit, onFolders, onIcon, onDelete }: CatalogListActions): Column<CatalogListRow>[] {
   return [
-    { id: "name", header: t("catalogs.columns.name"), sortable: true, sortKind: "text", cell: row => <Link to={"/catalogos/" + row.id} className="font-medium text-[var(--color-brand-700)] underline-offset-2 hover:underline">{row.name}</Link> },
+    { id: "name", header: t("catalogs.columns.name"), sortable: true, sortKind: "text", cell: row => <ItemName icon={row.icon}><Link to={"/catalogos/" + row.id} className="font-medium text-[var(--color-brand-700)] underline-offset-2 hover:underline">{row.name}</Link></ItemName> },
     // One value: «Usuarios, con filtros» is the same in every catalog of the base and does not tell one row from another (UD3).
     { id: "kind", header: t("catalogs.columns.origin"), sortable: true, sortKind: "state", cell: row => t(catalogOriginKey(row.origin)) },
     { id: "optionsCount", header: t("catalogs.columns.options"), sortable: true, sortKind: "number", numeric: true, cell: row => row.optionsCount ?? "—" },
@@ -42,6 +45,9 @@ export function catalogListColumns(t: Translate, { canManage, onViewUsage, onEdi
     }, {
       label: t("formFolders:item.action"), accessibleName: t("formFolders:item.actionFor", { name: row.name }), icon: FolderIcon,
       hidden: !canManage || !onFolders, onSelect: () => onFolders?.(row),
+    }, {
+      label: t("formFolders:itemIcon.action"), accessibleName: t("formFolders:itemIcon.actionFor", { name: row.name }), icon: EmojiIcon,
+      hidden: !canManage || !onIcon, onSelect: () => onIcon?.(row),
     }, {
       label: t("catalogs.deletion.action"), accessibleName: t("catalogs.deleteNamed", { name: row.name }), icon: TrashIcon, destructive: true,
       hidden: !canManage || !onDelete || row.origin === "External" || !row.deletion,

@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { CatalogDeletionDialog } from "../components/CatalogDeletionDialog";
 import { ItemFoldersDialog } from "../components/ItemFoldersDialog";
+import { ItemIconDialog } from "../components/ItemIconDialog";
 import { useNavigate } from "react-router";
 import { ApiError } from "@/shared/api/ApiError";
 import { errorFeedback, operationalErrorMessage, readErrorMessage } from "@/shared/api/errorFeedback";
@@ -52,6 +53,9 @@ export function CatalogFiltersEditorPage({ scope, initial, latestDetail, onRefre
   const [discardProposalOpen, setDiscardProposalOpen] = useState(false);
   // «Carpetas…» and «Borrar» of ⋮ (AC1-A, CP2-A, BC1-A) mount their dialogs while open; closing them gives the focus back to ⋮.
   const [foldersOpen, setFoldersOpen] = useState(false);
+  // The icon saves at once, outside the draft.
+  const [iconOpen, setIconOpen] = useState(false);
+  const [savedIcon, setSavedIcon] = useState<string | null>();
   const [deleting, setDeleting] = useState<{ revision: number; itemsCount: number | null } | null>(null);
   const actionsTrigger = useRef<HTMLButtonElement>(null);
   // Save does not wait for the sample person: trying it without one marks the person, and from then on it validates live.
@@ -122,7 +126,7 @@ export function CatalogFiltersEditorPage({ scope, initial, latestDetail, onRefre
   return <Page title={currentName} backTo={{ to: "/catalogos", label: t("catalogs.title") }} status={<span className="text-xs text-[var(--color-content-muted)]">{pendingProposal ? <Badge variant="outline" className="border-[var(--color-warning)] text-[var(--color-warning-700)]">{t("catalogs.proposal.title")}</Badge> : t(draft.isActive ? "catalogs.state.Active" : "catalogs.state.Inactive")}</span>}
     actions={canManage ? <>{pendingProposal ? <Button variant="outline" disabled={!editor.canSave} onClick={() => setDiscardProposalOpen(true)}>{t("catalogs.proposal.discard")}</Button> : <Button variant="outline" disabled={editor.busy} onClick={() => setDiscardOpen(true)}>{t("discard")}</Button>}<Button key="catalog-save" pending={saving} disabled={!editor.canSave || (!pendingProposal && !editor.dirty)} onClick={() => void save()}>{t(pendingProposal ? saving ? "catalogs.proposal.approving" : "catalogs.proposal.approve" : saving ? "saving" : "common:actions.save")}</Button>
       {/* AC1-A, BC1-A: the folders, deactivating or reactivating, and deleting are in ⋮ after the task of the editor. */}
-      <CatalogActionsMenu key="catalog-actions" triggerRef={actionsTrigger} onFolders={draft.id && !pendingProposal ? () => setFoldersOpen(true) : undefined}
+      <CatalogActionsMenu key="catalog-actions" triggerRef={actionsTrigger} onFolders={draft.id && !pendingProposal ? () => setFoldersOpen(true) : undefined} onIcon={draft.id && !pendingProposal ? () => setIconOpen(true) : undefined}
         state={draft.id && (!proposal || proposal.state === "Approved") ? { isActive: draft.isActive, disabled: !editor.canSave, onChange: isActive => editor.changeMetadata({ isActive }) } : undefined}
         deletion={draft.id && (!proposal || proposal.state === "Approved") && deletion ? { disabled: !editor.canSave, disabledReason: catalogDeletionDisabledReason(t, deletion), onDelete: () => { if (deletion.canDelete) setDeleting({ revision: deletion.revision, itemsCount: deletion.itemsCount }); } } : undefined} /></> : undefined}>
     {proposal ? <div ref={proposalResult} tabIndex={-1} className="mb-4 flex flex-col gap-2">
@@ -158,6 +162,7 @@ export function CatalogFiltersEditorPage({ scope, initial, latestDetail, onRefre
     <ConfirmDialog open={guard.isBlocked} onOpenChange={open => { if (!open) guard.stay(); }} title={t("discardTitle")} description={t("discardDescription")} confirmLabel={t("discard")} onConfirm={guard.leave} />
     <ConfirmDialog open={discardOpen} onOpenChange={setDiscardOpen} title={t("discardTitle")} description={t("discardDescription")} confirmLabel={t("discard")} onConfirm={() => { guard.allowNextNavigation(); void navigate("/catalogos"); }} />
     {foldersOpen && canManage && draft.id && !pendingProposal ? <ItemFoldersDialog kind="catalogs" id={draft.id} name={currentName} focusFallback={actionsTrigger} onClose={() => setFoldersOpen(false)} /> : null}
+    {iconOpen && canManage && draft.id && !pendingProposal ? <ItemIconDialog kind="catalogs" id={draft.id} name={currentName} icon={savedIcon === undefined ? latestDetail?.icon ?? initial?.icon ?? null : savedIcon} onSaved={setSavedIcon} focusFallback={actionsTrigger} onClose={() => setIconOpen(false)} /> : null}
     {deleting && canManage && draft.id ? <CatalogDeletionDialog id={draft.id} name={currentName} revision={deleting.revision} itemsCount={deleting.itemsCount} scope={scope} focusFallback={actionsTrigger} onChanged={onRefreshDetail}
       onDeleted={() => { void queryClient.invalidateQueries({ queryKey: catalogActorKey(scope.actorId) }); void queryClient.invalidateQueries({ queryKey: folderActorKey(scope.actorId) }); guard.allowNextNavigation(); void navigate("/catalogos"); }}
       onClose={() => setDeleting(null)} /> : null}

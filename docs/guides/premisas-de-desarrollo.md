@@ -185,8 +185,8 @@ shared/ui/assistant y sus tokens; los demás campos conservan las reglas siguien
   listados, sin cantidades, y la carga de un formulario, nunca radios ni un segmentado; una casilla es sólo un sí o no
   suelto. Quedan afuera las vistas previas que imitan WhatsApp, las pestañas, los menús de acciones, «Ingresar con» del
   acceso, que conserva su segmentado con subrayado a pedido del usuario (2026-11-24,
-  [la excepción](../design/visual-baseline.md#ingresar-con-con-su-subrayado--2026-11-24)), y el ícono de una carpeta del
-  menú, que se elige en «Elegir ícono» con los dibujos a la vista (`MenuIconField`, 2026-12-21,
+  [la excepción](../design/visual-baseline.md#ingresar-con-con-su-subrayado--2026-11-24)), y el emoji de una carpeta, un
+  formulario o un catálogo, que se elige en «Elegir ícono» con los dibujos a la vista (`EmojiDialog`, 2026-12-22,
   [la excepción](../design/visual-baseline.md#elegir-ícono-con-los-dibujos-a-la-vista--2026-12-21)).
 - Un texto nombra su idioma sólo cuando no es el del menú (decisión del usuario, 2026-11-03; tablero NI1-A): «Original
   (Español): …», «En inglés: …», «· Inglés», la fila «Idioma» con «Inglés» al mandar un formulario. Lo que está en el idioma del menú (un error, un

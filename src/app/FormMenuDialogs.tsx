@@ -26,14 +26,14 @@ export function FormMenuDialogs({ action, content, returnFocus, onCreated, onClo
   if (current !== undefined && current !== kept) setKept(current);
   const folder = current ?? kept;
   if (action.kind === "create") {
-    return <FolderEditDialog scope={scope} folders={folders} target={{ kind: "create", parent: null }} onSaved={saved => onCreated(saved.id)} onClose={onClose} focusFallback={returnFocus} />;
+    return <FolderEditDialog scope={scope} target={{ kind: "create", parent: null }} onSaved={saved => onCreated(saved.id)} onClose={onClose} focusFallback={returnFocus} />;
   }
   if (folder === undefined) return null;
   switch (action.kind) {
     case "createSubfolder":
-      return <FolderEditDialog scope={scope} folders={folders} target={{ kind: "create", parent: folder }} onClose={onClose} focusFallback={returnFocus} />;
+      return <FolderEditDialog scope={scope} target={{ kind: "create", parent: folder }} onClose={onClose} focusFallback={returnFocus} />;
     case "edit":
-      return <FolderEditDialog scope={scope} folders={folders} target={{ kind: "edit", folder }} onClose={onClose} focusFallback={returnFocus} />;
+      return <FolderEditDialog scope={scope} target={{ kind: "edit", folder }} onClose={onClose} focusFallback={returnFocus} />;
     case "move":
       return <FolderMoveDialog scope={scope} folders={folders} folder={folder} onClose={onClose} focusFallback={returnFocus} />;
     case "delete":

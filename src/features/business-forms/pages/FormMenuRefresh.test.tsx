@@ -21,7 +21,7 @@ beforeAll(async () => { await import("./FormEditorPage"); }, 60000);
 // contract tests consume the backend captures separately.
 const permissions = ["formtemplates.read", "formtemplates.manage", "formtemplates.publish", "formrecords.read"];
 const delivery = "0199a0c0-0000-7000-8000-0000000000f2";
-const menuOf = (active: boolean): FormMenu => ({ canManage: true, menus: [{ folderId: delivery, name: "Repartos", icon: "truck", revision: 1, catalogCount: 0,
+const menuOf = (active: boolean): FormMenu => ({ canManage: true, menus: [{ folderId: delivery, name: "Repartos", icon: "🚚", revision: 1, catalogCount: 0,
   forms: active ? [{ id: fixtureFormId, name: "Registrar visita" }] : [], groups: [] }] });
 type Store = ReturnType<typeof createFormFixtureStore>;
 let stopMenu: (() => void) | undefined;

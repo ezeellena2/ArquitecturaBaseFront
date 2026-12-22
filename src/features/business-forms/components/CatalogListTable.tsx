@@ -12,6 +12,7 @@ import { catalogListColumns, type CatalogListActions } from "./catalogListColumn
 export interface CatalogListRow {
   id: string;
   name: string;
+  icon?: string;
   description: string | null;
   origin: CatalogKind;
   valueType: CatalogValueType;
@@ -23,7 +24,7 @@ export interface CatalogListRow {
   deletion?: CatalogDeletion;
 }
 
-export function CatalogListTable({ page, canManage, loading, refreshing = false, error, onRetry, onPageChange, onPageSizeChange, onViewUsage, onEdit, onFolders, onDelete, hasFilters, emptyTitle, emptyAction, sort, onSortChange }: CatalogListActions & {
+export function CatalogListTable({ page, canManage, loading, refreshing = false, error, onRetry, onPageChange, onPageSizeChange, onViewUsage, onEdit, onFolders, onIcon, onDelete, hasFilters, emptyTitle, emptyAction, sort, onSortChange }: CatalogListActions & {
   page?: PagedResult<CatalogListRow>;
   loading?: boolean;
   /** Another search, filter, order or page is being read: the rows on sight dim until it arrives (LC2-A). */
@@ -41,7 +42,7 @@ export function CatalogListTable({ page, canManage, loading, refreshing = false,
   onSortChange?: (field: string, kind: SortKind) => void;
 }) {
   const { t } = useTranslation(["forms", "formFolders"]);
-  const columns = catalogListColumns(t, { canManage, onViewUsage, onEdit, onFolders, onDelete });
+  const columns = catalogListColumns(t, { canManage, onViewUsage, onEdit, onFolders, onIcon, onDelete });
   return <Surface>
     {/* The empty states keep their title and their way out (a new catalog, or clearing the filters), without a description. */}
     <DataTable columns={columns} rows={page?.items ?? []} hasData={page !== undefined} rowKey={row => row.id} isLoading={loading && !page} refreshing={refreshing} error={error} onRetry={onRetry}

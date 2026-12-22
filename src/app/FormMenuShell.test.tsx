@@ -15,7 +15,7 @@ vi.mock("react-oidc-context", async () => { const actual = await vi.importActual
 
 // Synthetic menu for the composition; the HTTP contract test consumes the backend capture separately.
 const route = "0199a0c0-0000-7000-8000-0000000000a1";
-const menu = { canManage: false, menus: [{ folderId: "0199a0c0-0000-7000-8000-0000000000f2", name: "Repartos", icon: "truck", revision: 1, catalogCount: 0, forms: [{ id: route, name: "Hoja de ruta" }], groups: [] }] };
+const menu = { canManage: false, menus: [{ folderId: "0199a0c0-0000-7000-8000-0000000000f2", name: "Repartos", icon: "🚚", revision: 1, catalogCount: 0, forms: [{ id: route, name: "Hoja de ruta" }], groups: [] }] };
 function Probe() {
   const value = useContext(FolderMenuNavigationContext);
   return <p data-testid="menu">{value?.pending ? "pending" : value?.content?.menus.map(section => `${section.label}:${section.links.map(link => link.to).join(",")}`).join(";") ?? "none"}</p>;
@@ -72,8 +72,8 @@ describe("the dialogs of the folders of the menu (CM2, CM4)", () => {
   const delivery = "0199a0c0-0000-7000-8000-0000000000f2";
   const north = "0199a0c0-0000-7000-8000-0000000000f3";
   const created = "0199a0c0-0000-7000-8000-0000000000f4";
-  const managed = { canManage: true, menus: [{ folderId: delivery, name: "Repartos", icon: "truck", revision: 1, catalogCount: 0, forms: [],
-    groups: [{ folderId: north, name: "Norte", revision: 1, forms: [] }] }] };
+  const managed = { canManage: true, menus: [{ folderId: delivery, name: "Repartos", icon: "🚚", revision: 1, catalogCount: 0, forms: [],
+    groups: [{ folderId: north, name: "Norte", icon: "📁", revision: 1, forms: [] }] }] };
   const actions: readonly (readonly [string, FolderMenuAction])[] = [
     ["Crear", { kind: "create" }], ["Crear adentro", { kind: "createSubfolder", parentId: delivery }], ["Editar", { kind: "edit", folderId: delivery }],
     ["Mover", { kind: "move", folderId: north }], ["Borrar", { kind: "delete", folderId: delivery }], ["Agregar", { kind: "addForms", folderId: delivery }],
@@ -116,7 +116,7 @@ describe("the dialogs of the folders of the menu (CM2, CM4)", () => {
 
   it("tells the menu which folder was created, so it opens it", async () => {
     serve(administers, managed);
-    server.use(http.post("/api/forms/folders", () => HttpResponse.json({ id: created, parentId: null, name: "Compras", revision: 1, icon: "package" })));
+    server.use(http.post("/api/forms/folders", () => HttpResponse.json({ id: created, parentId: null, name: "Compras", revision: 1, icon: "📦" })));
     renderWithProviders(<MemoryRouter><FormMenuShell><Menu /></FormMenuShell></MemoryRouter>);
     await waitFor(() => expect(screen.getByTestId("actions")).toHaveTextContent("offered"));
     await userEvent.click(screen.getByRole("button", { name: "Crear" }));

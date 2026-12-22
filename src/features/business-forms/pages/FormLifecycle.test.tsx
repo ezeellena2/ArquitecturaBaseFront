@@ -230,9 +230,22 @@ it("puts «Carpetas…» first in the editor ⋮ and returns the focus to ⋮ wh
  await userEvent.keyboard("{Escape}");
  await waitFor(() => expect(screen.getByRole("button", { name: "Acciones del formulario" })).toHaveFocus());
 });
-it("leaves «Carpetas…» out of the editor ⋮ for whoever cannot manage forms", async () => {
+it("saves «Ícono…» from the editor ⋮ outside the draft and opens it again with the saved one (IW1-B)", async () => {
+ setup(); server.use(http.put(`/api/forms/definitions/${fixtureFormId}/icon`, async ({ request }) => HttpResponse.json({ icon: (await request.json() as { icon: string }).icon })));
+ renderRouteWithProviders("/formularios/" + fixtureFormId);
+ const name = await screen.findByLabelText("Nombre"); await userEvent.type(name, " nueva");
+ await userEvent.click(within(await openEditorMenu()).getByRole("menuitem", { name: "Ícono…" }));
+ const dialog = await screen.findByRole("dialog", { name: /^Ícono de «/ });
+ await userEvent.click(await within(dialog).findByRole("radio", { name: "martillo", hidden: true }));
+ await userEvent.click(within(dialog).getByRole("button", { name: "Elegir" }));
+ await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+ expect((screen.getByLabelText("Nombre") as HTMLInputElement).value).toMatch(/ nueva$/);
+ await userEvent.click(within(await openEditorMenu()).getByRole("menuitem", { name: "Ícono…" }));
+ expect(await within(await screen.findByRole("dialog", { name: /^Ícono de «/ })).findByRole("radio", { name: "martillo", hidden: true })).toBeChecked();
+});
+it("leaves «Carpetas…» and «Ícono…» out of the editor ⋮ for whoever cannot manage forms", async () => {
  setup("forms-lifecycle", ["formtemplates.read", "formtemplates.publish", "formrecords.read"]); renderRouteWithProviders("/formularios/" + fixtureFormId);
  const menu = await openEditorMenu();
  expect(within(menu).getByRole("menuitem", { name: /Dar de baja/ })).toBeInTheDocument();
- expect(within(menu).queryByRole("menuitem", { name: /Carpetas…/ })).not.toBeInTheDocument();
+ expect(within(menu).queryByRole("menuitem", { name: /Carpetas…|Ícono…/ })).not.toBeInTheDocument();
 });

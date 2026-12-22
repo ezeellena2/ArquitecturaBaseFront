@@ -8,7 +8,7 @@ Reúne primitivas generadas por shadcn y componentes propios de formularios, tab
 - Los archivos en minúscula son generados y se editan lo mínimo; los propios usan PascalCase. Al regenerar, preservá traducciones y tema claro de Dialog y Sonner.
 - Usá `Page`, `RowActions`, `ActionTooltip`, `IconButton`, `DisabledReason`, `FilterBar` y campos comunes. No agregar variantes locales de un mismo control.
 - El alta en un listado usa `Fab` en el celular. La tarjeta con lecturas usa `Surface titleVariant="record"`, `DataList` y `RowActions size="touch"`.
-- `Picker` es la única forma de elegir de una lista, una o varias opciones (la excepción escrita es el ícono de un menú, `MenuIconField`), y una fila de tabla no lleva botones ni enlaces con texto: `RowActions` agrupa sus íconos.
+- `Picker` es la única forma de elegir de una lista, una o varias opciones (la excepción escrita es el emoji de una carpeta, un formulario o un catálogo, `EmojiDialog`), y una fila de tabla no lleva botones ni enlaces con texto: `RowActions` agrupa sus íconos.
 - Conservá Public Sans y las formas actuales al refinar consumidores; desde el 2026-10-02 los colores iniciales son Campo, sin cambios de medidas ni componentes. `icons` es el punto común del set; expone también los dibujos Lucide ya aprobados para el acceso público, sin cambiar su apariencia. El catálogo muestra los campos, selección, modales y tooltips reales.
 - Conservá nombre accesible, foco, teclado, portales y ayuda de acciones deshabilitadas. Textos compartidos van en `common`.
 - Un cambio visual se contrasta con la biblioteca y el contrato aprobado. Las decisiones nuevas pasan por tablero y elección antes de implementarse.
@@ -26,7 +26,7 @@ Reúne primitivas generadas por shadcn y componentes propios de formularios, tab
 - [Avisos y estados](../../../docs/guides/piezas-compartidas.md#avisos-y-estados): `Badge`, `Banner` y el único Toaster, con Sonner sólo en `notifications.ts` y `sonner.tsx`.
 - [Archivos, imágenes y audio](../../../docs/guides/piezas-compartidas.md#archivos-imágenes-y-audio): `EmbeddedPreview`, `DocumentViewer`, `PhotoViewer` (imagen por Blob o video por URL de reproducción que aporta el consumidor), `PrivateImage`, `FormRecordFiles`, `PrivateAudio`, los archivos que viajan con un envío (`FileChoice`: `ImageThumbnails`, `VideoThumbnail`, `AttachButton` y `FileProblems`, con `useFileChoice`) y las variantes de `DialogContent`. Ninguna pieza conoce una feature, credenciales o rutas.
 - [Mensajes del chat](../../../docs/guides/piezas-compartidas.md#mensajes-del-chat): `MessageHistory`, `MessageBubble`, `MessageDateDivider` y `MessageCard`, sin contratos ni WhatsApp.
-- [Páginas, menús y pestañas](../../../docs/guides/piezas-compartidas.md#páginas-menús-y-pestañas): `ForbiddenPage` (SP1-B), `ActionsMenu` (AC1-A), `PublicLanding`, `Tabs`, `menuIcons` y `MenuIconField` (IC1-C).
+- [Páginas, menús y pestañas](../../../docs/guides/piezas-compartidas.md#páginas-menús-y-pestañas): `ForbiddenPage` (SP1-B), `ActionsMenu` (AC1-A), `PublicLanding`, `Tabs`, `Emoji`, `EmojiField` y `EmojiDialog` (IW1-B).
 - [Apariencia](../../../docs/guides/piezas-compartidas.md#apariencia): `AppearancePreview` y `PieceColors` (ME10).
 - [`charts/`](charts/AGENTS.md) reúne las piezas de un tablero (DOC7-A): `StatCard`, `BarChart`, `BarList` y `ChartRefreshing`, con su tabla gemela y su ficha en el catálogo.
 - [`assistant/`](assistant/AGENTS.md) reúne las primitivas del asistente de Inicio, sin API, sesión ni features.

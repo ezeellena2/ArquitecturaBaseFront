@@ -1,3 +1,5 @@
+import { fetchCatalog } from "../api/catalogs";
+import { fetchFormDefinition } from "../api/forms";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -7,8 +9,7 @@ import { ApiError } from "@/shared/api/ApiError";
 import { useCountdown } from "@/shared/hooks/useCountdown";
 import { useQueryUpdate } from "@/shared/hooks/useQueryUpdate";
 import { notify } from "@/shared/ui/notifications";
-import type { MenuIconName } from "@/shared/ui/menuIcons";
-import { createFolder, deleteFolder, fetchFolderDeletion, fetchFolderFormChoices, fetchFolderForms, fetchFolderTree, fetchFormMenu, fetchItemFolders, saveFolderForms, saveItemFolders, updateFolder,
+import { createFolder, deleteFolder, fetchFolderDeletion, fetchFolderFormChoices, fetchFolderForms, fetchFolderTree, fetchFormMenu, fetchItemFolders, saveFolderForms, saveItemFolders, saveItemIcon, updateFolder,
   type FolderItemKind, type FolderListing, type FormFolderTree } from "../api/folders";
 import { folderParamOf, parseFolderParam, type FolderSelection } from "../folderTree";
 import { shapeFormMenu } from "../formMenu";
@@ -106,15 +107,15 @@ export function useFolderRefresh(scope: FolderScope) {
   return { folders, listings, all };
 }
 
-/// Creating, editing, moving and deleting a folder (CM2, CM4). A folder of the first level carries its icon; a subfolder, none.
+/// Creating, editing, moving and deleting a folder (CM2, CM4). Without an icon, a new folder takes the default one and an old one keeps its own.
 export function useFolderWrites(scope: FolderScope) {
   const { folders, all } = useFolderRefresh(scope);
-  const create = useWrite(useCallback(async (parentId: string | null, name: string, icon: MenuIconName | null = null) => {
+  const create = useWrite(useCallback(async (parentId: string | null, name: string, icon: string | null = null) => {
     const folder = await createFolder({ parentId, name, icon });
     await all();
     return folder;
   }, [all]));
-  const update = useWrite(useCallback(async (id: string, expectedRevision: number, name: string, parentId: string | null, icon: MenuIconName | null) => {
+  const update = useWrite(useCallback(async (id: string, expectedRevision: number, name: string, parentId: string | null, icon: string | null) => {
     const folder = await updateFolder(id, { expectedRevision, name, parentId, icon });
     await all();
     return folder;
@@ -124,6 +125,24 @@ export function useFolderWrites(scope: FolderScope) {
     await all();
   }, [all]));
   return { create, update, remove, reread: folders };
+}
+
+/// The emoji of a form or a catalog (IW1-B, 2026-12-22): it changes the menu and every listing that shows it.
+export function useItemIcon(scope: FolderScope, kind: FolderItemKind, id: string) {
+  const { all } = useFolderRefresh(scope);
+  const client = useQueryClient();
+  const refresh = useCallback(() => Promise.all([all(), client.invalidateQueries({ queryKey: ["form-overview"] })]), [all, client]);
+  const save = useWrite(useCallback(async (expectedIcon: string | null, icon: string | null) => {
+    const saved = await saveItemIcon(kind, id, { expectedIcon, icon });
+    await refresh();
+    return saved;
+  }, [kind, id, refresh]));
+  const reread = useCallback(async () => {
+    const detail = kind === "definitions" ? await fetchFormDefinition(id) : await fetchCatalog(id);
+    await refresh();
+    return detail.icon ?? null;
+  }, [kind, id, refresh]);
+  return { save, reread };
 }
 
 export function useFolderDeletion(scope: FolderScope, id: string) {
