@@ -94,7 +94,9 @@ cabecera clara. No acumular opciones y explicaciones de temas independientes en 
   coincidencias, el vacío lo dice y ofrece limpiar. Es la pieza para elegir (`Picker`), con su botón en
   la barra y con el campo adentro de «Filtros»; con muchas opciones o que vienen del servidor (las de
   un catálogo, las personas) se busca en el buscador de adentro de la lista, no escribiendo en el campo
-  (DS1-A, 2026-11-19). Se elige una. Nada de listas de casillas, cajas de búsqueda sueltas ni
+  (DS1-A, 2026-11-19). Cada filtro declara si acepta una opción o
+  [varias](../design/visual-baseline.md#filtros-con-varias-opciones--2026-12-22) (decisión del usuario,
+  2026-12-22, sin programar); varias son `Picker multiple`. Nada de listas de casillas, cajas de búsqueda sueltas ni
   «N respuestas» debajo de cada opción.
 - En listados, usar `usePagination`, `useFilters` y `useQueryUpdate`. Búsqueda, página, tamaño, orden
   y filtros viajan en la URL con los nombres del backend; no duplicarlos en estado de la pantalla.

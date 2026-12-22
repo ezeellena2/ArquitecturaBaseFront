@@ -352,7 +352,8 @@ Complementa las [premisas](../guides/premisas-de-desarrollo.md#filtros-y-búsque
 - **Un filtro de opciones es un desplegable simple**, en toda la app ([PL2-A y FO1-A](#los-filtros-de-opciones-en-toda-la-app--2026-11-03)):
   la [pieza para elegir](#elegir-de-una-lista), con su botón en la barra y con el campo adentro de «Filtros». Cerrado
   dice «Todas» (o «Cualquier …») o la elegida; abierto, «Todas» primero, una opción por renglón, sin la cantidad ni texto
-  debajo, con la elegida tildada y ninguna apagada por no traer nada. Se elige una. Si son muchas o vienen del servidor
+  debajo, con la elegida tildada y ninguna apagada por no traer nada. Cada filtro declara si acepta una o
+  [varias](#filtros-con-varias-opciones--2026-12-22). Si son muchas o vienen del servidor
   (las opciones de un catálogo, las personas), se escribe en el buscador de adentro de la lista, no en el campo: es el
   punto de PL2-A y FO1-A que cambió DS1-A (2026-11-19). Ningún filtro lleva cantidades (2026-11-22, por decisión del
   usuario: «los filtros también, todo en desplegable»): los segmentados que decían la cantidad de cada conjunto
@@ -1230,6 +1231,26 @@ Desde el 2026-11-22, por decisión del usuario («los filtros también, todo en 
 son la pieza, con el botón de la barra y sin cantidades: el estado de Usuarios, el origen de Catálogos, el estado de
 Diseñar formularios, la Biblioteca, Formularios, Formularios que faltan y Documentos recibidos, el período del tablero
 y «Mostrar» del chat. Elegir la opción que ya está no vuelve a la página 1.
+
+## Filtros con varias opciones — 2026-12-22
+
+Probando los filtros de un reporte, el usuario pidió «que acepten varias, que también sea una regla que se pueda agregar en los
+lugares que sea necesario». Cambia el «Se elige una» de [PL2-A y FO1-A](#los-filtros-de-opciones-en-toda-la-app--2026-11-03). Lo demás
+de esa regla sigue igual: es la misma pieza, sin cantidades y sin apagar opciones.
+
+- **Cada filtro lo declara.** Acepta varias cuando juntar dos responde una pregunta real, como «Pendientes y rechazadas». Acepta una
+  cuando las opciones se excluyen («Activos» o «Inactivos»), cuando son sólo dos o cuando elegir cambia qué es la pantalla («Míos» o
+  «Todos»).
+- **La lista de varias** muestra casillas y no lleva «Todos»: sin nada tildado, el combo lo dice. Cada tilde aplica enseguida; en el
+  celular, con «Listo».
+- **Un recuadrito por filtro**, con sus valores en el orden del combo («Estado: Pendiente, Rechazada»). Desde cuatro, «4 elegidos».
+- **Tocar un gráfico o un dato de la tabla** deja sólo ese valor, y tocarlo de nuevo lo quita. Para sumar está el combo.
+- **La lista recuerda lo tildado mientras está abierta.** Si espera a que la dirección se actualice, dos clics seguidos pierden el
+  primero.
+
+Está decidido y sin programar. Las pantallas que lo adoptan y las etapas están en el
+[diseño](../../../ArquitecturaBase/docs/specs/2026-12-22-filtrar-exportar-y-enviar-design.md#dónde-conviene-prenderlo). Hasta entonces, los
+filtros de la aplicación aceptan una.
 
 ## Comparaciones lado a lado — 2026-11-03
 
