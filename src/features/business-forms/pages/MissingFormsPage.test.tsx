@@ -1,8 +1,8 @@
 import i18n from "@/shared/i18n";
-import {act,screen,waitFor,within} from "@testing-library/react";
+import {act,fireEvent,screen,waitFor,within} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {http,HttpResponse} from "msw";
-import {beforeEach,expect,it,vi} from "vitest";
+import {afterEach,beforeEach,expect,it,vi} from "vitest";
 import {currentUserQueryKey} from "@/auth/useCurrentUser";
 import {queryClient} from "@/shared/api/queryClient";
 import {renderRouteWithProviders} from "@/test/utils/renderWithProviders";
@@ -26,6 +26,7 @@ function setup(permissions=["formtemplates.manage"],culture: "es"|"en" = "es"){
  return store;
 }
 beforeEach(()=>{queryClient.clear();vi.mocked(notify).mockClear();});
+afterEach(()=>{vi.useRealTimers();});
 it("reads and discards aggregate requests with Manage only, while Create still requires template Read",async()=>{
  setup();let body:unknown;
  server.use(http.post("/api/forms/missing-requests/:id/discard",async({request})=>{body=await request.json();return HttpResponse.json({...topic,revision:3,state:"Discarded",discardedBy:{userId:id,displayName:"Ana"},discardedAtUtc:"2026-10-17T13:00:00Z"});}));
@@ -139,21 +140,26 @@ it("creates the form for a topic in the other language with its name and prefix 
  await userEvent.clear(prefix);await userEvent.type(prefix,"REC");expect(prefix).toHaveValue("REC");
 });
 
+// The search waits 300 ms and the 429 takes as long as the machine needs: with a busy processor the search went out first, as a
+// third request (AB-452). So the clock stops before the typing and moves only by hand until the wait ends. Meanwhile neither
+// userEvent nor waitFor can be used: both wait for a timer of their own.
 it("recovers a throttled refresh explicitly while retaining the previously loaded rows",async()=>{
- setup();let calls=0;let now=100;const clock=vi.spyOn(performance,"now").mockImplementation(()=>now);
+ setup();let calls=0;
  server.use(http.get("/api/forms/missing-requests",()=>{calls++;return calls===2?HttpResponse.json({detail:"Esperá para consultar.",retryAfter:2},{status:429}):HttpResponse.json(page());}));
  renderRouteWithProviders("/formularios/faltantes");await screen.findByText(topic.name);
- await userEvent.type(screen.getByRole("searchbox",{name:"Buscar por tema"}),"materiales");
- await act(async()=>{await queryClient.invalidateQueries({queryKey:["form-missing-requests"]});});
+ vi.useFakeTimers({toFake:["setTimeout","clearTimeout","performance"]});
+ fireEvent.change(screen.getByRole("searchbox",{name:"Buscar por tema"}),{target:{value:"materiales"}});
+ await act(async()=>{await queryClient.invalidateQueries({queryKey:["form-missing-requests"]});});await act(()=>vi.advanceTimersByTimeAsync(0));
  // The wait is the tooltip of Retry once it is off, so the button is read again each time.
- const retry=()=>screen.getByRole("button",{name:"Reintentar"});await waitFor(()=>expect(retry()).toHaveAttribute("aria-disabled", "true"));expect(screen.getByText(topic.name)).toBeInTheDocument();
+ const retry=()=>screen.getByRole("button",{name:"Reintentar"});expect(retry()).toHaveAttribute("aria-disabled", "true");expect(screen.getByText(topic.name)).toBeInTheDocument();
  expect(screen.getByRole("searchbox",{name:"Buscar por tema"})).toBeDisabled();
  expect(screen.getByRole("button",{name:"Estado del pedido Pendientes"})).toBeDisabled();
  expect(screen.getByRole("button",{name:"Último pedido"})).toBeDisabled();
  expect(screen.getByRole("button",{name:"Ordenar por: Último pedido, más reciente primero"})).toBeDisabled();
  expect(screen.getByRole("button",{name:/^Filas por página/})).toBeDisabled();
- await act(async()=>{await new Promise(resolve=>setTimeout(resolve,350));});expect(calls).toBe(2);
- await act(async()=>{now+=3000;document.dispatchEvent(new Event("visibilitychange"));});await waitFor(()=>expect(retry()).toBeEnabled());expect(calls).toBe(2);clock.mockRestore();
+ await act(()=>vi.advanceTimersByTimeAsync(350));expect(calls).toBe(2);
+ await act(()=>vi.advanceTimersByTimeAsync(2000));expect(retry()).toBeEnabled();expect(calls).toBe(2);
+ vi.useRealTimers();
  await userEvent.click(retry());await waitFor(()=>expect(calls).toBe(3));
 });
 
