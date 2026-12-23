@@ -6,7 +6,8 @@ Agrupa estado de URL, paginado, filtros, foco, migas, cuenta regresiva y guardas
 
 - `useRevisionReview` relee la versión vigente de una configuración, enfoca la comparación y coordina el aviso de reintento. Cada editor conserva su borrador, decide qué combinar y aporta la acción ante pérdida de permisos.
 
-- `useQueryUpdate` es el único escritor de query string; enviá filtro y reset de página en la misma llamada, porque dos cambios en el mismo tick se pisan.
+- `useQueryUpdate` es el único escritor de query string; enviá filtro y reset de página en la misma llamada, porque dos cambios en el mismo tick se pisan. Parte de la dirección del router y no de la dibujada, así dos elecciones rápidas no se pierden (AB-447); una lista repite el parámetro.
+- `useFilters(claves, varias)` da los filtros de la dirección: los de `varias` son una lista, vacía sin nada, y los demás un valor o `undefined`.
 - Su segundo argumento `{ replace: false }` crea una entrada sólo para elecciones de identidad, como conversación; mantiene replace por defecto para listados. `useUnsavedChangesGuard` acepta en sus opciones claves query (`queryKeys`) que implican perder el editor; por defecto sigue bloqueando sólo pathname.
 - Listados usan URL como estado y reemplazan historial. El tamaño resuelto de configuración se fija explícitamente en la URL, y se vuelve a fijar si otra navegación del mismo momento (↑ ↓ o × de un panel) lo pisa; otros defaults se omiten. Limpiar filtros conserva orden.
 - Ordenar por columnas (OT1-C): `usePagination.toggleSort(campo, tipo)` ordena en el sentido útil del dato y el segundo toque invierte; `setSort` escribe lo elegido en «Ordenar por»; los dos vuelven a la página 1. `defaultSort` es el orden de siempre de la lista cuando es una columna. `useClientSort` ordena una lista entera en el navegador por el `sort` de la URL, con la regla de `shared/lib/sort`.

@@ -1,6 +1,6 @@
-import { renderHook, act } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { MemoryRouter, useLocation } from "react-router";
+import { renderHook, act, render } from "@testing-library/react";
+import { useEffect, type ReactNode } from "react";
+import { MemoryRouter, RouterProvider, createMemoryRouter, useLocation } from "react-router";
 import { describe, expect, it } from "vitest";
 import { useQueryUpdate } from "./useQueryUpdate";
 import { useFilters } from "./useFilters";
@@ -71,6 +71,64 @@ describe("useFilters", () => {
     expect(result.current.pagination.search).toBeUndefined();
     expect(result.current.pagination.page).toBe(1);
     expect(result.current.pagination.sort).toBe("-email");
+  });
+
+  // Un filtro que acepta varias opciones repite su parámetro, como lo lee el backend.
+  describe("with a filter that accepts several values", () => {
+    const renderSeveral = (url: string) => renderHook(
+      () => ({ filters: useFilters(claves, ["role"]), pagination: usePagination(), location: useLocation() }), { wrapper: wrapperFor(url) });
+
+    it("reads each value once and an empty list when it is not set", () => {
+      const { result } = renderSeveral("/usuarios?role=Admin&isActive=true&role=User&role=Admin&role=");
+
+      expect(result.current.filters.values).toEqual({ isActive: "true", role: ["Admin", "User"], createdWithinDays: undefined });
+      expect(result.current.filters.active).toEqual(["isActive", "role"]);
+      expect(renderSeveral("/usuarios").result.current.filters.values.role).toEqual([]);
+      expect(renderSeveral("/usuarios?role=").result.current.filters.active).toEqual([]);
+    });
+
+    it("writes one parameter per value, goes back to the first page and takes them all out when none is left", () => {
+      const { result } = renderSeveral("/usuarios?page=3&sort=-email&role=Compras");
+
+      act(() => result.current.filters.setFilter("role", ["Admin", "Depósito y logística"]));
+      expect(new URLSearchParams(result.current.location.search).getAll("role")).toEqual(["Admin", "Depósito y logística"]);
+      expect(result.current.pagination.page).toBe(1);
+
+      act(() => result.current.filters.setFilter("role", []));
+      expect(result.current.location.search).toBe("?sort=-email");
+    });
+
+    it("clears them with the rest", () => {
+      const { result } = renderSeveral("/usuarios?role=Admin&role=User&search=ana&isActive=true");
+
+      act(() => result.current.filters.clear());
+
+      expect(result.current.location.search).toBe("");
+    });
+  });
+
+  // La pantalla se redibuja en una transición: con un listado pesado tarda, y el clic siguiente llega con las funciones del
+  // render anterior. Parte igual de lo que ya se pidió, así elegir dos filtros seguidos no pierde el primero (AB-447).
+  it("builds on what was already asked while the screen has not been drawn again", async () => {
+    const drawn: ReturnType<typeof useFilters<(typeof claves)[number]>>[] = [];
+    function Screen() {
+      const filters = useFilters(claves);
+      useEffect(() => { drawn.push(filters); }, [filters]);
+      return null;
+    }
+    const router = createMemoryRouter([{ path: "*", element: <Screen /> }], { initialEntries: ["/usuarios?search=ana&page=3"] });
+    render(<RouterProvider router={router} />);
+
+    await act(async () => {
+      drawn[0]!.setFilter("isActive", "true");
+      await new Promise(resolve => setTimeout(resolve));
+      expect(drawn).toHaveLength(1);
+      drawn[0]!.setFilter("role", "Admin");
+      await new Promise(resolve => setTimeout(resolve));
+    });
+
+    expect(router.state.location.search).toBe("?search=ana&isActive=true&role=Admin");
+    expect(drawn.at(-1)!.active).toEqual(["isActive", "role"]);
   });
 
   it("does not accumulate two changes made in the same tick: the second overwrites the first", () => {
