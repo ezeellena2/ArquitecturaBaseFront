@@ -273,15 +273,15 @@ export function createReceivedDocumentVisualFixtures(language: "es" | "en", scen
         if (scenario === "documents-error") return json({ status: 500, title: "Error", traceId: "visual-trace" }, 500);
         const rows = scenario === "documents-rows";
         const page = rows ? receivedDocumentRowsPageFixture(language) : receivedDocumentsPageFixture(language);
-        const body = await request.clone().json() as { page?: number; pageSize?: number; state?: string; search?: string; definitionId?: string; senderUserId?: string };
+        const body = await request.clone().json() as { page?: number; pageSize?: number; states?: string[]; search?: string; definitionIds?: string[]; senderUserIds?: string[] };
         const pageSize = body.pageSize ?? 10, number = body.page ?? 1;
         if (scenario === "documents-empty") return json({ items: [], page: number, pageSize, totalCount: 0, counts: { proposed: 0, forReview: 0, unclassified: 0, confirmed: 0, discarded: 0 },
           facets: { forms: [], senders: [], formsTruncated: false, sendersTruncated: false }, groups: [], discardedRetentionDays: 90 });
         const search = body.search?.replace(/\D/g, "");
-        const items = page.items.filter(entry => (!body.state || (body.state === "forReview" ? entry.forReview : entry.state === body.state))
-          && (!body.definitionId || entry.form?.definitionId === body.definitionId) && (!body.senderUserId || entry.sender.userId === body.senderUserId)
+        const items = page.items.filter(entry => (!body.states || body.states.some(state => state === "forReview" ? entry.forReview : entry.state === state))
+          && (!body.definitionIds || !!entry.form && body.definitionIds.includes(entry.form.definitionId)) && (!body.senderUserIds || body.senderUserIds.includes(entry.sender.userId))
           && (!search || entry.highlights.some(highlight => highlight.value.replace(/\D/g, "").startsWith(search))));
-        const filtered = !!body.state || !!search || !!body.definitionId || !!body.senderUserId;
+        const filtered = !!body.states || !!search || !!body.definitionIds || !!body.senderUserIds;
         return json({ ...page, items: items.slice(0, pageSize), page: number, pageSize, totalCount: filtered ? items.length : page.totalCount });
       }
       const match = /^\/api\/forms\/documents\/([^/]+)(\/file)?$/.exec(url.pathname);

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { leaveFilters, openFilter } from "./filters";
 import seedSamples from "../fixtures/catalogs-http/filters/samples.json" with { type: "json" };
 import seedDetail from "../fixtures/catalogs-http/filters/detail.json" with { type: "json" };
 import seedPreviewRequest from "../fixtures/catalogs-http/filters/preview-request.json" with { type: "json" };
@@ -20,8 +21,9 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
     const geometry = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     const sample = async () => { await page.getByRole("button", { name: new RegExp("^" + label("Como si lo recibiera", "As if received by")) }).click(); await page.getByRole("listbox", { name: label("Como si lo recibiera", "As if received by"), exact: true }).getByRole("option", { name: seedSamples.items.find(person => person.id === seedPreviewRequest.sampleUserId)!.name, exact: true }).click(); };
     await enter("/catalogos");
-    // The origin is the button of the bar of the piece to choose (2026-11-22): it says the chosen one, without counts.
-    await expect(page.getByRole("button", { name: label("De dónde salen Todos", "Where options come from All"), exact: true })).toBeVisible();
+    // The origin is the button of the bar of the piece to choose (2026-11-22), without counts; on the phone, one of the rows (FV2-A).
+    await expect((await openFilter(page, label("De dónde salen", "Where options come from"))).getByRole("option").first()).toHaveAttribute("aria-selected", "true");
+    await leaveFilters(page);
     await page.getByRole("button", { name: label("Nuevo catálogo", "New catalog"), exact: true }).click();
     await page.getByRole("button", { name: label("¿De dónde salen las opciones? Escribirlas a mano", "Where do the options come from? Write them manually"), exact: true }).click();
     await page.getByRole("option", { name: label("Tomarlas de la base, con filtros", "Use database options with filters"), exact: true }).click();

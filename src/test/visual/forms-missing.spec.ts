@@ -1,4 +1,5 @@
 import {expect,test} from "@playwright/test";
+import {leaveFilters,openFilter} from "./filters";
 for(const language of ["es","en"] as const)for(const width of [1440,390,320]){
  test("missing request board and discard decision in "+language+" at "+width+"px",async({page})=>{
   await page.setViewportSize({width,height:900});await page.clock.install({time:new Date("2026-10-17T14:00:00Z")});
@@ -12,9 +13,9 @@ for(const language of ["es","en"] as const)for(const width of [1440,390,320]){
   const dialog=page.getByRole("dialog",{name:language==="es"?"Descartar pedido":"Discard request",exact:true});await expect(dialog).toBeVisible();
   await page.screenshot({path:"test-results/visual/forms-missing-discard-"+language+"-"+width+".png",fullPage:true});
   await dialog.getByRole("button",{name:language==="es"?"Cancelar":"Cancel",exact:true}).click();
-  // The state is the button of the bar of the piece to choose (2026-11-22), without counts.
-  await page.getByRole("button",{name:language==="es"?"Estado del pedido Pendientes":"Request state Pending",exact:true}).click();
-  await page.getByRole("listbox",{name:language==="es"?"Estado del pedido":"Request state",exact:true}).getByRole("option",{name:language==="es"?"Descartados":"Discarded",exact:true}).click();
+  // The state is the button of the bar of the piece to choose (2026-11-22), without counts; on the phone, one of the rows (FV2-A).
+  await (await openFilter(page,language==="es"?"Estado del pedido":"Request state")).getByRole("option",{name:language==="es"?"Descartados":"Discarded",exact:true}).click();
+  await leaveFilters(page);
   await expect(page.getByText(language==="es"?"Devoluciones":"Returns",{exact:true})).toBeVisible();
   await page.screenshot({path:"test-results/visual/forms-missing-history-"+language+"-"+width+".png",fullPage:true});
  });

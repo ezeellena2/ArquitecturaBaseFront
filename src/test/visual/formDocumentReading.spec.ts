@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { appliedFilter, leaveFilters, openFilter } from "./filters";
 import { fixtureFormId } from "./formFixtures";
 
 // DOC1, evidence without goldens: «Lectura de documentos» in the editor of «Pagos de clientes», a copy of «Comprobante de transferencia»,
@@ -67,9 +68,6 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
     await expect(page.getByText(text(language, "Comprobante de transferencia", "Transfer receipt"), { exact: true })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await closeMenu(page, language, width);
-    // The state is the button of the bar of the piece to choose (2026-11-22): it says the chosen one, without counts.
-    const state = page.getByRole("button", { name: text(language, "Estado Todos", "Status All"), exact: true });
-    await expect(state).toBeVisible();
     if (width >= 640) for (const header of text(language, "Qué lee|Validaciones fijas|Versión|En tus formularios|Estado", "What it reads|Fixed validations|Version|In your forms|Status").split("|"))
       await expect(page.getByRole("columnheader", { name: header, exact: true })).toBeVisible();
     else await expect(page.getByText(text(language, "Versión 1 · En 2 de tus formularios", "Version 1 · In 2 of your forms"), { exact: true })).toBeVisible();
@@ -77,8 +75,9 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
     await page.screenshot({ path: "test-results/visual/document-library-" + language + "-" + width + ".png", fullPage: true });
 
     // «Próximamente»: rows without an action and without columns of «—»; the filter goes in the address.
-    await state.click();
-    await page.getByRole("listbox", { name: text(language, "Estado", "Status"), exact: true }).getByRole("option", { name: text(language, "Próximamente", "Coming soon"), exact: true }).click();
+    await (await openFilter(page, text(language, "Estado", "Status"))).getByRole("option", { name: text(language, "Próximamente", "Coming soon"), exact: true }).click();
+    await leaveFilters(page);
+    await expect(appliedFilter(page, text(language, "Estado", "Status"))).toContainText(text(language, "Próximamente", "Coming soon"));
     await expect(page.getByText(text(language, "Nota de crédito o débito", "Credit or debit note"), { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: language === "es" ? /^Agregar «/ : /^Add “/ })).toHaveCount(0);
     if (width >= 640) await expect(page.getByRole("columnheader")).toHaveText([text(language, "Estándar", "Standard")]);

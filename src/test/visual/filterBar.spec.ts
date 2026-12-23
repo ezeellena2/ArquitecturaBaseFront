@@ -81,22 +81,28 @@ for (const lang of ["es", "en"] as const) {
   });
 }
 
-// The screen draws a listing again in a transition: with the processor busy, a touch arrives before the previous one is drawn.
+// The router draws a listing again in a transition: with the processor busy, a touch arrives before the previous one is drawn, in the same
+// filter and in another one. The touches go from inside the page: Playwright would wait for the screen between them.
 for (const width of [1440, 390]) test(`keeps every quick choice with the processor slowed down at ${width}px`, async ({ page }) => {
   await open(page, "es", width, "?page=2");
   const session = await page.context().newCDPSession(page);
   await session.send("Emulation.setCPUThrottlingRate", { rate: 20 });
-  const roles = await openFilter(page, "Rol");
-  // One click after another, without waiting for the listing to follow.
-  await roles.evaluate(async (list, names) => {
-    for (const name of names) {
-      [...list.querySelectorAll<HTMLElement>("[role=option]")].find(option => option.textContent === name)!.click();
-      await new Promise(resolve => setTimeout(resolve));
-    }
-  }, ["Compras", "Mesa de ayuda", "User"]);
-  if (width < 640) await page.getByRole("button", { name: "Volver a los filtros", exact: true }).click(); else await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: /^Estado / }).click();
-  await page.getByRole("option", { name: "Activos", exact: true }).click();
+  if (width < 640) await openFilters(page);
+  await page.evaluate(async ({ phone, roles }) => {
+    const turn = () => new Promise(resolve => setTimeout(resolve));
+    const press = async (selector: string, text: string) => {
+      const find = () => [...document.querySelectorAll<HTMLElement>(selector)].filter(element => element.textContent!.startsWith(text)).at(-1);
+      while (!find()) await turn();
+      find()!.click();
+      await turn();
+    };
+    await press("button", "Rol");
+    for (const role of roles) await press("[role=option]", role);
+    if (phone) document.querySelector<HTMLElement>('[aria-label="Volver a los filtros"]')!.click();
+    else document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await press("button", "Estado");
+    await press("[role=option]", "Activos");
+  }, { phone: width < 640, roles: ["Compras", "Mesa de ayuda", "User"] });
   await session.send("Emulation.setCPUThrottlingRate", { rate: 1 });
   await leaveFilters(page);
   await expect(appliedFilter(page, "Estado")).toBeVisible();

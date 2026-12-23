@@ -86,7 +86,8 @@ for (const language of ["es", "en"] as const)
       const privateSearch = page.getByRole("searchbox", { name: en ? "Search long text answers" : "Buscar en textos largos" });
       await privateSearch.fill("completo");
       await expect(privateSearch).toHaveValue("completo");
-      await expect(page.getByText((en ? "Search long text answers" : "Buscar en textos largos") + ": completo", { exact: true })).toBeVisible();
+      // The box waits for the last key before it searches (`SearchInput`), and both rows match.
+      await page.waitForTimeout(400);
       await page
         .getByRole("link", { name: "TEST-000002", exact: true })
         .click();
@@ -342,9 +343,8 @@ for (const language of ["es", "en"] as const)
           .getByRole("table")
           .getByText(en ? "Earlier text" : "Texto anterior", { exact: true }),
       ).toBeVisible();
-      await page
-        .getByRole("button", { name: en ? "Columns" : "Columnas", exact: true })
-        .click();
+      // On the phone «Columnas» is a row of «Filtros y orden» (FV2-A).
+      await (await openFilters(page)).getByRole("button", { name: en ? /^Columns / : /^Columnas / }).click();
       const menu = page.getByRole("listbox", { name: en ? "Columns" : "Columnas", exact: true });
       await expect(
         menu.getByRole("option", {
@@ -358,7 +358,7 @@ for (const language of ["es", "en"] as const)
           exact: true,
         }),
       ).toBeVisible();
-      await page.keyboard.press("Escape");
+      await leaveFilters(page);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(width);

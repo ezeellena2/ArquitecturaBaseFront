@@ -321,12 +321,12 @@ export function createHelpdeskVisualFixtures(language: "es" | "en", scenario: st
       const all = url.searchParams.get("scope") === "all";
       const search = url.searchParams.get("search")?.toLocaleLowerCase();
       const type = url.searchParams.get("type");
-      const state = url.searchParams.get("state");
+      const states = url.searchParams.getAll("state");
       const listed: WithoutRequester<HelpdeskRequestListItem>[] = scenario === "helpdesk-empty" ? [] : [...scenario === "helpdesk-system" && all ? [systemRow] : [], ...requests
         .filter(item => all || item.requesterName === "Ana Pérez" || followed.has(item.id))
         // «Pidió» goes always, also in «Míos», as the server sends it (SO42).
         .map(item => ({ ...item, state: reopened(item.id) ? "received" as const : item.state, hasNews: seen.has(item.id) ? undefined : item.hasNews }))];
-      const items = listed.filter(item => (!type || item.type === type) && (!state || item.state === state) && (!search || item.title.toLocaleLowerCase().includes(search)));
+      const items = listed.filter(item => (!type || item.type === type) && (!states.length || states.includes(item.state)) && (!search || item.title.toLocaleLowerCase().includes(search)));
       const pageSize = Number(url.searchParams.get("pageSize") ?? 20);
       const page = { items, page: 1, pageSize, totalCount: items.length, totalPages: items.length ? 1 : 0, hasPrevious: false, hasNext: false } satisfies Omit<HelpdeskRequestPage, "items"> & { items: WithoutRequester<HelpdeskRequestListItem>[] };
       return json(page);

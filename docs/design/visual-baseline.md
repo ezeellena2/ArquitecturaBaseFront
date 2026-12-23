@@ -1802,5 +1802,5 @@ para toda la app (RF3), en el celular (menos de 640 px):
 - Los filtros van detrás de un botón al lado del buscador (FV2-A, 2026-12-22, [detalle](#filtros-con-varias-opciones--2026-12-22)). Los
   desplegables repartidos en un renglón, que el titular había aprobado, se apilaban con cuatro.
 
-`Fab` vive en `shared/ui` y se estrenó en Bases externas; lo llevan también MCP, Usuarios, Roles, Diseñar formularios y
-Catálogos, donde «Armar con la IA» sigue en `Page`. Falta Carpetas, que tiene su primaria ahí.
+`Fab` vive en `shared/ui` y se estrenó en Bases externas; desde el 2026-12-22 lo llevan también MCP, Usuarios, Roles, Diseñar
+formularios y Catálogos. «Armar con la IA», que va a otra pantalla, sigue en `Page`.

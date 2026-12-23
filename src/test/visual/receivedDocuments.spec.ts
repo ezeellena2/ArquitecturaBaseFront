@@ -28,8 +28,8 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
     await open(page, language, width, "documents");
     const table = page.getByRole("table");
     await expect(table.getByRole("row")).toHaveCount(11);
-    // The state is the button of the bar of the piece to choose (2026-11-22): it says the chosen one, without counts.
-    await expect(page.getByRole("button", { name: text(language, "Estado Todos", "State All"), exact: true })).toBeVisible();
+    // The state is the button of the bar of the piece to choose (2026-11-22), without counts; on the phone the filters go behind one (FV2-A).
+    await expect(page.getByRole("button", { name: width < 640 ? text(language, "Filtros y orden", "Filters and order") : text(language, "Estado Todos", "State All"), exact: true })).toBeVisible();
     // The table scrolls inside its box: the page does not.
     await noPageScroll(page, width);
     await page.screenshot({ path: shot("documents", language, width), fullPage: true });

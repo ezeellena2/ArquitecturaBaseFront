@@ -77,7 +77,7 @@ describe("the rows of a spreadsheet in the list", () => {
     await act(async () => { states.focus(); });
     await user.keyboard("{Enter}");
     await user.click(within(await screen.findByRole("listbox", { name: "Estado" })).getByRole("option", { name: "Propuestos" }));
-    await waitFor(() => expect(requests.list.at(-1)).toMatchObject({ state: "proposed" }));
+    await waitFor(() => expect(requests.list.at(-1)).toMatchObject({ states: ["proposed"] }));
   }, 20_000);
 });
 

@@ -10,7 +10,7 @@ import { IconButton } from "./IconButton";
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from "./icons";
 
 /** The whole screen of the phone, for «Filtros y orden» and for what each of its rows opens. */
-export const filterSheetFrame = "inset-0 flex h-svh w-screen max-w-none flex-col gap-0 overflow-hidden p-0";
+export const filterSheetFrame = "inset-0 flex h-svh w-screen max-w-none flex-col gap-0 overflow-hidden border-0 p-0";
 
 /** The band on top of the sheet and of what its rows open: the title, «‹» where there is something to go back to, and the ×. */
 export function FilterSheetHeader({ title, onBack, onClose }: { title: string; onBack?: () => void; onClose: () => void }) {

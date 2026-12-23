@@ -26,7 +26,7 @@ export function DashboardFilterBar({ formId, route, sheet, add }: {
   const period = dashboardPeriod(route.params.get("period"));
   const trailing = <>
     {/* The period is the only piece to choose with the button of the bar (DS1-A, also the filters since 2026-11-22). */}
-    <Picker trigger="button" label={t("dashboard.period")} options={dashboardPeriods.map(value => ({ id: value, label: t(`dashboard.periods.${value}`) }))}
+    <Picker trigger="button" className="max-sm:justify-between" label={t("dashboard.period")} options={dashboardPeriods.map(value => ({ id: value, label: t(`dashboard.periods.${value}`) }))}
       value={period} onChange={value => { if (value !== period) update({ period: value === "day" ? undefined : value }); }} />
     {add ?? <DashboardAddMenu />}
   </>;

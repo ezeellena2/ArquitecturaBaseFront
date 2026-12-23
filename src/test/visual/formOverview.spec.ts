@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { leaveFilters, openFilter } from "./filters";
 import { formOverviewFixtureIds } from "./formOverviewFixtures";
 
 // MF1 evidence only. These scenes exercise reads and never submit a mutation or update a golden.
@@ -31,24 +32,20 @@ async function assertOverviewGeometry(page: Page, width: number) {
     expect((await row.boundingBox())!.height).toBeLessThanOrEqual(40);
 }
 
-// The state is the button of the bar of the piece to choose (2026-11-22): it says the chosen one, without counts, and its list
-// ticks it among its states: for whoever reads and decides, «Con algo por aprobar» goes between the two (FU4, 2026-11-23).
+// The state is the button of the bar of the piece to choose (2026-11-22) and, on the phone, one of the rows (FV2-A): it says the chosen one,
+// without counts, and its list ticks it among its states: for whoever reads and decides, «Con algo por aprobar» goes between the two (FU4,
+// 2026-11-23).
 async function assertStateControls(page: Page, es: boolean, state: "active" | "deactivated", width: number, pending: boolean) {
   const chosen = state === "active" ? (es ? "Activos" : "Active") : (es ? "Dados de baja" : "Deactivated");
-  const trigger = page.getByRole("button", { name: (es ? "Estado de los formularios " : "Form status ") + chosen, exact: true });
-  await expect(trigger).toBeVisible();
-  const bounds = (await trigger.boundingBox())!;
+  const list = await openFilter(page, es ? "Estado de los formularios" : "Form status");
+  const bounds = (await list.boundingBox())!;
   expect(bounds.x).toBeGreaterThanOrEqual(0);
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
-  expect(await trigger.evaluate(node => node.scrollWidth)).toBeLessThanOrEqual(await trigger.evaluate(node => node.clientWidth));
-  await trigger.click();
-  const list = page.getByRole("listbox", { name: es ? "Estado de los formularios" : "Form status", exact: true });
   await expect(list.getByRole("option")).toHaveText(es
     ? ["Activos", ...(pending ? ["Con algo por aprobar"] : []), "Dados de baja"]
     : ["Active", ...(pending ? ["With something to approve"] : []), "Deactivated"]);
   await expect(list.getByRole("option", { name: chosen, exact: true })).toHaveAttribute("aria-selected", "true");
-  await page.keyboard.press("Escape");
-  await expect(list).toHaveCount(0);
+  await leaveFilters(page);
 }
 
 async function assertNoWrites(page: Page) {
@@ -96,17 +93,14 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
       if (width < 640) { await page.keyboard.press("Escape"); await expect(menuToggle).toHaveAttribute("aria-expanded", "false"); }
       // FU4: «Con algo por aprobar» is one more state of the filter, and mixes active and deactivated forms.
       const pendingLabel = es ? "Con algo por aprobar" : "With something to approve";
-      const states = page.getByRole("listbox", { name: es ? "Estado de los formularios" : "Form status", exact: true });
-      await page.getByRole("button", { name: (es ? "Estado de los formularios Activos" : "Form status Active"), exact: true }).click();
-      await states.getByRole("option", { name: pendingLabel, exact: true }).click();
-      const pendingTrigger = page.getByRole("button", { name: (es ? "Estado de los formularios " : "Form status ") + pendingLabel, exact: true });
-      await expect(pendingTrigger).toBeVisible();
+      const stateLabel = es ? "Estado de los formularios" : "Form status";
+      await (await openFilter(page, stateLabel)).getByRole("option", { name: pendingLabel, exact: true }).click();
+      await leaveFilters(page);
       const inactiveRow = table.getByRole("link", { name: es ? "Control de vehículo" : "Vehicle inspection", exact: true }).locator("xpath=ancestor::tr");
       await expect(inactiveRow.getByText(es ? "Dado de baja" : "Deactivated", { exact: true })).toBeVisible();
       await expect(table.getByRole("row")).toHaveCount(4);
-      await pendingTrigger.click();
-      await expect(states.getByRole("option", { name: pendingLabel, exact: true })).toHaveAttribute("aria-selected", "true");
-      await page.keyboard.press("Escape");
+      await expect((await openFilter(page, stateLabel)).getByRole("option", { name: pendingLabel, exact: true })).toHaveAttribute("aria-selected", "true");
+      await leaveFilters(page);
       await expect(page.getByRole("button", { name: es ? "Ver dados de baja" : "View deactivated forms", exact: true })).toHaveCount(0);
       await assertOverviewGeometry(page, width);
       await assertContainedTable(page, width, width < 640);

@@ -72,7 +72,7 @@ interface FilterBarProps<TRow> {
   sort?: { columns: readonly Column<TRow>[]; value?: string; onChange: (sort: string) => void };
   /** What adjusts the table without taking rows out, such as «Columnas», with its own `Picker`: next to the order, also on the phone. */
   view?: ReactNode;
-  /** What stays in sight at the end of the bar and, on the phone, under it, such as the period of a dashboard. */
+  /** What stays in sight at the end of the bar and, on the phone, under it, sharing the width: such as the period of a dashboard. */
   trailing?: ReactNode;
   /** «Filtros» waits, such as for the questions of a form. */
   panelDisabled?: boolean;
@@ -202,7 +202,7 @@ export function FilterBar<TRow = never>({ search, filters = [], onClear, sort, v
         {sheet ? <PhoneFilters items={items} named={!search} sort={order} view={view} onClear={onClear}/> : order}
       </div>
       {chips}
-      {trailing ? <div className="flex flex-wrap items-center gap-2">{trailing}</div> : null}
+      {trailing ? <div className="flex flex-wrap items-center gap-2 *:flex-1 [&_button]:min-h-11 [&_button]:w-full">{trailing}</div> : null}
     </div>;
   }
 
