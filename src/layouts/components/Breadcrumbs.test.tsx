@@ -92,6 +92,16 @@ describe("Breadcrumbs", () => {
     expect((await breadcrumbs()).map((item) => item.textContent)).toEqual(["Inicio"]);
   });
 
+  it("names a screen that hangs from none and is not in the menu, such as a report", async () => {
+    renderBreadcrumbsAt("/reportes/ventas", "Ventas");
+
+    const items = await breadcrumbs();
+
+    expect(items.map((item) => item.textContent)).toEqual(["Inicio", "Ventas"]);
+    expect(within(items[0]).getByRole("link", { name: "Inicio" })).toHaveAttribute("href", "/");
+    expect(items[1]).toHaveAttribute("aria-current", "page");
+  });
+
   describe("on a child route", () => {
     it("links back to the screen it hangs from and ends in the leaf the screen sets", async () => {
       renderBreadcrumbsAt("/roles/abc", "Soporte");

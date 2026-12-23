@@ -18,6 +18,7 @@ import { createArcaVisualFixtures } from "./arcaFixtures";
 import { createAssistantAgentVisualFixtures } from "./assistantAgentFixtures";
 import { createWhatsAppSettingsVisualFixtures } from "./whatsappSettingsFixtures";
 import { createUsageVisualFixtures } from "./usageFixtures";
+import { createReportVisualFixtures } from "./reportFixtures";
 import { createExternalDatabasesVisualFixtures } from "./externalDatabasesFixtures";
 import { createMcpVisualFixtures } from "./mcpFixtures";
 import { createHelpdeskVisualFixtures } from "./helpdeskFixtures";
@@ -101,6 +102,9 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
   const whatsAppSettingsFixture = scenario?.startsWith("whatsapp-settings") ? createWhatsAppSettingsVisualFixtures(scenario) : undefined;
   // Configuración › Consumo (CO1-B): both zones, with the prices of the AI.
   const usageFixture = scenario === "usage" || scenario?.startsWith("usage-") ? createUsageVisualFixtures(language, scenario) : undefined;
+  // Any report of the installation (ADR 0055): its screen and «Exportar».
+  const reportFixture = scenario === "report" || scenario?.startsWith("report-") ? createReportVisualFixtures(language, scenario) : undefined;
+  if (reportFixture) Object.assign(globalThis, { reportFixture });
   const externalDatabasesFixture = scenario?.startsWith("external-databases") ? createExternalDatabasesVisualFixtures(language, scenario) : undefined;
   const mcpFixture = scenario?.startsWith("mcp-") ? createMcpVisualFixtures(language, scenario) : undefined;
   // Soporte (SO1 to SO5): «Mis pedidos», «De todos» and the limits of the dialog, with the module installed.
@@ -290,6 +294,7 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
     if (assistantAgentFixture) { const result = await assistantAgentFixture.handle(request); if (result) return result; }
     if (whatsAppSettingsFixture) { const result = await whatsAppSettingsFixture.handle(request); if (result) return result; }
     if (usageFixture) { const result = await usageFixture.handle(request); if (result) return result; }
+    if (reportFixture) { const result = await reportFixture.handle(request); if (result) return result; }
     if (externalDatabasesFixture) { const result = await externalDatabasesFixture.handle(request); if (result) return result; }
     if (mcpFixture) { const result = await mcpFixture.handle(request); if (result) return result; }
     if (helpdeskFixture) { const result = await helpdeskFixture.handle(request); if (result) return result; }

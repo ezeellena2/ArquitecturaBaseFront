@@ -94,6 +94,11 @@ const branches: RouteObject[] = [
                 lazy: async () => ({ Component: (await import("@/features/profile/pages/ProfilePage")).ProfilePage }),
               },
               {
+                // Any report of the installation (ADR 0055). Each one asks for its own permission in the server, so the route asks only for a session.
+                path: "/reportes/:report",
+                lazy: async () => ({ Component: (await import("@/features/reports/pages/ReportPage")).ReportPage }),
+              },
+              {
                 // SO1 (ADR 0036): whoever can ask for help; the menu shows «Soporte» only with the module installed. «Nuevo pedido»
                 // is its own page (`/soporte/nuevo`, SO30-B), and a request opens next to the list (`/soporte/<id>`, SO7-A).
                 element: <ProtectedRoute feature="helpdesk" permission="helpdesk.request" />,

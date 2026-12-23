@@ -43,7 +43,7 @@ function Separator({ className = "" }: { className?: string }) {
 /// Una ruta hija (`/roles/abc`) no está en el menú: la pantalla de la que cuelga va como enlace, que es el
 /// camino de vuelta, y el último nivel lo pone la pantalla con `useBreadcrumbLeaf`, porque solo ella sabe
 /// cómo se llama lo que muestra. Hasta que lo pone, el enlace queda último y sin `aria-current`: la página
-/// actual no es el listado.
+/// actual no es el listado. Una pantalla que no cuelga de otra ni está en el menú (un reporte, ADR 0055) también se nombra así.
 export function Breadcrumbs() {
   const { t } = useTranslation();
   // Sin la barra del final, como la lee el router: `/roles/` es el listado.
@@ -70,7 +70,7 @@ export function Breadcrumbs() {
   const compactTrail = parentLink?.compactChildTrail && !!currentLabel;
   const ancestorClassName = compactTrail ? "max-sm:hidden" : "";
 
-  if (!activeLabelKey && !parentLink) {
+  if (!currentLabel && !parentLink) {
     return (
       <nav aria-label={t("layout.breadcrumbs.label")} className="min-w-0">
         <CurrentScreen name={homeLabel} />
