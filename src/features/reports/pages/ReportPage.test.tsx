@@ -63,6 +63,18 @@ describe("ReportPage", () => {
     expect(new URLSearchParams(router.state.location.search).getAll("branch")).toEqual(["norte", "sur"]);
   });
 
+  it("says what an old link filters by, although it is no longer an option, and lets it go", async () => {
+    const { router } = renderRouteWithProviders("/reportes/test-sales?seller=Quien%20no%20est%C3%A1");
+    await records();
+
+    expect(screen.getByRole("button", { name: /^Vendedor / })).toHaveTextContent("Quien no está");
+    await userEvent.click(screen.getByRole("button", { name: "Quitar el filtro Vendedor" }));
+
+    expect(asked[0]).toMatchObject({ filters: { seller: ["Quien no está"] } });
+    await waitFor(() => expect(asked.at(-1)).toMatchObject({ filters: {} }));
+    expect(router.state.location.search).not.toContain("seller");
+  });
+
   it("orders by a column from its header", async () => {
     renderRouteWithProviders("/reportes/test-sales");
     await records();

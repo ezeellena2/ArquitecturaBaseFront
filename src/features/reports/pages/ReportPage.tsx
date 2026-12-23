@@ -9,7 +9,7 @@ import { useBreadcrumbLeaf } from "@/shared/hooks/useBreadcrumbLeaf";
 import { useFilters } from "@/shared/hooks/useFilters";
 import { usePagination } from "@/shared/hooks/usePagination";
 import type { SortKind } from "@/shared/lib/sort";
-import { fetchReport, reportQueryKey, searchReport, type ReportChart, type ReportColumn, type ReportColumnType, type ReportDefinition, type ReportRow, type ReportTone } from "@/shared/reports/api";
+import { fetchReport, reportQueryKey, searchReport, type ReportChart, type ReportColumn, type ReportColumnType, type ReportDefinition, type ReportRow, type ReportSearch, type ReportTone } from "@/shared/reports/api";
 import { ReportExport } from "@/shared/reports/ReportExport";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -79,7 +79,7 @@ function ReportScreen({ definition, language }: { definition: ReportDefinition; 
       sort={{ columns, value: sort ?? usualSort, onChange: setSort }} onClear={filters.clear}
       filters={definition.filters.map(({ id, title: label, any, pinned, several: takesSeveral }) => ({
         key: id, label, any, pinned, several: takesSeveral, loading: !data && !error, value: chosen[id] ?? [],
-        options: data?.options.find(options => options.filter === id)?.options.map(option => ({ id: option.value, label: option.label })) ?? [],
+        options: optionsOf(data, id, chosen[id] ?? []),
         onChange: (values: string[]) => filters.setFilter(id, values),
       }))}/>
     <div className="flex flex-col gap-4">
@@ -101,6 +101,12 @@ function ReportScreen({ definition, language }: { definition: ReportDefinition; 
 }
 
 const listOf = (value: string | readonly string[] | undefined): readonly string[] => value === undefined ? [] : typeof value === "string" ? [value] : value;
+
+/** The options of a filter and, at the end, a chosen one that is no longer there: what filters is always said and can be taken off. */
+function optionsOf(data: ReportSearch | undefined, filter: string, chosen: readonly string[]) {
+  const options = data?.options.find(options => options.filter === filter)?.options.map(({ value, label }) => ({ id: value, label })) ?? [];
+  return data ? [...options, ...chosen.filter(value => !options.some(option => option.id === value)).map(value => ({ id: value, label: value }))] : options;
+}
 
 function toColumn(column: ReportColumn, index: number): Column<ReportRow> {
   return {
