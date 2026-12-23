@@ -965,6 +965,8 @@ for (const language of ["es", "en"] as const) {
         await page.getByRole("button", { name: text.refresh, exact: true }).click();
         await expect(row).toContainText(text.received);
         await row.getByRole("cell", { name: "SOP-99", exact: true }).click();
+        // As when it was first opened: the pointer does not rest on the video, whatever the height of the row.
+        await page.mouse.move(16, 100);
       } else {
         await page.getByRole("button", { name: text.refresh, exact: true }).click();
       }

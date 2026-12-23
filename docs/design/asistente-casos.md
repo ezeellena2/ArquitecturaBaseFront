@@ -1,6 +1,6 @@
 # Casos del asistente: tableros elegidos
 
-Fecha: **2026-10-21**. **Elegidos AS1-A y AS2–AS6** de la versión 98 del lienzo. **La pantalla «Asistente» (AS1-A, AS2, AS3 y AS5) está programada** en `/whatsapp/asistente` desde el 2026-11-11, con [las diferencias de abajo](#diferencias-de-lo-programado--2026-11-11); **el chat (AS4)**, en `/whatsapp/chat` desde el 2026-11-12, con [las suyas](#el-chat-as4--2026-11-12). **«Cualquier otra cosa» se quitó el 2026-12-21**, a pedido del titular: [qué cambió](#cualquier-otra-cosa-se-quitó--2026-12-21).
+Fecha: **2026-10-21**. **Elegidos AS1-A y AS2–AS6** de la versión 98 del lienzo. **La pantalla «Asistente» (AS1-A, AS2, AS3 y AS5) está programada** en `/whatsapp/asistente` desde el 2026-11-11, con [las diferencias de abajo](#diferencias-de-lo-programado--2026-11-11); **el chat (AS4)**, en `/whatsapp/chat` desde el 2026-11-12, con [las suyas](#el-chat-as4--2026-11-12). **«Cualquier otra cosa» se quitó el 2026-12-21**, a pedido del titular: [qué cambió](#cualquier-otra-cosa-se-quitó--2026-12-21). **El orden de Casos, «De Soporte» y la respuesta sin caso se eligieron el mismo día (CO1-E, CO2-C y CO4-B)** y falta programarlos: [qué cambia](#ordenar-los-casos-co1-e-co2-c-y-co4-b--2026-12-21).
 
 Origen: la sección «Casos del asistente» de la página «Formularios por WhatsApp» del Artifact
 [Sistema visual — ArquitecturaBase](https://claude.ai/artifact/HPbmDPLnr8JZ9TxevtTqJJ). Como el Artifact es privado
@@ -86,6 +86,25 @@ El titular pidió el 2026-12-21 sacar del producto la banda «Siempre al final»
 - **«Sin caso».** `caseSource: "Fallback"` sigue llegando en lo guardado antes, en los avisos del sistema (el tope del día), en las respuestas de la consulta y en el «no responder» cuando no encajó ninguno. En el porqué del chat, en el texto para el operador y en Probar, la fila «Caso» no aparece, como en un derivar porque el asistente no pudo responder (H5).
 
 Capturas: `src/test/visual/screenshots/assistant-agent-*-{es,en}-{1440,390,320}.png` (todas las que dejan ver la cantidad de Casos) y `whatsapp-assistant-{handoff,draft}-{es,en}-{1440,390,320}.png`.
+
+### Ordenar los casos (CO1-E, CO2-C y CO4-B) — 2026-12-21
+
+Elegidos el 2026-12-21 en el lienzo [Asistente · ordenar los casos](https://claude.ai/artifact/2fc81XvqQ9sw6eYxhsvyNu) (privado, como los demás tableros), que parte de la captura `assistant-agent-cases-es-1440.png`. El titular no entendía los bloques por origen («Casos propios», «De los formularios», «De Soporte») y pidió ordenar los casos «de una manera inteligente», pensando en los casos y flujos que vienen: las consultas armadas ([AB-435](../../../ArquitecturaBase/docs/plans/2026-12-17-ab-352-herramientas-del-asistente.md#5--consultas-armadas-y-consulta-libre-de-respaldo-ca-2026-12-21)) y un menú con los formularios para cargar datos. **Falta programarlo**, con su visto bueno; el plan lo ancla a los tableros CO1-E, CO2-C y CO4-B.
+
+- **CO1-E · Una lista con etiquetas.** Sin bloques ni grupos fijos del producto: una sola lista, y cada caso lleva las etiquetas que le pone el admin (las escribe o elige de las que ya usó; un caso puede tener varias), delante de «Cualquier entrada → acción». Arriba, «Buscar un caso» y los filtros «Etiqueta» y «Qué hace». Los casos de los formularios y, cuando existan, los de las consultas armadas van en la misma lista, con «Editar en el formulario» o «Editar en Bases externas», y sus etiquetas se ponen en su propia pantalla. Se van ↑ ↓ y los números: el asistente elige el caso que mejor encaja, no el primero de arriba abajo. Eso cambia la instrucción de `whatsapp.agent@1`, y hay que volver a calificar `channel-agent`. El mismo día se le mostró cómo lo hacen otros productos: ninguno ordena ni agrupa, y la IA elige por el «cuándo» de cada procedimiento. Aun así confirmó que las etiquetas se quedan.
+- **CO2-C · «De Soporte» es un caso propio más.** Al instalar Soporte se crea el caso «Cuenta un problema con la app o pide una mejora. → Pedir al soporte», que se edita, se pausa o se borra como cualquier otro, sin candado ni bloque propio. Si alguien lo borra, el asistente deja de proponer pedidos al soporte por WhatsApp hasta que se vuelva a agregar con «Nuevo caso» › «Pedir al soporte». Una migración convierte el caso fijo activo en un caso propio, y se van `SupportCaseActive` y el «cuándo» fijo.
+- **CO4-B · Sin caso, responde lo que puede y si no, dice qué sabe hacer.** Reemplaza a CO3, que sólo elegía cómo explicar en pantalla que lo que no encaja no se responde: el titular pidió que la IA «pueda responder todo» y que, cuando no pueda, conteste con el contexto correcto, como el bot de referencia ante una pregunta de fútbol («no sé contestarte sobre eso; te puedo contestar sobre estas cosas»). Sin caso que encaje:
+  - una pregunta de datos va a la consulta habilitada;
+  - una pregunta sobre el negocio se responde con la información del negocio;
+  - lo demás recibe un «no sé» que redacta la IA, con la lista de lo que sí sabe hacer como datos: los formularios, las consultas, la información del negocio y hablar con una persona, si puede derivar.
+
+  Un caso «No responder» (cadenas, publicidad) sigue sin respuesta. El texto pasa por los límites del redactado y sólo sale con un perfil calificado para redactar; sin él, sale un texto fijo con la misma lista y sin el tema. La (i) de «Casos» y Probar lo muestran. **Cambia la regla del mismo día** («lo que no encaja en ningún caso no tiene respuesta», [arriba](#cualquier-otra-cosa-se-quitó--2026-12-21)), sin volver a una fila fija al final de la lista.
+
+Lo que no se eligió queda en el lienzo:
+- CO1-A, grupos fijos por lo que hace. El titular: «estamos definiendo el producto en algo fijo y no lo estamos pensando dinámicamente».
+- CO1-B (las carpetas del menú), CO1-C (una lista en orden, como hoy) y CO1-D (grupos que arma el negocio).
+- CO2-A (queda fijo) y CO2-B (una acción en Límites).
+- CO3-A a CO3-C, y CO4-A (texto fijo con el tema que nombra la IA) y CO4-C (lo escribe el admin en Perfil).
 
 ## Lo que se fijó al dibujar
 

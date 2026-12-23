@@ -84,6 +84,8 @@ for (const lang of ["es", "en"] as const) {
 // The router draws a listing again in a transition: with the processor busy, a touch arrives before the previous one is drawn, in the same
 // filter and in another one. The touches go from inside the page: Playwright would wait for the screen between them.
 for (const width of [1440, 390]) test(`keeps every quick choice with the processor slowed down at ${width}px`, async ({ page }) => {
+  // Twenty times slower, it takes up to a minute on a computer that is running other tests.
+  test.setTimeout(120_000);
   await open(page, "es", width, "?page=2");
   const session = await page.context().newCDPSession(page);
   await session.send("Emulation.setCPUThrottlingRate", { rate: 20 });
