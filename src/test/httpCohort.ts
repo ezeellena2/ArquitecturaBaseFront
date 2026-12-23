@@ -44,6 +44,8 @@ const cohorts = {
   // BC1-A (AB-302): unused and used catalog details, localized catalog pages (es/en and without formtemplates.read), 409 InUse
   // with uses, and 409 RevisionConflict on DELETE /api/forms/catalogs/{id}.
   catalogDeletion: ["catalogs-http/deletion", "FORMS_CATALOG_DELETION_HTTP_INPUT", "catalog-deletion"],
+  // The test report of the backend (ADR 0055, AB-450): its sheet, a page and its Excel in es/en, and a sheet of its PDF.
+  reports: ["reports-http", "REPORTS_HTTP_CONTRACT_INPUT", "reports"],
 } as const;
 export type HttpCohort = keyof typeof cohorts;
 const sha256 = z.string().regex(/^[0-9a-f]{64}$/);

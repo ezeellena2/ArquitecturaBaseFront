@@ -1,0 +1,68 @@
+{
+  "export": {
+    "action": "Export",
+    "title": "Export {{many}}",
+    "empty": "There are no {{many}} to export.",
+    "file": "File",
+    "fileHelp": "Excel is for working with the data. PDF is for reading, printing or sending.",
+    "files": {
+      "Pdf": "PDF",
+      "Excel": "Excel"
+    },
+    "filters": "Filters",
+    "noFilters": "No filters",
+    "name": "Name",
+    "parts": "Contents",
+    "part": {
+      "Totals": "Totals",
+      "Charts": "Charts",
+      "Table": "Table"
+    },
+    "onePart": "It has to include something.",
+    "rows": "Rows",
+    "rowsHelp": "With one row per {{inside}}, the data of each {{one}} repeat and the numbers are the ones of each {{inside}}, so you can filter and build a pivot table.",
+    "rowPer": "One per {{name}}",
+    "rowPerTotal": "One per {{name}} ({{total}})",
+    "columns": "Columns",
+    "visible": "Visible only ({{total}})",
+    "all": "All ({{total}})",
+    "toPdf": "Export to PDF",
+    "toExcel": "Export to Excel",
+    "exporting": "Exporting…",
+    "share": "Share",
+    "ready": "The PDF is ready. Tap Share again.",
+    "donePdf": "PDF downloaded.",
+    "doneExcel": "Excel workbook downloaded.",
+    "tooMany": "You can export up to {{max}} {{many}}. Narrow the filters to continue.",
+    "wait_one": "Wait {{count}} second to export again.",
+    "wait_other": "Wait {{count}} seconds to export again."
+  },
+  "preview": {
+    "label": "Preview",
+    "content": "Preview content",
+    "loading": "Preparing the preview…",
+    "failed": "We could not prepare the preview.",
+    "page": "Page {{page}} of {{pages}}",
+    "previous": "Previous page",
+    "noPrevious": "There is no previous page",
+    "next": "Next page",
+    "noNext": "There is no next page",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "image": "Page {{page}} of {{title}}",
+    "firstRows": "First {{total}} rows",
+    "allRows": "All the rows"
+  },
+  "page": {
+    "title": "Report",
+    "none": "There are no {{many}} with these filters.",
+    "empty": "There are no {{many}} yet.",
+    "clear": "Clear filters",
+    "failed": "We could not load the data.",
+    "month": "Month",
+    "option": "Option",
+    "value": "Value",
+    "share": "Percentage",
+    "noData": "No data to show."
+  }
+}

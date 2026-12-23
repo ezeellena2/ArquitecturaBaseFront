@@ -1,0 +1,68 @@
+{
+  "export": {
+    "action": "Exportar",
+    "title": "Exportar {{many}}",
+    "empty": "No hay {{many}} para exportar.",
+    "file": "Archivo",
+    "fileHelp": "El Excel es para trabajar los datos. El PDF es para leer, imprimir o mandar.",
+    "files": {
+      "Pdf": "PDF",
+      "Excel": "Excel"
+    },
+    "filters": "Filtros",
+    "noFilters": "Sin filtros",
+    "name": "Nombre",
+    "parts": "Qué lleva",
+    "part": {
+      "Totals": "Totales",
+      "Charts": "Gráficos",
+      "Table": "Tabla"
+    },
+    "onePart": "Tiene que llevar algo.",
+    "rows": "Filas",
+    "rowsHelp": "Con una fila por {{inside}}, los datos de cada {{one}} se repiten y los números son los de cada {{inside}}. Así se puede filtrar y armar una tabla dinámica.",
+    "rowPer": "Una por {{name}}",
+    "rowPerTotal": "Una por {{name}} ({{total}})",
+    "columns": "Columnas",
+    "visible": "Solo las visibles ({{total}})",
+    "all": "Todas ({{total}})",
+    "toPdf": "Exportar a PDF",
+    "toExcel": "Exportar a Excel",
+    "exporting": "Exportando…",
+    "share": "Compartir",
+    "ready": "El PDF está listo. Tocá Compartir de nuevo.",
+    "donePdf": "Descargamos el PDF.",
+    "doneExcel": "Descargamos la planilla de Excel.",
+    "tooMany": "Podés exportar hasta {{max}} {{many}}. Acotá los filtros para continuar.",
+    "wait_one": "Esperá {{count}} segundo para volver a exportar.",
+    "wait_other": "Esperá {{count}} segundos para volver a exportar."
+  },
+  "preview": {
+    "label": "Vista previa",
+    "content": "Contenido de la vista previa",
+    "loading": "Armando la vista previa…",
+    "failed": "No pudimos armar la vista previa.",
+    "page": "Página {{page}} de {{pages}}",
+    "previous": "Página anterior",
+    "noPrevious": "No hay una página anterior",
+    "next": "Página siguiente",
+    "noNext": "No hay una página siguiente",
+    "zoomOut": "Alejar",
+    "zoomIn": "Acercar",
+    "image": "Página {{page}} de {{title}}",
+    "firstRows": "Primeras {{total}} filas",
+    "allRows": "Todas las filas"
+  },
+  "page": {
+    "title": "Reporte",
+    "none": "No hay {{many}} con estos filtros.",
+    "empty": "Todavía no hay {{many}}.",
+    "clear": "Limpiar filtros",
+    "failed": "No pudimos cargar los datos.",
+    "month": "Mes",
+    "option": "Opción",
+    "value": "Valor",
+    "share": "Porcentaje",
+    "noData": "Sin datos para mostrar."
+  }
+}

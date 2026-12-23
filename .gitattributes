@@ -39,3 +39,6 @@ src/test/fixtures/forms-lifecycle-http/** -text whitespace=cr-at-eol
 
 # Soporte: the creation, limits and list examples exported by the backend, byte for byte.
 src/test/fixtures/helpdesk-http/** -text whitespace=cr-at-eol
+
+# Any report: its sheet, a page and its previews, byte for byte from the backend.
+src/test/fixtures/reports-http/** -text whitespace=cr-at-eol

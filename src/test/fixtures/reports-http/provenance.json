@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "artifactSet": "reports",
+  "runId": "20261223-133026-3390a12487da45c690172afcac81f51a",
+  "generatedAtUtc": "2026-12-23T13:30:26.6844174Z",
+  "repositoryHead": "baac8de70a7d19d0b44d518f9dd2c3d005bcf7d8",
+  "sourceState": [],
+  "command": "dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj -- --filter-class ArquitecturaBase.Api.IntegrationTests.Reports.ReportsEndpointsTests",
+  "producer": "ReportsEndpointsTests",
+  "sources": [
+    {
+      "path": "tests/ArquitecturaBase.Api.IntegrationTests/Reports/ReportsEndpointsTests.cs",
+      "sha256": "b1c53997a6502b49be00d6acd3a958c5091ce0bfd8e3d1354c00c3fa60707979"
+    },
+    {
+      "path": "tests/Shared/Reports/SalesReport.cs",
+      "sha256": "8b6d11f4c33319ae7c2f1e645c7324728c0aa04f3c305b442af5d751f4c52d66"
+    }
+  ],
+  "transport": "Actual HTTP with PostgreSQL and Redis Testcontainers and the invented sales of the test report",
+  "captures": [
+    {
+      "name": "report-en.json",
+      "length": 1579,
+      "sha256": "5a787826b5bba40d88b411621d9db5e61e4c8372c9403768b49efe3644e67dcb"
+    },
+    {
+      "name": "report-es.json",
+      "length": 1635,
+      "sha256": "f8c70a93998e765639342aae305cb0920dbd617949fe45d72f69b6482def9df5"
+    },
+    {
+      "name": "report-preview-excel-en.json",
+      "length": 3258,
+      "sha256": "acc1b1767586480ba55c0b0ed92e1f074b33317ef0a9c1c62d8bdcdd48502dde"
+    },
+    {
+      "name": "report-preview-excel-es.json",
+      "length": 3305,
+      "sha256": "a65b3f28f6e35867a5541f548fccd3b82ad23b1e6b4f87ff96294b6b8bf70759"
+    },
+    {
+      "name": "report-preview-pdf-es.json",
+      "length": 272442,
+      "sha256": "b962bdcf3490c6b7c22dc28bccc876d3379d46d9f91a6dabf9e15f2b38f4b69f"
+    },
+    {
+      "name": "report-search-en.json",
+      "length": 11016,
+      "sha256": "a225e0882063542febac350ab4bc7038de4d183edc7efe2963b172e8643b97fc"
+    },
+    {
+      "name": "report-search-es.json",
+      "length": 11050,
+      "sha256": "034e6d36dbd94a256dbeefa63da7d313b30bfde70fe979770a5a6062b6a36c9b"
+    }
+  ]
+}
