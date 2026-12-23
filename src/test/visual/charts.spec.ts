@@ -47,7 +47,8 @@ for (const lang of ["es", "en"] as const) for (const width of [1440, 390, 320]) 
 
     // A few buckets are named at even steps up to the last one: a month left out in the middle would read as a hole.
     for (const count of [6, 13]) {
-      const plot = page.getByRole("list", { name: es ? `Total de Monto (pesos), por mes · ${count} meses` : `Total of Amount (pesos), by month · ${count} months`, exact: true });
+      const name = es ? `Total de Monto (pesos), por mes · ${count} meses` : `Total of Amount (pesos), by month · ${count} months`;
+      const plot = page.getByRole("list", { name, exact: true });
       const named = await plot.locator("xpath=following-sibling::div[1]").evaluate(axis => [...axis.children].filter(item => item.getClientRects().length > 0).map(item => {
         let text = item;
         while (text.firstElementChild) text = text.firstElementChild;
@@ -60,6 +61,7 @@ for (const lang of ["es", "en"] as const) for (const width of [1440, 390, 320]) 
       for (const [index, tick] of named.slice(1).entries()) expect(tick.left).toBeGreaterThan(named[index]!.right);
       if (count === 6 && width === 1440) expect(named).toHaveLength(6);
       await expectNoSideScroll(plot);
+      await page.getByRole("region", { name, exact: true }).screenshot({ path: `test-results/charts/months-${count}-${lang}-${width}.png` });
     }
 
     // A distribution: the name, its bar and «38 · 31 %»; where the list is narrow, the bar goes under the name.
