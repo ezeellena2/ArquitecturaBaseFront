@@ -45,6 +45,23 @@ for (const lang of ["es", "en"] as const) for (const width of [1440, 390, 320]) 
     await expectNoSideScroll(long);
     await page.getByRole("region", { name: longName, exact: true }).screenshot({ path: `test-results/charts/bars-400-${lang}-${width}.png` });
 
+    // A few buckets are named at even steps up to the last one: a month left out in the middle would read as a hole.
+    for (const count of [6, 13]) {
+      const plot = page.getByRole("list", { name: es ? `Total de Monto (pesos), por mes · ${count} meses` : `Total of Amount (pesos), by month · ${count} months`, exact: true });
+      const named = await plot.locator("xpath=following-sibling::div[1]").evaluate(axis => [...axis.children].filter(item => item.getClientRects().length > 0).map(item => {
+        let text = item;
+        while (text.firstElementChild) text = text.firstElementChild;
+        const { left, right } = text.getBoundingClientRect(), [month, year] = text.textContent!.split("/").map(Number);
+        return { month: year! * 12 + month!, left, right };
+      }));
+      const steps = named.slice(1).map((tick, index) => tick.month - named[index]!.month);
+      expect(named.at(-1)?.month, String(count)).toBe(2026 * 12 + 12);
+      expect(new Set(steps).size, `${count}: ${steps.join(" ")}`).toBe(1);
+      for (const [index, tick] of named.slice(1).entries()) expect(tick.left).toBeGreaterThan(named[index]!.right);
+      if (count === 6 && width === 1440) expect(named).toHaveLength(6);
+      await expectNoSideScroll(plot);
+    }
+
     // A distribution: the name, its bar and «38 · 31 %»; where the list is narrow, the bar goes under the name.
     const banks = page.getByRole("list", { name: es ? "Por banco o billetera de origen" : "By bank or wallet of origin", exact: true });
     const galicia = banks.getByRole("listitem").first();

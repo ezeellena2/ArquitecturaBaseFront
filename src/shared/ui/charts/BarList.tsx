@@ -55,12 +55,13 @@ export function BarList({ label, items, asTable = false, labelHeader, valueHeade
   if (items.length === 0) return <p className="px-4 py-3 text-sm text-[var(--color-content-muted)]">{empty}</p>;
   const max = Math.max(0, ...items.map(item => item.value ?? 0));
   return (
-    <div className="flex flex-col gap-1 px-4 py-1">
-      <ul aria-label={label} className="@container divide-y divide-[var(--color-border)]/50">
+    <div className="@container flex flex-col gap-1 px-4 py-1">
+      {/* Side by side, every bar starts and ends at the same place, however long its number is. */}
+      <ul aria-label={label} className="divide-y divide-[var(--color-border)]/50 @min-[24rem]:grid @min-[24rem]:grid-cols-[minmax(0,1fr)_minmax(4rem,10rem)_auto] @min-[24rem]:gap-x-3">
         {items.map(item => {
           const width = item.value !== null && item.value > 0 && max > 0 ? item.value / max * 100 : 0;
           return (
-            <li key={item.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 py-2 text-sm @min-[24rem]:grid-cols-[minmax(0,1fr)_minmax(4rem,10rem)_auto]">
+            <li key={item.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 py-2 text-sm @min-[24rem]:col-span-full @min-[24rem]:grid-cols-subgrid">
               <span className="min-w-0 break-words">{item.label}</span>
               <span aria-hidden="true" className="col-span-2 row-start-2 block h-2 overflow-hidden rounded-sm bg-chart-track @min-[24rem]:col-span-1 @min-[24rem]:row-start-auto">
                 <span className={cn("block h-full rounded-sm", tones[item.tone ?? "default"])} style={{ width: `${width}%` }} />

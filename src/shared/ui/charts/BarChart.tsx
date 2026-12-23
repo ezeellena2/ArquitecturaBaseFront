@@ -49,6 +49,20 @@ function ticks(count: number): Map<number, number> {
   return tiers;
 }
 
+// Up to two years of months, a date left out in the middle reads as a hole: the axis names every bucket, or one of every two, four or
+// eight, counting from the last one. Each shows from the width of the plot (in rem) where the ones of its step fit.
+const fewBuckets = 24;
+const shownFrom = [[10, "hidden @min-[10rem]:block"], [12, "hidden @min-[12rem]:block"], [15, "hidden @min-[15rem]:block"], [18, "hidden @min-[18rem]:block"],
+  [21, "hidden @min-[21rem]:block"], [25, "hidden @min-[25rem]:block"], [29, "hidden @min-[29rem]:block"], [34, "hidden @min-[34rem]:block"],
+  [40, "hidden @min-[40rem]:block"], [47, "hidden @min-[47rem]:block"], [55, "hidden @min-[55rem]:block"], [65, "hidden @min-[65rem]:block"]] as const;
+function evenTick(index: number, count: number, longest: number): string | undefined {
+  const left = count - 1 - index;
+  if (left === 0) return "block";
+  const step = [8, 4, 2].find(step => left % step === 0) ?? 1;
+  const needs = Math.ceil(count / step) * (longest * 0.45 + 0.75);
+  return shownFrom.find(([width]) => width >= needs)?.[1];
+}
+
 /**
  * Bars by period (DOC7-A): one bar per day, week or month, from a single baseline, with its value on the cap when it fits; a
  * bucket without responses is a short bar in the soft tone. The axis names a few buckets with their dates in numbers. Each bucket
@@ -65,7 +79,7 @@ export function BarChart({ label, buckets, asTable = false, periodHeader, valueH
   if (buckets.length === 0) return <p className="px-4 py-3 text-sm text-[var(--color-content-muted)]">{empty}</p>;
   const max = Math.max(0, ...buckets.map(bucket => bucket.value ?? 0));
   const fit = capFit(buckets.filter(bucket => bucket.value !== 0).map(bucket => bucket.cap));
-  const axis = ticks(buckets.length);
+  const axis = ticks(buckets.length), few = buckets.length <= fewBuckets, longest = Math.max(...buckets.map(bucket => bucket.axis.length));
   return (
     <div className="flex flex-col gap-1 px-4 pt-3 pb-3">
       <div className="@container">
@@ -98,14 +112,15 @@ export function BarChart({ label, buckets, asTable = false, periodHeader, valueH
         <div aria-hidden="true" className="relative h-4 text-[length:var(--text-caption)] leading-4 whitespace-nowrap text-[var(--color-content-muted)] tabular-nums">
           {buckets.map((bucket, index) => {
             const tier = axis.get(index);
-            if (tier === undefined) return null;
+            const shown = few ? evenTick(index, buckets.length, longest) : tier === undefined ? undefined : tickTiers[tier];
+            if (!shown) return null;
             const edge = index === 0 || index === buckets.length - 1;
             // The first and the last date go under their bar while its slot fits them, and against the plot's edge when it does
             // not, never past it: auto margins center a date that fits and, when it does not, the flex start keeps it flush with
             // the edge (the left for the first; for the last, reversed, the right).
-            if (edge) return <span key={bucket.key} className={cn("absolute top-0 flex", index === 0 ? "left-0" : "right-0 flex-row-reverse")}
-              style={{ width: `${100 / buckets.length}%` }}><span className="mx-auto shrink-0">{bucket.axis}</span></span>;
-            return <span key={bucket.key} className={cn("absolute top-0 -translate-x-1/2", tickTiers[tier])} style={{ left: `${(index + 0.5) / buckets.length * 100}%` }}>{bucket.axis}</span>;
+            if (edge) return <span key={bucket.key} className={cn("absolute top-0", index === 0 ? "left-0" : "right-0", shown)}
+              style={{ width: `${100 / buckets.length}%` }}><span className={cn("flex", index > 0 && "flex-row-reverse")}><span className="mx-auto shrink-0">{bucket.axis}</span></span></span>;
+            return <span key={bucket.key} className={cn("absolute top-0 -translate-x-1/2", shown)} style={{ left: `${(index + 0.5) / buckets.length * 100}%` }}>{bucket.axis}</span>;
           })}
         </div>
       </div>
