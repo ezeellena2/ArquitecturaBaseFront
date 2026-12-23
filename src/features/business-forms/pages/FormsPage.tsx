@@ -7,6 +7,7 @@ import { useCurrentUser } from "@/auth/useCurrentUser";
 import { ApiError } from "@/shared/api/ApiError";
 import { errorFeedback, readErrorMessage } from "@/shared/api/errorFeedback";
 import { useSystemPresentation } from "@/shared/api/presentation";
+import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { usePagination } from "@/shared/hooks/usePagination";
 import { toggledSort } from "@/shared/lib/sort";
 import { useQueryUpdate } from "@/shared/hooks/useQueryUpdate";
@@ -14,15 +15,13 @@ import { formatDateInZone, formatDateTimeInZone } from "@/shared/lib/dateTime";
 import { Banner } from "@/shared/ui/Banner";
 import { Button } from "@/shared/ui/button";
 import { DataTable, type Column } from "@/shared/ui/DataTable";
+import { Fab } from "@/shared/ui/Fab";
 import { FilterBar } from "@/shared/ui/FilterBar";
 import { ForbiddenPage } from "@/shared/ui/ForbiddenPage";
 import { Page } from "@/shared/ui/Page";
 import { Pagination } from "@/shared/ui/Pagination";
-import { Picker } from "@/shared/ui/Picker";
 import { BanIcon, EmojiIcon, FolderIcon, PencilIcon, PlusIcon, RefreshIcon, TrashIcon } from "@/shared/ui/icons";
 import { RowActions } from "@/shared/ui/RowActions";
-import { SearchInput } from "@/shared/ui/SearchInput";
-import { SortMenu } from "@/shared/ui/SortMenu";
 import { Surface } from "@/shared/ui/Surface";
 import { dismissNotification, notify } from "@/shared/ui/notifications";
 import { formActorKey, formScopeKey, useFormDefinitions, type FormReadScope } from "../hooks/useFormQueries";
@@ -33,11 +32,11 @@ import { publicationLabelKey } from "../publicationPresentation";
 import { administrativeName } from "../editorModel";
 import { FormDeletionDialog } from "../components/FormDeletionDialog";
 import { FormDeactivationDialog } from "../components/FormDeactivationDialog";
-import { FolderFilter } from "../components/FolderFilter";
 import { ItemFoldersDialog } from "../components/ItemFoldersDialog";
 import { ItemIconDialog } from "../components/ItemIconDialog";
 import { ItemName } from "../components/ItemName";
 import { folderListQuery } from "../folderTree";
+import { useFolderFilter } from "../hooks/useFolderFilter";
 import { folderActorKey, useFolderEmpty, useListingFolders } from "../hooks/useFormFolders";
 import type { FormListQuery, FormSortField } from "../api/forms";
 import type { readFormPage } from "../api/response";
@@ -55,8 +54,10 @@ export function FormsPage() {
   const pagination = usePagination(presentation.data?.defaultPageSize, true, usualSort);
   // CM3: the «Carpeta» filter of the address filters the listing with its subfolders, before paging.
   const folders = useListingFolders("designs");
+  const folderFilter = useFolderFilter(folders);
   const [foldersOf, setFoldersOf] = useState<{ id: string; name: string } | null>(null);
   const [iconOf, setIconOf] = useState<{ id: string; name: string; icon: string | null } | null>(null);
+  const phone = useMediaQuery("(width < 640px)");
   const [params] = useSearchParams();
   const location = useLocation();
   const update = useQueryUpdate();
@@ -138,13 +139,18 @@ export function FormsPage() {
     { id: "lastChangedBy", header: t("changedByColumn"), sortable: true, sortKind: "text", cell: row => row.lastChangedBy?.displayName ?? "—" },
     { sortable: false, id: "actions", header: t("actionsColumn"), align: "right", cell: row => <RowActions actions={[{ hidden: !canLoad || row.activeVersionNumber === null || !!row.lifecycle.deactivatedAtUtc, label: t("formEntries:load"), accessibleName: t("formEntries:loadForm", { name: administrativeName(row.name, scope.culture) }), icon: PlusIcon, to: `/formularios/${row.id}/cargar`, state: { from: "list", list: "/formularios" + location.search } }, { hidden: !canManage || !row.canEdit, label: t("edit"), accessibleName: `${t("edit")} ${administrativeName(row.name, scope.culture)}`, icon: PencilIcon, onSelect: () => { void navigate(`/formularios/${row.id}`); } }, { hidden: !canManage, label: t("formFolders:item.action"), accessibleName: t("formFolders:item.actionFor", { name: administrativeName(row.name, scope.culture) }), icon: FolderIcon, onSelect: () => setFoldersOf({ id: row.id, name: administrativeName(row.name, scope.culture) }) }, { hidden: !canManage, label: t("formFolders:itemIcon.action"), accessibleName: t("formFolders:itemIcon.actionFor", { name: administrativeName(row.name, scope.culture) }), icon: EmojiIcon, onSelect: () => setIconOf({ id: row.id, name: administrativeName(row.name, scope.culture), icon: row.icon ?? null }) }, { hidden: !canPublish || !row.lifecycle.canDeactivate, label: t("lifecycle.deactivate"), accessibleName: t("lifecycle.deactivate") + " " + administrativeName(row.name, scope.culture), icon: BanIcon, onSelect: () => chooseAction(row, "deactivate") }, { hidden: !canPublish || !row.lifecycle.canReactivate, label: t("lifecycle.reactivate"), accessibleName: t("lifecycle.reactivate") + " " + administrativeName(row.name, scope.culture), icon: RefreshIcon, onSelect: () => { void navigate("/formularios/" + row.id, { state: { reactivateFormId: row.id } }); } }, { hidden: !canManage || !row.lifecycle.canDelete || row.lifecycle.deletionUnavailableReason === "HasResponses" || row.lifecycle.responseCount !== null && row.lifecycle.responseCount > 0, label: t("lifecycle.delete"), accessibleName: t("lifecycle.delete") + " " + administrativeName(row.name, scope.culture), icon: TrashIcon, destructive: true, onSelect: () => chooseAction(row, "delete") }]} /> },
   ];
-  return <div ref={host}><Page title={t("title")} actions={canManage ? <>{canAskAssistant(presentation.data?.installedFeatures, user?.permissions) ? <Button asChild variant="outline"><Link to="/" state={assistantDraftState(t("assistantProposals.entries.form"))}>{t("assistantProposals.entries.label")}</Link></Button> : null}<Button asChild><Link to="/formularios/nuevo">{t("new")}</Link></Button></> : undefined}>
-    <FilterBar><div className="flex flex-wrap items-center gap-3"><div className="w-full sm:w-72"><SearchInput value={query.search ?? ""} onChange={pagination.setSearch} label={t("search")} /></div>{/* The state is the only piece to choose with the button of the bar (DS1-A, also the filters since 2026-11-22), without
-      counts (FO1-A); choosing the one it has changes nothing (it would go back to page 1). */}
-    <Picker trigger="button" label={t("filter")} options={publicationFilters.filter(([id]) => id !== "Pending" || canDecide).map(([id, label]) => ({ id, label: t(label) }))} value={publicationFilter}
-      onChange={id => { if (id !== publicationFilter) update({ publicationFilter: id === "Active" ? undefined : id, page: undefined }); }} /><FolderFilter folders={folders} />
-    {/* Last in the bar, apart from the filters: it takes no rows out, and «Limpiar filtros» keeps it (OT1-C). */}
-    <SortMenu columns={columns} sort={sort ?? usualSort} onSortChange={pagination.setSort} /></div></FilterBar>
+  const assistant = canManage && canAskAssistant(presentation.data?.installedFeatures, user?.permissions)
+    ? <Button asChild variant="outline"><Link to="/" state={assistantDraftState(t("assistantProposals.entries.form"))}>{t("assistantProposals.entries.label")}</Link></Button> : null;
+  // On the phone creating is the round + over the listing (2026-12-07).
+  return <div ref={host}><Page title={t("title")} actions={assistant || canManage && !phone ? <>{assistant}{phone ? null : <Button asChild><Link to="/formularios/nuevo">{t("new")}</Link></Button>}</> : undefined}>
+    <FilterBar search={{ value: query.search ?? "", onChange: pagination.setSearch, label: t("search") }}
+      onClear={() => update({ search: undefined, publicationFilter: undefined, carpeta: undefined, page: undefined })}
+      filters={[{
+        key: "publicationFilter", label: t("filter"), usual: "Active", pinned: true, value: [publicationFilter],
+        options: publicationFilters.filter(([id]) => id !== "Pending" || canDecide).map(([id, label]) => ({ id, label: t(label) })),
+        onChange: ([id]) => update({ publicationFilter: id, page: undefined }),
+      }, folderFilter]}
+      sort={{ columns, value: sort ?? usualSort, onChange: pagination.setSort }} />
     {deactivatedPendingCount > 0 ? <div className="mb-4"><Banner action={<Button variant="outline" aria-label={t("overview.viewDeactivated")} onClick={() => update({ publicationFilter: "Deactivated", page: undefined })}>{t("common:actions.view")}</Button>}>{t("overview.deactivatedPending", { count: deactivatedPendingCount })}</Banner></div> : null}
     {/* Searching, filtering, sorting or paging keeps the previous rows in sight: the table says it reads again until they arrive. */}
     <Surface><DataTable columns={columns} rows={list.data?.items ?? []} hasData={list.data !== undefined} rowKey={row => row.id} isLoading={list.isPending} refreshing={list.isPlaceholderData} error={list.error ? t("loadFailed") : undefined} onRetry={() => { void list.refetch(); }} sort={sort ?? usualSort}
@@ -155,5 +161,6 @@ export function FormsPage() {
         : folderEmpty || pendingEmpty ? undefined : hasFilters ? <Button type="button" variant="outline" onClick={clearFilters}>{t("clearFilters")}</Button> : canManage ? <Button asChild><Link to="/formularios/nuevo">{t("new")}</Link></Button> : undefined} />
       {list.data ? <Pagination {...list.data} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} /> : null}
     </Surface>
+    {canManage && phone ? <Fab label={t("new")} to="/formularios/nuevo" /> : null}
   </Page>{canManage && foldersOf ? <ItemFoldersDialog kind="definitions" id={foldersOf.id} name={foldersOf.name} onClose={() => setFoldersOf(null)} /> : null}{canManage && iconOf ? <ItemIconDialog kind="definitions" {...iconOf} onClose={() => setIconOf(null)} /> : null}{canPublish && action?.owner === actionOwner && action.kind === "deactivate" ? <FormDeactivationDialog key={action.row.id} id={action.row.id} name={administrativeName(action.row.name, scope.culture)} scope={scope} appOnly={action.row.appOnly === true} onComplete={refresh} onObserved={refresh} onClose={() => setAction(null)} focusFallback={focusFallback} timeZoneId={user?.timeZoneId} /> : canManage && action?.owner === actionOwner && action.kind === "delete" ? <FormDeletionDialog id={action.row.id} name={administrativeName(action.row.name, scope.culture)} prefix={action.row.prefix} hasPublishedVersion={action.row.activeVersionNumber !== null && !action.row.lifecycle.publishedOnlyInApp} revision={action.row.lifecycle.revision} scope={scope} onChanged={() => { void refresh(); }} onDeleted={async () => { client.removeQueries({ queryKey: [...formScopeKey(scope), "detail", action.row.id] }); await refresh(); }} onClose={() => setAction(null)} focusFallback={focusFallback} /> : null}</div>;
 }

@@ -161,21 +161,13 @@
       "inactive": "Inactivos"
     },
     "role": {
-      "label": "Filtrar por rol",
+      "label": "Rol",
       "any": "Cualquier rol"
     },
     "createdWithin": {
       "any": "Cualquier fecha",
       "option_one": "Último día",
       "option_other": "Últimos {{count}} días"
-    },
-    "more": "Más filtros",
-    "clearAll": "Limpiar todo",
-    "chip": {
-      "isActive": "Estado",
-      "role": "Rol",
-      "createdWithinDays": "Creado",
-      "remove": "Quitar el filtro {{name}}"
     },
     "applied_one": "{{count}} filtro aplicado",
     "applied_other": "{{count}} filtros aplicados"

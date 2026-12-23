@@ -5,15 +5,17 @@ import type { ReceivedDocument, ReceivedDocumentAnswer, ReceivedDocumentCandidat
 // a person) and live in the page's memory, never in the address, like the sheet's (`useResponseWorkspace`); the address carries the
 // page, its size, the order and the open document.
 
-/** The private filters of the inbox; a form and a person keep their name, for their chip and their closed combo. */
+/** The private filters of the inbox, each with any of what is chosen in it (AB-447); a form and a person keep their name, for their chip
+ * and their closed list. */
 export interface ReceivedDocumentsFilter {
   search?: string;
-  state?: Exclude<ReceivedDocumentFilterState, "forReview">;
-  form?: { id: string; name: string };
-  sender?: { id: string; name: string };
+  states?: readonly Exclude<ReceivedDocumentFilterState, "forReview">[];
+  forms?: readonly ReceivedDocumentChoice[];
+  senders?: readonly ReceivedDocumentChoice[];
   receivedFromUtc?: string;
   receivedToUtc?: string;
 }
+export interface ReceivedDocumentChoice { readonly id: string; readonly name: string }
 export const receivedDocumentSegments = ["proposed", "unclassified", "confirmed", "discarded"] as const;
 export const receivedDocumentsPath = "/formularios/documentos";
 const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -25,7 +27,7 @@ export function searchDigitsMissing(text: string): boolean {
   return text.trim() !== "" && text.replace(/\D/g, "").length < minimumSearchDigits;
 }
 export const hasReceivedDocumentFilters = (filter: ReceivedDocumentsFilter) =>
-  !!filter.search || !!filter.state || !!filter.form || !!filter.sender || !!filter.receivedFromUtc || !!filter.receivedToUtc;
+  !!filter.search || !!filter.states?.length || !!filter.forms?.length || !!filter.senders?.length || !!filter.receivedFromUtc || !!filter.receivedToUtc;
 
 /** How a document's state reads: a proposed one nobody waits for is «Para revisar» (VC1-A, decision 8). */
 export type ReceivedDocumentStateLabel = "forReview" | "proposed" | "unclassified" | "confirmed" | "discarded";

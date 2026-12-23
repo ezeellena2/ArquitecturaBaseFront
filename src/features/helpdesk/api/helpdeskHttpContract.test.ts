@@ -231,8 +231,9 @@ it("rejects a body with a field or a value the contract does not have", () => {
 it("goes through the clients with the actual bodies and the names of the backend", async () => {
   server.use(
     http.get("/api/helpdesk/requests", ({ request }) => {
-      expect(Object.fromEntries(new URL(request.url).searchParams)).toEqual({ page: "2", pageSize: "20", sort: "ticketNumber", search: "planilla",
-        type: "problem", state: "sending", scope: "all" });
+      // A filter with several travels once per value.
+      expect([...new URL(request.url).searchParams]).toEqual([["page", "2"], ["pageSize", "20"], ["sort", "ticketNumber"], ["search", "planilla"],
+        ["type", "problem"], ["state", "sending"], ["state", "failed"], ["scope", "all"]]);
       return cohort.response("helpdesk-requests-all.json");
     }),
     http.get("/api/helpdesk/requests/similar", ({ request }) => {
@@ -248,7 +249,7 @@ it("goes through the clients with the actual bodies and the names of the backend
     http.post("/api/helpdesk/videos", () => cohort.response("helpdesk-video-upload.json")),
   );
   expect(helpdeskSimilarQueryKey("tablero")).toEqual([...helpdeskSimilarRequestsQueryKey, "tablero"]);
-  const page = await fetchHelpdeskRequests({ page: 2, pageSize: 20, sort: "ticketNumber", search: "planilla", type: "problem", state: "sending", scope: "all" });
+  const page = await fetchHelpdeskRequests({ page: 2, pageSize: 20, sort: "ticketNumber", search: "planilla", type: "problem", state: ["sending", "failed"], scope: "all" });
   expect(page.totalCount).toBe(2);
   const similar = await fetchSimilarHelpdeskRequests("Los totales del tablero");
   expect(similar).toHaveLength(3);

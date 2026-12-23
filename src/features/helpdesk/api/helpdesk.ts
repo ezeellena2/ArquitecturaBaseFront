@@ -165,7 +165,8 @@ export const readHelpdeskSettings = (body: unknown): HelpdeskSettings => setting
 export interface HelpdeskRequestFilters {
   readonly search?: string;
   readonly type?: string;
-  readonly state?: string;
+  /** Any of these: it travels once per state. */
+  readonly state?: readonly string[];
   /** `all` («De todos»), with `helpdesk.readall`; without it, «Míos». */
   readonly scope?: string;
 }
@@ -173,6 +174,9 @@ export interface HelpdeskRequestFilters {
 /** The filters that take requests out of «Mis pedidos», in the order of their chips; the scope goes apart: it is a view. */
 export const helpdeskRequestFilterKeys = ["type", "state"] as const;
 export type HelpdeskRequestFilterKey = (typeof helpdeskRequestFilterKeys)[number];
+/** The ones that take several options: with two states, the requests in either (AB-447). */
+export const helpdeskRequestSeveralFilterKeys = ["state"] as const;
+export type HelpdeskRequestSeveralFilterKey = (typeof helpdeskRequestSeveralFilterKeys)[number];
 
 export interface HelpdeskRequestsQuery extends HelpdeskRequestFilters {
   readonly page: number;
@@ -223,8 +227,7 @@ export const helpdeskSimilarMinTitleLength = 3;
 export async function fetchHelpdeskRequests(query: HelpdeskRequestsQuery, signal?: AbortSignal): Promise<HelpdeskRequestPage> {
   const params = new URLSearchParams({ page: String(query.page), pageSize: String(query.pageSize) });
   for (const key of ["sort", "search", "type", "state", "scope"] as const) {
-    const value = query[key];
-    if (value) params.set(key, value);
+    for (const value of [query[key]].flat()) if (value) params.append(key, value);
   }
   return readHelpdeskRequestPage(await api.get<unknown>("/api/helpdesk/requests?" + params, { signal }));
 }

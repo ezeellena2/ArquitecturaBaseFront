@@ -28,10 +28,12 @@ describe("the list", () => {
     expect(receivedDocumentDataColumns([])).toEqual([]);
   });
 
-  it("counts the form and the person among the private filters", () => {
+  it("counts the states, the forms and the people among the private filters, and none without any chosen", () => {
     expect(hasReceivedDocumentFilters({})).toBe(false);
-    expect(hasReceivedDocumentFilters({ form: { id: receivedDocumentForms.payments, name: "Pagos de clientes" } })).toBe(true);
-    expect(hasReceivedDocumentFilters({ sender: { id: receivedDocumentIds.other, name: "Pablo Sosa" } })).toBe(true);
+    expect(hasReceivedDocumentFilters({ states: [], forms: [], senders: [] })).toBe(false);
+    expect(hasReceivedDocumentFilters({ states: ["proposed"] })).toBe(true);
+    expect(hasReceivedDocumentFilters({ forms: [{ id: receivedDocumentForms.payments, name: "Pagos de clientes" }] })).toBe(true);
+    expect(hasReceivedDocumentFilters({ senders: [{ id: receivedDocumentIds.other, name: "Pablo Sosa" }] })).toBe(true);
   });
 
   it("reads a proposed document nobody waits for as «Para revisar», and knows a photo, a PDF and a Word", () => {

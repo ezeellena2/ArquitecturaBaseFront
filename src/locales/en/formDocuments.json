@@ -12,20 +12,10 @@
     "confirmed": "Confirmed",
     "discarded": "Discarded"
   },
-  "filters": "Filters",
   "received": "Received",
   "receivedFrom": "Received from",
   "receivedTo": "Received until",
   "invalidRange": "The until date is before the from date.",
-  "chips": {
-    "search": "Search: {{text}}",
-    "receivedRange": "Received: {{from}} – {{to}}",
-    "receivedFrom": "Received from {{from}}",
-    "receivedTo": "Received until {{to}}",
-    "form": "Form: {{name}}",
-    "sender": "Sent by: {{name}}"
-  },
-  "remove": "Remove {{name}}",
   "clear": "Clear all",
   "filterAll": "All",
   "facetsTruncated": "Showing the 100 with the most documents.",

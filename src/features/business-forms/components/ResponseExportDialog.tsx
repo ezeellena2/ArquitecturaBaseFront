@@ -16,7 +16,7 @@ import {
 import { formatExactDecimal } from "@/shared/lib/decimal";
 import { CheckboxField } from "@/shared/ui/CheckboxField";
 import { DataList } from "@/shared/ui/DataList";
-import { FilterChip } from "@/shared/ui/FilterChip";
+import { FilterChip, FilterChipText } from "@/shared/ui/FilterChip";
 import { FormField } from "@/shared/ui/FormField";
 import { Picker } from "@/shared/ui/Picker";
 import { Button } from "@/shared/ui/button";
@@ -24,7 +24,7 @@ import { DisabledReason } from "@/shared/ui/DisabledReason";
 import { InfoTip } from "@/shared/ui/InfoTip";
 import { dismissNotification, notify } from "@/shared/ui/notifications";
 import type { ResponseResultColumn } from "../api/responses";
-import type { ResponseCatalogFieldSelection, ResponseColumn, ResponseQuery } from "../responses";
+import type { ResponseAppliedFilter, ResponseCatalogFieldSelection, ResponseColumn, ResponseQuery } from "../responses";
 
 /// The columns of the Excel (XL1-A): one per question with its catalog fields, a block as «Ítem» and its questions, and one per
 /// datum of the results (RE1-A), counted apart.
@@ -50,7 +50,7 @@ export function ResponseExportDialog({
   visibleResults = [],
   onClose,
   onForbidden,
-  filterLabels,
+  applied,
 }: {
   formId: string;
   prefix: string;
@@ -66,7 +66,8 @@ export function ResponseExportDialog({
   visibleResults?: readonly ResponseResultColumn[];
   onClose: () => void;
   onForbidden: () => void;
-  filterLabels: readonly string[];
+  /// What the sheet filters by, as its bar says it.
+  applied: readonly ResponseAppliedFilter[];
 }) {
   const { t, i18n } = useTranslation("forms");
   const [selection, setSelection] = useState("all");
@@ -78,9 +79,8 @@ export function ResponseExportDialog({
   const restore = useRestoreFocusOnClose();
   const count = formatExactDecimal(String(total), i18n.language) ?? String(total);
   // F2: from «Por resolver» it exports what the tab shows, which says so among the filters; that tab never shows the voided.
-  const offersVoided = !filter.state && !filter.unresolvedActions;
+  const offersVoided = !filter.states?.length && !filter.unresolvedActions;
   const voided = includeVoided && offersVoided;
-  const filters = filter.unresolvedActions ? [t("responses.unresolved"), ...filterLabels] : filterLabels;
   const allColumns = exportedColumns(columns) + resultColumns.length;
   // The visible catalog fields and data of the results come apart: each visible question counts only its own columns.
   const visibleColumns = visible.reduce((sum, column) => sum + (column.type === "group"
@@ -170,8 +170,11 @@ export function ResponseExportDialog({
             key: "filters",
             label: t("responses.exportFilters"),
             // The same chips of the sheet, without their cross: the filters are not removed here.
-            value: filters.length
-              ? <span className="flex flex-wrap gap-1.5">{filters.map(label => <FilterChip key={label}>{label}</FilterChip>)}</span>
+            value: filter.unresolvedActions || applied.length
+              ? <span className="flex flex-wrap gap-1.5">
+                {filter.unresolvedActions ? <FilterChip>{t("responses.unresolved")}</FilterChip> : null}
+                {applied.map(({ key, ...said }) => <FilterChip key={key}><FilterChipText {...said}/></FilterChip>)}
+              </span>
               : <span className="text-[var(--color-content-muted)]">{t("responses.exportNoFilters")}</span>,
           },
         ]} />

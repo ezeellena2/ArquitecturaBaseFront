@@ -7,7 +7,7 @@ import { server } from "@/test/mocks/server";
 import { renderWithProviders } from "@/test/utils/renderWithProviders";
 import { responseFormId } from "@/test/responseFixtures";
 import type { ResponseResultColumn } from "../api/responses";
-import type { ResponseColumn, ResponseQuery } from "../responses";
+import type { ResponseAppliedFilter, ResponseColumn, ResponseQuery } from "../responses";
 import { ResponseExportDialog } from "./ResponseExportDialog";
 
 vi.mock("react-oidc-context", async () => ({ ...await vi.importActual<typeof import("react-oidc-context")>("react-oidc-context"), useAuth: () => ({ isAuthenticated: true, isLoading: false, user: { access_token: "test" } }) }));
@@ -23,13 +23,13 @@ const all: ResponseQuery = { page: 1, pageSize: 20 };
 const voucher: ResponseResultColumn = { id: "arca.invoice.voucher", source: "arca.invoice", sourceName: "Emitir comprobante en ARCA", key: "voucher", label: "Comprobante", kind: "text" };
 const expires: ResponseResultColumn = { id: "arca.invoice.expiresOn", source: "arca.invoice", sourceName: "Emitir comprobante en ARCA", key: "expiresOn", label: "Vencimiento del código", kind: "date" };
 
-function Export({ filter = all, total = 2, columns = [supplier, block], visible = columns, filterLabels = [], resultColumns = [], visibleResults = resultColumns }: {
-  filter?: ResponseQuery; total?: number; columns?: readonly ResponseColumn[]; visible?: readonly ResponseColumn[]; filterLabels?: readonly string[];
+function Export({ filter = all, total = 2, columns = [supplier, block], visible = columns, applied = [], resultColumns = [], visibleResults = resultColumns }: {
+  filter?: ResponseQuery; total?: number; columns?: readonly ResponseColumn[]; visible?: readonly ResponseColumn[]; applied?: readonly ResponseAppliedFilter[];
   resultColumns?: readonly ResponseResultColumn[]; visibleResults?: readonly ResponseResultColumn[];
 }) {
   const cooldown = useCountdown(0);
   return <ResponseExportDialog formId={responseFormId} prefix="RMP" filter={filter} total={total} ready cooldown={cooldown} columns={columns} visible={visible}
-    resultColumns={resultColumns} visibleResults={visibleResults} filterLabels={filterLabels} onClose={vi.fn()} onForbidden={vi.fn()} />;
+    resultColumns={resultColumns} visibleResults={visibleResults} applied={applied} onClose={vi.fn()} onForbidden={vi.fn()} />;
 }
 
 async function show(props: Parameters<typeof Export>[0] = {}) {
@@ -64,7 +64,7 @@ async function pickColumns(dialog: HTMLElement, option: string | RegExp) {
 
 describe("ResponseExportDialog (EX1-A)", () => {
   it("reads what goes out in two columns, with the filters as the chips of the sheet without their cross", async () => {
-    const dialog = await show({ filterLabels: ["Estado: Dañado (en algún ítem de Artículos)"] });
+    const dialog = await show({ applied: [{ key: "status", label: "Estado", names: ["Dañado"], aside: "en algún ítem de Artículos" }] });
 
     expect(valueOf(dialog, "Respuestas")).toHaveTextContent("2");
     expect(valueOf(dialog, "Filtros")).toHaveTextContent("Estado: Dañado (en algún ítem de Artículos)");
@@ -165,7 +165,7 @@ describe("ResponseExportDialog (EX1-A)", () => {
   });
 
   it("does not offer the voided with a state chosen in the sheet (CW11-A)", async () => {
-    const dialog = await show({ filter: { ...all, state: "Received" } });
+    const dialog = await show({ filter: { ...all, states: ["Received"] } });
 
     expect(within(dialog).queryByRole("checkbox", { name: "Incluir las anuladas" })).not.toBeInTheDocument();
   });
@@ -188,7 +188,7 @@ describe("ResponseExportDialog (EX1-A)", () => {
   });
 
   it("puts «Por resolver» before the chips of the bar", async () => {
-    const dialog = await show({ filter: { ...all, unresolvedActions: true }, filterLabels: ["Canal: App"] });
+    const dialog = await show({ filter: { ...all, unresolvedActions: true }, applied: [{ key: "channel", label: "Canal", names: ["App"] }] });
 
     expect(valueOf(dialog, "Filtros").textContent).toBe("Por resolverCanal: App");
   });

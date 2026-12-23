@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { responseFormId, responseRecordId } from "../responseFixtures";
+import { leaveFilters, openFilters } from "./filters";
 
 const root = `/formularios/${responseFormId}/respuestas`;
 // Board RG4-A with UD4: the block in the sheet says how many items («3 ítems»), «Filtros» by any item, the quick view (D2)
@@ -16,11 +17,11 @@ for (const language of ["es", "en"] as const)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       await expect(page).toHaveScreenshot(`responses-rows-sheet-${language}-${width}.png`, { fullPage: true });
 
-      await page.getByRole("button", { name: en ? /^Filters/ : /^Filtros/ }).click();
-      await page.getByRole("button", { name: en ? "Quantity" : "Cantidad" }).click();
+      const filters = await openFilters(page);
+      await filters.getByRole("button", { name: en ? /^Quantity/ : /^Cantidad/ }).click();
       await expect(page.getByText(en ? "In any item of Items" : "En algún ítem de Artículos")).toBeVisible();
       await expect(page).toHaveScreenshot(`responses-rows-filters-${language}-${width}.png`);
-      await page.keyboard.press("Escape");
+      await leaveFilters(page);
 
       await page.goto(`/src/test/visual/index.html?screen=${root}/${responseRecordId}/completa&scenario=responses-rows&lang=${language}`);
       // VF1-A: the block reads as in the load, its table on a computer and a box per item on the phone, without actions.

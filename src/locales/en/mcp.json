@@ -6,10 +6,8 @@
   "filters": {
     "label": "Status",
     "all": "All statuses",
-    "allShort": "All",
     "active": "Active",
     "paused": "Paused",
-    "remove": "Remove {{status}} filter",
     "clear": "Clear filters"
   },
   "columns": {

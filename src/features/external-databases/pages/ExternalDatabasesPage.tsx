@@ -199,8 +199,8 @@ export function ExternalDatabasesPage() {
 
   return (
     <Page title={t("title")} actions={canManage && !phone ? <Button ref={addButton} type="button" onClick={startCreating}>{addLabel}</Button> : undefined}>
-      <div className={phone && canManage ? "pb-18" : undefined}>
-        <ExternalDatabaseFilters filters={filters} search={search ?? ""} onSearchChange={setSearch} columns={columns} sort={sort} onSortChange={setSort} phone={phone} />
+      <div>
+        <ExternalDatabaseFilters filters={filters} search={search ?? ""} onSearchChange={setSearch} columns={columns} sort={sort} onSortChange={setSort} />
         {phone && rows.length > 0 ? (
           <div className="grid gap-4">
             <ExternalDatabaseCards rows={rows} columns={columns} actions={actions} refreshing={isPlaceholderData} />

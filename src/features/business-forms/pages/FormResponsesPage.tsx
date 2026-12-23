@@ -21,7 +21,6 @@ import { Surface } from "@/shared/ui/Surface";
 import { CellText } from "@/shared/ui/CellText";
 import { DataTable, type Column } from "@/shared/ui/DataTable";
 import { Pagination } from "@/shared/ui/Pagination";
-import { SortMenu } from "@/shared/ui/SortMenu";
 import { Button } from "@/shared/ui/button";
 import { PublicWhatsAppIcon } from "@/shared/ui/icons";
 import { ForbiddenPage } from "@/shared/ui/ForbiddenPage";
@@ -36,7 +35,7 @@ import { formDashboardKeyRoot } from "../hooks/formDashboardKey";
 import { Spinner } from "@/shared/ui/Spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/Tabs";
 import { useFormPendingApprovals } from "../hooks/useFormPendingApprovals";
-import { responseCatalogFieldCellText, responseFiles, responseFilterLabels, responseHasFilters, responseColumnSortKind, responseResultColumnId, visibleResponseColumnDescriptors, visibleResponseColumns, visibleResponseResultColumns } from "../responses";
+import { responseCatalogFieldCellText, responseAppliedFilters, responseFiles, responseHasFilters, responseColumnSortKind, responseResultColumnId, visibleResponseColumnDescriptors, visibleResponseColumns, visibleResponseResultColumns } from "../responses";
 import { responseResultColumnLabel, responseResultText } from "../responseResults";
 import { isNumericType } from "../catalogValues";
 import type { ResponseRow } from "../api/responses";
@@ -223,7 +222,7 @@ export function FormResponsesPage() {
       cell: (row) => <span className="inline-flex items-center gap-1.5">{row.channel === "phone" ? <PublicWhatsAppIcon aria-hidden="true" className="size-4 shrink-0" /> : null}
         {row.channel === "app" ? t("formEntries:sheet.channels.app") : row.channel === "phone" ? t("responses.whatsapp") : "—"}</span>,
     },
-    ...(data?.hasApproval || route.query.state === "Voided" ? [{ id: "state", header: t("approvals.state"), sortable: true as const, sortKind: "state" as const, cell: (row: ResponseRow) => <Badge variant={approvalStateVariant(row.state)}>{t("approvals.states." + row.state)}</Badge> }] : []),
+    ...(data?.hasApproval || route.query.states?.includes("Voided") ? [{ id: "state", header: t("approvals.state"), sortable: true as const, sortKind: "state" as const, cell: (row: ResponseRow) => <Badge variant={approvalStateVariant(row.state)}>{t("approvals.states." + row.state)}</Badge> }] : []),
     // F2: a response with actions to resolve says so in its own column after «Estado», only when the page has one or in its tab.
     ...(view === "unresolved" || data?.records.items.some(row => row.hasUnresolvedActions === true) || sortedBy === "rules" ? [{ id: "rules", header: t("responses.rules"), sortable: true as const, sortKind: "yesNo" as const, cell: (row: ResponseRow) => row.hasUnresolvedActions === true ? <Badge variant="warning">{t("responses.unresolved")}</Badge> : "—" }] : []),
     ...(data?.records.items.some(row => row.hasPdf) ? [{ sortable: false as const, id: "pdf", header: t("detail.pdf"), cell: (row: ResponseRow) => row.hasPdf ? <IconButton label={t("detail.rowPdf", { number: row.number })} onClick={() => { rememberSheet(row.id, undefined, "pdf"); if (mobile) navigate(responseFullPath(formId, row.id, route.params.toString())); else update({ tab: "pdf" }, { pathname: "/formularios/" + formId + "/respuestas/" + row.id, replace: false }); }}><DocumentIcon className="size-4"/></IconButton> : null }] : []),
@@ -251,17 +250,12 @@ export function FormResponsesPage() {
       cell: (row: ResponseRow) => responseResultText(column.kind, row.results?.[column.id], i18n.language) ?? t("responses.resultEmpty"),
     })),
   ];
-  const appliedFilters = responseFilterLabels(route.query, data?.columns ?? [], t, i18n.language, scope.user?.timeZoneId, data?.versions, route.names);
-  // The filters are the ones «Tablero» shares (ResponseFilterBar); «Columnas» and «Ordenar por» go at the end, the order last: it
-  // takes no rows out (OT1-C). The count is at the foot.
+  // The filters are the ones «Tablero» shares (ResponseFilterBar). The count is at the foot.
   const sheet = <>
     <ResponseFilterBar formId={formId} route={route} columns={data?.columns ?? []} loaded={!!data} versions={data?.versions} hasApproval={!!data?.hasApproval}
-      zone={scope.user?.timeZoneId ?? "UTC"} trailing={<div className="flex flex-wrap items-center gap-2 max-sm:w-full sm:ml-auto">
-        <ResponseColumnsMenu columns={data?.columns ?? []} visible={visible} visibleCatalogFields={visibleCatalogFields}
-          resultColumns={data?.resultColumns} visibleResults={resultColumns}
-          onChange={(ids) => route.setColumns(data?.columns ?? [], ids, data?.resultColumns)}/>
-        <SortMenu columns={columns} sort={route.sort} onSortChange={route.setSort}/>
-      </div>}/>
+      zone={scope.user?.timeZoneId ?? "UTC"} sort={{ columns, value: route.sort, onChange: route.setSort }}
+      view={<ResponseColumnsMenu columns={data?.columns ?? []} visible={visible} visibleCatalogFields={visibleCatalogFields}
+        resultColumns={data?.resultColumns} visibleResults={resultColumns} onChange={ids => route.setColumns(data?.columns ?? [], ids, data?.resultColumns)}/>}/>
     <Surface>
       <DataTable
         columns={columns}
@@ -364,7 +358,7 @@ export function FormResponsesPage() {
             setPanel(null);
             notify({ id: `responses:export-permission:${scope.owner}:${formId}`, kind: "error", message: t("responses.exportNoPermission") });
           }}
-          filterLabels={appliedFilters.map(item => item.label)}
+          applied={responseAppliedFilters(route.query, data.columns, t, i18n.language, scope.user?.timeZoneId, data.versions, route.names)}
           onClose={() => setPanel(null)}
         />
       ) : null}

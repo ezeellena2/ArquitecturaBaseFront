@@ -19,8 +19,6 @@ import { IconButton } from "@/shared/ui/IconButton";
 import { PencilIcon, PlusIcon } from "@/shared/ui/icons";
 import { Page } from "@/shared/ui/Page";
 import { Pagination } from "@/shared/ui/Pagination";
-import { SearchInput } from "@/shared/ui/SearchInput";
-import { SortMenu } from "@/shared/ui/SortMenu";
 import { Spinner } from "@/shared/ui/Spinner";
 import { Surface } from "@/shared/ui/Surface";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
@@ -108,9 +106,8 @@ function PersonDataWorkspace({ scope }: { scope: PersonDataScope }) {
   <Surface title={t("personData.section")} help={t("personData.attributeHint")} actions={<DisabledReason reason={attributes.isSuccess && list.length >= 20 ? t("personData.limit", { count: 20 }) : null}><Button type="button" variant="outline" disabled={!attributes.isSuccess || list.length >= 20} onClick={() => setEditing("new")}><PlusIcon className="size-4" />{t("personData.addAttribute")}</Button></DisabledReason>}>
    {attributes.isPending ? <Spinner /> : attributes.error && !attributes.data ? <EmptyState embedded title={readErrorMessage(attributes.error, t)} action={<Button variant="outline" onClick={() => void attributes.refetch()}>{t("common:actions.retry")}</Button>} /> : !list.length ? <EmptyState embedded title={t("personData.noAttributes")} /> : <WideTable label={t("personData.attributesTable")}><TableHeader><TableRow>{["attribute", "state", "key", "type", "catalog", "usage", "actions"].map(key => <TableHead scope="col" key={key}>{t("personData." + key)}</TableHead>)}</TableRow></TableHeader><TableBody>{list.map(attribute => <TableRow key={attribute.id}>{/* One piece of data per column (UD5): the state and the source catalog go apart. */}<TableCell>{title(attribute)}</TableCell><TableCell>{t(attribute.isActive ? "catalogs.state.Active" : "catalogs.state.Inactive")}</TableCell><TableCell>{attribute.key}</TableCell><TableCell>{t(attribute.type === "Catalog" ? "catalogs.fields.types.catalog" : "catalogs.fields.types.text")}</TableCell><TableCell>{attribute.type === "Catalog" ? attribute.sourceCatalogName ?? "—" : "—"}</TableCell><TableCell>{usage(attribute)}</TableCell><TableCell><IconButton label={t("catalogs.editNamed", { name: title(attribute) })} size="icon-sm" onClick={() => setEditing(attribute)}><PencilIcon className="size-4" /></IconButton></TableCell></TableRow>)}</TableBody></WideTable>}
   </Surface>
-  {canReadPeople ? <Surface title={t("personData.people")} actions={summary ? <span className="text-xs text-[var(--color-content-muted)]">{summary}</span> : undefined}><FilterBar><div className="flex flex-wrap items-center gap-3"><div className="w-full sm:w-72"><SearchInput label={t("personData.searchPeople")} value={pagination.search ?? ""} onChange={pagination.setSearch} /></div>
-   {/* Last in the bar, apart from the search: it takes no rows out (OT1-C). */}
-   <SortMenu columns={columns} sort={sort} onSortChange={setSort} /></div></FilterBar>
+  {canReadPeople ? <Surface title={t("personData.people")} actions={summary ? <span className="text-xs text-[var(--color-content-muted)]">{summary}</span> : undefined}>
+   <FilterBar search={{ value: pagination.search ?? "", onChange: pagination.setSearch, label: t("personData.searchPeople") }} sort={{ columns, value: sort, onChange: setSort }} />
    <DataTable columns={columns} rows={people.data?.items ?? []} rowKey={person => person.userId} scrollLabel={t("personData.people")} isLoading={people.isPending} refreshing={people.isPlaceholderData} hasData={!!people.data}
     error={people.error ? readErrorMessage(people.error, t) : undefined} onRetry={() => void people.refetch()} emptyTitle={t("personData.noPeople")} sort={sort} onSortChange={toggleSort} />
    {people.data ? <Pagination {...people.data} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} /> : null}

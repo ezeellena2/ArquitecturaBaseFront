@@ -29,8 +29,10 @@ async function openStates(current = "Todos") {
   await userEvent.keyboard("{Enter}");
   return screen.findByRole("listbox", { name: "Estado" });
 }
+// It accepts several: the list stays open, and Escape closes it.
 async function chooseState(option: string, current?: string) {
   await userEvent.click(within(await openStates(current)).getByRole("option", { name: option }));
+  await userEvent.keyboard("{Escape}");
 }
 
 function setup({ permissions = reviewer, details = {}, list, counts }: { permissions?: string[]; details?: Record<string, ReceivedDocumentDetail>;
@@ -117,8 +119,7 @@ describe("the list", () => {
     expect(cellUnder(table, rows[2]!, "Formulario")).toHaveTextContent(/^—$/);
     expect(within(cellUnder(table, rows[1]!, "Respuesta")).getByRole("link", { name: "REC-000124" })).toHaveAttribute("href", `/formularios/${receivedDocumentForms.payments}/respuestas/0199b0c0-0000-7000-8000-000000000601`);
     const states = await openStates();
-    expect(within(states).getAllByRole("option").map(option => option.textContent)).toEqual(["Todos", "Propuestos", "Sin clasificar", "Confirmados", "Descartados"]);
-    expect(within(states).getByRole("option", { name: "Todos" })).toHaveAttribute("aria-selected", "true");
+    expect(within(states).getAllByRole("option").map(option => option.textContent)).toEqual(["Propuestos", "Sin clasificar", "Confirmados", "Descartados"]);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument());
     // Under «Formularios», with the documents that wait for someone of the team.
@@ -133,7 +134,7 @@ describe("the list", () => {
     expect(await screen.findByRole("link", { name: "Documentos recibidos (1.210)" })).toBeInTheDocument();
   }, 20_000);
 
-  it("keeps the search and the state in memory, never in the address, and asks for three digits before searching", async () => {
+  it("keeps the search and the states in memory, never in the address, and asks for three digits before searching", async () => {
     const { requests } = setup();
     const user = userEvent.setup();
     const { router } = renderRouteWithProviders("/formularios/documentos");
@@ -146,26 +147,30 @@ describe("the list", () => {
     await user.paste("0.000");
     await waitFor(() => expect(lastList(requests).search).toBe("150.000"));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.getByText("Búsqueda: 150.000")).toBeInTheDocument();
-    await chooseState("Propuestos");
-    await waitFor(() => expect(lastList(requests).state).toBe("proposed"));
+    await chooseState("Descartados");
+    await chooseState("Propuestos", "Descartados");
+    // The documents in either of them (AB-447), in the order of the list.
+    await waitFor(() => expect(lastList(requests).states).toEqual(["proposed", "discarded"]));
+    expect(screen.getByRole("button", { name: "Quitar el filtro Estado" }).parentElement).toHaveTextContent("Estado: Propuestos, Descartados");
     expect(router.state.location.search).not.toMatch(/search|state|150/);
     await user.click(screen.getByRole("button", { name: "Limpiar todo" }));
-    await waitFor(() => expect(lastList(requests)).not.toHaveProperty("state"));
+    await waitFor(() => expect(lastList(requests)).not.toHaveProperty("states"));
     expect(lastList(requests)).not.toHaveProperty("search");
   }, 20_000);
 
-  it("filters by the form and the person who sent it, with the options the page brings, in memory", async () => {
+  it("filters by the forms and the people who sent it, with the options the page brings, in memory", async () => {
     const { requests } = setup();
     const user = userEvent.setup();
     const { router } = renderRouteWithProviders("/formularios/documentos");
     await screen.findByRole("table", {}, { timeout: 10_000 });
     await user.click(screen.getByRole("button", { name: "Filtros" }));
     const form = await openPicker(user, await screen.findByRole("button", { name: "Formulario Todos" }));
-    expect(within(form).getAllByRole("option").map(option => option.textContent)).toEqual(["Todos", "Pagos de clientes", "Gastos"]);
+    expect(within(form).getAllByRole("option").map(option => option.textContent)).toEqual(["Pagos de clientes", "Gastos"]);
     await user.click(within(form).getByRole("option", { name: "Pagos de clientes" }));
-    await waitFor(() => expect(lastList(requests).definitionId).toBe(receivedDocumentForms.payments));
-    expect(await screen.findByRole("button", { name: "Formulario Pagos de clientes" })).toBeInTheDocument();
+    await user.click(within(form).getByRole("option", { name: "Gastos" }));
+    await waitFor(() => expect(lastList(requests).definitionIds).toEqual([receivedDocumentForms.payments, receivedDocumentForms.expenses]));
+    await user.keyboard("{Escape}");
+    expect(await screen.findByRole("button", { name: "Formulario Pagos de clientes, Gastos" })).toBeInTheDocument();
     // The section of the panel: the header «Mandó» of the table is a button too, because it orders (OT1-C).
     await user.click(within(screen.getByRole("dialog", { name: "Filtros" })).getByRole("button", { name: /^Mandó/ }));
     // Three people: their list has no search (DS1-A), and a letter goes to the first one that starts with it.
@@ -174,16 +179,32 @@ describe("the list", () => {
     await user.keyboard("p");
     expect(sender).toHaveAttribute("aria-activedescendant", within(sender).getByRole("option", { name: "Pablo Sosa" }).id);
     await user.keyboard("{Enter}");
-    await waitFor(() => expect(lastList(requests).senderUserId).toBe("0199b0c0-0000-7000-8000-000000000302"));
-    await user.keyboard("{Escape}");
-    expect(await screen.findByText("Formulario: Pagos de clientes")).toBeInTheDocument();
-    expect(screen.getByText("Mandó: Pablo Sosa")).toBeInTheDocument();
+    await waitFor(() => expect(lastList(requests).senderUserIds).toEqual(["0199b0c0-0000-7000-8000-000000000302"]));
+    await user.keyboard("{Escape}{Escape}");
+    const chip = await screen.findByRole("button", { name: "Quitar el filtro Formulario" });
+    expect(chip.parentElement).toHaveTextContent("Formulario: Pagos de clientes, Gastos");
+    expect(screen.getByRole("button", { name: "Quitar el filtro Mandó" }).parentElement).toHaveTextContent("Mandó: Pablo Sosa");
     expect(router.state.location.search).not.toMatch(/definition|sender|0199b0c0/);
-    await user.click(screen.getByRole("button", { name: "Quitar Formulario: Pagos de clientes" }));
-    await waitFor(() => expect(lastList(requests)).not.toHaveProperty("definitionId"));
-    expect(lastList(requests).senderUserId).toBe("0199b0c0-0000-7000-8000-000000000302");
+    await user.click(chip);
+    await waitFor(() => expect(lastList(requests)).not.toHaveProperty("definitionIds"));
+    expect(lastList(requests).senderUserIds).toEqual(["0199b0c0-0000-7000-8000-000000000302"]);
     await user.click(screen.getByRole("button", { name: "Limpiar todo" }));
-    await waitFor(() => expect(lastList(requests)).not.toHaveProperty("senderUserId"));
+    await waitFor(() => expect(lastList(requests)).not.toHaveProperty("senderUserIds"));
+  }, 20_000);
+
+  // The server's facets do not list a chosen form that another filter leaves without documents: it keeps its name and can be taken away.
+  it("keeps the name of a chosen form that the page no longer brings", async () => {
+    const { requests } = setup({ list: body => { const page = receivedDocumentsPageFixture(); return HttpResponse.json({ ...page, page: body.page, pageSize: body.pageSize,
+      facets: { ...page.facets, forms: (body.states as string[] | undefined)?.length ? [] : page.facets.forms } }); } });
+    const user = userEvent.setup();
+    renderRouteWithProviders("/formularios/documentos");
+    await screen.findByRole("table", {}, { timeout: 10_000 });
+    await user.click(screen.getByRole("button", { name: "Filtros" }));
+    await pickOption(user, await screen.findByRole("button", { name: "Formulario Todos" }), "Gastos");
+    await user.keyboard("{Escape}{Escape}");
+    await chooseState("Confirmados");
+    await waitFor(() => expect(lastList(requests)).toMatchObject({ states: ["confirmed"], definitionIds: [receivedDocumentForms.expenses] }));
+    expect(screen.getByRole("button", { name: "Quitar el filtro Formulario" }).parentElement).toHaveTextContent("Formulario: Gastos");
   }, 20_000);
 
   it("says in the filter when its list shows only the people with the most documents", async () => {
@@ -205,7 +226,7 @@ describe("the list", () => {
     const empty: Omit<ReceivedDocumentsPage, "pageSize"> = { items: [], page: 1, totalCount: 0, counts: { proposed: 0, forReview: 0, unclassified: 0, confirmed: 0, discarded: 0 },
       facets: { forms: [], senders: [], formsTruncated: false, sendersTruncated: false }, groups: [], discardedRetentionDays: 90 };
     let failing = true;
-    setup({ list: body => body.state ? HttpResponse.json({ ...empty, pageSize: body.pageSize })
+    setup({ list: body => body.states ? HttpResponse.json({ ...empty, pageSize: body.pageSize })
       : failing ? HttpResponse.json({ status: 500, traceId: "trace" }, { status: 500 }) : HttpResponse.json({ ...empty, pageSize: body.pageSize }) });
     const user = userEvent.setup();
     renderRouteWithProviders("/formularios/documentos");
@@ -214,8 +235,11 @@ describe("the list", () => {
     await user.click(screen.getByRole("button", { name: "Reintentar" }));
     expect(await screen.findByText("Todavía no llegaron documentos")).toBeInTheDocument();
     await chooseState("Confirmados");
-    expect(await screen.findByText("Ningún documento coincide")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Limpiar todo" }));
+    const nothing = await screen.findByText("Ningún documento coincide");
+    expect(nothing).toBeInTheDocument();
+    // In the bar, next to what is applied, and in the empty list.
+    expect(screen.getAllByRole("button", { name: "Limpiar todo" })).toHaveLength(2);
+    await user.click(screen.getAllByRole("button", { name: "Limpiar todo" })[1]!);
     expect(await screen.findByText("Todavía no llegaron documentos")).toBeInTheDocument();
   }, 20_000);
 
@@ -274,9 +298,9 @@ describe("the order", () => {
 
     // A private filter keeps the order, and the order keeps the filter.
     await chooseState("Propuestos");
-    await waitFor(() => expect(lastList(requests)).toMatchObject({ state: "proposed", sort: "document" }));
+    await waitFor(() => expect(lastList(requests)).toMatchObject({ states: ["proposed"], sort: "document" }));
     await userEvent.click(header("Documento"));
-    await waitFor(() => expect(lastList(requests)).toMatchObject({ state: "proposed", sort: "-document" }));
+    await waitFor(() => expect(lastList(requests)).toMatchObject({ states: ["proposed"], sort: "-document" }));
     expect(new URLSearchParams(router.state.location.search).get("sort")).toBe("-document");
     expect(router.state.location.search).not.toMatch(/state|proposed/);
   }, 20_000);

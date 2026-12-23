@@ -1012,7 +1012,6 @@
     "columnsHidden_other": "Columnas · {{count}} ocultas",
     "alwaysShown": "Siempre se ve.",
     "search": "Buscar en textos largos",
-    "filters": "Filtros",
     "clear": "Limpiar todo",
     "tabs": {
       "pending": "Por aprobar ({{count}})",
@@ -1098,8 +1097,6 @@
     "exported": "Descargamos la planilla de Excel.",
     "wait_one": "Esperá {{count}} segundo para volver a intentar.",
     "wait_other": "Esperá {{count}} segundos para volver a intentar.",
-    "remove": "Quitar filtro: {{name}}",
-    "people": "Personas",
     "photos": "Fotos de la respuesta",
     "sinceVersion": "(desde v{{version}})",
     "loadFailed": "No pudimos cargar las respuestas.",
@@ -1107,7 +1104,6 @@
     "unavailableForm": "No encontramos ese formulario o no está disponible",
     "unavailableValue": "Valor no disponible",
     "position": "{{position}} de {{count}}",
-    "anyOf": "alguna de",
     "retrying": "Reintentando…"
   },
   "rules": {

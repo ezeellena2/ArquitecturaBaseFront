@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { responseFormId } from "../responseFixtures";
 import { expectLastBarInPlot, expectNoSideScroll } from "./chartGeometry";
+import { leaveFilters, openFilters } from "./filters";
 
 // DOC7-A with the real route: «Respuestas (N) · Tablero» on the page of «Pagos de clientes», the bar and the skeleton in place
 // while the dashboard's chunk arrives, the numbers against September once «Recibida» holds October, a card per chart, a card's
@@ -10,15 +11,11 @@ const screen = encodeURIComponent(`/formularios/${responseFormId}/respuestas?vie
 
 /** «Recibida» from October 1st to 31st, the filter of the sheet that the dashboard shares, from «Filtros». */
 async function receivedInOctober(page: Page, es: boolean, phone: boolean) {
-  await page.getByRole("button", { name: es ? "Filtros" : "Filters", exact: true }).click();
-  const filters = page.getByRole("dialog", { name: es ? "Filtros" : "Filters" });
-  await expect(filters).toBeVisible();
-  if (phone) await filters.getByRole("button", { name: es ? "Recibida" : "Received", exact: true }).click();
-  await filters.getByLabel(es ? "Recibida desde" : "Received from", { exact: true }).fill("2026-10-01");
-  await filters.getByLabel(es ? "Recibida hasta" : "Received until", { exact: true }).fill("2026-10-31");
-  if (phone) await filters.getByRole("button", { name: es ? "Listo" : "Done", exact: true }).click();
-  else await page.keyboard.press("Escape");
-  await expect(filters).toBeHidden();
+  const filters = await openFilters(page);
+  if (phone) await filters.getByRole("button", { name: es ? "Recibida: Cualquier fecha" : "Received: Any date", exact: true }).click();
+  await page.getByLabel(es ? "Recibida desde" : "Received from", { exact: true }).fill("2026-10-01");
+  await page.getByLabel(es ? "Recibida hasta" : "Received until", { exact: true }).fill("2026-10-31");
+  await leaveFilters(page);
 }
 
 for (const lang of ["es", "en"] as const) for (const width of [1440, 390, 320]) {
@@ -49,7 +46,7 @@ for (const lang of ["es", "en"] as const) for (const width of [1440, 390, 320]) 
     expect(Math.abs(numbersBox.y - waitingBox.y)).toBeLessThanOrEqual(1);
     await page.evaluate(() => document.fonts.ready);
 
-    // On the phone the quick filters go behind «Filtros»; on a computer they stay in sight, as in «Respuestas».
+    // On the phone every filter goes behind one button (FV2-A); on a computer the quick ones stay in sight, as in «Respuestas».
     // «Canal» is the button of the bar of the only piece to choose (DS1-A).
     await expect(page.getByRole("button", { name: es ? "Canal Todos los canales" : "Channel All channels", exact: true })).toHaveCount(phone ? 0 : 1);
     await receivedInOctober(page, es, phone);

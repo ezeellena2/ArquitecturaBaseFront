@@ -17,10 +17,7 @@ import { ForbiddenPage } from "@/shared/ui/ForbiddenPage";
 import { PlusIcon } from "@/shared/ui/icons";
 import { Page } from "@/shared/ui/Page";
 import { Pagination } from "@/shared/ui/Pagination";
-import { Picker } from "@/shared/ui/Picker";
 import { RowActions } from "@/shared/ui/RowActions";
-import { SearchInput } from "@/shared/ui/SearchInput";
-import { SortMenu } from "@/shared/ui/SortMenu";
 import { Surface } from "@/shared/ui/Surface";
 import { formOverviewSortFields, type FormOverviewRow } from "../api/overview";
 import { approvalStateVariant } from "../approvals";
@@ -90,16 +87,15 @@ export function FormOverviewPage() {
       to: "/formularios/" + row.id + "/cargar", state: { from: "overview", list: "/formularios" + location.search } }]}/> }] : []),
   ];
   return <Page title={t("overview.title")}>
-    <FilterBar><div className="flex flex-wrap items-center gap-3"><div className="w-full sm:w-72"><SearchInput maxLength={100} label={t("overview.search")} value={pagination.search ?? ""} onChange={pagination.setSearch}/></div>{scope.canRead || scope.canDecide
-      // The state is the only piece to choose with the button of the bar (DS1-A, also the filters since 2026-11-22), without
-      // counts (FO1-A). «Con algo por aprobar» is one more option (FU4): it mixes both states.
-      ? <Picker trigger="button" label={t("overview.state")} value={pendingOnly ? "Pending" : state}
-        options={[{ id: "Active", label: t("active") }, ...(both ? [{ id: "Pending", label: t("overview.pendingOnly") }] : []), { id: "Deactivated", label: t("deactivated") }]}
-        // Choosing the one it has changes nothing: it would go back to page 1.
-        onChange={id => { if (id !== (pendingOnly ? "Pending" : state)) update({ publicationFilter: id === "Active" ? undefined : id, page: undefined }); }}/> : null}
-      {/* Last in the bar, apart from the filters: it takes no rows out (OT1-C). */}
-      <SortMenu columns={columns} sort={sort} onSortChange={pagination.setSort}/>
-    </div></FilterBar>
+    <FilterBar search={{ value: pagination.search ?? "", onChange: pagination.setSearch, label: t("overview.search"), maxLength: 100 }}
+      onClear={() => update({ search: undefined, publicationFilter: undefined, page: undefined })}
+      filters={scope.canRead || scope.canDecide ? [{
+        // «Con algo por aprobar» is one more option of the state (FU4): it mixes both.
+        key: "publicationFilter", label: t("overview.state"), usual: "Active", pinned: true, value: [pendingOnly ? "Pending" : state],
+        options: [{ id: "Active", label: t("active") }, ...(both ? [{ id: "Pending", label: t("overview.pendingOnly") }] : []), { id: "Deactivated", label: t("deactivated") }],
+        onChange: ([id]) => update({ publicationFilter: id, page: undefined }),
+      }] : []}
+      sort={{ columns, value: sort, onChange: pagination.setSort }} />
     <div className="flex flex-col gap-4">
       {!pendingOnly && state === "Active" && !!data?.filterCounts.deactivatedPending ? <Banner action={<Button variant="outline" aria-label={t("overview.viewDeactivated")} onClick={() => update({ publicationFilter: "Deactivated", page: undefined })}>{t("common:actions.view")}</Button>}>{t("overview.deactivatedPending", { count: data.filterCounts.deactivatedPending })}</Banner> : null}
       {/* Searching, filtering or paginating keeps the previous rows dimmed under a running line (board LC2-A), as does

@@ -586,7 +586,7 @@ describe("UsersPage", () => {
 
     // Con teclado y no con clic, por la descoordinación conocida de userEvent con el `pointerdown` de Radix
     // (el mismo motivo que `openMenu` en UserMenu.test.tsx).
-    const trigger = screen.getByRole("button", { name: /filtrar por rol/i });
+    const trigger = screen.getByRole("button", { name: /^Rol / });
     trigger.focus();
     await userEvent.keyboard("{Enter}");
 
@@ -605,41 +605,79 @@ describe("UsersPage", () => {
     expect(within(created).getByRole("option", { name: "Últimos 30 días" })).toBeInTheDocument();
   });
 
-  it("filters by the role chosen in its list and takes the filter out with «Cualquier rol»", async () => {
-    server.use(...listHandlers());
+  // AB-447 (2026-12-22): el rol acepta varios, cada uno con su parámetro. Con dos, viene quien tiene alguno.
+  it("filters by several roles without losing any of two quick choices, and takes the filter out when none is left", async () => {
+    const requests: URLSearchParams[] = [];
+    server.use(
+      http.get("/api/users", ({ request }) => {
+        requests.push(new URL(request.url).searchParams);
+        return HttpResponse.json(page);
+      }),
+      http.get("/api/users/filter-counts", () => HttpResponse.json(counts)),
+    );
 
-    const { router } = renderRouteWithProviders("/usuarios");
+    const { router } = renderRouteWithProviders("/usuarios?page=2&isActive=true");
     await screen.findByRole("table");
 
-    const trigger = screen.getByRole("button", { name: "Filtrar por rol Cualquier rol" });
-    trigger.focus();
+    screen.getByRole("button", { name: "Rol Cualquier rol" }).focus();
     await userEvent.keyboard("{Enter}");
-    await userEvent.click(await screen.findByRole("option", { name: "Soporte" }));
+    // «Cualquier rol» no es una opción más: alcanza con destildar.
+    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(["Admin", "Soporte", "User"]);
+    await userEvent.click(screen.getByRole("option", { name: "Soporte" }));
+    await userEvent.click(screen.getByRole("option", { name: "Admin" }));
 
-    await waitFor(() => expect(router.state.location.search).toContain("role=Soporte"));
-    expect(screen.getByRole("button", { name: "Filtrar por rol Soporte" })).toBeInTheDocument();
+    await waitFor(() => expect(requests.at(-1)?.getAll("role")).toEqual(["Soporte", "Admin"]));
+    expect(requests.at(-1)?.get("page")).toBe("1");
+    expect(requests.at(-1)?.get("isActive")).toBe("true");
+    expect(new URLSearchParams(router.state.location.search).getAll("role")).toEqual(["Soporte", "Admin"]);
+    await userEvent.keyboard("{Escape}");
+    // Se leen en el orden de la lista, en el botón y en su recuadro.
+    expect(screen.getByRole("button", { name: "Rol Admin, Soporte" })).toHaveFocus();
+    const chip = screen.getByRole("button", { name: "Quitar el filtro Rol" });
+    expect(chip.parentElement).toHaveTextContent("Rol: Admin, Soporte");
 
-    screen.getByRole("button", { name: "Filtrar por rol Soporte" }).focus();
-    await userEvent.keyboard("{Enter}");
-    await userEvent.click(await screen.findByRole("option", { name: "Cualquier rol" }));
-
+    await userEvent.click(chip);
     await waitFor(() => expect(router.state.location.search).not.toContain("role="));
-    expect(screen.getByRole("button", { name: "Filtrar por rol Cualquier rol" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Rol Cualquier rol" })).toBeInTheDocument();
+  });
+
+  it("filters from one button next to the search on the phone, and creates with the +", async () => {
+    const media = vi.spyOn(globalThis, "matchMedia").mockImplementation((query) => ({ matches: query === "(width < 640px)", media: query, onchange: null,
+      addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() }) as MediaQueryList);
+    try {
+      server.use(...adminHandlers());
+      const { router } = renderRouteWithProviders("/usuarios?role=Admin&role=Soporte&isActive=true");
+      await screen.findByRole("table");
+
+      expect(screen.queryByRole("button", { name: /^(Estado|Rol) / })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Filtros y orden, 2 aplicados" }));
+      const sheet = within(await screen.findByRole("dialog", { name: "Filtros y orden" }));
+      await userEvent.click(sheet.getByRole("button", { name: "Rol Admin, Soporte" }));
+      await userEvent.click(within(await screen.findByRole("dialog", { name: "Rol" })).getByRole("option", { name: "Admin" }));
+      await waitFor(() => expect(router.state.location.search).toBe("?role=Soporte&isActive=true&pageSize=20"));
+      await userEvent.click(within(screen.getByRole("dialog", { name: "Rol" })).getByRole("button", { name: "Listo" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+      await userEvent.click(await screen.findByRole("button", { name: "Nuevo usuario" }));
+      expect(await screen.findByRole("dialog", { name: "Nuevo usuario" })).toBeInTheDocument();
+    } finally {
+      media.mockRestore();
+    }
   });
 
   it("marks the chosen role in its menu", async () => {
-    // OE1-A (2026-11-03): la elegida sólo cambiaba a un verde casi blanco. Ahora es una opción de radio, con su tilde.
+    // OE1-A (2026-11-03): la elegida sólo cambiaba a un verde casi blanco. Ahora lleva su casilla marcada.
     server.use(...listHandlers());
 
     renderRouteWithProviders("/usuarios?role=Admin");
     await screen.findByRole("table");
 
-    const trigger = screen.getByRole("button", { name: /filtrar por rol/i });
+    const trigger = screen.getByRole("button", { name: /^Rol / });
     trigger.focus();
     await userEvent.keyboard("{Enter}");
 
     expect(await screen.findByRole("option", { name: /admin/i })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("option", { name: "Cualquier rol" })).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByRole("option", { name: "Soporte" })).toHaveAttribute("aria-selected", "false");
   });
 
   it("tells apart an empty list from one that no filter matches", async () => {

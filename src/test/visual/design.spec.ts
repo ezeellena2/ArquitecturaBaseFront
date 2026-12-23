@@ -436,23 +436,28 @@ test("reaching a control of the sticky band with the keyboard does not move the 
 test("filter menus and removable filters work with keyboard", async ({ page }) => {
   await openScreen(page, "/usuarios");
   // DS1-A: the filter keeps the button of the bar, named by the filter and what it says, and opens the list of the Picker.
-  const trigger = page.getByRole("button", { name: "Filtrar por rol Cualquier rol", exact: true });
+  const trigger = page.getByRole("button", { name: "Rol Cualquier rol", exact: true });
   await trigger.focus();
   await page.keyboard.press("Enter");
-  const list = page.getByRole("listbox", { name: "Filtrar por rol", exact: true });
+  const list = page.getByRole("listbox", { name: "Rol", exact: true });
   await expect(list).toBeVisible();
-  // OE1-A: the chosen one says so, with its tick; «Cualquier rol» goes first.
-  await expect(list.getByRole("option").first()).toHaveAccessibleName("Cualquier rol");
-  await expect(list.getByRole("option", { name: "Cualquier rol" })).toHaveAttribute("aria-selected", "true");
+  // It takes several (AB-447): «Cualquier rol» is not one of them, and marking one does not close the list.
+  await expect(list.getByRole("option", { name: "Cualquier rol" })).toHaveCount(0);
   // FO1-A: each option is its name alone, without the count, and none is off.
   const admin = list.getByRole("option", { name: "Admin", exact: true });
   await expect(admin).not.toHaveAttribute("aria-disabled", "true");
   await admin.click();
-  const remove = page.getByRole("button", { name: /Quitar.*[Rr]ol/ });
-  await expect(remove).toBeVisible();
+  await expect(admin).toHaveAttribute("aria-selected", "true");
+  await list.getByRole("option", { name: "User", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Rol Admin, User", exact: true })).toBeFocused();
+  const remove = page.getByRole("button", { name: "Quitar el filtro Rol", exact: true });
+  await expect(remove.locator("..")).toHaveText("Rol: Admin, User×");
   await remove.focus();
   await page.keyboard.press("Enter");
   await expect(remove).toHaveCount(0);
+  // The one that left had the focus: it stays in the bar.
+  await expect(page.getByRole("searchbox", { name: "Buscar por correo, nombre o número" })).toBeFocused();
 });
 
 test("settings revisit refreshes cached values after another administrator changes them", async ({ page }, testInfo) => {

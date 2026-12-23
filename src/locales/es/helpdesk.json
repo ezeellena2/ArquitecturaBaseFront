@@ -41,8 +41,6 @@
     "scope": "Pedidos",
     "mine": "Míos",
     "everyone": "De todos",
-    "remove": "Quitar el filtro {{name}}",
-    "clearAll": "Limpiar todo",
     "applied_one": "{{count}} filtro aplicado",
     "applied_other": "{{count}} filtros aplicados"
   },

@@ -21,8 +21,8 @@ import { Page } from "@/shared/ui/Page";
 import { Pagination } from "@/shared/ui/Pagination";
 import { Surface } from "@/shared/ui/Surface";
 import { dismissNotification, notify } from "@/shared/ui/notifications";
-import { fetchHelpdeskRequests, helpdeskRequestDetailsQueryKey, helpdeskRequestFilterKeys, helpdeskRequestListsQueryKey, helpdeskRequestsQueryKey,
-  refreshHelpdeskRequests } from "../api/helpdesk";
+import { fetchHelpdeskRequests, helpdeskRequestDetailsQueryKey, helpdeskRequestFilterKeys, helpdeskRequestListsQueryKey, helpdeskRequestSeveralFilterKeys,
+  helpdeskRequestsQueryKey, refreshHelpdeskRequests } from "../api/helpdesk";
 import { requestColumns } from "../columns";
 import { RequestFilterBar } from "../components/RequestFilterBar";
 import { RequestPanel } from "../components/RequestPanel";
@@ -124,7 +124,7 @@ export function HelpdeskPage() {
   const { has } = usePermissions();
   const presentation = useSystemPresentation();
   const { page, pageSize, sort, search, ready, setPage, setPageSize, setSearch, toggleSort, setSort } = usePagination(presentation.data?.defaultPageSize, true, usualSort);
-  const filters = useFilters(helpdeskRequestFilterKeys);
+  const filters = useFilters(helpdeskRequestFilterKeys, helpdeskRequestSeveralFilterKeys);
   const scope = useFilters(scopeKeys);
   const readsAll = has("helpdesk.readall");
   // A 403 of the open request takes the page away, as one of the list does.

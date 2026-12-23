@@ -234,6 +234,21 @@
     "moreRows_one": "And 1 more row",
     "moreRows_other": "And {{count}} more rows"
   },
+  "filterBar": {
+    "title": "Filters and order",
+    "filters": "Filters",
+    "more": "More filters",
+    "open_one": "{{title}}, {{count}} applied",
+    "open_other": "{{title}}, {{count}} applied",
+    "remove": "Remove the {{name}} filter",
+    "clearAll": "Clear all",
+    "clear": "Clear",
+    "view": "View",
+    "anyDate": "Any date",
+    "any": "Any",
+    "from": "from {{date}}",
+    "until": "until {{date}}"
+  },
   "filterPanel": {
     "applied": "filtered",
     "back": "Back to filters",
@@ -263,7 +278,7 @@
     "order": "Order",
     "button": "{{column}}, {{order}}",
     "current": "Sort by: {{order}}",
-    "text": { "asc": "A to Z", "desc": "Z to A", "ascPhrase": "A to Z", "descPhrase": "Z to A", "ascShort": "A to Z", "descShort": "Z to A", "ascCompact": "A to Z", "descCompact": "Z to A" },
+    "text": { "asc": "A to Z", "desc": "Z to A", "ascPhrase": "A to Z", "descPhrase": "Z to A", "ascShort": "A to Z", "descShort": "Z to A" },
     "number": { "asc": "Smallest to largest", "desc": "Largest to smallest", "ascPhrase": "smallest to largest", "descPhrase": "largest to smallest", "ascShort": "smallest first", "descShort": "largest first" },
     "date": { "asc": "Oldest to newest", "desc": "Newest to oldest", "ascPhrase": "oldest to newest", "descPhrase": "newest to oldest", "ascShort": "oldest first", "descShort": "newest first" },
     "yesNo": { "asc": "“No” first", "desc": "“Yes” first", "ascPhrase": "“No” first", "descPhrase": "“Yes” first", "ascShort": "“No” first", "descShort": "“Yes” first" },

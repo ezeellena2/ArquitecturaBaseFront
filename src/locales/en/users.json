@@ -161,21 +161,13 @@
       "inactive": "Inactive"
     },
     "role": {
-      "label": "Filter by role",
+      "label": "Role",
       "any": "Any role"
     },
     "createdWithin": {
       "any": "Any date",
       "option_one": "Last day",
       "option_other": "Last {{count}} days"
-    },
-    "more": "More filters",
-    "clearAll": "Clear all",
-    "chip": {
-      "isActive": "Status",
-      "role": "Role",
-      "createdWithinDays": "Created",
-      "remove": "Remove the {{name}} filter"
     },
     "applied_one": "{{count}} filter applied",
     "applied_other": "{{count}} filters applied"

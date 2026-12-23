@@ -84,17 +84,20 @@ describe("SortMenu, «Ordenar por» (OT1-C)", () => {
     renderWithProviders(<SortMenu columns={columns} sort="-responseCount" onSortChange={onSortChange} />);
 
     const trigger = screen.getByRole("button", { name: "Ordenar por: Respuestas, de mayor a menor" });
-    expect(trigger).toHaveClass("max-sm:w-full");
+    expect(trigger).toHaveTextContent("Respuestas, de mayor a menor");
     await userEvent.click(trigger);
     const dialog = await screen.findByRole("dialog", { name: "Ordenar por" });
     const order = within(dialog).getByRole("radiogroup", { name: "Orden" });
     expect(within(order).getByRole("radio", { name: "De mayor a menor" })).toHaveAttribute("aria-checked", "true");
-    expect(within(order).getByRole("radio", { name: "De menor a mayor" })).toHaveClass("min-h-11");
+    expect(within(order).getByRole("radio", { name: "De menor a mayor" })).toHaveClass("min-h-14");
     await userEvent.click(within(dialog).getByRole("radio", { name: "Formulario" }));
     expect(onSortChange).toHaveBeenLastCalledWith("name");
     expect(screen.getByRole("dialog", { name: "Ordenar por" })).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Cerrar" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(trigger).toHaveFocus();
+    for (const leave of ["Cerrar", "Listo"]) {
+      await userEvent.click(within(screen.getByRole("dialog", { name: "Ordenar por" })).getByRole("button", { name: leave }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      expect(trigger).toHaveFocus();
+      if (leave === "Cerrar") await userEvent.click(trigger);
+    }
   });
 });

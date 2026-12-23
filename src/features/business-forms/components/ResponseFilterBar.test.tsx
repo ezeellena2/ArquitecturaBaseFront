@@ -9,7 +9,7 @@ import { server } from "@/test/mocks/server";
 import { renderWithProviders } from "@/test/utils/renderWithProviders";
 import { responseFormId } from "@/test/responseFixtures";
 import type { ResponseColumn, ResponseQuery } from "../responses";
-import { ResponseFiltersMenu } from "./ResponseFiltersMenu";
+import { ResponseFilterBar } from "./ResponseFilterBar";
 import { ResponseExportDialog } from "./ResponseExportDialog";
 vi.mock("react-oidc-context", async () => ({ ...await vi.importActual<typeof import("react-oidc-context")>("react-oidc-context"), useAuth: () => ({ isAuthenticated: true, isLoading: false, user: { access_token: "test" } }) }));
 vi.mock("@/shared/hooks/usePrivateFormFile", async () => ({ ...await vi.importActual<typeof import("@/shared/hooks/usePrivateFormFile")>("@/shared/hooks/usePrivateFormFile"), savePrivateBlob: vi.fn() }));
@@ -43,9 +43,9 @@ function setup({ gate, permissions = ["formrecords.read"] }: { gate?: Promise<vo
   );
   return requests;
 }
-const selected: ResponseQuery = { page: 3, pageSize: 20, state: "Approved", search: "visit" };
-const menu = (query: ResponseQuery, apply = vi.fn(), names: Record<string, string> = {}) => renderWithProviders(<ResponseFiltersMenu formId={responseFormId} query={query}
-  columns={[failures, article, delivered, quantity, photo]} zone="UTC" names={names} onApply={apply}/>);
+const selected: ResponseQuery = { page: 3, pageSize: 20, states: ["Approved"], search: "visit" };
+const menu = (query: ResponseQuery, apply = vi.fn(), names: Record<string, string> = {}) => renderWithProviders(<ResponseFilterBar formId={responseFormId} route={{ query, names, setFilter: apply }}
+  columns={[failures, article, delivered, quantity, photo]} loaded hasApproval zone="UTC"/>);
 const open = async () => { await userEvent.click(screen.getByRole("button", { name: /^Filtros/ })); return within(await screen.findByRole("dialog", { name: "Filtros" })); };
 // The filter of a question is the only piece to choose (DS1-A): its button says the filter and what is chosen, and its list
 // opens with the keyboard, like the other Radix lists in the tests.
@@ -103,8 +103,9 @@ it("leaves Cargó out for whoever only completes forms and skips its options", a
   expect(requests).not.toContainEqual(expect.objectContaining({ dimension: "actor" }));
 });
 
-// Board PL2-A: a question with options is a combo that says «Todas» or the chosen one; choosing one closes it and applies at once.
-it("applies the option chosen in a question's combo at once, without counts nor text under the options", async () => {
+// Board PL2-A with AB-447: a question with options is a list of several that says «Todas» or the chosen ones; each mark applies at once
+// and leaves it open, and it keeps the responses with any of them.
+it("applies each option marked in a question at once, without counts nor text under the options", async () => {
   setup();
   const apply = vi.fn();
   menu(selected, apply);
@@ -113,23 +114,28 @@ it("applies the option chosen in a question's combo at once, without counts nor 
   expect(filterButton(panel, "Fallas")).toHaveAccessibleName("Fallas Todas");
   const list = await openCombo(panel, "Fallas");
   await list.findByRole("option", { name: "Frío" });
-  expect(list.getAllByRole("option").map(option => option.textContent)).toEqual(["Todas", "Frío", "Ruido"]);
+  expect(list.getAllByRole("option").map(option => option.textContent)).toEqual(["Frío", "Ruido"]);
   // Two options: no search in the list, and no count.
   expect(screen.queryByRole("combobox", { name: "Buscar en Fallas" })).not.toBeInTheDocument();
   expect(screen.queryByText("2 opciones")).not.toBeInTheDocument();
-  expect(list.getByRole("option", { name: "Todas" })).toHaveAttribute("aria-selected", "true");
-  expect(list.getByRole("option", { name: "Ruido" })).not.toHaveAttribute("aria-disabled");
+  await userEvent.click(list.getByRole("option", { name: "Ruido" }));
   await userEvent.click(list.getByRole("option", { name: "Frío" }));
-  expect(apply).toHaveBeenCalledWith(expect.objectContaining({ state: "Approved", search: "visit",
-    conditions: [{ fieldId: failures.fieldId, operator: "anyOf", values: [failures.options[0].id] }] }), [], { [failures.options[0].id]: "Frío" });
-  await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument());
+  const [cold, noise] = failures.options.map(option => option.id);
+  // The versions of the address are not touched: nobody gave them.
+  expect(apply.mock.calls).toEqual([
+    [expect.objectContaining({ states: ["Approved"], search: "visit", conditions: [{ fieldId: failures.fieldId, operator: "anyOf", values: [noise] }] }), undefined, { [noise]: "Ruido" }],
+    [expect.objectContaining({ states: ["Approved"], search: "visit", conditions: [{ fieldId: failures.fieldId, operator: "anyOf", values: [noise, cold] }] }), undefined, { [cold]: "Frío", [noise]: "Ruido" }],
+  ]);
+  expect(apply.mock.calls[0][0]).not.toHaveProperty("page");
+  expect(list.getByRole("option", { name: "Frío" })).toHaveAttribute("aria-selected", "true");
 });
 
-// A catalog question's column has no options: its closed combo says the name remembered when it was chosen.
-it("names the chosen catalog option in its closed combo and remembers the name of another one", async () => {
+// A catalog question's column has no options: its closed list says the names remembered when they were chosen.
+it("names the chosen catalog options in its closed list and its chip, and remembers the name of another one", async () => {
   const requests = setup();
   const apply = vi.fn();
   menu({ ...selected, conditions: [{ fieldId: article.fieldId, operator: "in", values: [bleach] }] }, apply, { [bleach]: "Lavandina 2 L" });
+  expect(screen.getByRole("button", { name: "Quitar el filtro Artículo" }).parentElement).toHaveTextContent("Artículo: Lavandina 2 L");
   const panel = await open();
   await userEvent.click(panel.getByRole("button", { name: "Artículo con filtro" }));
   expect(filterButton(panel, "Artículo")).toHaveAccessibleName("Artículo Lavandina 2 L");
@@ -137,7 +143,8 @@ it("names the chosen catalog option in its closed combo and remembers the name o
   const list = await openCombo(panel, "Artículo");
   expect(await list.findByRole("option", { name: "Lavandina 2 L" })).toHaveAttribute("aria-selected", "true");
   await userEvent.click(list.getByRole("option", { name: "Detergente 750 ml" }));
-  expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ conditions: [{ fieldId: article.fieldId, operator: "in", values: [detergent] }] }), [], { [detergent]: "Detergente 750 ml" });
+  expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ conditions: [{ fieldId: article.fieldId, operator: "in", values: [bleach, detergent] }] }), undefined,
+    { [bleach]: "Lavandina 2 L", [detergent]: "Detergente 750 ml" });
 });
 
 it("loads the label of a version filter from the address with its picker closed", async () => {
@@ -150,7 +157,7 @@ it("loads the label of a version filter from the address with its picker closed"
   expect(requests).toEqual([expect.objectContaining({ dimension: "version", page: 1 })]);
 });
 
-it("takes the filter away with Todas", async () => {
+it("takes the filter away when the last mark goes", async () => {
   setup();
   const apply = vi.fn();
   menu({ ...selected, conditions: [{ fieldId: failures.fieldId, operator: "anyOf", values: [failures.options[0].id] }] }, apply);
@@ -158,8 +165,8 @@ it("takes the filter away with Todas", async () => {
   await userEvent.click(panel.getByRole("button", { name: "Fallas con filtro" }));
   expect(filterButton(panel, "Fallas")).toHaveAccessibleName("Fallas Frío");
   const list = await openCombo(panel, "Fallas");
-  await userEvent.click(await list.findByRole("option", { name: "Todas" }));
-  expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ state: "Approved", conditions: [] }), []);
+  await userEvent.click(await list.findByRole("option", { name: "Frío" }));
+  expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ states: ["Approved"], conditions: [] }), undefined, {});
 });
 
 // With more than ten options the search goes inside the list (DS1-A) and searches among all of them in the server; meanwhile the
@@ -188,7 +195,6 @@ it("searches the options in the list's search when they are many and says Buscan
   expect(screen.queryByRole("option", { name: "Detergente 1" })).not.toBeInTheDocument();
   await act(async () => release());
   expect(await screen.findByRole("option", { name: "Lavandina 2 L" })).toBeInTheDocument();
-  expect(screen.queryByRole("option", { name: "Todas" })).not.toBeInTheDocument();
   expect(requests).toContainEqual(expect.objectContaining({ fieldId: article.fieldId, search: "lav" }));
 });
 
@@ -212,18 +218,19 @@ it("shows the first 20 options and brings the rest with «Mostrar … más», ke
   expect(screen.getByRole("combobox", { name: "Buscar en Artículo" })).toHaveFocus();
 });
 
-it("offers Sí and No without a search for a yes/no question", async () => {
-  setup();
+// Yes and no at once would be every response with an answer: it is one of two, without asking the server.
+it("offers one of Sí and No for a yes/no question", async () => {
+  const requests = setup();
   const apply = vi.fn();
   menu(selected, apply);
   const panel = await open();
   await userEvent.click(panel.getByRole("button", { name: "¿Llegó completo?" }));
   const list = await openCombo(panel, "¿Llegó completo?");
-  await list.findByRole("option", { name: "No" });
-  expect(screen.queryByRole("combobox", { name: "Buscar en ¿Llegó completo?" })).not.toBeInTheDocument();
   expect(list.getAllByRole("option").map(option => option.textContent)).toEqual(["Todas", "Sí", "No"]);
   await userEvent.click(list.getByRole("option", { name: "No" }));
-  expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ conditions: [{ fieldId: delivered.fieldId, operator: "in", values: ["false"] }] }), [], { false: "No" });
+  expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ conditions: [{ fieldId: delivered.fieldId, operator: "in", values: ["false"] }] }), undefined, undefined);
+  await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument());
+  expect(requests).toEqual([]);
 });
 
 // SP2 (2026-11-24): a filter that gets a 403 answers in its place with the embedded empty state, never the whole screen.
@@ -240,17 +247,18 @@ it("answers a 403 of a filter in its place, without drawing the whole screen ins
   expect(panel.queryByText(/esta pantalla/)).not.toBeInTheDocument();
 });
 
-it("filters by one person and one version with the same combo", async () => {
+it("filters by the people and the versions with the same list", async () => {
   setup();
   const apply = vi.fn();
   menu(selected, apply);
   const panel = await open();
   await userEvent.click(panel.getByRole("button", { name: "Cargó" }));
   await userEvent.click(await (await openCombo(panel, "Cargó")).findByRole("option", { name: "Ana Pérez" }));
-  expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ state: "Approved", actorIds: [ana] }), [], { [ana]: "Ana Pérez" });
+  expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ states: ["Approved"], actorIds: [ana] }), undefined, { [ana]: "Ana Pérez" });
+  await userEvent.keyboard("{Escape}");
   await userEvent.click(panel.getByRole("button", { name: "Versión del formulario" }));
   await userEvent.click(await (await openCombo(panel, "Versión del formulario")).findByRole("option", { name: "Versión 3" }));
-  expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ state: "Approved" }), [version3], { [version3]: "Versión 3" });
+  expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ states: ["Approved"] }), [version3], { [version3]: "Versión 3" });
 });
 
 // «Respuesta» is gone (PL2-A): each question keeps only what filters its value.
@@ -285,7 +293,23 @@ it("applies a typed number only when it is valid", async () => {
   await new Promise(resolve => setTimeout(resolve, 500));
   expect(apply).not.toHaveBeenCalled();
   await userEvent.type(panel.getByLabelText("Desde"), "{Backspace}");
-  await waitFor(() => expect(apply).toHaveBeenCalledWith(expect.objectContaining({ conditions: [{ fieldId: quantity.fieldId, operator: "gte", values: ["12.5"] }] }), []));
+  await waitFor(() => expect(apply).toHaveBeenCalledWith(expect.objectContaining({ conditions: [{ fieldId: quantity.fieldId, operator: "gte", values: ["12.5"] }] }), undefined, undefined));
+  expect(apply).toHaveBeenCalledOnce();
+});
+
+// «Listo» right after the last key does not lose what was written: leaving applies it, unless it is not a number.
+it("applies what is written when it is left before the wait ends", async () => {
+  setup();
+  const apply = vi.fn();
+  menu(selected, apply);
+  const panel = await open();
+  await userEvent.click(panel.getByRole("button", { name: "Cantidad" }));
+  await userEvent.type(panel.getByLabelText("Desde"), "200");
+  await userEvent.click(panel.getByRole("button", { name: "Recibida" }));
+  expect(apply.mock.calls).toEqual([[expect.objectContaining({ conditions: [{ fieldId: quantity.fieldId, operator: "gte", values: ["200"] }] }), undefined, undefined]]);
+  await userEvent.click(panel.getByRole("button", { name: "Cantidad" }));
+  await userEvent.type(panel.getByLabelText("Hasta"), "12x");
+  await userEvent.click(panel.getByRole("button", { name: "Recibida" }));
   expect(apply).toHaveBeenCalledOnce();
 });
 
@@ -296,32 +320,52 @@ it("takes one filter away with Quitar and the dates of Recibida apply together",
   const panel = await open();
   await userEvent.click(panel.getByRole("button", { name: "Fallas con filtro" }));
   await userEvent.click(within(panel.getByRole("region", { name: "Fallas" })).getByRole("button", { name: "Quitar" }));
-  expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ state: "Approved", conditions: [] }), []);
+  expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ states: ["Approved"], conditions: [] }), undefined, undefined);
   await userEvent.click(panel.getByRole("button", { name: "Recibida" }));
   fireEvent.change(panel.getByLabelText("Recibida desde"), { target: { value: "2026-10-20" } });
-  expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ receivedFromUtc: "2026-10-20T00:00:00.000Z", receivedToUtc: undefined }), []);
+  expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ receivedFromUtc: "2026-10-20T00:00:00.000Z", receivedToUtc: undefined }), undefined, undefined);
 });
 
-// On the phone it takes the screen: first the list and, touching one, its combo, with «‹» to go back and «Listo».
-it("on the phone shows the list first, then the combo with a way back, and Listo closes", async () => {
+// The state goes in sight with several (AB-447), in the order of the circuit whatever order they are marked in.
+it("filters by several states from the bar and says them in its chip", async () => {
+  setup();
+  const apply = vi.fn();
+  menu({ page: 1, pageSize: 20, states: ["Approved", "Rejected"] }, apply);
+  expect(screen.getByRole("button", { name: "Quitar el filtro Estado" }).parentElement).toHaveTextContent("Estado: Aprobada, Rechazada");
+  await act(async () => { screen.getByRole("button", { name: "Estado Aprobada, Rechazada" }).focus(); });
+  await userEvent.keyboard("{Enter}");
+  const list = within(await screen.findByRole("listbox", { name: "Estado" }));
+  expect(list.getAllByRole("option").map(option => option.textContent)).toEqual(["Recibida", "Por aprobar", "Aprobada", "Rechazada", "Anulada"]);
+  await userEvent.click(list.getByRole("option", { name: "Por aprobar" }));
+  expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ states: ["PendingApproval", "Approved", "Rejected"] }), undefined, undefined);
+});
+
+// On the phone the questions are rows of «Filtros» over the whole screen, each with what is chosen, and open over it (FV2-A).
+it("on the phone opens each question over the rows and goes back to them", async () => {
   vi.spyOn(globalThis, "matchMedia").mockImplementation(query => ({ matches: query === "(width < 640px)", media: query, onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() }));
   setup();
-  menu(selected);
-  const panel = await open();
-  expect(panel.queryByRole("region")).not.toBeInTheDocument();
-  await userEvent.click(panel.getByRole("button", { name: "Fallas" }));
-  expect(panel.getByRole("button", { name: "Fallas Todas" })).toBeInTheDocument();
-  await userEvent.click(panel.getByRole("button", { name: "Volver a los filtros" }));
-  expect(panel.getByRole("button", { name: "Cantidad" })).toBeInTheDocument();
-  await userEvent.click(panel.getByRole("button", { name: "Listo" }));
-  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Filtros" })).not.toBeInTheDocument());
+  const apply = vi.fn();
+  menu({ ...selected, conditions: [{ fieldId: quantity.fieldId, operator: "gte", values: ["12.5"] }] }, apply);
+  await userEvent.click(screen.getByRole("button", { name: "Filtros, 2 aplicados" }));
+  const sheet = within(await screen.findByRole("dialog", { name: "Filtros" }));
+  expect(sheet.getByRole("button", { name: "Cantidad: Desde 12,5" })).toBeInTheDocument();
+  expect(sheet.getByRole("button", { name: "Recibida: Cualquier fecha" })).toBeInTheDocument();
+
+  await userEvent.click(sheet.getByRole("button", { name: "Fallas Todas" }));
+  const list = within(await screen.findByRole("dialog", { name: "Fallas" }));
+  await userEvent.click(await list.findByRole("option", { name: "Frío" }));
+  expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ conditions: [{ fieldId: quantity.fieldId, operator: "gte", values: ["12.5"] },
+    { fieldId: failures.fieldId, operator: "anyOf", values: [failures.options[0].id] }] }), undefined, { [failures.options[0].id]: "Frío" });
+  await userEvent.click(list.getByRole("button", { name: "Volver a los filtros" }));
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Fallas" })).not.toBeInTheDocument());
+  expect(sheet.getByRole("button", { name: "Artículo Todas" })).toBeInTheDocument();
 });
 
 it("exports the same selected state without adding a state facet or another filter shape", async () => {
   setup();
   let body: unknown;
   server.use(http.post("/api/forms/definitions/:id/records/export", async ({ request }) => { body = await request.json(); return new HttpResponse(new Uint8Array([80, 75]), { headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": "attachment; filename=visits.xlsx" } }); }));
-  function Export() { const cooldown = useCountdown(0); return <ResponseExportDialog formId={responseFormId} prefix="VIS" filter={selected} total={2} ready cooldown={cooldown} columns={[]} visible={[]} filterLabels={["Estado: Aprobada"]} onClose={vi.fn()} onForbidden={vi.fn()}/>; }
+  function Export() { const cooldown = useCountdown(0); return <ResponseExportDialog formId={responseFormId} prefix="VIS" filter={selected} total={2} ready cooldown={cooldown} columns={[]} visible={[]} applied={[{ key: "state", label: "Estado", names: ["Aprobada"] }]} onClose={vi.fn()} onForbidden={vi.fn()}/>; }
   await act(async () => { renderWithProviders(<Export/>); });
   // With a state chosen, that state already says whether the voided go.
   expect(screen.queryByRole("checkbox", { name: "Incluir las anuladas" })).not.toBeInTheDocument();
@@ -336,7 +380,7 @@ it("adds the voided responses to the Excel only when they are asked for", async 
   let body: unknown;
   server.use(http.post("/api/forms/definitions/:id/records/export", async ({ request }) => { body = await request.json(); return new HttpResponse(new Uint8Array([80, 75]), { headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": "attachment; filename=visits.xlsx" } }); }));
   const all: ResponseQuery = { page: 1, pageSize: 20 };
-  function Export() { const cooldown = useCountdown(0); return <ResponseExportDialog formId={responseFormId} prefix="VIS" filter={all} total={2} ready cooldown={cooldown} columns={[]} visible={[]} filterLabels={[]} onClose={vi.fn()} onForbidden={vi.fn()}/>; }
+  function Export() { const cooldown = useCountdown(0); return <ResponseExportDialog formId={responseFormId} prefix="VIS" filter={all} total={2} ready cooldown={cooldown} columns={[]} visible={[]} applied={[]} onClose={vi.fn()} onForbidden={vi.fn()}/>; }
   await act(async () => { renderWithProviders(<Export/>); });
   const include = await screen.findByRole("checkbox", { name: "Incluir las anuladas" });
   expect(include).not.toBeChecked();
@@ -352,7 +396,7 @@ it("exports without a description, with the fixed columns in the (i) of Columnas
   let release!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });
   server.use(http.post("/api/forms/definitions/:id/records/export", async () => { await gate; return new HttpResponse(new Uint8Array([80, 75]), { headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": "attachment; filename=visits.xlsx" } }); }));
-  function Export() { const cooldown = useCountdown(0); return <ResponseExportDialog formId={responseFormId} prefix="VIS" filter={selected} total={2} ready cooldown={cooldown} columns={[]} visible={[]} filterLabels={[]} onClose={vi.fn()} onForbidden={vi.fn()}/>; }
+  function Export() { const cooldown = useCountdown(0); return <ResponseExportDialog formId={responseFormId} prefix="VIS" filter={selected} total={2} ready cooldown={cooldown} columns={[]} visible={[]} applied={[]} onClose={vi.fn()} onForbidden={vi.fn()}/>; }
   await act(async () => { renderWithProviders(<Export/>); });
   const dialog = await screen.findByRole("dialog", { name: "Exportar respuestas a Excel" });
   expect(dialog).not.toHaveAccessibleDescription();

@@ -6,10 +6,8 @@
   "filters": {
     "label": "Estado",
     "all": "Todos los estados",
-    "allShort": "Todos",
     "active": "Activas",
     "paused": "Pausadas",
-    "remove": "Quitar filtro {{status}}",
     "clear": "Limpiar filtros"
   },
   "columns": {

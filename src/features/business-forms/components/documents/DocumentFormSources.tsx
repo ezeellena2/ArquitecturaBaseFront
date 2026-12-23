@@ -10,7 +10,6 @@ import { DataTable, type Column } from "@/shared/ui/DataTable";
 import { DocumentViewer } from "@/shared/ui/DocumentViewer";
 import { FilterBar } from "@/shared/ui/FilterBar";
 import { DocumentIcon, FileIcon, ImageIcon } from "@/shared/ui/icons";
-import { SortMenu } from "@/shared/ui/SortMenu";
 import { Surface } from "@/shared/ui/Surface";
 import type { ReceivedDocument } from "../../api/receivedDocuments";
 import { receivedDocumentForbidden, useReceivedDocumentFile, useReceivedDocumentReadWait } from "../../hooks/useReceivedDocuments";
@@ -61,8 +60,7 @@ export function DocumentFormSources({ documents, zone, onDenied }: { documents: 
       <DocumentViewer key={shown.id} name={shown.file.name} mediaType={shown.file.mediaType} blob={file.data} loading={file.isPending} failed={file.isError}
         onRetry={() => void file.refetch()} retryReason={fileWait} />
     </div> : null}
-    {/* No filters here: only «Ordenar por», over the table (OT1-C). */}
-    <FilterBar><div className="flex flex-wrap items-center gap-3"><SortMenu columns={columns} sort={sort} onSortChange={next => update({ sort: next })} /></div></FilterBar>
+    <FilterBar sort={{ columns, value: sort, onChange: next => update({ sort: next }) }} />
     <DataTable columns={columns} rows={rows} rowKey={document => document.id} selectedRowKey={shown?.id} onRowClick={document => setChosen(document.id)}
       sort={sort} onSortChange={(field, kind) => update({ sort: toggledSort(sort, field, kind) })} emptyTitle={t("formProposal.noDocuments")} />
   </Surface>;

@@ -1372,9 +1372,12 @@ it("filters multi choices through anyOf while keeping their column unsortable", 
   await openFacet(dialog, "Fallas");
   await userEvent.click(await screen.findByRole("option", { name: "Frío" }));
   await waitFor(() => expect(requests).toContainEqual(expect.objectContaining({ conditions: [{ fieldId: single.fieldId, operator: "anyOf", values: [options[0]!.id] }] })));
-  await userEvent.keyboard("{Escape}");
+  // The list stays open: with another one, the responses with either of them (AB-447).
+  await userEvent.click(screen.getByRole("option", { name: "Ruido" }));
+  await waitFor(() => expect(requests).toContainEqual(expect.objectContaining({ conditions: [{ fieldId: single.fieldId, operator: "anyOf", values: options.map(option => option.id) }] })));
+  await userEvent.keyboard("{Escape}{Escape}");
   expect(screen.getByRole("button", { name: "Filtros 1" })).toBeInTheDocument();
-  expect(await screen.findByText("Fallas: alguna de Frío", { exact: true })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Quitar el filtro Fallas" }).parentElement).toHaveTextContent("Fallas: Frío, Ruido");
   expect(requests.every(body => (body as { sortFieldId?: string }).sortFieldId !== single.fieldId)).toBe(true);
 });
 
@@ -1395,8 +1398,8 @@ it("names a catalog option in its chip and in its closed combo", async () => {
   const dialog = await openFilters("Artículo");
   await openFacet(dialog, "Artículo");
   await userEvent.click(await screen.findByRole("option", { name: "Lavandina 2 L" }));
-  expect(await screen.findByText("Artículo: Lavandina 2 L", { exact: true })).toBeInTheDocument();
-  await userEvent.keyboard("{Escape}");
+  await userEvent.keyboard("{Escape}{Escape}");
+  expect((await screen.findByRole("button", { name: "Quitar el filtro Artículo" })).parentElement).toHaveTextContent("Artículo: Lavandina 2 L");
   const reopened = await openFilters("Artículo con filtro");
   expect(within(reopened).getByRole("button", { name: "Artículo Lavandina 2 L" })).toBeInTheDocument();
 });
@@ -1460,7 +1463,7 @@ it("shows who loaded and the channel, and filters by the app channel without put
   await waitFor(() => expect(within(table).queryByRole("link", { name: "TEST-000001" })).not.toBeInTheDocument());
   expect(screen.getByRole("button", { name: "Canal App" })).toBeInTheDocument();
   expect(router.state.location.search).not.toContain("App");
-  await userEvent.click(screen.getByRole("button", { name: "Quitar filtro: Canal: App" }));
+  await userEvent.click(screen.getByRole("button", { name: "Quitar el filtro Canal" }));
   await waitFor(() => expect(bodies.at(-1)?.enteredInApp).toBeUndefined());
   expect(screen.getByRole("button", { name: "Canal Todos los canales" })).toBeInTheDocument();
 });
@@ -1535,9 +1538,8 @@ describe("response sheet waits and empty states", () => {
     expect(await screen.findByRole("heading", { name: "Ninguna respuesta coincide" })).toBeVisible();
     expect(screen.queryByText(/Cambiá o limpiá/)).not.toBeInTheDocument();
     // «Limpiar todo» of the empty state clears the private filter, which would otherwise stay for this form.
-    const clear = screen.getAllByRole("button", { name: "Limpiar todo" });
-    expect(clear).toHaveLength(2);
-    await userEvent.click(clear[1]);
+    // The bar has none: its box says the search and takes it away.
+    await userEvent.click(screen.getByRole("button", { name: "Limpiar todo" }));
     expect(await screen.findByRole("link", { name: "TEST-000002" })).toBeInTheDocument();
   });
 });

@@ -167,9 +167,9 @@ export interface ReceivedDocumentsQuery {
   /** "field" or "-field", one of `receivedDocumentSortFields`. */
   sort?: string;
   search?: string;
-  definitionId?: string;
-  senderUserId?: string;
-  state?: ReceivedDocumentFilterState;
+  definitionIds?: readonly string[];
+  senderUserIds?: readonly string[];
+  states?: readonly ReceivedDocumentFilterState[];
   receivedFromUtc?: string;
   receivedToUtc?: string;
 }
@@ -192,7 +192,7 @@ const path = (id: string) => `/api/forms/documents/${formId(id)}`;
 
 // Private: the search carries amounts and CUIT, so the list is asked with a body and everything is read without the browser's cache.
 export async function fetchReceivedDocuments(query: ReceivedDocumentsQuery, signal?: AbortSignal): Promise<ReceivedDocumentsPage> {
-  const body = Object.fromEntries(Object.entries(query).filter(([, entry]) => entry !== undefined && entry !== ""));
+  const body = Object.fromEntries(Object.entries(query).filter(([, entry]) => entry !== undefined && entry !== "" && !(Array.isArray(entry) && entry.length === 0)));
   const result = readReceivedDocuments(await api.post<unknown>("/api/forms/documents/search", body, { signal, cache: "no-store" }));
   if (result.page !== query.page || result.pageSize !== query.pageSize) throw new UnsupportedFormResponse();
   return result;

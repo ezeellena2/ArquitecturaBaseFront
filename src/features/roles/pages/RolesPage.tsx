@@ -6,7 +6,6 @@ import { notify } from "@/shared/ui/notifications";
 import { fetchPagedRoles, deleteRole } from "../api/roles";
 import { roleActionErrorMessage } from "../errors";
 import { isAdminRole } from "../lib/systemRoles";
-import { Can } from "@/auth/Can";
 import { usePermissions } from "@/auth/usePermissions";
 import { ForbiddenPage } from "@/shared/ui/ForbiddenPage";
 import { ApiError } from "@/shared/api/ApiError";
@@ -14,13 +13,14 @@ import { invalidateRoleCatalogs, rolesQueryKey, type RoleListItem } from "@/shar
 import { Button } from "@/shared/ui/button";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 import { DataTable, type Column } from "@/shared/ui/DataTable";
+import { Fab } from "@/shared/ui/Fab";
 import { FilterBar } from "@/shared/ui/FilterBar";
 import { EyeIcon, PencilIcon,  TrashIcon } from "@/shared/ui/icons";
 import { RowActions } from "@/shared/ui/RowActions";
-import { SortMenu } from "@/shared/ui/SortMenu";
 import { Surface } from "@/shared/ui/Surface";
 import { Page } from "@/shared/ui/Page";
 import { Pagination } from "@/shared/ui/Pagination";
+import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { usePagination } from "@/shared/hooks/usePagination";
 import { useSystemPresentation } from "@/shared/api/presentation";
 import { formatNumber } from "@/shared/lib/numberFormat";
@@ -44,6 +44,7 @@ export function RolesPage() {
   const [deletingRole, setDeletingRole] = useState<RoleListItem | undefined>();
 
   const canManage = has("roles.manage");
+  const phone = useMediaQuery("(width < 640px)");
 
   // `keepPreviousData`: al ordenar o paginar, las filas anteriores quedan a la vista, atenuadas, mientras llegan las nuevas.
   const { data, error, isLoading, isPlaceholderData, refetch } = useQuery({
@@ -125,18 +126,14 @@ export function RolesPage() {
   return (
     <Page
       title={t("title")}
-      actions={
-        <Can permission="roles.manage">
-          <Button asChild>
-            <Link to="/roles/nuevo">{t("actions.new")}</Link>
-          </Button>
-        </Can>
-      }
+      // En el celular crear es el + redondo (2026-12-07), sobre el listado.
+      actions={canManage && !phone ? (
+        <Button asChild>
+          <Link to="/roles/nuevo">{t("actions.new")}</Link>
+        </Button>
+      ) : undefined}
     >
-      {/* Sin filtros: la barra lleva sólo «Ordenar por» (OT1-C). */}
-      <FilterBar>
-        <SortMenu columns={columns} sort={sort ?? usualSort} onSortChange={setSort} />
-      </FilterBar>
+      <FilterBar sort={{ columns, value: sort ?? usualSort, onChange: setSort }} />
 
       {/* Sin padding y con `overflow-hidden`: la banda del encabezado llega a los bordes de la caja y se
           recorta con su radio. Con padding, la tabla flota adentro y la banda deja de ser la cabecera de la
@@ -158,6 +155,8 @@ export function RolesPage() {
         />
         {data ? <Pagination {...data} onPageChange={setPage} onPageSizeChange={setPageSize} /> : null}
       </Surface>
+
+      {canManage && phone ? <Fab label={t("actions.new")} to="/roles/nuevo" /> : null}
 
       {deletingRole ? (
         <ConfirmDialog

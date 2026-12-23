@@ -167,6 +167,54 @@ describe("Picker", () => {
     expect(screen.getByRole("button", { name: "Roles Admin" })).toBeInTheDocument();
   });
 
+  // The owner may take a moment to follow, such as the address of a listing, which redraws the whole screen (AB-447).
+  it("remembers its marks while it is open, so a quick second choice does not lose the first", async () => {
+    const asked: string[][] = [];
+    renderWithProviders(<Picker label="Rol" trigger="button" multiple options={roles} value={[]} onChange={ids => asked.push(ids)} placeholder="Cualquier rol"/>);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: "Rol Cualquier rol" }));
+    await user.click(await screen.findByRole("option", { name: "Admin" }));
+    await user.click(screen.getByRole("option", { name: "User" }));
+
+    expect(asked).toEqual([["admin"], ["admin", "user"]]);
+    expect(screen.getByRole("option", { name: "Admin" })).toHaveAttribute("aria-selected", "true");
+    await user.click(screen.getByRole("option", { name: "Admin" }));
+    expect(asked.at(-1)).toEqual(["user"]);
+  });
+
+  it("takes what its owner answers over its marks while it is open", async () => {
+    function Capped() {
+      const [value, setValue] = useState<string[]>([]);
+      return <Picker label="Rol" multiple options={roles} value={value} onChange={ids => setValue(ids.slice(-1))} placeholder="Sin roles"/>;
+    }
+    renderWithProviders(<Capped/>);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: "Rol Sin roles" }));
+    await user.click(await screen.findByRole("option", { name: "Admin" }));
+    await user.click(screen.getByRole("option", { name: "User" }));
+
+    expect(screen.getByRole("option", { name: "Admin" })).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByRole("option", { name: "User" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  // jsdom does not lay out: each letter counts as seven pixels, and the button of a bar takes up to 240.
+  it.each([
+    [["admin", "administrative", "no-chats", "branch", "help", "user"], "Admin, Administrativo y 4 más"],
+    [["admin", "help", "user"], "Admin, Mesa de ayuda, User"],
+    [["no-chats", "branch", "help"], "Asistente sin chats y 2 más"],
+  ])("says in the button of a bar up to three, or the first two and how many more, and never cuts the rest (%#)", (value, text) => {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) { return new DOMRect(0, 0, (this.textContent ?? "").length * 7, 20); });
+    renderWithProviders(<Picker label="Rol" trigger="button" multiple options={roles} value={value} onChange={() => {}} placeholder="Cualquier rol"/>);
+
+    // The reader hears them all.
+    const names = roles.filter(role => value.includes(role.id)).map(role => role.label).join(", ");
+    const button = screen.getByRole("button", { name: "Rol " + names });
+    expect([...button.querySelectorAll('[aria-hidden="true"]')].map(part => part.textContent).join("")).toBe(text);
+    vi.mocked(Element.prototype.getBoundingClientRect).mockRestore();
+  });
+
   it("reads the grey line of an option as its description", async () => {
     renderWithProviders(<Roles/>);
     const { list } = await openList(/^Roles/);

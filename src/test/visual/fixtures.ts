@@ -166,7 +166,9 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
       { code: "settings.manage", name: english ? "Manage settings" : "Administrar la configuración", description: english ? "Registration and general preferences." : "El modo de registro y los ajustes generales.", includes: [] },
     ] },
   ];
-  const counts: UserFilterCounts = { roles: ["Admin", "User"], createdWithin: [7, 30] };
+  // «users-filters» (AB-447): enough roles for a list of several with long names, whose listing answers each filter.
+  const counts: UserFilterCounts = { roles: scenario === "users-filters" ? english ? ["Admin", "Administrative", "Branch manager", "Help desk", "Purchasing", "Warehouse and logistics", "User"]
+    : ["Admin", "Administrativo", "Compras", "Depósito y logística", "Encargado de sucursal", "Mesa de ayuda", "User"] : ["Admin", "User"], createdWithin: [7, 30] };
   // ME2: the scenes of a brand show the shell with a generic logo, accent and font (the others keep the band empty, as before).
   const brandScenario = scenario?.startsWith("brand") ?? false;
   let settings: SystemSettings = { appearance: scenario === "dark-palette" ? { primaryColor: "#FFFF00", menuColor: "#FFFFFF", headerColor: "#000000", alternateRowColor: "#000000", menuAccentColor: "#000000", font: "public-sans", overrides: {} }
@@ -502,6 +504,10 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
     if (path === "/api/users") {
       if (scenario === "loading") return new Promise<Response>(() => {});
       if (scenario === "error") return json({ status: 500, detail: "No pudimos cargar los usuarios.", traceId: "visual-trace" }, 500);
+      if (scenario === "users-filters") {
+        const asked = new URL(request.url).searchParams, isActive = asked.get("isActive"), chosen = asked.getAll("role");
+        return json(pageOf(users.filter(user => (isActive === null || String(user.isActive) === isActive) && (chosen.length === 0 || user.roles.some(role => chosen.includes(role))))));
+      }
       return json(pageOf(scenario === "empty" ? [] : users));
     }
     if (path.startsWith("/api/users/")) {

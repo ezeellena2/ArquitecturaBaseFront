@@ -16,7 +16,6 @@ import { UserFormDialog } from "../components/UserFormDialog";
 import { UserEditDialog } from "../components/UserEditDialog";
 import { userActionErrorMessage } from "../errors";
 import { userIdentifier } from "../identity";
-import { Can } from "@/auth/Can";
 import { useCurrentUser } from "@/auth/useCurrentUser";
 import { usePermissions } from "@/auth/usePermissions";
 import { ForbiddenPage } from "@/shared/ui/ForbiddenPage";
@@ -30,9 +29,11 @@ import { DataTable } from "@/shared/ui/DataTable";
 import { Surface } from "@/shared/ui/Surface";
 import { Page } from "@/shared/ui/Page";
 import { Pagination } from "@/shared/ui/Pagination";
-import { userFilterKeys } from "../api/users";
+import { userFilterKeys, userSeveralFilterKeys } from "../api/users";
 import { UsersFilterBar } from "../components/UsersFilterBar";
 import { useFilters } from "@/shared/hooks/useFilters";
+import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
+import { Fab } from "@/shared/ui/Fab";
 
 /// Sin un orden elegido, el backend lista primero las cuentas más nuevas: es una columna, así que su flecha se ve y el primer
 /// toque en «Creado» la invierte (OT1-C).
@@ -57,13 +58,14 @@ export function UsersPage() {
     presentation.isPending,
     usualSort,
   );
-  const filters = useFilters(userFilterKeys);
+  const filters = useFilters(userFilterKeys, userSeveralFilterKeys);
 
   const [isCreating, setIsCreating] = useState(false);
   const [editingUser, setEditingUser] = useState<UserListItem | undefined>();
   const [confirmation, setConfirmation] = useState<PendingConfirmation | undefined>();
 
   const canManage = has("users.manage");
+  const phone = useMediaQuery("(width < 640px)");
   // La búsqueda cuenta como filtro para el vacío: "ninguno coincide" tiene que aparecer igual si lo único
   // puesto es el buscador, y el botón de limpiar también lo tiene que sacar.
   const appliedCount = filters.active.length + (search ? 1 : 0);
@@ -135,13 +137,12 @@ export function UsersPage() {
   return (
     <Page
       title={t("title")}
-      actions={
-        <Can permission="users.manage">
-          <Button type="button" onClick={() => setIsCreating(true)}>
-            {t("actions.new")}
-          </Button>
-        </Can>
-      }
+      // En el celular crear es el + redondo (2026-12-07), sobre el listado.
+      actions={canManage && !phone ? (
+        <Button type="button" onClick={() => setIsCreating(true)}>
+          {t("actions.new")}
+        </Button>
+      ) : undefined}
     >
       <UsersFilterBar
         filters={filters}
@@ -195,6 +196,8 @@ export function UsersPage() {
           />
         ) : null}
       </Surface>
+
+      {canManage && phone ? <Fab label={t("actions.new")} onClick={() => setIsCreating(true)} /> : null}
 
       {isCreating ? <UserFormDialog onClose={() => setIsCreating(false)} /> : null}
 

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   normalizeResponseQuery,
-  responseFilterLabels,
+  receivedRangeNames,
+  responseAppliedFilters,
+  responseHasFilters,
   ruleConditionSummaries,
   receivedDateBoundary,
   replaceResponseCondition,
@@ -125,25 +127,32 @@ describe("response filters", () => {
 
 it("describes the applied values without exposing option IDs", () => {
   const column: ResponseColumn = { fieldId: "choice", type: "choice", label: "Mode", options: [{ id: "private-choice", label: "Visit" }], introducedInVersion: 1 };
-  expect(responseFilterLabels({ page: 1, pageSize: 20, conditions: [{ fieldId: "choice", operator: "in", values: ["private-choice"] }], search: "Notes" }, [column], key => key, "es")).toEqual([{ key: "choice", label: "Mode: Visit" }, { key: "search", label: "responses.search: Notes" }]);
+  expect(responseAppliedFilters({ page: 1, pageSize: 20, conditions: [{ fieldId: "choice", operator: "in", values: ["private-choice"] }], search: "Notes" }, [column], key => key, "es")).toEqual([{ key: "search", label: "responses.search", names: ["Notes"] }, { key: "choice", label: "Mode", names: ["Visit"] }]);
 });
 
 // PL2-A: the column of a catalog question has no options, so its chip, like «Cargó», uses the name remembered when it was chosen.
 it("describes a catalog option and the person with the names remembered when they were chosen", () => {
   const column: ResponseColumn = { fieldId: "article", type: "choice", label: "Artículo", options: [], introducedInVersion: 1 };
   const query = { page: 1, pageSize: 20, conditions: [{ fieldId: "article", operator: "in", values: ["bleach"] }], actorIds: ["ana"], versionIds: ["v3"] };
-  expect(responseFilterLabels(query, [column], key => key, "es", "UTC", [{ id: "v3", number: 3 }], { bleach: "Lavandina 2 L", ana: "Ana Pérez" })).toEqual([
-    { key: "article", label: "Artículo: Lavandina 2 L" },
-    { key: "actor", label: "responses.actor: Ana Pérez" },
-    { key: "version", label: "responses.version: 3" },
+  expect(responseAppliedFilters(query, [column], key => key, "es", "UTC", [{ id: "v3", number: 3 }], { bleach: "Lavandina 2 L", ana: "Ana Pérez" })).toEqual([
+    { key: "article", label: "Artículo", names: ["Lavandina 2 L"] },
+    { key: "actor", label: "responses.actor", names: ["Ana Pérez"] },
+    { key: "version", label: "responses.version", names: ["3"] },
   ]);
 });
 
 it("describes decimal and date conditions and the received range with the shared format", () => {
   const columns: ResponseColumn[] = [{ fieldId: "amount", type: "decimal", label: "Amount", options: [], introducedInVersion: 1 }, { fieldId: "visit", type: "date", label: "Visit", options: [], introducedInVersion: 1 }];
   const conditions = [{ fieldId: "amount", operator: "gte", values: ["1500.5"] }, { fieldId: "visit", operator: "lte", values: ["2027-03-15"] }];
-  expect(responseFilterLabels({ page: 1, pageSize: 20, conditions }, columns, key => key, "es")).toEqual([{ key: "amount", label: "Amount: responses.from 1.500,5" }, { key: "visit", label: "Visit: responses.to 15/03/2027" }]);
-  expect(responseFilterLabels({ page: 1, pageSize: 20, receivedFromUtc: "2026-10-16T03:00:00.000Z" }, [], key => key, "es", "America/Argentina/Buenos_Aires")).toEqual([{ key: "received", label: "responses.received · 16/10/2026 – …" }]);
+  expect(responseAppliedFilters({ page: 1, pageSize: 20, conditions }, columns, key => key, "es")).toEqual([{ key: "amount", label: "Amount", names: ["responses.from 1.500,5"] }, { key: "visit", label: "Visit", names: ["responses.to 15/03/2027"] }]);
+  // Two limits of one question are one text, and not two options that its chip could shorten.
+  expect(responseAppliedFilters({ page: 1, pageSize: 20, conditions: [conditions[0], { ...conditions[0], operator: "lte", values: ["2000"] }] }, columns, key => key, "es")[0].names)
+    .toEqual(["responses.from 1.500,5 · responses.to 2.000"]);
+  const received = (fromUtc?: string, toUtc?: string) => receivedRangeNames(fromUtc, toUtc, "America/Argentina/Buenos_Aires", (key, options) => key + " " + String(options?.date), "es");
+  expect(received("2026-10-16T03:00:00.000Z")).toEqual(["common:filterBar.from 16/10/2026"]);
+  expect(received(undefined, "2026-10-21T03:00:00.000Z")).toEqual(["common:filterBar.until 20/10/2026"]);
+  expect(received("2026-10-16T03:00:00.000Z", "2026-10-21T03:00:00.000Z")).toEqual(["16/10/2026 – 20/10/2026"]);
+  expect(received()).toEqual([]);
 });
 
 // EX2-A: a question of the block says its block at the end, with the words of the «Filtros» panel, in the chips and in the export.
@@ -159,43 +168,44 @@ it("ends the filter of a question of the block with the block it belongs to, aft
     { fieldId: "supplier", operator: "contains", values: ["Norte"] },
   ];
 
-  expect(responseFilterLabels({ page: 1, pageSize: 20, conditions }, [supplier, block], t, "es").map(item => item.label)).toEqual([
-    "Estado: Dañado, Bueno (en algún ítem de Artículos)",
-    "Cantidad: desde 100 (en algún ítem de Artículos)",
-    "Proveedor: responses.contains Norte",
+  expect(responseAppliedFilters({ page: 1, pageSize: 20, conditions }, [supplier, block], t, "es")).toEqual([
+    { key: "status", label: "Estado", names: ["Dañado", "Bueno"], aside: "en algún ítem de Artículos" },
+    { key: "quantity", label: "Cantidad", names: ["desde 100"], aside: "en algún ítem de Artículos" },
+    { key: "supplier", label: "Proveedor", names: ["responses.contains Norte"] },
   ]);
 });
 
 it("describes a decimal condition typed with a comma, a plus sign or leading zeros like its canonical value", () => {
   const columns: ResponseColumn[] = [{ fieldId: "amount", type: "decimal", label: "Amount", options: [], introducedInVersion: 1 }];
-  const label = (value: string) => responseFilterLabels({ page: 1, pageSize: 20, conditions: [{ fieldId: "amount", operator: "gte", values: [value] }] }, columns, key => key, "es")[0].label;
-  expect(label(" 1500,5 ")).toBe("Amount: responses.from 1.500,5");
-  expect(label("+1500")).toBe("Amount: responses.from 1.500");
-  expect(label("-01500,50")).toBe("Amount: responses.from -1.500,50");
-  expect(label("1500.5")).toBe("Amount: responses.from 1.500,5");
-  expect(label("12,")).toBe("Amount: responses.from 12,");
+  const label = (value: string) => responseAppliedFilters({ page: 1, pageSize: 20, conditions: [{ fieldId: "amount", operator: "gte", values: [value] }] }, columns, key => key, "es")[0].names[0];
+  expect(label(" 1500,5 ")).toBe("responses.from 1.500,5");
+  expect(label("+1500")).toBe("responses.from 1.500");
+  expect(label("-01500,50")).toBe("responses.from -1.500,50");
+  expect(label("1500.5")).toBe("responses.from 1.500,5");
+  expect(label("12,")).toBe("responses.from 12,");
 });
 
 it("describes a yes/no condition with the shared yes and no labels", () => {
   const column: ResponseColumn = { fieldId: "paid", type: "boolean", label: "Paid", options: [], introducedInVersion: 1 };
-  expect(responseFilterLabels({ page: 1, pageSize: 20, conditions: [{ fieldId: "paid", operator: "in", values: ["true", "false"] }] }, [column], key => key, "es")).toEqual([{ key: "paid", label: "Paid: responses.yes, responses.no" }]);
+  expect(responseAppliedFilters({ page: 1, pageSize: 20, conditions: [{ fieldId: "paid", operator: "in", values: ["true", "false"] }] }, [column], key => key, "es")).toEqual([{ key: "paid", label: "Paid", names: ["responses.yes", "responses.no"] }]);
 });
 
 
 
-it.each(["Received", "PendingApproval", "Approved", "Rejected"] as const)("keeps the private %s state filter during normalization and describes it with static translations", state => {
-  const query = normalizeResponseQuery({ page: 1, pageSize: 20, state, search: "  visit  " }, []);
-  expect(query).toMatchObject({ state, search: "visit" });
-  expect(responseFilterLabels(query!, [], key => key, "es")).toEqual([
-    { key: "state", label: "approvals.state: approvals.states." + state },
-    { key: "search", label: "responses.search: visit" },
+it("keeps the private states during normalization and describes them in the order of the circuit", () => {
+  const query = normalizeResponseQuery({ page: 1, pageSize: 20, states: ["Voided", "Received", "Approved"], search: "  visit  " }, []);
+  expect(query).toMatchObject({ states: ["Voided", "Received", "Approved"], search: "visit" });
+  expect(responseHasFilters({ page: 1, pageSize: 20, states: ["Received"] })).toBe(true);
+  expect(responseAppliedFilters(query!, [], key => key, "es")).toEqual([
+    { key: "search", label: "responses.search", names: ["visit"] },
+    { key: "state", label: "approvals.state", names: ["approvals.states.Received", "approvals.states.Approved", "approvals.states.Voided"] },
   ]);
 });
-it("treats null or absent response state as no applied state filter", () => {
-  const query = { page: 1, pageSize: 20, state: null };
-  expect(normalizeResponseQuery(query, [])?.state).toBeNull();
-  expect(responseFilterLabels(query, [], key => key, "es")).toEqual([]);
-  expect(responseFilterLabels({ page: 1, pageSize: 20 }, [], key => key, "es")).toEqual([]);
+it("treats empty or absent response states as no applied state filter", () => {
+  for (const query of [{ page: 1, pageSize: 20, states: [] }, { page: 1, pageSize: 20 }]) {
+    expect(responseAppliedFilters(query, [], key => key, "es")).toEqual([]);
+    expect(responseHasFilters(query)).toBe(false);
+  }
 });
 
 
@@ -257,8 +267,7 @@ it("keeps option arrays out of file readers and formats multi-choice filter labe
   expect(selectedResponseChoices({ ...multiple, type: "document", value: [file] })).toEqual([]);
   const column: ResponseColumn = { fieldId: "faults", type: "multiChoice", label: "Faults", options: [{ id: "cold", label: "Cold" }, { id: "noise", label: "Noise" }], introducedInVersion: 1 };
   const query = { page: 1, pageSize: 20, conditions: [{ fieldId: "faults", operator: "anyOf", values: ["noise", "cold"] }] };
-  expect(responseFilterLabels(query, [column], key => key, "es")[0].label).toBe("Faults: responses.anyOf Noise, Cold");
-  expect(responseFilterLabels(query, [column], key => key, "es")[0].label).not.toMatch(/noise|cold/);
+  expect(responseAppliedFilters(query, [column], key => key, "es")).toEqual([{ key: "faults", label: "Faults", names: ["Noise", "Cold"] }]);
 });
 
 // TL2-A: a rule reads «Cantidad desde 50», with the question and the value apart so each can be bold.
@@ -308,8 +317,8 @@ describe("a block of rows", () => {
 
     expect(normalizeResponseQuery({ page: 1, pageSize: 20, conditions: [{ fieldId: "quantity", operator: "gte", values: ["12,5"] }] }, columns)?.conditions)
       .toEqual([{ fieldId: "quantity", operator: "gte", values: ["12.5"] }]);
-    expect(responseFilterLabels({ page: 1, pageSize: 20, conditions: [{ fieldId: "quantity", operator: "gte", values: ["200"] }] }, columns, t, "es"))
-      .toEqual([{ key: "quantity", label: "Cantidad: desde 200 (en algún ítem de Artículos)" }]);
+    expect(responseAppliedFilters({ page: 1, pageSize: 20, conditions: [{ fieldId: "quantity", operator: "gte", values: ["200"] }] }, columns, t, "es"))
+      .toEqual([{ key: "quantity", label: "Cantidad", names: ["desde 200"], aside: "en algún ítem de Artículos" }]);
   });
 });
 describe("the conditions of a block of rows in a rule", () => {

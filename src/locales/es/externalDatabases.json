@@ -5,13 +5,9 @@
   "filters": {
     "label": "Estado",
     "all": "Todos los estados",
-    "allShort": "Todos",
     "active": "Activas",
     "paused": "Pausadas",
     "failed": "Con error en la última prueba",
-    "failedShort": "Con error",
-    "remove": "Quitar filtro {{status}}",
-    "clearAll": "Limpiar todo",
     "clear": "Limpiar filtros"
   },
   "columns": {

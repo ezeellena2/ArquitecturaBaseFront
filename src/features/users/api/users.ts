@@ -53,10 +53,10 @@ export interface UserDetail extends UserListItem {
   readonly revision: number;
 }
 
-/// Lo que el backend sabe filtrar (`UserListRequest`). Los tres viajan como están en la URL.
+/// Lo que el backend sabe filtrar (`ListUsersRequest`). Los tres viajan como están en la URL; `role` se repite, uno por rol.
 export interface UserFilters {
   readonly isActive?: string;
-  readonly role?: string;
+  readonly role?: readonly string[];
   readonly createdWithinDays?: string;
 }
 
@@ -65,6 +65,10 @@ export type UserFilterKey = keyof UserFilters;
 /// Las claves de filtro, en el orden en que se muestran y en que se listan los chips. Viven acá, al lado del
 /// tipo que las declara, y no en el componente de la barra: las usa también la pantalla.
 export const userFilterKeys: readonly UserFilterKey[] = ["isActive", "role", "createdWithinDays"];
+
+/// Los que aceptan varias opciones: con dos roles, trae a quien tiene alguno (AB-447).
+export const userSeveralFilterKeys = ["role"] as const;
+export type UserSeveralFilterKey = (typeof userSeveralFilterKeys)[number];
 
 export interface UsersQuery extends UserFilters {
   readonly page: number;
@@ -136,11 +140,13 @@ export const userFilterCountsQueryKey = () => userFilterOptionsQueryKey;
 export const userQueryKey = (id: string) => ["user", id] as const;
 
 /// Solo lo que está puesto: un parámetro vacío no es "sin filtro" para el backend, que contesta 400 a un
-/// `role=` sin valor a propósito.
+/// `role=` sin valor a propósito. El que acepta varias opciones se repite.
 function appendFilters(params: URLSearchParams, filters: UserFilters & { readonly search?: string }) {
   for (const [key, value] of Object.entries(filters)) {
-    if (value) {
-      params.set(key, value);
+    for (const item of [value].flat()) {
+      if (item) {
+        params.append(key, item);
+      }
     }
   }
 }

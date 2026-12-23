@@ -8,25 +8,25 @@ import { ApiError } from "@/shared/api/ApiError";
 import { errorFeedback, readErrorMessage } from "@/shared/api/errorFeedback";
 import { useSystemPresentation } from "@/shared/api/presentation";
 import { useFilters } from "@/shared/hooks/useFilters";
+import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { usePagination } from "@/shared/hooks/usePagination";
+import { useQueryUpdate } from "@/shared/hooks/useQueryUpdate";
 import { toggledSort } from "@/shared/lib/sort";
 import { Button } from "@/shared/ui/button";
+import { Fab } from "@/shared/ui/Fab";
 import { FilterBar } from "@/shared/ui/FilterBar";
 import { ForbiddenPage } from "@/shared/ui/ForbiddenPage";
 import { Page } from "@/shared/ui/Page";
-import { Picker } from "@/shared/ui/Picker";
-import { SearchInput } from "@/shared/ui/SearchInput";
-import { SortMenu } from "@/shared/ui/SortMenu";
 import { dismissNotification, notify } from "@/shared/ui/notifications";
 import type { CatalogListQuery } from "../api/catalogs";
 import { catalogOriginKey } from "../catalogOrigin";
 import { CatalogListTable } from "../components/CatalogListTable";
 import { CatalogDeletionDialog } from "../components/CatalogDeletionDialog";
 import { catalogListColumns, type CatalogListActions } from "../components/catalogListColumns";
-import { FolderFilter } from "../components/FolderFilter";
 import { ItemFoldersDialog } from "../components/ItemFoldersDialog";
 import { ItemIconDialog } from "../components/ItemIconDialog";
 import { folderListQuery } from "../folderTree";
+import { useFolderFilter } from "../hooks/useFolderFilter";
 import { folderActorKey, useFolderEmpty, useListingFolders } from "../hooks/useFormFolders";
 import { CatalogOriginDialog } from "../components/CatalogOriginDialog";
 import { catalogActorKey, useCatalogPage } from "../hooks/useCatalogQueries";
@@ -45,12 +45,15 @@ export function CatalogsPage() {
   const presentation = useSystemPresentation();
   const pagination = usePagination(presentation.data?.defaultPageSize, true, usualSort);
   const navigate = useNavigate();
+  const phone = useMediaQuery("(width < 640px)");
   const filters = useFilters(filterKeys);
+  const update = useQueryUpdate();
   const state = catalogStates.find(value => value === filters.values.state);
   const kind = catalogKinds.find(value => value === filters.values.kind);
   const [choosingOrigin, setChoosingOrigin] = useState(false);
   // CM3: the «Carpeta» filter of the address filters the listing, with its subfolders, before paging.
   const folders = useListingFolders("catalogs");
+  const folderFilter = useFolderFilter(folders);
   const [foldersOf, setFoldersOf] = useState<{ id: string; name: string } | null>(null);
   const [iconOf, setIconOf] = useState<{ id: string; name: string; icon: string | null } | null>(null);
   const [deleting, setDeleting] = useState<{ id: string; name: string; revision: number; itemsCount: number | null } | null>(null);
@@ -76,19 +79,21 @@ export function CatalogsPage() {
   }, [list.error, list.data, feedbackId, t]);
   if (!user?.permissions.includes("formcatalogs.read") || (list.error instanceof ApiError && list.error.status === 403)) return <ForbiddenPage title={t("catalogs.title")} />;
   // «Armar con la IA» goes before «Nuevo catálogo» and opens Home with the request begun (IA4).
-  const newAction = canManage ? <>{canAskAssistant(presentation.data?.installedFeatures, user?.permissions) ? <Button asChild variant="outline"><Link to="/" state={assistantDraftState(t("assistantProposals.entries.catalog"))}>{t("assistantProposals.entries.label")}</Link></Button> : null}<Button type="button" onClick={() => setChoosingOrigin(true)}>{t("catalogs.new")}</Button></> : undefined;
-  return <Page title={t("catalogs.title")} actions={newAction}>
-    <FilterBar><div className="flex flex-wrap items-center gap-3"><div className="w-full sm:w-72"><SearchInput value={query.search ?? ""} onChange={pagination.setSearch} label={t("catalogs.search")} /></div>{/* The origin and the state are the only piece to choose with the button of the bar (DS1-A, also the filters since 2026-11-22),
-      as the role of Usuarios, without counts (FO1-A): «Todos» and «Todos los estados» first and apart, which take the filter out;
-      choosing the one it has changes nothing (it would go back to page 1). */}
-    <Picker trigger="button" label={t("catalogs.columns.origin")} first={{ id: "", label: t("all") }}
-      options={kindOptions.map(value => ({ id: value, label: t(catalogOriginKey(value)) }))}
-      value={kind ?? ""} onChange={id => { if (id !== (kind ?? "")) filters.setFilter("kind", id || undefined); }} />
-    <Picker trigger="button" label={t("catalogs.columns.state")} first={{ id: "", label: t("catalogs.allStates") }}
-      options={catalogStates.map(value => ({ id: value, label: t("catalogs.state." + value) }))}
-      value={state ?? ""} onChange={id => { if (id !== (state ?? "")) filters.setFilter("state", id || undefined); }} /><FolderFilter folders={folders} />
-    {/* Last in the bar, apart from the filters: it takes no rows out, and «Limpiar» keeps it (OT1-C). */}
-    <SortMenu columns={catalogListColumns(t, rowActions)} sort={query.sort ?? usualSort} onSortChange={pagination.setSort} /></div></FilterBar>
+  const assistant = canManage && canAskAssistant(presentation.data?.installedFeatures, user?.permissions)
+    ? <Button asChild variant="outline"><Link to="/" state={assistantDraftState(t("assistantProposals.entries.catalog"))}>{t("assistantProposals.entries.label")}</Link></Button> : null;
+  const newAction = canManage ? <>{assistant}<Button type="button" onClick={() => setChoosingOrigin(true)}>{t("catalogs.new")}</Button></> : undefined;
+  // On the phone creating is the round + over the listing (2026-12-07).
+  return <Page title={t("catalogs.title")} actions={phone ? assistant : newAction}>
+    <FilterBar search={{ value: query.search ?? "", onChange: pagination.setSearch, label: t("catalogs.search") }}
+      onClear={() => update({ search: undefined, kind: undefined, state: undefined, carpeta: undefined, page: undefined })}
+      filters={[{
+        key: "kind", label: t("catalogs.columns.origin"), any: t("all"), pinned: true, value: kind ? [kind] : [],
+        options: kindOptions.map(value => ({ id: value, label: t(catalogOriginKey(value)) })), onChange: ([id]) => filters.setFilter("kind", id),
+      }, {
+        key: "state", label: t("catalogs.columns.state"), any: t("catalogs.allStates"), pinned: true, value: state ? [state] : [],
+        options: catalogStates.map(value => ({ id: value, label: t("catalogs.state." + value) })), onChange: ([id]) => filters.setFilter("state", id),
+      }, folderFilter]}
+      sort={{ columns: catalogListColumns(t, rowActions), value: query.sort ?? usualSort, onChange: pagination.setSort }} />
     <CatalogListTable {...rowActions} page={visiblePage} loading={list.isPending} refreshing={list.isPlaceholderData} error={list.error ? t("catalogs.loadFailed") : undefined}
       onRetry={() => { void list.refetch(); }} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize}
       sort={query.sort ?? usualSort}
@@ -97,6 +102,7 @@ export function CatalogsPage() {
       emptyTitle={folderEmpty?.title}
       emptyAction={folderEmpty?.searchAll ? <div className="flex flex-wrap justify-center gap-2"><Button type="button" variant="outline" onClick={folderEmpty.searchAll.run}>{folderEmpty.searchAll.label}</Button><Button type="button" variant="outline" onClick={filters.clear}>{t("clearFilters")}</Button></div>
         : folderEmpty ? undefined : hasFilters ? <Button type="button" variant="outline" onClick={filters.clear}>{t("clearFilters")}</Button> : newAction} />
+    {canManage && phone ? <Fab label={t("catalogs.new")} onClick={() => setChoosingOrigin(true)} /> : null}
     {foldersOf && canManage ? <ItemFoldersDialog kind="catalogs" id={foldersOf.id} name={foldersOf.name} onClose={() => setFoldersOf(null)} /> : null}
     {iconOf && canManage ? <ItemIconDialog kind="catalogs" {...iconOf} onClose={() => setIconOf(null)} /> : null}
     {deleting && canManage ? <CatalogDeletionDialog id={deleting.id} name={deleting.name} revision={deleting.revision} itemsCount={deleting.itemsCount} scope={scope}

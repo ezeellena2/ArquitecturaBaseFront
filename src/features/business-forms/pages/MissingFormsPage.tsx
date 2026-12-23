@@ -21,11 +21,8 @@ import {FilterBar} from "@/shared/ui/FilterBar";
 import {ForbiddenPage} from "@/shared/ui/ForbiddenPage";
 import {Page} from "@/shared/ui/Page";
 import {Pagination} from "@/shared/ui/Pagination";
-import {Picker} from "@/shared/ui/Picker";
 import {BanIcon,CheckIcon,PlusIcon,SparklesIcon} from "@/shared/ui/icons";
 import {RowActions} from "@/shared/ui/RowActions";
-import {SearchInput} from "@/shared/ui/SearchInput";
-import {SortMenu} from "@/shared/ui/SortMenu";
 import {Surface} from "@/shared/ui/Surface";
 import {dismissNotification,notify} from "@/shared/ui/notifications";
 import {fetchMissingRequests,discardMissingTopic,reviewMissingTopic,missingRequestSortFields,type MissingRequestQuery,type MissingRequestsPage,type MissingTopic} from "../api/missingRequests";
@@ -125,8 +122,14 @@ function MissingForms({actorId,culture,permissionsKey,timeZoneId,canCreate}:{act
  // description, with no text between them.
  const waitReason=cooldown.isRunning?t("wait",{count:cooldown.seconds}):null;
  return <Page title={t("missing.title")} help={t("missing.description")}><div className="flex flex-col gap-4">
-  <DisabledReason reason={waitReason} className="grid w-full"><fieldset disabled={cooldown.isRunning} className="min-w-0"><FilterBar><div className="flex flex-wrap items-center justify-between gap-3"><div className="flex min-w-0 flex-wrap items-center gap-3"><div className="w-full sm:w-72" ref={node=>{search.current=node?.querySelector<HTMLInputElement>("input")??null;}}><SearchInput value={query.search??""} onChange={setSearch} label={t("missing.search")}/></div>{/* The state is the only piece to choose with the button of the bar (DS1-A, also the filters since 2026-11-22), without counts
-     (FO1-A); choosing the one it has changes nothing (it would go back to page 1). */}<Picker trigger="button" label={t("missing.filter")} options={[{id:"Pending",label:t("missing.pending")},{id:"Discarded",label:t("missing.discarded")}]} value={state} onChange={id=>{if(id===state)return;setSelected(null);update({state:id==="Discarded"?id:undefined,page:undefined});}}/></div><div className="flex flex-wrap items-center gap-3 max-sm:w-full">{data?<p className="text-xs text-[var(--color-content-muted)]">{t("missing.totals",{topics:t("missing.topicCount",{count:data.totalCount}),requests:t("missing.requestCount",{count:data.totalRequests})})}</p>:null}{/* Last in the bar, apart from the filters: it takes no rows out (OT1-C). */}<SortMenu columns={columns} sort={sort} onSortChange={pagination.setSort}/></div></div></FilterBar></fieldset></DisabledReason>
+  <DisabledReason reason={waitReason} className="grid w-full"><fieldset disabled={cooldown.isRunning} className="min-w-0" ref={node=>{search.current=node?.querySelector<HTMLInputElement>("input")??null;}}>
+   <FilterBar search={{value:query.search??"",onChange:setSearch,label:t("missing.search")}}
+    onClear={()=>{setSelected(null);update({search:undefined,state:undefined,page:undefined});}}
+    filters={[{key:"state",label:t("missing.filter"),usual:"Pending",pinned:true,value:[state],options:[{id:"Pending",label:t("missing.pending")},{id:"Discarded",label:t("missing.discarded")}],
+     onChange:([id])=>{setSelected(null);update({state:id,page:undefined});}}]}
+    sort={{columns,value:sort,onChange:pagination.setSort}}
+    trailing={data?<p className="text-xs text-[var(--color-content-muted)]">{t("missing.totals",{topics:t("missing.topicCount",{count:data.totalCount}),requests:t("missing.requestCount",{count:data.totalRequests})})}</p>:null}/>
+  </fieldset></DisabledReason>
   {list.error&&data?<div><DisabledReason reason={rereading?null:waitReason}><Button type="button" variant="outline" disabled={cooldown.isRunning} pending={rereading} onClick={()=>void refresh()}>{t(rereading?"retrying":"common:actions.retry")}</Button></DisabledReason></div>:null}
   <DisabledReason reason={waitReason} className="grid w-full"><fieldset disabled={cooldown.isRunning} className="min-w-0"><Surface><DataTable columns={columns} rows={data?.items??[]} rowKey={row=>row.id} hasData={data!==undefined} isLoading={list.isPending} refreshing={list.isPlaceholderData||rereading} error={list.error?t("missing.loadFailed"):undefined} onRetry={cooldown.isRunning?undefined:()=>void refresh()} sort={sort} onSortChange={pagination.toggleSort} emptyTitle={t(filtered?"missing.noMatches":globallyEmpty?"missing.empty":state==="Pending"?"missing.noPending":"missing.noDiscarded")} emptyAction={filtered?<Button type="button" variant="outline" onClick={()=>update({search:undefined,page:undefined})}>{t("clearFilters")}</Button>:undefined}/>{data?<Pagination {...data} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize}/>:null}</Surface></fieldset></DisabledReason>
   <ConfirmDialog open={selected!==null} onOpenChange={open=>{if(!open)setSelected(null);}} focusFallback={search} title={t("missing.discardTitle")} description={t("missing.discardDescription",{name:selected?.name})} confirmLabel={t("missing.discard")} destructive pending={busy} pendingLabel={t("missing.discarding")} onConfirm={()=>{if(selected)void discard(selected);}}/>

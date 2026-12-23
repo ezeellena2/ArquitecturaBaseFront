@@ -1,6 +1,6 @@
 import type { CatalogFieldType } from "./catalogFields";
 import type { CatalogValueType } from "./catalogValues";
-import { calendarDateInZone } from "@/shared/lib/dateTime";
+import { calendarDateInZone, formatDateOnly } from "@/shared/lib/dateTime";
 import { parseSort, sortValue, type SortKind } from "@/shared/lib/sort";
 import { formatTypedValue, formatYesNo } from "@/shared/lib/typedValue";
 import type { PrivateFormFile } from "@/shared/api/formFiles";
@@ -88,9 +88,12 @@ export interface ResponseCondition {
   operator: string;
   values?: readonly string[] | null;
 }
-export type ResponseState = "Received" | "PendingApproval" | "Approved" | "Rejected" | "Voided";
+/** In the order of the circuit, as the filter lists them. */
+export const responseStates = ["Received", "PendingApproval", "Approved", "Rejected", "Voided"] as const;
+export type ResponseState = (typeof responseStates)[number];
 export interface ResponseFilter {
-  state?: ResponseState | null;
+  /** Any of these (AB-447). */
+  states?: readonly ResponseState[];
   /** Only what was loaded in the app (true) or only what arrived through a channel (false). */
   enteredInApp?: boolean | null;
   search?: string;
@@ -330,36 +333,50 @@ export function ruleConditionSummaries(conditions: readonly ResponseCondition[],
   return lines;
 }
 
-/** The chips of the sheet. `names` holds the names remembered when an option or a person was chosen in «Filtros» (PL2-A). */
-export function responseFilterLabels(query: ResponseQuery, columns: readonly ResponseColumn[], t: Translate, language: string, zone = "UTC", versions: readonly { id: string; number: number }[] = [], names: Readonly<Record<string, string>> = {}) {
-  const labels: { key: string; label: string }[] = [];
-  const day = (valueUtc: string) => { const date = calendarDateInZone(valueUtc, zone); return formatTypedValue("date", date, language) ?? date; };
+/** What is applied to the sheet, with its name and what is chosen in it, as its chip and the export say it. */
+export interface ResponseAppliedFilter {
+  readonly key: string;
+  readonly label: string;
+  readonly names: readonly string[];
+  /** EX2-A: a question of the block says its block at the end, with the words of the «Filtros» panel, so it is not confused with one of
+   * the response, and one item is enough. */
+  readonly aside?: string;
+}
+/** The days of a range, «desde el 16/10/2026», for its chip; empty without any. `t` reads the common words. */
+export function receivedRangeNames(fromUtc: string | undefined, toUtc: string | undefined, zone: string, t: Translate, language: string): string[] {
+  const from = fromUtc && formatDateOnly(calendarDateInZone(fromUtc, zone), language), to = toUtc && formatDateOnly(calendarDateInZone(new Date(Date.parse(toUtc) - 1).toISOString(), zone), language);
+  return from && to ? [`${from} – ${to}`] : from ? [t("common:filterBar.from", { date: from })] : to ? [t("common:filterBar.until", { date: to })] : [];
+}
+/** The filters applied to the sheet, in the order of the bar. `names` holds the names remembered when an option or a person was chosen
+ * in «Filtros» (PL2-A). */
+export function responseAppliedFilters(query: ResponseQuery, columns: readonly ResponseColumn[], t: Translate, language: string, zone = "UTC", versions: readonly { id: string; number: number }[] = [], names: Readonly<Record<string, string>> = {}): ResponseAppliedFilter[] {
   const questions = responseQuestionColumns(columns);
-  for (const fieldId of new Set(query.conditions?.map(item => item.fieldId) ?? [])) {
+  const asked = [...new Set(query.conditions?.map(item => item.fieldId))].map((fieldId): ResponseAppliedFilter => {
     const column = questions.find(item => item.fieldId === fieldId);
-    const parts = query.conditions?.filter(item => item.fieldId === fieldId).map(item => {
-      const values = conditionValues(item.values, column, t, language, names).join(", ");
-      const operator = ({ anyOf: "anyOf", gte: "from", lte: "to", contains: "contains", answered: "answered", unanswered: "unanswered", notAsked: "notAsked" } as Record<string, string>)[item.operator];
-      return [operator ? t("responses." + operator) : "", values].filter(Boolean).join(" ");
-    });
-    const label = [column?.label, parts?.join(" · ")].filter(Boolean).join(": ");
-    // EX2-A: a question of the block says its block at the end, with the words of the «Filtros» panel, so its chip is not
-    // confused with one of the response, and one item is enough.
+    const own = query.conditions?.filter(item => item.fieldId === fieldId) ?? [];
+    const values = own.map(item => conditionValues(item.values, column, t, language, names));
+    const words = ({ gte: "from", lte: "to", contains: "contains", answered: "answered", unanswered: "unanswered", notAsked: "notAsked" } as Record<string, string>);
     const block = columns.find(item => item.questions?.some(question => question.fieldId === fieldId));
-    labels.push({ key: fieldId, label: block ? `${label} (${t("responses.inAnyItem", { block: block.label })})` : label });
-  }
-  if (query.state) labels.push({ key: "state", label: t("approvals.state") + ": " + t("approvals.states." + query.state) });
-  if (query.enteredInApp != null) labels.push({ key: "channel", label: t("formEntries:sheet.channel") + ": " + t(query.enteredInApp ? "formEntries:sheet.channels.app" : "responses.whatsapp") });
-  const person = query.actorIds?.length === 1 ? names[query.actorIds[0]] : undefined;
-  if (query.actorIds?.length) labels.push({ key: "actor", label: person ? t("responses.actor") + ": " + person : t("responses.people") + " · " + query.actorIds.length });
-  if (query.versionIds?.length) labels.push({ key: "version", label: t("responses.version") + ": " + query.versionIds.map(id => versions.find(item => item.id === id)?.number ?? "—").join(", ") });
-  if (query.receivedFromUtc || query.receivedToUtc) labels.push({ key: "received", label: t("responses.received") + " · " + [query.receivedFromUtc ? day(query.receivedFromUtc) : "…", query.receivedToUtc ? day(new Date(Date.parse(query.receivedToUtc) - 1).toISOString()) : "…"].join(" – ") });
-  if (query.search) labels.push({ key: "search", label: t("responses.search") + ": " + query.search });
-  return labels;
+    return { key: fieldId, label: column?.label ?? "",
+      // The chosen options are a list, which the chip shortens; two limits read as one.
+      names: own.every(item => item.operator === "in" || item.operator === "anyOf") ? values.flat()
+        : [own.map((item, index) => [t("responses." + words[item.operator]), values[index].join(", ")].filter(Boolean).join(" ")).join(" · ")],
+      aside: block && t("responses.inAnyItem", { block: block.label }) };
+  });
+  const all: ResponseAppliedFilter[] = [
+    { key: "search", label: t("responses.search"), names: query.search ? [query.search] : [] },
+    { key: "channel", label: t("formEntries:sheet.channel"), names: query.enteredInApp == null ? [] : [t(query.enteredInApp ? "formEntries:sheet.channels.app" : "responses.whatsapp")] },
+    { key: "state", label: t("approvals.state"), names: responseStates.filter(state => query.states?.includes(state)).map(state => t("approvals.states." + state)) },
+    { key: "received", label: t("responses.received"), names: receivedRangeNames(query.receivedFromUtc, query.receivedToUtc, zone, t, language) },
+    ...asked,
+    { key: "actor", label: t("responses.actor"), names: (query.actorIds ?? []).map(id => names[id] ?? t("responses.unknownPerson")) },
+    { key: "version", label: t("responses.version"), names: (query.versionIds ?? []).map(id => String(versions.find(item => item.id === id)?.number ?? "—")) },
+  ];
+  return all.filter(filter => filter.names.length > 0);
 }
 
 /** Whether the sheet's search has a filter: «Respuestas» and «Tablero» tell nothing yet from nothing that matches (DOC7-A). */
 export function responseHasFilters(query: ResponseQuery): boolean {
-  return !!query.state || query.enteredInApp != null || !!query.search || !!query.conditions?.length || !!query.actorIds?.length
+  return !!query.states?.length || query.enteredInApp != null || !!query.search || !!query.conditions?.length || !!query.actorIds?.length
     || !!query.versionIds?.length || !!query.receivedFromUtc || !!query.receivedToUtc;
 }

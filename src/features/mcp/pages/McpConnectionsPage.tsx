@@ -16,15 +16,11 @@ import { DataList } from "@/shared/ui/DataList";
 import { DataTable, type Column } from "@/shared/ui/DataTable";
 import { Fab } from "@/shared/ui/Fab";
 import { FilterBar } from "@/shared/ui/FilterBar";
-import { FilterChip } from "@/shared/ui/FilterChip";
 import { ForbiddenPage } from "@/shared/ui/ForbiddenPage";
 import { CheckIcon, PencilIcon, PowerIcon, RefreshIcon, TrashIcon } from "@/shared/ui/icons";
 import { Page } from "@/shared/ui/Page";
 import { Pagination } from "@/shared/ui/Pagination";
-import { Picker } from "@/shared/ui/Picker";
 import { RowActions } from "@/shared/ui/RowActions";
-import { SearchInput } from "@/shared/ui/SearchInput";
-import { SortMenu } from "@/shared/ui/SortMenu";
 import { Surface } from "@/shared/ui/Surface";
 import { mcpListQuery, mcpListRoute, type McpConnection } from "../api/mcp";
 import { McpAddress, McpChecked, McpConnectionState, McpQuota } from "../components/McpConnectionCells";
@@ -41,7 +37,6 @@ export function McpConnectionsPage() {
   const { data: user } = useCurrentUser();
   const canManage = usePermissions().has("mcp.manage");
   const phone = useMediaQuery("(width < 640px)");
-  const narrow = useMediaQuery("(width < 360px)");
   const location = useLocation();
   const navigate = useNavigate();
   const presentation = useSystemPresentation();
@@ -121,25 +116,16 @@ export function McpConnectionsPage() {
   return (
     <Page title={t("title")} status={data || !error ? <McpQuota count={data?.enabledToolCount} limit={data?.toolLimit} /> : undefined}
       actions={canManage && !phone ? <Button ref={addButton} onClick={() => setCreating(true)}>{addLabel}</Button> : undefined}>
-      <div className={phone && canManage ? "pb-18" : undefined}>
-        <FilterBar className="max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
-          <div className="grid items-center gap-2 max-sm:grid-cols-2 sm:flex sm:flex-wrap">
-            <div className="min-w-0 max-sm:col-span-2 sm:w-80 sm:max-w-full">
-              <SearchInput value={search ?? ""} onChange={setSearch} label={t("search")} maxLength={100} withIcon size={phone ? "touch" : "default"} />
-            </div>
-            <Picker trigger="button" size={phone ? "touch" : "default"} label={t("filters.label")}
-              first={{ id: "", label: t("filters.all"), short: narrow ? t("filters.allShort") : undefined }}
-              options={statuses.map(id => ({ id, label: t(`filters.${id}`) }))}
-              value={status ?? ""} onChange={value => filters.setFilter("status", value || undefined)}
-              className="max-sm:w-full max-sm:min-w-0 max-sm:justify-between" />
-            {filtered ? <div className="flex flex-wrap items-center gap-2 max-sm:order-last max-sm:col-span-2">
-              {status ? <FilterChip removeLabel={t("filters.remove", { status: t(`filters.${status}`) })}
-                onRemove={() => filters.setFilter("status", undefined)}>{t(`filters.${status}`)}</FilterChip> : null}
-              <Button variant="muted-link" size="inline" onClick={filters.clear}>{t("filters.clear")}</Button>
-            </div> : null}
-            <SortMenu columns={tableColumns} sort={sort} onSortChange={setSort} compactOnPhone />
-          </div>
-        </FilterBar>
+      <div>
+        <FilterBar
+          search={{ value: search ?? "", onChange: setSearch, label: t("search"), maxLength: 100, icon: true }}
+          onClear={filters.clear}
+          filters={[{
+            key: "status", label: t("filters.label"), any: t("filters.all"), pinned: true, value: status ? [status] : [],
+            options: statuses.map(id => ({ id, label: t(`filters.${id}`) })), onChange: ([id]) => filters.setFilter("status", id),
+          }]}
+          sort={{ columns: tableColumns, value: sort, onChange: setSort }}
+        />
         {phone && rows.length ? (
           <div className="grid gap-4" aria-busy={isPlaceholderData || undefined}>
             {rows.map(row => <div key={row.id} inert={isPlaceholderData || undefined}>

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { leaveFilters, openFilter } from "./filters";
 
 // CM1 to CM6 with the real routes and the synthetic folders of `folderFixtures` («*-folders» scenarios): each folder of the first
 // level is a menu after WhatsApp, with its panel (on the phone, a group of the drawer) and «Nueva carpeta»; the dialogs to create,
@@ -12,7 +13,7 @@ const texts = {
     empty: "Todavía no hay formularios en «Compras»", addForms: "Agregar formularios", formsOf: "Formularios de «Compras»", formsField: "Formularios", foldersField: "Carpetas", draft: "Borrador",
     actions: (name: string) => `Acciones de «${name}»`, move: /^Mover a…/, moveReason: "Tiene subcarpetas: no puede ir adentro de otra.", addFormsItem: "Agregar formularios…",
     moveTitle: "Mover «Norte» a…", where: "Dónde va", into: (name: string) => `Adentro de «${name}»`, delete: "Borrar", deleteTitle: "¿Borrar «Repartos»?", deleteConfirm: "Borrar carpeta",
-    filter: "Carpeta Todas las carpetas", withoutFolder: "Sin carpeta", rowFolders: /^Carpetas de «/, rowIcon: /^Ícono de «/, icons: "Íconos", removeIcon: "Quitar ícono", animals: "Animales y naturaleza", catalogsLink: "Ver sus 2 catálogos", loadError: "No pudimos cargar tu menú.", retry: "Reintentar",
+    filter: "Carpeta", withoutFolder: "Sin carpeta", rowFolders: /^Carpetas de «/, rowIcon: /^Ícono de «/, icons: "Íconos", removeIcon: "Quitar ícono", animals: "Animales y naturaleza", catalogsLink: "Ver sus 2 catálogos", loadError: "No pudimos cargar tu menú.", retry: "Reintentar",
   },
   en: {
     forms: "Forms", catalogs: "Catalogs", crumbs: "Breadcrumb", mainMenu: "Main navigation", drawer: "Navigation menu", collapse: "Collapse menu",
@@ -21,7 +22,7 @@ const texts = {
     empty: "There are no forms in “Purchases” yet", addForms: "Add forms", formsOf: "Forms of “Purchases”", formsField: "Forms", foldersField: "Folders", draft: "Draft",
     actions: (name: string) => `Actions of “${name}”`, move: /^Move to…/, moveReason: "It has subfolders: it can't go inside another one.", addFormsItem: "Add forms…",
     moveTitle: "Move “North” to…", where: "Where it goes", into: (name: string) => `Inside “${name}”`, delete: "Delete", deleteTitle: "Delete “Deliveries”?", deleteConfirm: "Delete folder",
-    filter: "Folder All folders", withoutFolder: "No folder", rowFolders: /^Folders of “/, rowIcon: /^Icon of “/, icons: "Icons", removeIcon: "Remove icon", animals: "Animals and nature", catalogsLink: "See its 2 catalogs", loadError: "We couldn't load your menu.", retry: "Retry",
+    filter: "Folder", withoutFolder: "No folder", rowFolders: /^Folders of “/, rowIcon: /^Icon of “/, icons: "Icons", removeIcon: "Remove icon", animals: "Animals and nature", catalogsLink: "See its 2 catalogs", loadError: "We couldn't load your menu.", retry: "Retry",
   },
 } as const;
 type Texts = (typeof texts)[keyof typeof texts];
@@ -141,13 +142,13 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
 
   test("CM3 · «Formularios» has no panel, with the «Carpeta» filter and «Carpetas…» of two levels", async ({ page }) => {
     await open(page, "/formularios", "forms-folders", language, current => current.getByRole("heading", { name: text.forms, exact: true }));
-    await page.getByRole("button", { name: text.filter, exact: true }).click();
+    await openFilter(page, text.filter);
     await expect(page.getByRole("option", { name: text.withoutFolder, exact: true })).toBeVisible();
     // O57: the reader hears the subfolder with its folder.
     await expect(page.getByRole("option", { name: text.northIn, exact: true })).toBeVisible();
     await noSideScroll(page, width);
     await shot(page, "forms-filter");
-    await page.keyboard.press("Escape");
+    await leaveFilters(page);
     await page.getByRole("button", { name: text.rowFolders }).first().click();
     const dialog = page.getByRole("dialog", { name: text.rowFolders });
     await expect(dialog.getByRole("button", { name: text.newFolder, exact: true })).toBeVisible();
@@ -176,7 +177,7 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
 
   test("CM3 · Catálogos has no panel, with the «Carpeta» filter", async ({ page }) => {
     await open(page, "/catalogos", "catalogs-folders", language, current => current.getByRole("heading", { name: text.catalogs, exact: true }));
-    await page.getByRole("button", { name: text.filter, exact: true }).click();
+    await openFilter(page, text.filter);
     await expect(page.getByRole("option", { name: text.southIn, exact: true })).toBeVisible();
     await noSideScroll(page, width);
     await shot(page, "catalogs-filter");

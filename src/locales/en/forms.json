@@ -1012,7 +1012,6 @@
     "columnsHidden_other": "Columns · {{count}} hidden",
     "alwaysShown": "Always shown.",
     "search": "Search long text answers",
-    "filters": "Filters",
     "clear": "Clear all",
     "tabs": {
       "pending": "To approve ({{count}})",
@@ -1098,8 +1097,6 @@
     "exported": "Excel workbook downloaded.",
     "wait_one": "Wait {{count}} second before trying again.",
     "wait_other": "Wait {{count}} seconds before trying again.",
-    "remove": "Remove filter: {{name}}",
-    "people": "People",
     "photos": "Response photos",
     "sinceVersion": "(since v{{version}})",
     "loadFailed": "We could not load the responses.",
@@ -1107,7 +1104,6 @@
     "unavailableForm": "This form was not found or is unavailable",
     "unavailableValue": "Unavailable value",
     "position": "{{position}} of {{count}}",
-    "anyOf": "any of",
     "retrying": "Retrying…"
   },
   "rules": {

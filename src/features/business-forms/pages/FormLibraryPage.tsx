@@ -18,11 +18,8 @@ import { DataTable, type Column } from "@/shared/ui/DataTable";
 import { FilterBar } from "@/shared/ui/FilterBar";
 import { ForbiddenPage } from "@/shared/ui/ForbiddenPage";
 import { Page } from "@/shared/ui/Page";
-import { Picker } from "@/shared/ui/Picker";
 import { LockIcon, PlusIcon } from "@/shared/ui/icons";
 import { RowActions } from "@/shared/ui/RowActions";
-import { SearchInput } from "@/shared/ui/SearchInput";
-import { SortMenu } from "@/shared/ui/SortMenu";
 import { Surface } from "@/shared/ui/Surface";
 import type { FormLibrary as Library, FormStandard } from "../api/library";
 import { FormStandardAddDialog } from "../components/FormStandardAddDialog";
@@ -141,17 +138,15 @@ function FormLibrary({ actorId, culture, permissions, canAdd }: { actorId: strin
   ];
   // The (i) says what the library is, how a standard that reads documents validates and, only to whoever can, invites to add one (premise 4.4).
   const help = [t("library.help"), ...library.data?.standards.some(standard => standard.reads) ? [t("library.helpReading")] : [], ...canAdd ? [t("library.helpAdd")] : []].join(" ");
-  const filters = <FilterBar><div className="flex flex-wrap items-center gap-3">
-    <div className="w-full sm:w-72"><SearchInput value={search} onChange={value => update({ search: value })} label={t("search")} /></div>
-    {/* The state is the only piece to choose with the button of the bar (DS1-A, also the filters since 2026-11-22), without counts
-        (FO1-A): «Todos» first and apart. Without upcoming standards every one is available: there is nothing to choose. */}
-    {coming ? <Picker trigger="button" label={t("library.state")} first={{ id: "", label: t("all") }}
-      options={[{ id: "Available", label: t("library.availableFilter") }, { id: "Upcoming", label: t("library.upcoming") }]}
-      value={availability === "All" ? "" : availability}
-      onChange={id => { if (id !== (availability === "All" ? "" : availability)) update({ availability: id || undefined }); }} /> : null}
-    {/* Last in the bar, apart from the filters: it takes no rows out (OT1-C). */}
-    <SortMenu columns={columns} sort={sort} onSortChange={next => update({ sort: next })} />
-  </div></FilterBar>;
+  const filters = <FilterBar search={{ value: search, onChange: value => update({ search: value }), label: t("search") }}
+    onClear={() => update({ search: undefined, availability: undefined })}
+    // Without upcoming standards every one is available: there is nothing to choose.
+    filters={coming ? [{
+      key: "availability", label: t("library.state"), any: t("all"), pinned: true, value: availability === "All" ? [] : [availability],
+      options: [{ id: "Available", label: t("library.availableFilter") }, { id: "Upcoming", label: t("library.upcoming") }],
+      onChange: ([id]) => update({ availability: id }),
+    }] : []}
+    sort={{ columns, value: sort, onChange: next => update({ sort: next }) }} />;
   const dialog = adding ? <FormStandardAddDialog standard={adding} folders={folders} onOpenChange={open => { if (!open) setAdding(null); }} /> : null;
 
   if (phone && rows.length > 0) return <Page title={t("library.title")} help={help}>

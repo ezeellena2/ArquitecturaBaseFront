@@ -6,7 +6,6 @@ import { FormField } from "./FormField";
 import { Input } from "./input";
 import { DataTable } from "./DataTable";
 import { FilterBar } from "./FilterBar";
-import { SearchInput } from "./SearchInput";
 
 export interface AppearancePreviewLabels {
   title: string; home: string; administration: string; name: string; role: string; search: string; newUser: string;
@@ -41,7 +40,7 @@ export function AppearancePreview({ appearance, brand, labels }: {
             <div className="flex flex-col gap-3 p-3">
               <div className="flex flex-wrap gap-2"><Button>{labels.newUser}</Button><Button variant="secondary">{labels.export}</Button><Button variant="outline">{labels.filters}</Button></div>
               <div className="max-w-sm"><FormField label={labels.name}><Input value="Ana Pérez" readOnly /></FormField></div>
-              <FilterBar><SearchInput value="" onChange={() => {}} label={labels.search} /></FilterBar>
+              <FilterBar search={{ value: "", onChange: () => {}, label: labels.search }} />
               <Surface><DataTable columns={[{ sortable: false, id: "name", header: labels.name, cell: row => row.name }, { sortable: false, id: "role", header: labels.role, cell: row => row.role }]}
                 rows={[{ id: "1", name: "Ana Pérez", role: "Admin" }, { id: "2", name: "Juan Gómez", role: "User" }, { id: "3", name: "Laura Ríos", role: "User" }, { id: "4", name: "Carla Paz", role: "User" }]} rowKey={row => row.id} /></Surface>
               <div className="flex flex-wrap gap-2 text-sm">

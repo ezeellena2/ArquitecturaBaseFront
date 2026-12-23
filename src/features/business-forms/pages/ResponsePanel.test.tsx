@@ -207,9 +207,9 @@ it.each([false, true])("keeps the last quick-view row selected after arrow navig
   expect(router.state.location.search).toContain("sort=-number");
   expect(new URLSearchParams(router.state.location.search).get("page")).toBe(crossingPage ? "2" : null);
 });
-it("propagates the static state filter to the settled sheet and the requests for filter options", async () => {
+it("propagates the chosen states to the settled sheet and the requests for filter options", async () => {
   const { reads } = setup(undefined, true);
-  const optionRequests: { filter?: { state?: string } }[] = [];
+  const optionRequests: { filter?: { states?: string[] } }[] = [];
   server.use(http.post("/api/forms/definitions/:id/records/filter-options/search", async ({ request }) => { optionRequests.push(await request.json() as typeof optionRequests[number]); return HttpResponse.json({ items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0, hasPrevious: false, hasNext: false }); }));
   renderRouteWithProviders(path); await screen.findByRole("table");
   // «Estado» is the only piece to choose with the button of the bar (DS1-A): its list opens with the keyboard.
@@ -217,13 +217,14 @@ it("propagates the static state filter to the settled sheet and the requests for
   await act(async () => { state.focus(); });
   await userEvent.keyboard("{Enter}");
   await userEvent.click(within(await screen.findByRole("listbox", { name: "Estado" })).getByRole("option", { name: "Aprobada" }));
-  await waitFor(() => expect(reads.searches.at(-1)).toMatchObject({ state: "Approved" }));
+  await waitFor(() => expect(reads.searches.at(-1)).toMatchObject({ states: ["Approved"] }));
+  await userEvent.keyboard("{Escape}");
   await userEvent.click(screen.getByRole("button", { name: /^Filtros/ }));
   const filters = within(await screen.findByRole("dialog", { name: "Filtros" }));
   await userEvent.click(filters.getByRole("button", { name: "Cargó" }));
   await act(async () => { filters.getByRole("button", { name: "Cargó Todas" }).focus(); });
   await userEvent.keyboard("{Enter}");
-  await waitFor(() => expect(optionRequests.some(body => body.filter?.state === "Approved")).toBe(true));
+  await waitFor(() => expect(optionRequests.some(body => body.filter?.states?.join() === "Approved")).toBe(true));
 });
 it("opens only a fixed PDF tab from the row marker and loads no bytes before explicit viewing", async () => {
   const { reads } = setup(undefined, true, true); renderRouteWithProviders(path);

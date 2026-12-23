@@ -12,20 +12,10 @@
     "confirmed": "Confirmados",
     "discarded": "Descartados"
   },
-  "filters": "Filtros",
   "received": "Recibido",
   "receivedFrom": "Recibido desde",
   "receivedTo": "Recibido hasta",
   "invalidRange": "La fecha de hasta es anterior a la de desde.",
-  "chips": {
-    "search": "Búsqueda: {{text}}",
-    "receivedRange": "Recibido: {{from}} – {{to}}",
-    "receivedFrom": "Recibido desde el {{from}}",
-    "receivedTo": "Recibido hasta el {{to}}",
-    "form": "Formulario: {{name}}",
-    "sender": "Mandó: {{name}}"
-  },
-  "remove": "Quitar {{name}}",
   "clear": "Limpiar todo",
   "filterAll": "Todos",
   "facetsTruncated": "Se muestran los 100 con más documentos.",

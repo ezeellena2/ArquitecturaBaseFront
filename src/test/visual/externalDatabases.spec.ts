@@ -17,7 +17,7 @@ const words = {
     loading: "Cargando…", empty: "Todavía no hay bases externas", filtered: "Ninguna base coincide con la búsqueda y un filtro",
     clear: "Limpiar filtros", failed: "No pudimos cargar las bases externas", retry: "Reintentar",
     denied: "No tenés permiso", absent: "No encontramos esta página", search: "Buscar por nombre, código o base",
-    status: "Estado", allShort: "Todos", sort: "Ordenar por", actions: "Acciones",
+    status: "Estado", filters: "Filtros y orden", actions: "Acciones",
   },
   en: { title: "External databases", add: "Add external database", main: "Main office", north: "North office", archive: "Archive",
     name: "Name", code: "Code", port: "Port", password: "Password", certificate: "Certificate name",
@@ -34,7 +34,7 @@ const words = {
     loading: "Loading…", empty: "There are no external databases yet", filtered: "No database matches the search and filter",
     clear: "Clear filters", failed: "We couldn't load external databases", retry: "Retry",
     denied: "You don't have permission", absent: "We couldn't find this page", search: "Search by name, code or database",
-    status: "Status", allShort: "All", sort: "Sort by", actions: "Actions",
+    status: "Status", filters: "Filters and order", actions: "Actions",
   },
 } as const;
 
@@ -69,15 +69,13 @@ for (const language of ["es", "en"] as const) {
         expect(testAction.width).toBe(44);
         expect(testAction.height).toBe(44);
         const search = (await main.getByRole("searchbox", { name: copy.search }).boundingBox())!;
-        const statusControl = main.getByRole("button", { name: new RegExp("^" + copy.status + " ") });
-        const status = (await statusControl.boundingBox())!;
-        const sort = (await main.getByRole("button", { name: new RegExp("^" + copy.sort) }).boundingBox())!;
-        expect(sort.y).toBe(status.y);
+        // The filters go behind one button next to the search (FV2-A).
+        await expect(main.getByRole("button", { name: new RegExp("^" + copy.status + " ") })).toHaveCount(0);
+        const filters = (await main.getByRole("button", { name: copy.filters, exact: true }).boundingBox())!;
+        expect(filters.y).toBe(search.y);
         expect(search.height).toBe(44);
-        expect(status.height).toBe(44);
-        expect(sort.height).toBe(44);
-        expect(search.width).toBeGreaterThan(status.width);
-        if (width === 320) await expect(statusControl.getByText(copy.allShort, { exact: true })).toBeVisible();
+        expect([filters.width, filters.height]).toEqual([44, 44]);
+        expect(filters.x + filters.width).toBe(width - 20);
       } else {
         await expect(main.getByRole("columnheader", { name: copy.name, exact: true })).toHaveAttribute("aria-sort", "ascending");
         await expect(main.getByRole("columnheader")).toHaveCount(8);

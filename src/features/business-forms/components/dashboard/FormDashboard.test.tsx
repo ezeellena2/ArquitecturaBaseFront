@@ -64,8 +64,9 @@ async function chooseState(state: string) {
   act(() => trigger.focus());
   await userEvent.keyboard("{Enter}");
   const states = within(await screen.findByRole("listbox", { name: "Estado" }));
-  expect(states.getAllByRole("option")[0]).toHaveAccessibleName("Todos los estados");
   await userEvent.click(states.getByRole("option", { name: state }));
+  // It accepts several: the list stays open, and Escape closes it.
+  await userEvent.keyboard("{Escape}");
 }
 
 describe("the tab «Tablero»", () => {
@@ -185,7 +186,7 @@ describe("the adjustments in the address", () => {
     const euros = "0199a0c0-0000-7000-8000-000000000098";
     serve(["formrecords.read"], (period, filter) => {
       const dashboard = { ...dashboardFixture(), period: period as FormDashboard["period"] };
-      if (filter.state === "Voided") dashboard.numbers = [...dashboard.numbers, { ...dashboard.numbers[1]!, currencyId: euros, currencyLabel: "Euros" }];
+      if ((filter.states as string[] | undefined)?.includes("Voided")) dashboard.numbers = [...dashboard.numbers, { ...dashboard.numbers[1]!, currencyId: euros, currencyLabel: "Euros" }];
       return dashboard;
     });
     const token = `choice.${ids.bank}.total.${ids.amount}.${euros}`;
@@ -263,20 +264,21 @@ describe("the adjustments in the address", () => {
     expect(screen.queryByRole("button", { name: /^Canal/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Estado/ })).not.toBeInTheDocument();
 
+    // One button for all of them (FV2-A), and what the dashboard adjusts stays in sight under it.
+    expect(screen.getByRole("button", { name: "Período Día" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Filtros" }));
     const filters = await screen.findByRole("dialog", { name: "Filtros" });
-    await userEvent.click(within(filters).getByRole("button", { name: "Estado" }));
-    // Inside «Filtros» it is the field of the only piece to choose (DS1-A), whose list takes the screen on the phone.
     await userEvent.click(within(filters).getByRole("button", { name: "Estado Todos los estados" }));
     const states = await screen.findByRole("dialog", { name: "Estado" });
-    expect(within(states).getAllByRole("option")[0]).toHaveAccessibleName("Todos los estados");
     await userEvent.click(within(states).getByRole("option", { name: "Anulada" }));
+    await waitFor(() => expect(asked.at(-1)?.filter).toMatchObject({ states: ["Voided"] }));
+    await userEvent.click(within(states).getByRole("button", { name: "Volver a los filtros" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Estado" })).not.toBeInTheDocument());
     expect(within(filters).getByRole("button", { name: "Estado Anulada" })).toBeInTheDocument();
 
-    await waitFor(() => expect(asked.at(-1)?.filter).toMatchObject({ state: "Voided" }));
     await userEvent.click(within(filters).getByRole("button", { name: "Listo" }));
-    expect(await screen.findByRole("button", { name: "Quitar filtro: Estado: Anulada" })).toBeInTheDocument();
+    // Out of the sheet, what the bar has in sight on a computer says only what is chosen.
+    expect((await screen.findByRole("button", { name: "Quitar el filtro Estado" })).parentElement).toHaveTextContent(/^Anulada×$/);
     // The filters live in memory, shared with the sheet: never in the address.
     expect(search(router).has("state")).toBe(false);
     expect(router.state.location.search).not.toContain("Voided");

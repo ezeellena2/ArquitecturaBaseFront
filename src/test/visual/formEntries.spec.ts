@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { responseFormId } from "../responseFixtures";
+import { appliedFilter, leaveFilters, openFilter } from "./filters";
 import { formEntryFixtureIds } from "./formEntryFixtures";
 
 // Evidence of loading from the app (CW1-B to CW6-A), without goldens: each capture is compared with its board.
@@ -298,10 +299,10 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
     await page.evaluate(() => document.fonts.ready);
     await assertNoPageScroll(page, width);
     await page.screenshot({ path: "test-results/form-entry-sheet-" + language + "-" + width + ".png", fullPage: true });
-    // DS1-A: «Canal» is the button of the bar of the only piece to choose, which opens its list (on the phone, on the whole screen).
-    await page.getByRole("button", { name: channel + " " + (es ? "Todos los canales" : "All channels"), exact: true }).click();
-    await page.getByRole("listbox", { name: channel, exact: true }).getByRole("option", { name: "App", exact: true }).click();
-    await expect(page.getByRole("button", { name: (es ? "Quitar filtro: " : "Remove filter: ") + channel + ": App", exact: true })).toBeVisible();
+    // DS1-A: «Canal» is the button of the bar of the only piece to choose; on the phone, one of the rows (FV2-A).
+    await (await openFilter(page, channel)).getByRole("option", { name: "App", exact: true }).click();
+    await leaveFilters(page);
+    await expect(appliedFilter(page, channel)).toHaveText(width < 640 ? "App×" : channel + ": App×");
     await expect(page.getByRole("link", { name: "TEST-000001", exact: true })).toHaveCount(0);
     await assertNoPageScroll(page, width);
     await page.screenshot({ path: "test-results/form-entry-sheet-app-" + language + "-" + width + ".png", fullPage: true });

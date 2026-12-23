@@ -43,14 +43,12 @@ export function useResponseRouteQuery(formId: string) {
   const query = responseQueryFromParams(params, workspace.filter, pagination.page, pagination.pageSize);
   const setFilter = (
     filter: ResponseFilter,
-    versionIds: readonly string[] = query.versionIds ?? [],
+    versionIds?: readonly string[],
     names?: Readonly<Record<string, string>>,
   ) => {
     workspace.setFilter(filter, names);
-    update({
-      versionIds: versionIds.length ? versionIds.join(",") : undefined,
-      page: undefined,
-    });
+    // Without versions the address keeps its own: what this render knows may be behind it (AB-447).
+    update({ ...versionIds && { versionIds: versionIds.join(",") }, page: undefined });
   };
   const setColumns = (
     columns: readonly ResponseColumn[],

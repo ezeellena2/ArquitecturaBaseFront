@@ -72,7 +72,7 @@ export function createFormAmendmentFixtures(language: "es" | "en", scenario: str
     const items = versions.filter(item => !item.replacedBy).flatMap(item => {
       const row = sheet.records.items.find(row => row.id === item.base)!;
       const state = voided.has(item.id) ? "Voided" as const : item.state;
-      return query.state ? state === query.state ? [{ ...row, id: item.id, state, hasPdf: false, cells: withAnswers(row.cells, item), ...item.correctionOf ? { corrected: true as const } : {} }] : []
+      return query.states?.length ? query.states.includes(state) ? [{ ...row, id: item.id, state, hasPdf: false, cells: withAnswers(row.cells, item), ...item.correctionOf ? { corrected: true as const } : {} }] : []
         : state === "Voided" ? [] : [{ ...row, id: item.id, state, hasPdf: state === "Approved", cells: withAnswers(row.cells, item), ...item.correctionOf ? { corrected: true as const } : {} }];
     }).sort((left, right) => right.number.localeCompare(left.number));
     return { sheet, items };

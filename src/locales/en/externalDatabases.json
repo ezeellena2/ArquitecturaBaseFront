@@ -5,13 +5,9 @@
   "filters": {
     "label": "Status",
     "all": "All statuses",
-    "allShort": "All",
     "active": "Active",
     "paused": "Paused",
     "failed": "Failed last test",
-    "failedShort": "Failed",
-    "remove": "Remove {{status}} filter",
-    "clearAll": "Clear all",
     "clear": "Clear filters"
   },
   "columns": {

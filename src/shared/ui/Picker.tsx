@@ -1,13 +1,15 @@
-import { Fragment, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useContext, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { Popover as PopoverPrimitive } from "radix-ui";
 import { useTranslation } from "react-i18next";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { foldSearchText } from "@/shared/lib/searchText";
-import { summarizeChoices } from "@/shared/lib/summarizeChoices";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "./button";
+import { ChoiceSummary } from "./ChoiceSummary";
 import { Dialog, DialogContent, DialogTitle } from "./dialog";
 import { DisabledReason } from "./DisabledReason";
+import { FilterSheetRow, FilterSheetStep } from "./FilterSheet";
+import { FilterSheetContext } from "./filterSheetContext";
 import { IconButton } from "./IconButton";
 import { CheckIcon, ChevronDownIcon, CloseIcon, SearchIcon } from "./icons";
 import { Input } from "./input";
@@ -98,6 +100,8 @@ interface Row { option: PickerOption; selected: boolean; disabled: boolean; sepa
 
 /** With more options than these, the list brings its search. */
 const SEARCH_FROM = 10;
+/** How many pixels the chosen ones take at most in the button of a bar. */
+const BAR_ROOM = 240;
 const TABBABLE = "a[href], button, input, select, textarea, [tabindex]";
 /** A button inside the list leaves the focus in the search or the list: what is typed next still searches. */
 const keepFocus = { onMouseDown: (event: MouseEvent) => event.preventDefault() };
@@ -137,7 +141,8 @@ function nextTabbable(from: HTMLElement | null): HTMLElement | null {
  * thin arrow that says what is chosen, the same for one and for several; on a listing bar it is that bar's button. Open, a
  * list with the grey line under each name, the tick on the left of the chosen one (OE1-A) and, choosing several, a box,
  * where marking does not close. With more than ten options, or when the server searches, the search goes on top, inside the
- * list, with the focus on it and how many there are under it. On the phone the list takes the screen.
+ * list, with the focus on it and how many there are under it. On the phone the list takes the screen; in «Filtros y orden» of a
+ * listing (`FilterSheetContext`) the closed field is one of its rows, whatever `trigger` says, and each mark applies at once.
  *
  * The button is named by the label and what is chosen («Roles Encargado de sucursal, User»), and opens a `listbox` that the
  * arrows walk with `aria-activedescendant`: Enter chooses (choosing several, it marks and stays), Escape closes and gives
@@ -154,13 +159,19 @@ export function Picker(props: PickerProps) {
   const [open, setOpen] = useState(false);
   const [localSearch, setLocalSearch] = useState("");
   const [active, setActive] = useState(-1);
-  // On the phone several are marked on a copy that «Listo» applies and the × drops, as the catalog question did.
+  // The marks of several while the list is open. On the phone they are a copy that «Listo» applies and the × drops, as the catalog
+  // question did. Where each one applies at once, the next choice starts from them: the owner may not have followed yet, such as the
+  // address of a listing, which draws the whole screen again (AB-447).
   const [picked, setPicked] = useState<readonly string[]>([]);
+  const sheet = useContext(FilterSheetContext);
 
   const multiple = props.multiple === true;
   const values: readonly string[] = props.multiple ? props.value : props.value === null ? [] : [props.value];
-  const staged = phone && multiple && open;
-  const chosen = new Set(staged ? picked : values);
+  const marking = multiple && open, staged = marking && phone && !sheet;
+  // What the owner answers wins over the marks already applied.
+  const answered = values.join("\n"), [known, setKnown] = useState(answered);
+  if (known !== answered) { setKnown(answered); if (!staged) setPicked(values); }
+  const chosen = new Set(marking ? picked : values);
   const server = props.onSearchChange !== undefined;
   const searchable = server || props.options.length > SEARCH_FROM;
   const search = server ? props.search ?? "" : localSearch;
@@ -182,7 +193,8 @@ export function Picker(props: PickerProps) {
 
   // What the closed field says: the chosen ones in the order of the list, or the placeholder while there is none.
   const order = [...(props.first ? [props.first] : []), ...others, ...props.options];
-  const picks = order.filter(option => values.includes(option.id));
+  const said = marking && !staged ? picked : values;
+  const picks = order.filter(option => said.includes(option.id));
   const empty = picks.length === 0 || (!multiple && props.first !== undefined && props.value === props.first.id);
   const spoken = empty ? props.placeholder ?? props.first?.label ?? "" : picks.map(option => option.label).join(", ");
 
@@ -226,9 +238,15 @@ export function Picker(props: PickerProps) {
     if (!row || row.disabled) return;
     const id = row.option.id;
     if (!props.multiple) { props.onChange(id); hide(); return; }
-    const base = staged ? picked : props.value;
-    const next = base.includes(id) ? base.filter(item => item !== id) : [...base, id];
-    if (staged) setPicked(next); else props.onChange(next);
+    const next = picked.includes(id) ? picked.filter(item => item !== id) : [...picked, id];
+    setPicked(next);
+    if (!staged) props.onChange(next);
+  }
+
+  function clear() {
+    if (!props.multiple) return;
+    setPicked([]);
+    props.onChange([]);
   }
 
   function done() {
@@ -314,7 +332,7 @@ export function Picker(props: PickerProps) {
     "aria-haspopup": phone ? "dialog" as const : "listbox" as const,
     "aria-expanded": open,
     "aria-controls": open && !phone ? listboxId : undefined,
-    "aria-labelledby": props.triggerLabel ? undefined : `${props.labelledBy ?? nameId} ${valueId}`,
+    "aria-labelledby": props.triggerLabel && !sheet ? undefined : `${props.labelledBy ?? nameId} ${valueId}`,
     "aria-invalid": props["aria-invalid"],
     "aria-describedby": props["aria-describedby"],
     onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -324,9 +342,12 @@ export function Picker(props: PickerProps) {
   };
   const words = <><span id={nameId} hidden>{props.label}</span><span id={valueId} hidden>{spoken}</span></>;
   const arrow = <ChevronDownIcon aria-hidden="true" className="size-3.5 shrink-0 text-[var(--color-content-muted)] transition-transform group-aria-expanded:rotate-180"/>;
-  const trigger = props.trigger === "button"
-    ? <Button {...triggerProps} variant="outline" size={props.size} className={cn("group", props.size === "touch" && "min-w-0 whitespace-nowrap px-2.5", props.className)}>
-      {props.triggerLabel ? props.triggerLabel : <>{words}<span aria-hidden="true" className="truncate">{shortLabel ?? spoken}</span></>}{arrow}
+  const trigger = sheet
+    ? <FilterSheetRow {...triggerProps} label={props.label} names={empty ? [] : picks.map(option => option.label)} empty={spoken}>{words}</FilterSheetRow>
+    : props.trigger === "button" ? <Button {...triggerProps} variant="outline" size={props.size} className={cn("group", props.size === "touch" && "min-w-0 whitespace-nowrap px-2.5", props.className)}>
+      {props.triggerLabel ? props.triggerLabel : <>{words}{multiple && !empty
+        ? <ChoiceSummary labels={picks.map(option => option.label)} short room={BAR_ROOM}/>
+        : <span aria-hidden="true" className="truncate">{shortLabel ?? spoken}</span>}</>}{arrow}
     </Button>
     : <button {...triggerProps} className={cn("group flex w-full min-w-0 items-center gap-2 rounded-md border border-input bg-[var(--color-control-surface)] px-2.5 text-left text-sm outline-none transition-[color,box-shadow]",
       props.size === "touch" ? "h-11" : "h-[var(--height-control)]",
@@ -392,30 +413,39 @@ export function Picker(props: PickerProps) {
   const header = heading || searchBox || countRow
     ? <div className={cn("border-b border-[var(--color-border)]", phone ? "p-3" : "p-1.5")}>{heading}{searchBox}{countRow}</div> : null;
 
-  if (phone) return <>
-    {trigger}
-    <Dialog open={open} onOpenChange={next => { if (!next) hide(); }}>
-      {/* The button is not the dialog's own trigger, so Radix would leave the focus nowhere when the screen closes: it goes
-          back to the button, as on a computer. */}
-      <DialogContent placement="right" showCloseButton={false} aria-describedby={undefined} onOpenAutoFocus={focusList} data-return-focus-to={triggerId}
-        onBlur={focusLeaves} onCloseAutoFocus={event => { event.preventDefault(); (focusTaken() ?? triggerRef.current)?.focus(); }}
-        className="inset-0 flex h-svh w-screen max-w-none flex-col gap-0 overflow-hidden p-0">
-        <header className="flex items-center gap-2 border-b border-[var(--color-border)] px-4 py-2">
-          <DialogTitle className="min-w-0 flex-1 truncate">{props.label}</DialogTitle>
-          <IconButton variant="ghost" label={t("picker.close")} onClick={hide}><CloseIcon className="size-5"/></IconButton>
-        </header>
-        {header}
-        {options}
-        {state}
-        {props.onLoadMore ? <div className="p-3 text-center">
-          <Button type="button" variant="outline" size="touch" pending={props.loadingMore} {...keepFocus} onClick={props.onLoadMore}>{moreLabel}</Button>
-        </div> : null}
-        {multiple ? <footer className="border-t border-[var(--color-border)] p-3">
-          <Button type="button" size="touch" className="w-full" onClick={done}>{t("picker.done", { count: picked.length })}</Button>
-        </footer> : null}
-      </DialogContent>
-    </Dialog>
-  </>;
+  const loadMore = props.onLoadMore ? <div className="p-3 text-center">
+    <Button type="button" variant="outline" size="touch" pending={props.loadingMore} {...keepFocus} onClick={props.onLoadMore}>{moreLabel}</Button>
+  </div> : null;
+  if (phone) {
+    // The button is not the dialog's own trigger, so Radix would leave the focus nowhere when the screen closes: it goes back to the
+    // button, as on a computer.
+    const focus = { onOpenAutoFocus: focusList, "data-return-focus-to": triggerId, onBlur: focusLeaves,
+      onCloseAutoFocus: (event: Event) => { event.preventDefault(); (focusTaken() ?? triggerRef.current)?.focus(); } };
+    return <>
+      {trigger}
+      <Dialog open={open} onOpenChange={next => { if (!next) hide(); }}>
+        {sheet ? <FilterSheetStep {...focus} title={props.label} onBack={hide} onClear={multiple ? clear : undefined}>
+          {header}
+          {options}
+          {state}
+          {loadMore}
+        </FilterSheetStep> : <DialogContent {...focus} placement="right" showCloseButton={false} aria-describedby={undefined}
+          className="inset-0 flex h-svh w-screen max-w-none flex-col gap-0 overflow-hidden p-0">
+          <header className="flex items-center gap-2 border-b border-[var(--color-border)] px-4 py-2">
+            <DialogTitle className="min-w-0 flex-1 truncate">{props.label}</DialogTitle>
+            <IconButton variant="ghost" label={t("picker.close")} onClick={hide}><CloseIcon className="size-5"/></IconButton>
+          </header>
+          {header}
+          {options}
+          {state}
+          {loadMore}
+          {multiple ? <footer className="border-t border-[var(--color-border)] p-3">
+            <Button type="button" size="touch" className="w-full" onClick={done}>{t("picker.done", { count: picked.length })}</Button>
+          </footer> : null}
+        </DialogContent>}
+      </Dialog>
+    </>;
+  }
 
   return <PopoverPrimitive.Root modal open={open} onOpenChange={next => { if (next) show(); else hide(); }}>
     <PopoverPrimitive.Trigger asChild>{trigger}</PopoverPrimitive.Trigger>
@@ -479,33 +509,4 @@ function OptionRow({ row, id, active, multiple, touch, position, onHover, onChoo
       {description ? <span id={`${id}-description`} className={cn("break-words text-[var(--color-content-muted)]", touch ? "text-sm" : "text-xs")}>{description}</span> : null}
     </span>
   </li>;
-}
-
-/** DS2-A: the chosen names that fit in the field and «y N más» for the rest; the field never grows. It measures on its own
- * width, again when that width changes. */
-function ChoiceSummary({ labels }: { labels: readonly string[] }) {
-  const { t } = useTranslation();
-  const box = useRef<HTMLSpanElement>(null), probe = useRef<HTMLSpanElement>(null);
-  const key = labels.join("\n");
-  const [summary, setSummary] = useState<{ key: string; names: string; more: string | null } | null>(null);
-  useLayoutEffect(() => {
-    const container = box.current, measure = probe.current, list = key.split("\n");
-    if (!container || !measure) return;
-    const update = () => {
-      const width = container.clientWidth;
-      const next = summarizeChoices(list, text => { measure.textContent = text; return measure.getBoundingClientRect().width <= width; },
-        count => t("picker.andMore", { count }));
-      setSummary(previous => previous?.key === key && previous.names === next.names && previous.more === next.more ? previous : { key, ...next });
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, [key, t]);
-  const shown = summary?.key === key ? summary : { names: labels.join(", "), more: null };
-  return <span ref={box} aria-hidden="true" className="relative flex min-w-0 flex-1 overflow-hidden">
-    <span className="truncate">{shown.names}</span>
-    {shown.more ? <span className="shrink-0 whitespace-pre">{` ${shown.more}`}</span> : null}
-    <span ref={probe} className="invisible absolute top-0 left-0 whitespace-pre"/>
-  </span>;
 }

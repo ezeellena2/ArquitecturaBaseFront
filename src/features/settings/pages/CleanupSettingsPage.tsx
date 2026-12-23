@@ -16,9 +16,7 @@ import { FilterBar } from "@/shared/ui/FilterBar";
 import { ForbiddenPage } from "@/shared/ui/ForbiddenPage";
 import { PencilIcon } from "@/shared/ui/icons";
 import { Page } from "@/shared/ui/Page";
-import { Picker } from "@/shared/ui/Picker";
 import { RowActions } from "@/shared/ui/RowActions";
-import { SortMenu } from "@/shared/ui/SortMenu";
 import { Surface } from "@/shared/ui/Surface";
 import { scheduledJobModes, type ScheduledJob } from "../api/settings";
 import { ScheduledJobDialog } from "../components/ScheduledJobDialog";
@@ -69,12 +67,12 @@ export function CleanupSettingsPage() {
   if (query.error instanceof ApiError && query.error.status === 403) return <ForbiddenPage title={title} />;
 
   return <Page title={title}>
-    <FilterBar ref={tableFocus} tabIndex={-1} className="flex flex-wrap items-center justify-between gap-2">
-      <Picker label={t("cleanup.mode")} trigger="button" value={mode}
-        options={[{ id: "", label: t("cleanup.anyMode") }, ...scheduledJobModes.map(id => ({ id, label: modeLabel(id) }))]}
-        onChange={value => updateQuery({ mode: value })} />
-      <SortMenu columns={columns} sort={sort} onSortChange={value => updateQuery({ sort: value })} compactOnPhone />
-    </FilterBar>
+    <FilterBar ref={tableFocus} onClear={() => updateQuery({ mode: undefined })}
+      filters={[{
+        key: "mode", label: t("cleanup.mode"), any: t("cleanup.anyMode"), pinned: true, value: mode ? [mode] : [],
+        options: scheduledJobModes.map(id => ({ id, label: modeLabel(id) })), onChange: ([id]) => updateQuery({ mode: id }),
+      }]}
+      sort={{ columns, value: sort, onChange: value => updateQuery({ sort: value }) }} />
     <Surface>
       <DataTable columns={columns} rows={rows} rowKey={job => job.id}
         scrollLabel={title} sort={sort} onSortChange={(field, kind) => updateQuery({ sort: toggledSort(sort, field, kind) })}

@@ -30,8 +30,8 @@ las decisiones, el [ADR 0036](../../../../ArquitecturaBase/docs/decisions/0036-s
   `type`, `state`, `scope`, `sort`, `page` y `pageSize` viven en la dirección sin los valores por omisión (`mine`,
   `-createdAtUtc`, página 1). El alcance es una vista, no un filtro. La página consulta `POST api/helpdesk/refresh` al abrirse,
   al abrir un pedido (mandando `{ requestId }` para detectar también si el ticket fue eliminado en Jira) y con «Actualizar»
-  (`pending` con «Actualizando…»); si Jira falla, conserva lo guardado y avisa (`helpdesk:refresh`). «Estado» filtra los seis
-  estados en el orden de la columna (`sending`, `received`, `inProgress`, `resolved`, `failed`, `deleted` en `Badge outline`).
+  (`pending` con «Actualizando…»); si Jira falla, conserva lo guardado y avisa (`helpdesk:refresh`). «Estado» acepta varios (`state` repetido, AB-447) de los seis
+  estados, en el orden de la columna (`sending`, `received`, `inProgress`, `resolved`, `failed`, `deleted` en `Badge outline`).
   Mientras haya una fila «Enviando», la lista se relee cada 2 s.
 - **El pedido, su video y el borrado (SO6-A, SO32, SO35 y SO72-A)** (`components/RequestPanel`, `components/RequestConversation`,
   `components/RequestReply`): `SidePanelFrame` con `flush` y `useSidePanelNavigation`; el renglón gris suma «Por WhatsApp»

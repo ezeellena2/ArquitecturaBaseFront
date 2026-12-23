@@ -128,6 +128,7 @@ describe("Mis pedidos (SO1)", () => {
     await waitFor(() => expect(address(router)).toEqual({ pageSize: "20", type: "problem" }));
     await choose(user, "Estado Todos los estados", "Enviando");
     await waitFor(() => expect(address(router)).toEqual({ pageSize: "20", type: "problem", state: "sending" }));
+    await user.keyboard("{Escape}");
     // The order too, by the field of the backend.
     await user.click(within(screen.getByRole("table")).getByRole("button", { name: "Título" }));
     await waitFor(() => expect(address(router)).toEqual({ pageSize: "20", type: "problem", state: "sending", sort: "title" }));
@@ -286,17 +287,22 @@ describe("Lo nuevo y «Actualizar» (SO7-A)", () => {
     expect(within(followed).queryByRole("img", { name: "Con novedades" })).not.toBeInTheDocument();
   });
 
-  it("filters by the six states of the ticket, in their order", async () => {
-    setup();
+  it("filters by any of the six states of the ticket, in their order", async () => {
+    const reads = setup();
     const user = userEvent.setup();
     const { router } = renderRouteWithProviders("/soporte");
     const button = await screen.findByRole("button", { name: "Estado Todos los estados" });
     await act(async () => { button.focus(); });
     await user.keyboard("{Enter}");
     const options = within(await screen.findByRole("listbox")).getAllByRole("option");
-    expect(options.map(option => option.textContent)).toEqual(["Todos los estados", "Enviando", "Recibido", "En curso", "Resuelto", "No se pudo enviar", "Eliminado en Jira"]);
+    expect(options.map(option => option.textContent)).toEqual(["Enviando", "Recibido", "En curso", "Resuelto", "No se pudo enviar", "Eliminado en Jira"]);
+    // The requests in either of the marked ones (AB-447): each goes in its own parameter, to the address and to the backend.
     await user.click(within(screen.getByRole("listbox")).getByRole("option", { name: "Resuelto" }));
-    await waitFor(() => expect(address(router)).toEqual({ pageSize: "20", state: "resolved" }));
+    await user.click(within(screen.getByRole("listbox")).getByRole("option", { name: "No se pudo enviar" }));
+    await waitFor(() => expect(new URLSearchParams(router.state.location.search).getAll("state")).toEqual(["resolved", "failed"]));
+    await waitFor(() => expect(reads.at(-1)!.searchParams.getAll("state")).toEqual(["resolved", "failed"]));
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("button", { name: "Quitar el filtro Estado" }).parentElement).toHaveTextContent("Estado: Resuelto, No se pudo enviar");
   });
 
   it("opens a request with a click on its row, with the filters, the order and the page in the address, and marks its row", async () => {

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { responseFormId, responseRecordId } from "../responseFixtures";
+import { leaveFilters, openFilters } from "./filters";
 const root = `/formularios/${responseFormId}/respuestas`;
 for (const language of ["es", "en"] as const)
   for (const width of [1440, 390, 320]) {
@@ -31,30 +32,26 @@ for (const language of ["es", "en"] as const)
         path: `test-results/responses-t1-${language}-${width}.png`,
         fullPage: true,
       });
-      await page
-        .getByRole("button", { name: en ? "Columns" : "Columnas", exact: true })
-        .click();
+      const phone = width < 640;
+      const back = page.getByRole("button", { name: en ? "Back to filters" : "Volver a los filtros", exact: true });
+      // Board PL1-A: on a computer «Filtros» opens what can be filtered on the left and what is chosen in the marked one on the
+      // right. On the phone (FV2-A), «Filtros y orden» takes the screen with a row per filter, and «Columnas» after them.
+      const filters = phone ? await openFilters(page) : page;
       // DS1-A: «Columnas» opens the list of the only piece to choose several (on the phone, on the whole screen).
+      await filters.getByRole("button", { name: phone ? new RegExp(en ? "^Columns " : "^Columnas ") : en ? "Columns" : "Columnas", exact: !phone }).click();
       await expect(page.getByRole("listbox", { name: en ? "Columns" : "Columnas", exact: true })).toBeVisible();
-      await page.keyboard.press("Escape");
-      // Board PL1-A: «Filtros» opens what can be filtered on the left and what is chosen in the marked one on the right; on
-      // the phone it takes the screen, with the list first and the options after touching one.
-      await page
-        .getByRole("button", { name: en ? "Filters" : "Filtros", exact: true })
-        .click();
-      const filters = page.getByRole("dialog", { name: en ? "Filters" : "Filtros" });
-      await expect(filters).toBeVisible();
-      expect((await filters.boundingBox())!.width).toBeLessThanOrEqual(width);
-      await filters.getByRole("button", { name: en ? "Method" : "Modalidad", exact: true }).click();
-      await expect(filters.getByRole("region", { name: en ? "Method" : "Modalidad" })).toBeVisible();
-      // Boards PL2-A and DS1-A: a question with options is the only piece to choose; open, «Todas» and its options, without
-      // counts, inside the screen.
+      if (phone) await back.click(); else await page.keyboard.press("Escape");
       const method = en ? "Method" : "Modalidad";
-      const combo = filters.getByRole("region", { name: method }).getByRole("button", { name: new RegExp("^" + method + " ") });
-      await expect(combo).toHaveAccessibleName(method + " " + (en ? "All" : "Todas"));
+      const rows = phone ? page.getByRole("dialog", { name: en ? "Filters and order" : "Filtros y orden", exact: true }) : await openFilters(page);
+      expect((await rows.boundingBox())!.width).toBeLessThanOrEqual(width);
+      if (!phone) await rows.getByRole("button", { name: method, exact: true }).click();
+      // Boards PL2-A and DS1-A: a question with options is the only piece to choose several (AB-447); closed it says «Todas» and
+      // open, its options, without counts, inside the screen.
+      const combo = rows.getByRole("button", { name: method + " " + (en ? "All" : "Todas"), exact: true });
       await combo.click();
-      const options = page.getByRole("listbox", { name: en ? "Method" : "Modalidad", exact: true });
-      await expect(options.getByRole("option", { name: en ? "All" : "Todas", exact: true })).toBeVisible();
+      const options = page.getByRole("listbox", { name: method, exact: true });
+      await expect(options.getByRole("option").first()).toBeVisible();
+      await expect(options.getByRole("option", { name: en ? "All" : "Todas", exact: true })).toHaveCount(0);
       await expect(options.getByText(en ? /\d+ responses?$/ : /\d+ respuestas?$/)).toHaveCount(0);
       const box = (await options.boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(0);
@@ -63,12 +60,10 @@ for (const language of ["es", "en"] as const)
         path: `test-results/responses-t2-${language}-${width}.png`,
         fullPage: true,
       });
-      // Escape closes the list first and then «Filtros», which gives the focus back to its button.
-      await page.keyboard.press("Escape");
-      await expect(options).toBeHidden();
-      await filters.press("Escape");
+      // Leaving gives the focus back to the button of the filters.
+      await leaveFilters(page);
       await expect(
-        page.getByRole("button", { name: en ? "Filters" : "Filtros", exact: true }),
+        page.getByRole("button", { name: phone ? (en ? "Filters and order" : "Filtros y orden") : en ? "Filters" : "Filtros", exact: true }),
       ).toBeFocused();
       await page
         .getByRole("button", {

@@ -9,7 +9,6 @@ import { Input } from "@/shared/ui/input";
 import { FormField } from "@/shared/ui/FormField";
 import { Picker } from "@/shared/ui/Picker";
 import { FilterBar } from "@/shared/ui/FilterBar";
-import { FilterChip } from "@/shared/ui/FilterChip";
 import { DataTable } from "@/shared/ui/DataTable";
 import { DataList } from "@/shared/ui/DataList";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
@@ -17,7 +16,6 @@ import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 import { notify } from "@/shared/ui/notifications";
 import { Textarea } from "@/shared/ui/textarea";
 import { CheckboxField } from "@/shared/ui/CheckboxField";
-import { SearchInput } from "@/shared/ui/SearchInput";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/Tabs";
 import { IconButton } from "@/shared/ui/IconButton";
 import { DisabledReason } from "@/shared/ui/DisabledReason";
@@ -55,7 +53,7 @@ export function Catalog() {
   const [choice, setChoice] = useState("InviteOnly");
   const [checked, setChecked] = useState(false);
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] = useState<string[]>([]);
   const restoreFocus = useRestoreFocusOnClose(formOpen);
   const english = i18n.language === "en";
   const notices = new URLSearchParams(location.search).get("scenario") === "notices";
@@ -72,12 +70,12 @@ export function Catalog() {
     notify({ id: "catalog:notice:error", kind: "error", message: copy.error, description: copy.trace });
   }, [notices, english]);
   const text = english
-    ? { title: "UI catalog", actions: "Actions", controls: "Fields", tables: "Table", states: "States", name: "Name", hint: "Use a name people can recognize.", invalid: "Enter a name.", status: "Status", empty: "No records yet", problem: "Content is unavailable", notice: "Changes saved", chip: "Active", remove: "Remove status filter", badgeSuccess: "Success", badgeWarning: "Attention", badgeDanger: "Problem" }
-    : { title: "Catálogo de UI", actions: "Acciones", controls: "Campos", tables: "Tabla", states: "Estados", name: "Nombre", hint: "Usá un nombre que las personas reconozcan.", invalid: "Ingresá un nombre.", status: "Estado", empty: "Todavía no hay registros", problem: "No pudimos cargar el contenido", notice: "Guardamos los cambios", chip: "Activos", remove: "Quitar filtro de estado", badgeSuccess: "Éxito", badgeWarning: "Atención", badgeDanger: "Problema" };
+    ? { title: "UI catalog", actions: "Actions", controls: "Fields", tables: "Table", states: "States", name: "Name", hint: "Use a name people can recognize.", invalid: "Enter a name.", status: "Status", empty: "No records yet", problem: "Content is unavailable", notice: "Changes saved", chip: "Active", badgeSuccess: "Success", badgeWarning: "Attention", badgeDanger: "Problem" }
+    : { title: "Catálogo de UI", actions: "Acciones", controls: "Campos", tables: "Tabla", states: "Estados", name: "Nombre", hint: "Usá un nombre que las personas reconozcan.", invalid: "Ingresá un nombre.", status: "Estado", empty: "Todavía no hay registros", problem: "No pudimos cargar el contenido", notice: "Guardamos los cambios", chip: "Activos", badgeSuccess: "Éxito", badgeWarning: "Atención", badgeDanger: "Problema" };
   const columns = [{ id: "name", header: text.name, sortable: false as const, cell: (row: { id: string; name: string }) => row.name }];
   const pieces = english
-    ? { description: "Description", role: "Role", roles: "Roles", choose: "Choose roles", registration: "Account registration", invited: "Invitation only", open: "Open registration", checkbox: "Send an invitation", disabled: "Unavailable action", reason: "This example is read-only.", export: "Export example", edit: "Edit example", modal: "Open form", modalTitle: "Example form", modalDescription: "A short form using the shared dialog.", search: "Search by name", status: "Filter by status", all: "All", active: "Active", filters: "Filters", selection: "Selection", dialogs: "Dialogs and tooltips", remove: "Remove example" }
-    : { description: "Descripción", role: "Rol", roles: "Roles", choose: "Elegí roles", registration: "Registro de cuentas", invited: "Solo por invitación", open: "Registro abierto", checkbox: "Mandar una invitación", disabled: "Acción no disponible", reason: "Este ejemplo es de solo lectura.", export: "Exportar ejemplo", edit: "Editar ejemplo", modal: "Abrir formulario", modalTitle: "Formulario de ejemplo", modalDescription: "Un formulario corto con el diálogo compartido.", search: "Buscar por nombre", status: "Filtrar por estado", all: "Todos", active: "Activos", filters: "Filtros", selection: "Selección", dialogs: "Modales y tooltips", remove: "Quitar ejemplo" };
+    ? { description: "Description", role: "Role", roles: "Roles", choose: "Choose roles", registration: "Account registration", invited: "Invitation only", open: "Open registration", checkbox: "Send an invitation", disabled: "Unavailable action", reason: "This example is read-only.", export: "Export example", edit: "Edit example", modal: "Open form", modalTitle: "Example form", modalDescription: "A short form using the shared dialog.", search: "Search by name", all: "All", active: "Active", filters: "Filters", selection: "Selection", dialogs: "Dialogs and tooltips", remove: "Remove example" }
+    : { description: "Descripción", role: "Rol", roles: "Roles", choose: "Elegí roles", registration: "Registro de cuentas", invited: "Solo por invitación", open: "Registro abierto", checkbox: "Mandar una invitación", disabled: "Acción no disponible", reason: "Este ejemplo es de solo lectura.", export: "Exportar ejemplo", edit: "Editar ejemplo", modal: "Abrir formulario", modalTitle: "Formulario de ejemplo", modalDescription: "Un formulario corto con el diálogo compartido.", search: "Buscar por nombre", all: "Todos", active: "Activos", filters: "Filtros", selection: "Selección", dialogs: "Modales y tooltips", remove: "Quitar ejemplo" };
   return <Page title={text.title} actions={<Button onClick={() => notify({ id: "catalog:notice", kind: "success", message: text.notice })}>{text.notice}</Button>}>
     <div className="flex flex-col gap-5">
       <Surface title={text.actions} padded>
@@ -106,10 +104,8 @@ export function Catalog() {
         </div>
       </Surface>
       <section aria-label={pieces.filters}>
-        <FilterBar className="flex flex-wrap items-center gap-2">
-          <div className="w-80 max-w-full"><SearchInput value={search} onChange={setSearch} label={pieces.search} /></div>
-          <Picker trigger="button" label={pieces.status} first={{ id: "all", label: pieces.all }} options={[{ id: "active", label: pieces.active }]} value={filter} onChange={setFilter} />
-        </FilterBar>
+        <FilterBar search={{ value: search, onChange: setSearch, label: pieces.search }} onClear={() => setFilter([])}
+          filters={[{ key: "status", label: text.status, any: pieces.all, pinned: true, options: [{ id: "active", label: pieces.active }], value: filter, onChange: setFilter }]} />
       </section>
       <Surface title={english ? "Conversation messages" : "Mensajes de conversación"}>
         <MessageHistory label={english ? "Message examples" : "Ejemplos de mensajes"}>
@@ -197,7 +193,7 @@ export function Catalog() {
         </div>
       </Surface>
       <section aria-label={text.tables}>
-        <FilterBar><FilterChip removeLabel={text.remove} onRemove={() => {}}>{text.chip}</FilterChip></FilterBar>
+        <FilterBar filters={[{ key: "status", label: text.status, any: pieces.all, pinned: true, options: [{ id: "active", label: text.chip }], value: ["active"], onChange: () => {} }]} />
         <Surface><DataTable columns={columns} rows={[{ id: "1", name: "Ana Pérez" }, { id: "2", name: "Juan Gómez" }]} rowKey={row => row.id} /></Surface>
       </section>
       <section aria-label={text.states} className="grid gap-4 md:grid-cols-3">

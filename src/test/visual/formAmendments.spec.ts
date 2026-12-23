@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { leaveFilters, openFilter } from "./filters";
 import { formAmendmentFixtureIds as ids } from "./formAmendmentFixtures";
 
 // Evidence of correcting and voiding (CW10-A and CW11-A), without goldens: each capture is compared with its board.
@@ -120,9 +121,9 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
     await page.keyboard.press("Escape");
     await expect(excel).toHaveCount(0);
     // With «Estado: Anulada» it shows again, with who, when and why in its detail.
-    // DS1-A: «Estado» is the button of the bar of the only piece to choose, which opens its list (on the phone, on the whole screen).
-    await page.getByRole("button", { name: text(language, "Estado Todos los estados", "State All states"), exact: true }).click();
-    await page.getByRole("listbox", { name: text(language, "Estado", "State"), exact: true }).getByRole("option", { name: text(language, "Anulada", "Voided"), exact: true }).click();
+    // DS1-A: «Estado» is the button of the bar of the only piece to choose; on the phone, one of the rows (FV2-A).
+    await (await openFilter(page, text(language, "Estado", "State"))).getByRole("option", { name: text(language, "Anulada", "Voided"), exact: true }).click();
+    await leaveFilters(page);
     await page.getByRole("link", { name: "TEST-000002", exact: true }).click();
     await expect(page.getByRole("heading", { name: "TEST-000002", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: text(language, "Anulada", "Voided"), level: 3 })).toBeVisible();

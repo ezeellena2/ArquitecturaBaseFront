@@ -41,8 +41,6 @@
     "scope": "Requests",
     "mine": "Mine",
     "everyone": "Everyone's",
-    "remove": "Remove the {{name}} filter",
-    "clearAll": "Clear all",
     "applied_one": "{{count}} filter applied",
     "applied_other": "{{count}} filters applied"
   },

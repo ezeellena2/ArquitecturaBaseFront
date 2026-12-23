@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { appliedFilter, leaveFilters, openFilters } from "./filters";
 import { fixtureFormId } from "./formFixtures";
 import { responseFullFixtureIds } from "./formResponseFullFixtures";
 import type { createFormResponseFullFixtures } from "./formResponseFullFixtures";
@@ -108,20 +109,17 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
     if (width < 640) expect(textGeometry.lines).toBeGreaterThan(1);
     await contained(page, width);
     await page.screenshot({ path: info.outputPath("sheet.png"), fullPage: true });
-    // Board PL1-A: the question to choose from is filtered in «Filtros», which applies each change at once; it is a combo where
-    // one option is chosen (PL2-A).
-    await page.getByRole("button", { name: label("Filtros", "Filters"), exact: true }).click();
-    const filters = page.getByRole("dialog", { name: label("Filtros", "Filters") });
-    await filters.getByRole("button", { name: label("Fallas", "Faults"), exact: true }).click();
-    // The filter is the only piece to choose (DS1-A): a button named by the question and what is chosen.
-    const faults = filters.getByRole("region", { name: label("Fallas", "Faults") }).getByRole("button", { name: new RegExp("^" + label("Fallas", "Faults") + " ") });
-    await faults.click();
+    // Board PL1-A: the question to choose from is filtered in «Filtros», which applies each change at once; it is a list of several
+    // (PL2-A and AB-447), named by the question and what is chosen, and on the phone one of the rows (FV2-A).
+    const filters = await openFilters(page);
+    if (width >= 640) await filters.getByRole("button", { name: label("Fallas", "Faults"), exact: true }).click();
+    await filters.getByRole("button", { name: new RegExp("^" + label("Fallas", "Faults") + " ") }).click();
     await page.getByRole("listbox", { name: label("Fallas", "Faults"), exact: true }).getByRole("option", { name: label("Frío", "Cold"), exact: true }).click();
-    await expect(faults).toHaveAccessibleName(label("Fallas", "Faults") + " " + label("Frío", "Cold"));
-    await page.keyboard.press("Escape");
+    await leaveFilters(page);
+    await expect(appliedFilter(page, label("Fallas", "Faults"))).toHaveText(label("Fallas: Frío×", "Faults: Cold×"));
     await expect.poll(async () => (await fixture(page)).some(query => query.conditions?.some(condition => condition.operator === "anyOf"))).toBe(true);
     await expect(page.getByRole("link", { name: "TEST-000001", exact: true })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: label("Filtros 1", "Filters 1"), exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: width < 640 ? label("Filtros y orden, 1 aplicado", "Filters and order, 1 applied") : label("Filtros 1", "Filters 1"), exact: true })).toBeVisible();
     await table.evaluate(node => { node.scrollLeft = 0; });
     await page.getByRole("link", { name: "TEST-000002", exact: true }).click();
     const detail = width < 640 ? page.getByRole("region", { name: label("Datos", "Data"), exact: true })

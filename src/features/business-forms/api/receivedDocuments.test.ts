@@ -153,11 +153,11 @@ describe("the requests", () => {
   it("search with the private filters in a body, never in the address nor cached, and check the page asked", async () => {
     let url: URL | undefined; let cache: RequestCache | undefined; let body: unknown;
     server.use(http.post("/api/forms/documents/search", async ({ request }) => { url = new URL(request.url); cache = request.cache; body = await request.json(); return HttpResponse.json(page); }));
-    await fetchReceivedDocuments({ page: 1, pageSize: 10, sort: "receivedAtUtc", search: "150000", state: "proposed", definitionId: receivedDocumentIds.other,
-      senderUserId: receivedDocumentIds.pdf, receivedFromUtc: "2026-10-01T03:00:00.000Z", receivedToUtc: undefined });
+    await fetchReceivedDocuments({ page: 1, pageSize: 10, sort: "receivedAtUtc", search: "150000", states: ["proposed", "discarded"], definitionIds: [receivedDocumentIds.other],
+      senderUserIds: [], receivedFromUtc: "2026-10-01T03:00:00.000Z", receivedToUtc: undefined });
     expect(url!.search).toBe("");
-    expect(body).toEqual({ page: 1, pageSize: 10, sort: "receivedAtUtc", search: "150000", state: "proposed", definitionId: receivedDocumentIds.other,
-      senderUserId: receivedDocumentIds.pdf, receivedFromUtc: "2026-10-01T03:00:00.000Z" });
+    expect(body).toEqual({ page: 1, pageSize: 10, sort: "receivedAtUtc", search: "150000", states: ["proposed", "discarded"], definitionIds: [receivedDocumentIds.other],
+      receivedFromUtc: "2026-10-01T03:00:00.000Z" });
     expect(cache).toBe("no-store");
     await expect(fetchReceivedDocuments({ page: 2, pageSize: 10 })).rejects.toThrow("Unsupported form response.");
   });

@@ -7,7 +7,7 @@ import { server } from "@/test/mocks/server";
 import { renderWithProviders } from "@/test/utils/renderWithProviders";
 import { responseFormId } from "@/test/responseFixtures";
 import type { ResponseColumn } from "../responses";
-import { ResponseFiltersMenu } from "./ResponseFiltersMenu";
+import { ResponseFilterBar } from "./ResponseFilterBar";
 vi.mock("react-oidc-context", async () => ({ ...await vi.importActual<typeof import("react-oidc-context")>("react-oidc-context"), useAuth: () => ({ isAuthenticated: true, isLoading: false, user: { access_token: "test" } }) }));
 
 const supplier: ResponseColumn = { fieldId: "01990000-0000-7000-8000-000000000959", type: "shortText", label: "Proveedor", introducedInVersion: 1, options: [] };
@@ -23,7 +23,7 @@ it("lists the questions of the block under its name and filters by any item", as
     http.post("/api/forms/definitions/:id/records/filter-options/search", () =>
       HttpResponse.json({ items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0, hasPrevious: false, hasNext: false })));
   const apply = vi.fn();
-  renderWithProviders(<ResponseFiltersMenu formId={responseFormId} query={{ page: 1, pageSize: 20 }} columns={[supplier, block]} zone="UTC" onApply={apply}/>);
+  renderWithProviders(<ResponseFilterBar formId={responseFormId} route={{ query: { page: 1, pageSize: 20 }, names: {}, setFilter: apply }} columns={[supplier, block]} loaded hasApproval={false} zone="UTC"/>);
 
   await userEvent.click(screen.getByRole("button", { name: /^Filtros/ }));
   const panel = within(await screen.findByRole("dialog", { name: "Filtros" }));
@@ -35,5 +35,5 @@ it("lists the questions of the block under its name and filters by any item", as
   const pane = within(panel.getByRole("region", { name: "Cantidad" }));
   expect(pane.getByText("En algún ítem de Artículos")).toBeInTheDocument();
   await userEvent.type(pane.getByLabelText("Desde"), "200");
-  await waitFor(() => expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ conditions: [{ fieldId: quantity, operator: "gte", values: ["200"] }] }), []));
+  await waitFor(() => expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ conditions: [{ fieldId: quantity, operator: "gte", values: ["200"] }] }), undefined, undefined));
 });

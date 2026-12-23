@@ -1,62 +1,36 @@
 
 import { useTranslation } from "react-i18next";
 import type { Filters } from "@/shared/hooks/useFilters";
-import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
-import { Button } from "@/shared/ui/button";
 import { DataList } from "@/shared/ui/DataList";
 import type { Column } from "@/shared/ui/DataTable";
 import { FilterBar } from "@/shared/ui/FilterBar";
-import { FilterChip } from "@/shared/ui/FilterChip";
-import { Picker } from "@/shared/ui/Picker";
-import { SearchInput } from "@/shared/ui/SearchInput";
-import { SortMenu } from "@/shared/ui/SortMenu";
 import { Surface } from "@/shared/ui/Surface";
 import type { ExternalDatabase } from "../api/externalDatabases";
 import { databaseRowActions, type ListActions } from "../columns";
 
 const statuses = ["active", "paused", "failed"] as const;
 
-export function ExternalDatabaseFilters({ filters, search, onSearchChange, columns, sort, onSortChange, phone }: {
+export function ExternalDatabaseFilters({ filters, search, onSearchChange, columns, sort, onSortChange }: {
   filters: Filters<"status">;
   search: string;
   onSearchChange: (value: string) => void;
   columns: Column<ExternalDatabase>[];
   sort: string;
   onSortChange: (value: string) => void;
-  phone: boolean;
 }) {
   const { t } = useTranslation("externalDatabases");
-  const narrow = useMediaQuery("(width < 360px)");
-  const status = filters.values.status;
-  const selectedStatus = statuses.find(value => value === status);
-  const statusLabel = selectedStatus ? t(`filters.${selectedStatus}`) : status;
+  const status = statuses.find(value => value === filters.values.status);
 
   return (
-    <FilterBar className="max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
-      <div className="grid items-center gap-2 max-sm:grid-cols-2 sm:flex sm:flex-wrap">
-        <div className="min-w-0 max-sm:col-span-2 sm:w-80 sm:max-w-full">
-          <SearchInput value={search} onChange={onSearchChange} label={t("search")} maxLength={100} withIcon size={phone ? "touch" : "default"} />
-        </div>
-        <Picker trigger="button" size={phone ? "touch" : "default"} label={t("filters.label")}
-          first={{ id: "", label: t("filters.all"), short: narrow ? t("filters.allShort") : undefined }}
-          options={statuses.map(id => ({ id, label: t(`filters.${id}`), short: phone && id === "failed" ? t("filters.failedShort") : undefined }))}
-          value={status ?? ""} onChange={value => { if (value !== (status ?? "")) filters.setFilter("status", value || undefined); }}
-          className="max-sm:w-full max-sm:min-w-0 max-sm:justify-between"
-        />
-        {statusLabel ? (
-          <div className="flex flex-wrap items-center gap-2 max-sm:order-last max-sm:col-span-2">
-            <FilterChip removeLabel={t("filters.remove", { status: statusLabel })} onRemove={() => filters.setFilter("status", undefined)}>
-              {statusLabel}
-            </FilterChip>
-            <Button type="button" variant="muted-link" size="inline" onClick={filters.clear}>{t("filters.clearAll")}</Button>
-          </div>
-        ) : search ? (
-          <Button type="button" variant="muted-link" size="inline" className="justify-self-start max-sm:order-last max-sm:col-span-2"
-            onClick={filters.clear}>{t("filters.clearAll")}</Button>
-        ) : null}
-        <SortMenu columns={columns} sort={sort} onSortChange={onSortChange} compactOnPhone />
-      </div>
-    </FilterBar>
+    <FilterBar
+      search={{ value: search, onChange: onSearchChange, label: t("search"), maxLength: 100, icon: true }}
+      onClear={filters.clear}
+      filters={[{
+        key: "status", label: t("filters.label"), any: t("filters.all"), pinned: true, value: status ? [status] : [],
+        options: statuses.map(id => ({ id, label: t(`filters.${id}`) })), onChange: ([id]) => filters.setFilter("status", id),
+      }]}
+      sort={{ columns, value: sort, onChange: onSortChange }}
+    />
   );
 }
 
