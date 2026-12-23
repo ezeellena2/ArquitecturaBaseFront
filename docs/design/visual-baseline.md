@@ -144,8 +144,8 @@ de `src/shared/ui` y `src/layouts`, con los mismos nombres, medidas y tokens, qu
   `node build.mjs <carpeta del front>` regenera el paquete con el rolldown del front; después se copian `bundle.js`,
   `bundle.css`, `index.d.ts` y `tokens.json` al lienzo, en `project/ds/ab/`. Pasos: `components/src/COMO-SE-ARMA.txt`.
 
-Composiciones que siguen en sus consumidores: “Más filtros” y selección por catálogo (`FilterSelect`/`MoreFilters` en el
-Artifact) en `UsersFilterBar.tsx`, con `Picker` y `FilterChip`; punto de estado (`StatusDot`) en `identityCell`
+La barra de un listado, con “Más filtros” y la selección por catálogo (`FilterSelect`/`MoreFilters` en el Artifact), es `FilterBar`.
+Composiciones que siguen en sus consumidores: punto de estado (`StatusDot`) en `identityCell`
 de `features/users/columns.tsx`; avatar de cuenta en `Sidebar.tsx` y `UserMenu.tsx`, con `initialOf`. `Surface` y
 `FilterChip` ya están en `shared/ui`. `FormError` general no se promueve: es un desvío a migrar al aviso común.
 
@@ -347,8 +347,9 @@ diálogo o panel) y **grupo** (rotula una lista sin caja, como una sección del 
 Complementa las [premisas](../guides/premisas-de-desarrollo.md#filtros-y-búsqueda):
 
 - Un buscador de texto libre, siempre visible. Hasta tres filtros frecuentes al lado; el resto en «Filtros»
-  (`FilterPanel`), con su contador de aplicados, que aplica cada cambio enseguida, como «Columnas» (PL1-A, 2026-11-02).
-  Búsqueda y filtros rápidos también aplican sin botón.
+  (`FilterPanel`), con su contador de aplicados, que aplica cada cambio enseguida, como «Columnas» (PL1-A, 2026-11-02). Con uno solo de
+  resto, «Más filtros» abre su lista. Búsqueda y filtros rápidos también aplican sin botón. En el celular, todo va detrás de
+  [un botón al lado del buscador](#filtros-con-varias-opciones--2026-12-22).
 - **Un filtro de opciones es un desplegable simple**, en toda la app ([PL2-A y FO1-A](#los-filtros-de-opciones-en-toda-la-app--2026-11-03)):
   la [pieza para elegir](#elegir-de-una-lista), con su botón en la barra y con el campo adentro de «Filtros». Cerrado
   dice «Todas» (o «Cualquier …») o la elegida; abierto, «Todas» primero, una opción por renglón, sin la cantidad ni texto
@@ -886,7 +887,7 @@ Información del negocio, y el [diseño](ubicacion-por-lugar.md) queda como ante
 | Carpetas · elegir el ícono · IC1-A a IC1-C e IC2-A e IC2-B, en el lienzo aparte «Carpetas · elegir el ícono» | El ícono de una carpeta del menú: cuáles se ofrecen y cómo se elige (hoy `EmojiField` y `EmojiDialog`) | IC2-A, reemplazada por IW1-B el 2026-12-22, e IC1-C [elegidas](carpetas.md#ic1-c-e-ic2-a-elegir-el-ícono-elegidos-el-2026-12-21) y programadas el 2026-12-21 (AB-440); faltan la prueba manual y pasar los tableros al lienzo del sistema visual |
 | Formularios y catálogos · íconos en WhatsApp · IW1-A a IW3-B y AP-1 y AP-2, en su [lienzo](https://claude.ai/artifact/3sHgrHBxst3CMqiFuUUrLD) | El emoji de carpetas, formularios y catálogos, y dónde se ve | IW1-B, IW2-B e IW3-A [elegidas](carpetas.md#iw1-b-e-iw3-a-emojis-en-carpetas-formularios-y-catálogos-elegidos-el-2026-12-22) el 2026-12-22; programadas salvo el menú «Cargar datos» (IW2-B); falta la prueba manual |
 | Carga conversacional por WhatsApp · CC1-A a CC8-A, en el lienzo aparte «Carga conversacional por WhatsApp» | «Por WhatsApp, se completa» en el editor de formularios, el diálogo de publicar, la carga en curso en el chat del operador, lo que ve la persona en WhatsApp (faltantes, resumen, corregir, cancelar, aclarar y estados límite) y las etapas | [Elegidas](carga-conversacional.md) el 2026-12-13 (CC-D1 a CC-D10 y CC8-A); programadas en E3 y E4 y disponibles desde el 21/12/2026 (AB-338) |
-| Filtros con varias opciones · FV1-A a FV1-C y FV2-A a FV2-C, en su [lienzo](https://claude.ai/artifact/Xr6G3iF8vojQEoHQh5s4PE) | `FilterBar`, `FilterChip` y `Picker`; los filtros de Usuarios, Respuestas, Documentos recibidos y Soporte, en la compu y en el celular | [Sin elegir](#filtros-con-varias-opciones--2026-12-22) (AB-447) |
+| Filtros con varias opciones · FV1-A a FV1-C y FV2-A a FV2-C, en su [lienzo](https://claude.ai/artifact/Xr6G3iF8vojQEoHQh5s4PE) | `FilterBar`, `FilterChip` y `Picker`; los filtros de Usuarios, Respuestas, Documentos recibidos y Soporte, en la compu y en el celular | FV1-A y FV2-A [elegidas](#filtros-con-varias-opciones--2026-12-22) el 2026-12-22 y programadas en toda la app (AB-447); falta la prueba manual |
 
 Pendiente: comprobar el Artifact y sincronizarlo con el estándar local. La nota «Propuesta para aprobar» junto a
 «Ingreso con WhatsApp» quedó vieja: sus seis tableros están implementados.
@@ -1242,33 +1243,46 @@ de esa regla sigue igual: es la misma pieza, sin cantidades y sin apagar opcione
 - **Cada filtro lo declara.** Acepta varias cuando juntar dos responde una pregunta real, como «Pendientes y rechazadas». Acepta una
   cuando las opciones se excluyen («Activos» o «Inactivos»), cuando son sólo dos o cuando elegir cambia qué es la pantalla («Míos» o
   «Todos»).
-- **La lista de varias** muestra casillas y no lleva «Todos»: sin nada tildado, el combo lo dice. Cada tilde aplica enseguida; en el
-  celular, con «Listo».
+- **La lista de varias** muestra casillas y no lleva «Todos»: sin nada tildado, el combo lo dice. Cada tilde aplica enseguida, también en el
+  celular.
 - **Un recuadrito por filtro**, con sus valores en el orden del combo («Estado: Pendiente, Rechazada»). Con más de tres, «Compras, Consulta
-  y 3 más», igual que el combo ([DS2-A](#elegir-de-una-lista)). Es la FV1-A del tablero, sin elegir todavía.
+  y 3 más», igual que el combo ([DS2-A](#elegir-de-una-lista)); en el celular, con más de dos, «Compras y 4 más». El «y N más» no se corta
+  nunca. Para sacar uno solo se destilda en la lista; la × saca el filtro.
 - **Tocar un gráfico o un dato de la tabla** deja sólo ese valor, y tocarlo de nuevo lo quita. Para sumar está el combo.
 - **La barra guarda todo lo elegido** y la dirección la sigue. Si espera a que la dirección se actualice, dos clics seguidos pierden el
   primero, también entre dos filtros distintos.
 
 **En el celular los desplegables no se apilan.** El usuario lo rechazó el mismo día: «una lista así de filtros/combos se ve muy feo». Con
 cuatro filtros, la tabla empieza a mitad de la pantalla. Reemplaza, en toda la app (RF3), lo aprobado
-[el 07/12](#botones-en-el-celular--2026-12-07) cuando había dos. Hay tres propuestas, sin elegir:
+[el 07/12](#botones-en-el-celular--2026-12-07) cuando había dos.
 
-| Propuesta | Cómo es |
-| --- | --- |
-| FV2-A | Un botón al lado del buscador. Adentro van los filtros y el orden; afuera queda lo elegido, en un renglón |
-| FV2-B | Una fila de botones que se desliza. El que tiene algo elegido queda pintado |
-| FV2-C | Dos botones, «Filtros» y «Ordenar», y lo elegido en su renglón |
+De los tableros del lienzo [Filtros con varias opciones](https://claude.ai/artifact/Xr6G3iF8vojQEoHQh5s4PE), el usuario eligió la **A** en los
+dos anchos el 2026-12-22 («vamos con tu recomendación»). En la compu, **FV1-A**: la barra queda como estaba, con el recuadrito por filtro;
+descartó FV1-B (un recuadrito por opción) y FV1-C (uno por filtro con una × en cada opción), que crecen con cada una. En el celular, **FV2-A**;
+descartó FV2-B (una fila de botones que se desliza) y FV2-C (dos botones, «Filtros» y «Ordenar»). Así es la FV2-A:
 
-En las tres los controles miden 44 px, la barra ocupa siempre lo mismo, las opciones se abren a pantalla completa y se aplican al tildarlas, y
-el alta es el + redondo.
+- **Un botón al lado del buscador**, los dos de 44 px, con cuántos filtros hay puestos. Sin buscador, el botón va a todo el ancho con su
+  nombre. Sin filtros, en su lugar va «Ordenar por». La barra no lleva el recuadro gris.
+- **«Filtros y orden» se abre a pantalla completa**: un renglón por filtro con lo elegido a la derecha (o, en gris, «Cualquier fecha») y, al
+  final, el orden y «Columnas». Cada renglón abre su lista encima: «‹» vuelve a los renglones; «Listo» y la × cierran todo; «Quitar» saca ese
+  filtro y «Limpiar todo», al pie de los renglones, todos. No hay Aplicar.
+- **Lo elegido queda afuera, en un solo renglón que se desliza.** Un filtro que en la compu está a la vista dice sólo lo elegido («Activos»);
+  los demás, también su nombre. La tabla empieza a la misma altura con un filtro que con cinco. «De todos», que no saca filas, también se
+  dice ahí, porque en el celular no se vería.
+- **El alta es el + redondo.** Lo que tiene que estar siempre a la vista, como el período de un tablero, va debajo de la barra.
 
-Los tableros están en el lienzo aparte [Filtros con varias opciones](https://claude.ai/artifact/Xr6G3iF8vojQEoHQh5s4PE), con capturas de la
-aplicación y datos inventados. No entran en el del sistema visual: admite 512 archivos y tiene 506.
+Los tableros no entran en el lienzo del sistema visual: admite 512 archivos y tiene 506.
 
-La regla de varias está decidida y sin programar. Las pantallas que lo adoptan y las etapas están en el
-[diseño](../../../ArquitecturaBase/docs/specs/2026-12-22-filtrar-exportar-y-enviar-design.md#dónde-conviene-prenderlo). Hasta entonces, los
-filtros de la aplicación aceptan una.
+| Dónde | Aceptan varias | Eligen una |
+| --- | --- | --- |
+| Usuarios | Rol | Estado, «Creado» |
+| Respuestas y su Tablero | Estado, cada pregunta con opciones, «Cargó», Versión | Canal, las preguntas de sí o no |
+| Documentos recibidos | Estado, formulario, quién lo mandó | — |
+| Soporte | Estado | Tipo, «Míos» o «De todos» |
+| Diseñar formularios, Formularios, Catálogos, Biblioteca, Formularios que faltan, Bases externas, MCP, Tareas automáticas | — | Los que tienen |
+
+En el código, cada pantalla declara sus filtros y [`FilterBar`](../guides/piezas-compartidas.md#la-barra-de-un-listado) los dibuja en los dos
+anchos: ninguna arma la suya. Quedan las [etapas que siguen](../../../ArquitecturaBase/docs/specs/2026-12-22-filtrar-exportar-y-enviar-design.md#etapas).
 
 ## Comparaciones lado a lado — 2026-11-03
 
@@ -1699,7 +1713,8 @@ vez, en el lienzo aparte [Ordenar las tablas por sus columnas](https://claude.ai
   («Recibida, más reciente primero») y abre una lista con «Columna» (las visibles que ordenan, con la tilde en la elegida) y
   «Orden» (los dos sentidos, nombrados según el dato). Cada elección se aplica enseguida y la lista queda abierta hasta
   tocar afuera o Escape. Sin orden elegido, cada lista abre con su orden de siempre: si es una columna, su flecha se
-  ve y el botón lo dice; si es compuesto (Formularios), no hay flecha y dice «Ordenar por». En el celular ocupa el ancho y su lista se abre a pantalla completa, con renglones de 44 px y la ×.
+  ve y el botón lo dice; si es compuesto (Formularios), no hay flecha y dice «Ordenar por». En el celular es un renglón de «Filtros y orden» o, sin
+  filtros, un botón, y su lista se abre a pantalla completa con renglones de 56 px.
 - **El primer toque** va en el sentido útil del dato: el texto de la A a la Z, los números de mayor a menor, las fechas de la
   más reciente a la más antigua, un sí o no con «Sí» primero y un estado en el orden del circuito. El segundo lo invierte;
   elegir otra columna en «Ordenar por» la ordena en su sentido útil.
@@ -1784,8 +1799,8 @@ para toda la app (RF3), en el celular (menos de 640 px):
   sombra fuera de los popovers: flota sobre lo que se desplaza.
 - **El botón de una zona** («Volver a comprobar») baja al segundo renglón de su banda, a todo el ancho.
 - **Las migas de más de tres niveles** empiezan con «…» y muestran los dos últimos: nunca tapan el avatar.
-- Los filtros, que el titular aprobó así: el buscador a todo el ancho y, debajo, los desplegables repartidos en un renglón. Con cuatro se
-  apilan y los rechazó el 2026-12-22: [se elige otra forma](#filtros-con-varias-opciones--2026-12-22).
+- Los filtros van detrás de un botón al lado del buscador (FV2-A, 2026-12-22, [detalle](#filtros-con-varias-opciones--2026-12-22)). Los
+  desplegables repartidos en un renglón, que el titular había aprobado, se apilaban con cuatro.
 
-`Fab` vive en `shared/ui` y se estrenó en Bases externas. Quedan por adoptar la regla Usuarios, Roles, Formularios y
-Carpetas, que tienen su primaria en `Page`.
+`Fab` vive en `shared/ui` y se estrenó en Bases externas; lo llevan también MCP, Usuarios, Roles, Diseñar formularios y
+Catálogos, donde «Armar con la IA» sigue en `Page`. Falta Carpetas, que tiene su primaria ahí.

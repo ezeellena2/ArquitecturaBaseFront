@@ -83,12 +83,13 @@ cabecera clara. No acumular opciones y explicaciones de temas independientes en 
 
 ## Filtros y búsqueda
 
-- Envolver los controles en `FilterBar`, separado de la tabla. Compone buscador, filtros principales y
-  filtros secundarios; deja que los controles pasen a otra línea en móvil. Esto último cambia: desde el
-  2026-12-22 en el celular [no se apilan](../design/visual-baseline.md#filtros-con-varias-opciones--2026-12-22), y falta elegir cómo.
-- Usar `SearchInput` para búsqueda con espera. Todo filtro de opciones es un desplegable simple (abajo),
-  también las pocas opciones excluyentes y frecuentes que iban en un segmentado (2026-11-22). Los filtros
-  menos usados van en “Más filtros” o en «Filtros»; lo aplicado se muestra y se puede quitar individualmente.
+- **La barra de un listado es siempre `FilterBar`, separada de la tabla** (AB-447, 2026-12-22): la pantalla declara el buscador,
+  sus filtros, el orden y qué limpiar, y la pieza dibuja la compu y el
+  [celular](../design/visual-baseline.md#filtros-con-varias-opciones--2026-12-22), donde los filtros no se apilan. Ninguna pantalla
+  arma la suya con desplegables sueltos ni con medidas propias para el celular.
+- La búsqueda espera a que se deje de escribir (`SearchInput`, adentro de la barra). Todo filtro de opciones es un desplegable
+  simple (abajo), también las pocas opciones excluyentes y frecuentes que iban en un segmentado (2026-11-22). Hasta tres van a
+  la vista (`pinned`); los demás, en “Más filtros” o en «Filtros». Lo aplicado se muestra y se puede quitar individualmente.
 - **Un filtro de opciones es un desplegable simple** (PL2-A y FO1-A, 2026-11-03), en toda la app:
   cerrado dice «Todas» (o «Cualquier …») o la elegida; abierto, una opción por renglón, sin la
   cantidad ni texto debajo, con la elegida tildada, y ninguna se apaga por no traer nada: si no hay
@@ -96,13 +97,14 @@ cabecera clara. No acumular opciones y explicaciones de temas independientes en 
   la barra y con el campo adentro de «Filtros»; con muchas opciones o que vienen del servidor (las de
   un catálogo, las personas) se busca en el buscador de adentro de la lista, no escribiendo en el campo
   (DS1-A, 2026-11-19). Cada filtro declara si acepta una opción o
-  [varias](../design/visual-baseline.md#filtros-con-varias-opciones--2026-12-22) (decisión del usuario,
-  2026-12-22, sin programar); varias son `Picker multiple`. Nada de listas de casillas, cajas de búsqueda sueltas ni
+  [varias](../design/visual-baseline.md#filtros-con-varias-opciones--2026-12-22) (`several`; decisión del usuario,
+  2026-12-22): varias cuando juntar dos responde una pregunta real, y el servidor trae lo que cumpla con alguna. Nada de listas de casillas, cajas de búsqueda sueltas ni
   «N respuestas» debajo de cada opción.
 - En listados, usar `usePagination`, `useFilters` y `useQueryUpdate`. Búsqueda, página, tamaño, orden
-  y filtros viajan en la URL con los nombres del backend; no duplicarlos en estado de la pantalla.
+  y filtros viajan en la URL con los nombres del backend, y uno de varias opciones se repite (`role=Admin&role=User`);
+  no duplicarlos en estado de la pantalla.
   El borrador interno de `SearchInput` solo permite escribir antes de confirmar la búsqueda.
-- «Ordenar por» (`SortMenu`) va último en la barra, separado de los filtros: no saca filas. «Limpiar todo» no lo toca, y
+- «Ordenar por» (`sort` de `FilterBar`, que dibuja `SortMenu`) va último en la barra, separado de los filtros: no saca filas. «Limpiar todo» no lo toca, y
   cambiar el orden vuelve a la página 1.
 - Cambiar búsqueda o filtros vuelve a la primera página. Actualizar filtro y página juntos; omitir
   página 1 y filtros ausentes, y conservar el orden al limpiar. `pageSize` se fija explícitamente
@@ -114,9 +116,8 @@ cabecera clara. No acumular opciones y explicaciones de temas independientes en 
 - Cuántos resultados hay lo dice la paginación, al pie, y la barra no lo repite (PL1-A, 2026-11-02); con filtros
   activos, una acción para limpiarlos. Distinguir
   “todavía no hay datos” de “ninguno coincide”: el primero ofrece crear cuando hay permiso; el segundo,
-  limpiar los filtros. Conservar la composición de `UsersFilterBar` como referencia y usar
-  los controles genéricos ya compartidos (`Picker` con el botón de la barra, `FilterChip` y `FilterBar`);
-  las consultas, opciones y composición siguen en la feature.
+  limpiar los filtros. `UsersFilterBar` es la referencia de cómo se declara la barra: las consultas y las
+  opciones siguen en la feature.
 
 ## Tablas
 

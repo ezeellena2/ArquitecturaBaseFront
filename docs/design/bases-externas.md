@@ -123,7 +123,8 @@ conexión y piden leer el certificado por el túnel antes del login.
 
 - **Cada base es una tarjeta:** en la banda, el nombre y los mismos íconos de la fila, de 44 px; debajo, un `DataList`
   con Código, Destino, Base, Estado, Última prueba y Probada.
-- **Barra:** el buscador a todo el ancho y, debajo, el estado y el orden repartidos en un renglón.
+- **Barra:** el buscador y, al lado, el botón que abre el estado y el orden a pantalla completa
+  ([FV2-A](visual-baseline.md#filtros-con-varias-opciones--2026-12-22), desde el 2026-12-22; antes iban repartidos en un renglón).
 - **Agregar:** el + redondo abajo a la derecha (`Fab`), no un botón en `Page`. Ver
   [botones en el celular](visual-baseline.md#botones-en-el-celular--2026-12-07).
 

@@ -27,7 +27,7 @@ El laboratorio se retiró al promover la elección. El PATCH guarda el conjunto 
 | Necesidad | Pieza común | Responsabilidad de la pantalla |
 |---|---|---|
 | Cabecera, acciones y margen | `Page` | Título, estado y acciones |
-| Búsqueda y filtros | `FilterBar`, `SearchInput`, `Picker trigger="button"`, `FilterChip` | Opciones, permisos y estado de URL; sin cantidades por opción (2026-11-22) |
+| Búsqueda y filtros | [`FilterBar`](piezas-compartidas.md#la-barra-de-un-listado), que dibuja la compu y el celular | Qué filtros hay, cuáles aceptan varias opciones, permisos y estado de URL; sin cantidades por opción (2026-11-22) |
 | Listado | `Surface` con `DataTable` y `Pagination` | Columnas, datos y estados |
 | Tabla especial | `Surface` y primitivos `table` | Columnas y semántica; `TableRowHeader` identifica filas de una comparación |
 | Columnas de números | `numeric` en `TableHead` y `TableCell` o en la columna de `DataTable`; la línea entre columnas la pone la biblioteca en toda tabla | Cuáles columnas son números (cantidades, medidas, importes, número de fila) |
