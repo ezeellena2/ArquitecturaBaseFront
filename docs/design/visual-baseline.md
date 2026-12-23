@@ -826,7 +826,6 @@ confirmado. Títulos autorizados por el backend. Inicio abre vacío; una convers
 
 Sin elección; no se implementan sin ella.
 
-- [Exportar a Excel y PDF](#exportar-a-excel-y-pdf--2026-12-23): cómo se acomoda el PDF (XP1) y cómo se exporta desde el celular (XP2).
 - Contactos, Plantillas y diagnóstico de la conexión de WhatsApp ([propuesta](whatsapp-chat-propuesta.md)); no es el
   contrato del chat productivo. El diagnóstico de la conexión quedó elegido aparte, como zona de Configuración ›
   WhatsApp ([WC, 2026-12-07](whatsapp-conexion.md)).
@@ -889,7 +888,7 @@ Información del negocio, y el [diseño](ubicacion-por-lugar.md) queda como ante
 | Formularios y catálogos · íconos en WhatsApp · IW1-A a IW3-B y AP-1 y AP-2, en su [lienzo](https://claude.ai/artifact/3sHgrHBxst3CMqiFuUUrLD) | El emoji de carpetas, formularios y catálogos, y dónde se ve | IW1-B, IW2-B e IW3-A [elegidas](carpetas.md#iw1-b-e-iw3-a-emojis-en-carpetas-formularios-y-catálogos-elegidos-el-2026-12-22) el 2026-12-22; programadas salvo el menú «Cargar datos» (IW2-B); falta la prueba manual |
 | Carga conversacional por WhatsApp · CC1-A a CC8-A, en el lienzo aparte «Carga conversacional por WhatsApp» | «Por WhatsApp, se completa» en el editor de formularios, el diálogo de publicar, la carga en curso en el chat del operador, lo que ve la persona en WhatsApp (faltantes, resumen, corregir, cancelar, aclarar y estados límite) y las etapas | [Elegidas](carga-conversacional.md) el 2026-12-13 (CC-D1 a CC-D10 y CC8-A); programadas en E3 y E4 y disponibles desde el 21/12/2026 (AB-338) |
 | Filtros con varias opciones · FV1-A a FV1-C y FV2-A a FV2-C, en su [lienzo](https://claude.ai/artifact/Xr6G3iF8vojQEoHQh5s4PE) | `FilterBar`, `FilterChip` y `Picker`; los filtros de Usuarios, Respuestas, Documentos recibidos y Soporte, en la compu y en el celular | FV1-A y FV2-A [elegidas](#filtros-con-varias-opciones--2026-12-22) el 2026-12-22 y programadas en toda la app (AB-447); falta la prueba manual |
-| Exportar a Excel y PDF · XP1-A a XP1-C y XP2-A a XP2-C, en su [lienzo](https://claude.ai/artifact/MX1j6QmmtxLaS5h6cyVLDg) | El diálogo de exportar, el PDF y el Excel de cualquier reporte, en la compu y en el celular | [Propuestas](#exportar-a-excel-y-pdf--2026-12-23) el 2026-12-23 (AB-450 y AB-445), sin elegir |
+| Exportar a Excel y PDF · XP1-A a XP1-C y XP2-A a XP2-C, en su [lienzo](https://claude.ai/artifact/MX1j6QmmtxLaS5h6cyVLDg) | El diálogo de exportar, el PDF y el Excel de cualquier reporte, en la compu y en el celular | XP1-A y XP2-A [elegidas](#exportar-a-excel-y-pdf--2026-12-23) el 2026-12-23 (AB-450 y AB-445), en desarrollo |
 
 Pendiente: comprobar el Artifact y sincronizarlo con el estándar local. La nota «Propuesta para aprobar» junto a
 «Ingreso con WhatsApp» quedó vieja: sus seis tableros están implementados.
@@ -1290,19 +1289,19 @@ anchos: ninguna arma la suya. Quedan las [etapas que siguen](../../../Arquitectu
 
 Es la segunda etapa de [filtrar, exportar y enviar](../../../ArquitecturaBase/docs/specs/2026-12-22-filtrar-exportar-y-enviar-design.md#etapas)
 (AB-444, AB-445 y AB-450). Los tableros están en el lienzo [Exportar a Excel y PDF](https://claude.ai/artifact/MX1j6QmmtxLaS5h6cyVLDg), armados
-con las piezas reales y con archivos hechos por el motor de PDF y el escritor de Excel que ya tiene la base. **Falta elegir: no se
-programa todavía.**
+con las piezas reales y con archivos hechos por el motor de PDF y el escritor de Excel que ya tiene la base.
 
-| Propuesta | Cómo es |
-| --- | --- |
-| XP1-A (recomendada) | El PDF como la pantalla: totales y gráficos arriba, la tabla abajo |
-| XP1-B | La tabla primero: los totales en una tira, la tabla enseguida y los gráficos en la última hoja |
-| XP1-C | Acostado: los totales al costado de los gráficos y la tabla abajo. Usa más hojas |
-| XP2-A (recomendada) | En el celular, la hoja a la vista: un renglón por opción, la hoja debajo y las acciones al pie |
-| XP2-B | Primero se elige el archivo y la hoja va en otra pantalla |
-| XP2-C | Directo: el menú de «Exportar» saca el archivo sin mostrarlo |
+El usuario eligió el mismo día:
 
-Con cualquiera de ellas:
+- **XP1-A, el PDF como la pantalla:** totales y gráficos arriba, la tabla abajo. «Si entran la cantidad de columnas en la hoja, y si no que
+  salga acostada, porque a veces la tabla puede tener muchas columnas». Descartó XP1-B (la tabla primero y los gráficos en la última hoja) y
+  XP1-C (siempre acostado).
+- **XP2-A, en el celular, la hoja a la vista:** un renglón por opción, la hoja debajo y las acciones al pie. Descartó XP2-B (la hoja en otra
+  pantalla) y XP2-C (sacar el archivo sin mostrarlo).
+- **Es un motor de la base.** «Tiene que poder ser utilizado como un motor interno que después se instancia donde se utiliza». No conoce
+  ningún reporte: cada pantalla le pasa su ficha.
+
+Cómo queda:
 
 - **«Exportar» va en las acciones de `Page`** y saca lo que se ve: los mismos filtros y el mismo orden. Sin permiso no está. Sin filas
   queda apagado y dice por qué.
@@ -1313,7 +1312,7 @@ Con cualquiera de ellas:
   resumen de una hoja. En el Excel, una fila por registro o por cada renglón de adentro, y las columnas visibles o todas.
 - **El PDF** lleva el logo, de cuándo son los datos, los filtros enteros y «Página 1 de 3». La tabla repite sus títulos en cada hoja y tiene
   línea entre columnas. Un número, una fecha y un código no se parten: ceden las columnas de texto. Si aun así no entran, la hoja se
-  acuesta sola.
+  acuesta sola, y si tampoco alcanza, crece a lo ancho. Nunca se corta una columna.
 - **El Excel** es una sola hoja, con los títulos fijos y sus filtros, y números y fechas de verdad. Las fechas van a la izquierda, como en la
   pantalla: hoy el escritor las deja pegadas a la columna que sigue.
 - **«Compartir», sólo en el celular,** abre el menú del teléfono (`navigator.share`) cuando el navegador acepta ese archivo (`canShare`).
