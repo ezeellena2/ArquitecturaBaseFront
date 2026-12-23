@@ -242,6 +242,8 @@ shared/ui/assistant y sus tokens; los demás campos conservan las reglas siguien
   y funcionan con foco de teclado y portales; no usar el atributo `title` como única explicación.
 - Un control con texto deshabilitado por un motivo que no es obvio se envuelve en `DisabledReason`.
   No se usa mientras la acción trabaja ni en ítems de menú, que muestran su motivo adentro.
+- «Exportar» es siempre `ReportExport` (`shared/reports`), en las acciones de `Page`, y saca lo que se ve, con sus filtros y su orden
+  ([diseño](../design/visual-baseline.md#exportar-a-excel-y-pdf--2026-12-23)). Los archivos los arma el servidor: el navegador no genera planillas ni PDF.
 - En un encabezado, a la vista va la tarea de la pantalla y lo que lleva a otro lado; lo demás que se hace con el objeto
   (anular, dar de baja, eliminar, ordenar) va en ⋮ con `ActionsMenu`, con lo destructivo al final, en rojo
   ([AC1-A](../design/visual-baseline.md#íconos-y-acciones)). «Corregir» una respuesta va a la vista: se corrige en el lugar (VF1-A).

@@ -44,7 +44,7 @@ y [auditoría](../../ArquitecturaBase/docs/guides/auditar-documentacion.md).
 ## Estructura
 
 - `src/app`: router y providers. `src/auth`: sesión OIDC, rutas protegidas y permisos. `src/layouts`: AuthLayout,
-  AppLayout y menú. `src/shared`: cliente HTTP, hooks, i18n y `ui`. `src/features/<módulo>`: páginas, componentes, API y
+  AppLayout y menú. `src/shared`: cliente HTTP, hooks, i18n, `ui` y el motor de exportar (`reports`). `src/features/<módulo>`: páginas, componentes, API y
   su `AGENTS.md`. `src/locales/<idioma>/<módulo>.json`: un namespace por módulo.
 - Una feature nunca importa otra; lo común sube a `shared`, que no depende de features. `featureDependencies.test.ts`
   (en `lint` y `test`) revisa imports de valores y tipos, reexports e imports dinámicos literales.
@@ -60,6 +60,8 @@ y [auditoría](../../ArquitecturaBase/docs/guides/auditar-documentacion.md).
   `navigation.ts`: uno abre la ruta, el otro muestra el ítem.
 - Una ruta hija no tiene ítem: `parentLinkOf` y `branchOf` la reconocen por prefijo para desplegar el grupo y armar las
   migas. Un segmento estático (`/roles/nuevo`) le gana a uno dinámico en cualquier orden.
+- `/reportes/{clave}` es la pantalla de cualquier reporte del servidor (ADR 0055): sólo pide sesión, porque el permiso es el de cada
+  reporte. No está en el menú ni cuelga de otra: sus migas son Inicio y el nombre que pone la pantalla.
 - **Ingreso sin recargar.** Sin `returnUrl` válido, `createSigninReturnUrl` usa `OidcClient` con la configuración y el
   almacén del proveedor para generar PKCE y el pedido de `/connect/authorize`, guardado en la query reemplazando la
   entrada. Viaja al código y a Google; el servidor lo valida y lo devuelve. `authorizeReturnUrl` rechaza otros destinos.

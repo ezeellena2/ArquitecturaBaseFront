@@ -888,7 +888,7 @@ Información del negocio, y el [diseño](ubicacion-por-lugar.md) queda como ante
 | Formularios y catálogos · íconos en WhatsApp · IW1-A a IW3-B y AP-1 y AP-2, en su [lienzo](https://claude.ai/artifact/3sHgrHBxst3CMqiFuUUrLD) | El emoji de carpetas, formularios y catálogos, y dónde se ve | IW1-B, IW2-B e IW3-A [elegidas](carpetas.md#iw1-b-e-iw3-a-emojis-en-carpetas-formularios-y-catálogos-elegidos-el-2026-12-22) el 2026-12-22; programadas salvo el menú «Cargar datos» (IW2-B); falta la prueba manual |
 | Carga conversacional por WhatsApp · CC1-A a CC8-A, en el lienzo aparte «Carga conversacional por WhatsApp» | «Por WhatsApp, se completa» en el editor de formularios, el diálogo de publicar, la carga en curso en el chat del operador, lo que ve la persona en WhatsApp (faltantes, resumen, corregir, cancelar, aclarar y estados límite) y las etapas | [Elegidas](carga-conversacional.md) el 2026-12-13 (CC-D1 a CC-D10 y CC8-A); programadas en E3 y E4 y disponibles desde el 21/12/2026 (AB-338) |
 | Filtros con varias opciones · FV1-A a FV1-C y FV2-A a FV2-C, en su [lienzo](https://claude.ai/artifact/Xr6G3iF8vojQEoHQh5s4PE) | `FilterBar`, `FilterChip` y `Picker`; los filtros de Usuarios, Respuestas, Documentos recibidos y Soporte, en la compu y en el celular | FV1-A y FV2-A [elegidas](#filtros-con-varias-opciones--2026-12-22) el 2026-12-22 y programadas en toda la app (AB-447); falta la prueba manual |
-| Exportar a Excel y PDF · XP1-A a XP1-C y XP2-A a XP2-C, en su [lienzo](https://claude.ai/artifact/MX1j6QmmtxLaS5h6cyVLDg) | El diálogo de exportar, el PDF y el Excel de cualquier reporte, en la compu y en el celular | XP1-A y XP2-A [elegidas](#exportar-a-excel-y-pdf--2026-12-23) el 2026-12-23 (AB-450 y AB-445), en desarrollo |
+| Exportar a Excel y PDF · XP1-A a XP1-C y XP2-A a XP2-C, en su [lienzo](https://claude.ai/artifact/MX1j6QmmtxLaS5h6cyVLDg) | El diálogo de exportar, el PDF y el Excel de cualquier reporte, en la compu y en el celular | XP1-A y XP2-A [elegidas](#exportar-a-excel-y-pdf--2026-12-23) y programadas el 2026-12-23 (AB-444, AB-445 y AB-450); falta prenderlo en una pantalla y la prueba manual |
 
 Pendiente: comprobar el Artifact y sincronizarlo con el estándar local. La nota «Propuesta para aprobar» junto a
 «Ingreso con WhatsApp» quedó vieja: sus seis tableros están implementados.
@@ -1299,7 +1299,8 @@ El usuario eligió el mismo día:
 - **XP2-A, en el celular, la hoja a la vista:** un renglón por opción, la hoja debajo y las acciones al pie. Descartó XP2-B (la hoja en otra
   pantalla) y XP2-C (sacar el archivo sin mostrarlo).
 - **Es un motor de la base.** «Tiene que poder ser utilizado como un motor interno que después se instancia donde se utiliza». No conoce
-  ningún reporte: cada pantalla le pasa su ficha.
+  ningún reporte: la ficha de cada uno viaja del servidor. Se usa con `ReportExport` en cualquier pantalla, o con la genérica,
+  `/reportes/<clave>`, que se arma sola con piezas ya elegidas. Cómo se acomodan esas piezas se confirma con el tablero del primer reporte.
 
 Cómo queda:
 
@@ -1312,9 +1313,10 @@ Cómo queda:
   resumen de una hoja. En el Excel, una fila por registro o por cada renglón de adentro, y las columnas visibles o todas.
 - **El PDF** lleva el logo, de cuándo son los datos, los filtros enteros y «Página 1 de 3». La tabla repite sus títulos en cada hoja y tiene
   línea entre columnas. Un número, una fecha y un código no se parten: ceden las columnas de texto. Si aun así no entran, la hoja se
-  acuesta sola, y si tampoco alcanza, crece a lo ancho. Nunca se corta una columna.
+  acuesta sola, y si tampoco alcanza, crece en la misma proporción y se imprime achicada. Nunca se corta una columna.
 - **El Excel** es una sola hoja, con los títulos fijos y sus filtros, y números y fechas de verdad. Las fechas van a la izquierda, como en la
-  pantalla: hoy el escritor las deja pegadas a la columna que sigue.
+  pantalla, así no quedan pegadas a la columna que sigue. Con una fila por renglón de adentro no van los números del registro: repetidos,
+  darían de más al sumarlos.
 - **«Compartir», sólo en el celular,** abre el menú del teléfono (`navigator.share`) cuando el navegador acepta ese archivo (`canShare`).
   Chrome [acepta PDF](https://web.dev/articles/web-share) y no nombra las planillas: el Excel se descarga.
 - **Estados:** armando la vista previa, la falla con Reintentar, exportando, más de 10.000 registros, la espera de un 429, sin filas, sin
