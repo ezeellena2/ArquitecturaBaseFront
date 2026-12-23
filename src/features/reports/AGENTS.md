@@ -10,7 +10,7 @@
 - `ReportScreen` se monta de nuevo por reporte e idioma: sus filtros son los de su ficha desde el primer dibujo.
 - Sin orden propio no se manda ninguno: el servidor usa el de la ficha.
 - Se arma sólo con piezas ya elegidas. Cómo se acomodan entre sí se confirma con el tablero del primer reporte que se prenda.
-- El menú no la lista: cada reporte suma su ítem en `navigation.ts`, con su permiso de ver.
+- El menú la lista solo, en su área ([RM1-C](../../../docs/design/visual-baseline.md#reportes-en-el-menú--2026-12-23)): lo lee `ReportMenuShell`, de `app`. No va en `navigation.ts`.
 
 ## Referencias
 

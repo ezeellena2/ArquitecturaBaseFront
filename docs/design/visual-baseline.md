@@ -310,6 +310,7 @@ diálogo o panel) y **grupo** (rotula una lista sin caja, como una sección del 
   barra contraída**, su ícono con el nombre en el tooltip abre el panel, y «Nueva carpeta» es su +. **Mientras se lee** la
   sección no ocupa lugar, ni su línea: un bloque que desapareciera sin carpetas haría subir al resto. Si falla, el aviso del
   menú con «Reintentar».
+- **Cada reporte está en el menú de su área** ([RM1-C, 2026-12-23](#reportes-en-el-menú--2026-12-23)), en la misma lista que las carpetas.
 
 ## Íconos y acciones
 
@@ -889,7 +890,7 @@ Información del negocio, y el [diseño](ubicacion-por-lugar.md) queda como ante
 | Carga conversacional por WhatsApp · CC1-A a CC8-A, en el lienzo aparte «Carga conversacional por WhatsApp» | «Por WhatsApp, se completa» en el editor de formularios, el diálogo de publicar, la carga en curso en el chat del operador, lo que ve la persona en WhatsApp (faltantes, resumen, corregir, cancelar, aclarar y estados límite) y las etapas | [Elegidas](carga-conversacional.md) el 2026-12-13 (CC-D1 a CC-D10 y CC8-A); programadas en E3 y E4 y disponibles desde el 21/12/2026 (AB-338) |
 | Filtros con varias opciones · FV1-A a FV1-C y FV2-A a FV2-C, en su [lienzo](https://claude.ai/artifact/Xr6G3iF8vojQEoHQh5s4PE) | `FilterBar`, `FilterChip` y `Picker`; los filtros de Usuarios, Respuestas, Documentos recibidos y Soporte, en la compu y en el celular | FV1-A y FV2-A [elegidas](#filtros-con-varias-opciones--2026-12-22) el 2026-12-22 y programadas en toda la app (AB-447); falta la prueba manual |
 | Exportar a Excel y PDF · XP1-A a XP1-C y XP2-A a XP2-C, en su [lienzo](https://claude.ai/artifact/MX1j6QmmtxLaS5h6cyVLDg) | El diálogo de exportar, el PDF y el Excel de cualquier reporte, en la compu y en el celular | XP1-A y XP2-A [elegidas](#exportar-a-excel-y-pdf--2026-12-23) y programadas el 2026-12-23 (AB-444, AB-445 y AB-450); falta prenderlo en una pantalla y la prueba manual |
-| Reportes en el menú · RM1-A a RM1-C, en su [lienzo](https://claude.ai/artifact/ScEymghyy8SffB5s9SpiQZ) | El menú, en la compu y en el celular: un menú «Reportes» (A), una página con la lista (B) o cada reporte en el menú de su área (C) | Dibujados el 2026-12-23 (AB-455); falta que el usuario elija. No se programa antes |
+| Reportes en el menú · RM1-A a RM1-C, en su [lienzo](https://claude.ai/artifact/ScEymghyy8SffB5s9SpiQZ) | El menú, en la compu y en el celular: un menú «Reportes» (A), una página con la lista (B) o cada reporte en el menú de su área (C) | RM1-C [elegida](#reportes-en-el-menú--2026-12-23) y programada el 2026-12-23 (AB-455); falta la prueba manual |
 
 Pendiente: comprobar el Artifact y sincronizarlo con el estándar local. La nota «Propuesta para aprobar» junto a
 «Ingreso con WhatsApp» quedó vieja: sus seis tableros están implementados.
@@ -1325,6 +1326,26 @@ Cómo queda:
 
 Diferencia con la [lista de chequeo](#lista-de-chequeo-de-diseño): en el celular, con «Compartir», Cancelar es la ×. Así las dos acciones
 entran en un renglón de 44 px. «Exportar respuestas» conserva su diálogo (EX1-A).
+
+## Reportes en el menú — 2026-12-23
+
+Un reporte se abría escribiendo su dirección (AB-455). Entre los tres tableros del lienzo
+[Reportes en el menú](https://claude.ai/artifact/ScEymghyy8SffB5s9SpiQZ) el usuario eligió **RM1-C, cada reporte en el menú de su área**.
+Descartó RM1-A (un menú «Reportes» con las áreas adentro, un nivel más) y RM1-B (una página con la lista y un buscador, por la que habría
+que pasar siempre).
+
+- **Un área es un menú de la empresa, como una carpeta:** su emoji, su nombre y su panel, en la misma lista y por orden alfabético, después
+  de WhatsApp. El nombre y el emoji los dice la [ficha del reporte](../../../ArquitecturaBase/docs/features/reportes.md#en-el-menú). Cada
+  reporte lleva el dibujo de gráfico en gris, como un formulario sin emoji lleva el suyo.
+- **Si hay una carpeta que se llama igual, es un solo menú,** el de la carpeta, aunque cambien mayúsculas o acentos. Van sus formularios, sus
+  subcarpetas y después los reportes; «Agregar formularios» sigue al final. Un área sola no tiene ⋮: no se administra desde el menú.
+- **Sin área va en «Reportes»,** con el dibujo de gráfico.
+- **El reporte abierto** deja abierto el panel de su área y queda marcado. Las migas dicen «Inicio / Comercial / Ventas»; el área no es un
+  enlace.
+- **Mientras se lee,** las carpetas y las áreas se esperan entre sí y aparecen juntas, así una no empuja a la otra. Si se entra directo a un
+  reporte, el panel ya ocupa su lugar con bloques de carga y la pantalla no se corre. Si falla, el aviso del menú, una sola vez, y
+  «Reintentar» relee lo que falló; las carpetas leídas y el reporte abierto siguen andando.
+- **Cajón, contraído y permisos,** como las carpetas. Un área sin nada que la persona pueda abrir no está.
 
 ## Comparaciones lado a lado — 2026-11-03
 

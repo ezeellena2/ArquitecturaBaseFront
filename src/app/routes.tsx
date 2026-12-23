@@ -11,6 +11,7 @@ import { AppLayout } from "@/layouts/AppLayout";
 import { HelpdeskProblemReporter } from "@/features/helpdesk/components/HelpdeskProblemReporter";
 import { FormOverviewShell } from "./FormOverviewShell";
 import { FormMenuShell } from "./FormMenuShell";
+import { ReportMenuShell } from "./ReportMenuShell";
 import { UserDataSectionShell } from "./UserDataSectionShell";
 import { Spinner } from "@/shared/ui/Spinner";
 import { RouteErrorPage } from "./RouteErrorPage";
@@ -36,7 +37,7 @@ const branches: RouteObject[] = [
     children: [
       {
         // «Reportar el problema» (SO60-A): Soporte registers what the error notices offer, without the shell importing it.
-        element: <HomeLayout authenticatedShell={<UserDataSectionShell><FormOverviewShell><FormMenuShell><HelpdeskProblemReporter /><AppLayout /></FormMenuShell></FormOverviewShell></UserDataSectionShell>} />,
+        element: <HomeLayout authenticatedShell={<UserDataSectionShell><FormOverviewShell><FormMenuShell><ReportMenuShell><HelpdeskProblemReporter /><AppLayout /></ReportMenuShell></FormMenuShell></FormOverviewShell></UserDataSectionShell>} />,
         children: [
           { path: "/", lazy: async () => ({ Component: (await import("@/app/AuthenticatedHome")).AuthenticatedHome }) },
           {

@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
   "artifactSet": "reports",
-  "runId": "20261223-133026-3390a12487da45c690172afcac81f51a",
-  "generatedAtUtc": "2026-12-23T13:30:26.6844174Z",
-  "repositoryHead": "baac8de70a7d19d0b44d518f9dd2c3d005bcf7d8",
+  "runId": "20261223-190315-167e8d21316e4423bc1f45ca8f2c3c4d",
+  "generatedAtUtc": "2026-12-23T19:03:15.6141495Z",
+  "repositoryHead": "9a1f0a45fafd0a8f4fa596f17798b56e12560c76",
   "sourceState": [],
   "command": "dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj -- --filter-class ArquitecturaBase.Api.IntegrationTests.Reports.ReportsEndpointsTests",
   "producer": "ReportsEndpointsTests",
   "sources": [
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Reports/ReportsEndpointsTests.cs",
-      "sha256": "b1c53997a6502b49be00d6acd3a958c5091ce0bfd8e3d1354c00c3fa60707979"
+      "sha256": "e23ea0e188437ec78768fe71c8c25b0b2d71f4991b50500d7c072c18b40a0975"
     },
     {
       "path": "tests/Shared/Reports/SalesReport.cs",
-      "sha256": "8b6d11f4c33319ae7c2f1e645c7324728c0aa04f3c305b442af5d751f4c52d66"
+      "sha256": "bf33c3feba5943f69193f87cfb30be3aecb95db780db80c51d292786708bede9"
     }
   ],
   "transport": "Actual HTTP with PostgreSQL and Redis Testcontainers and the invented sales of the test report",
@@ -53,6 +53,16 @@
       "name": "report-search-es.json",
       "length": 11050,
       "sha256": "034e6d36dbd94a256dbeefa63da7d313b30bfde70fe979770a5a6062b6a36c9b"
+    },
+    {
+      "name": "reports-en.json",
+      "length": 89,
+      "sha256": "d1b98463350cdc8c49acf0c2aab886468511dc3199320ce1016c293212b2c951"
+    },
+    {
+      "name": "reports-es.json",
+      "length": 89,
+      "sha256": "7a5c8d52c259071416bb72b46a6ab6d4efa982ee02969b6064fe9014c0669e5f"
     }
   ]
 }

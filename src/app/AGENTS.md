@@ -15,7 +15,7 @@ Monta providers, router y árbol de rutas. `routes.tsx` declara rutas y guards; 
   El límite privado de ProtectedRoute conserva AppLayout; el de la rama de la sesión cubre la carga inicial.
 - Todas las ramas cuelgan de una raíz sin path (`SignOutFromOtherTabs`, de `auth`) que escucha el cierre de sesión de
   otra pestaña en cualquier pantalla. No lleva límite de error: el de cada rama se dibuja adentro sin cerrar el canal.
-- `/reportes/:report` no pide permiso en la ruta: es la misma para todos los reportes y cada uno trae el suyo del servidor.
+- `/reportes/:report` no pide permiso en la ruta: es la misma para todos los reportes y cada uno trae el suyo del servidor. `ReportMenuShell` lee los que puede ver la cuenta y se los da al menú por área (RM1-C). Sin `reports` en `installedFeatures` no pide nada, y se relee sólo si cambian la cuenta, sus permisos o el idioma.
 - `HomeLayout` mantiene `AppLayout` entre rutas privadas; no forzar un remount del caparazón al navegar.
 - El RouterProvider productivo viene de `react-router/dom`, para confirmar `/login` con `flushSync` antes de liberar la transición del cierre de sesión.
 

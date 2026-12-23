@@ -1,12 +1,13 @@
 import { expect, it } from "vitest";
 import { z } from "zod";
 import { httpCohort } from "@/test/httpCohort";
-import type { ReportDefinition, ReportPreview, ReportSearch } from "./api";
+import type { ReportDefinition, ReportListItem, ReportPreview, ReportSearch } from "./api";
 
 const cohort = httpCohort("reports");
 
 // Strict on both sides: a field the server adds or leaves out fails here, and one the types of the screens lack does not compile.
 const tone = z.enum(["Neutral", "Success", "Warning", "Danger"]), id = z.string().min(1), text = z.string().min(1);
+const list: z.ZodType<ReportListItem[]> = z.array(z.strictObject({ key: id, title: text, area: z.strictObject({ name: text, icon: text }).nullable() }));
 const definition: z.ZodType<ReportDefinition> = z.strictObject({
   key: id, title: text, one: text, many: text,
   columns: z.array(z.strictObject({ id, title: text, type: z.enum(["Text", "Code", "Number", "Date", "Moment", "State"]), strong: z.boolean(), hidden: z.boolean() })).min(1),
@@ -41,7 +42,7 @@ const preview: z.ZodType<ReportPreview> = z.strictObject({
 
 it("qualifies the unchanged bodies of the test report exported by the backend", () => {
   expect(cohort.verify().captures.map(capture => capture.name)).toEqual(["report-en.json", "report-es.json", "report-preview-excel-en.json", "report-preview-excel-es.json",
-    "report-preview-pdf-es.json", "report-search-en.json", "report-search-es.json"]);
+    "report-preview-pdf-es.json", "report-search-en.json", "report-search-es.json", "reports-en.json", "reports-es.json"]);
 });
 
 it.each(["es", "en"])("reads the sheet, a page and the Excel of a report as they come (%s)", language => {
@@ -57,6 +58,10 @@ it.each(["es", "en"])("reads the sheet, a page and the Excel of a report as they
   expect(found.charts[1]!.bars.map(bar => bar.option === null)).toEqual([...Array.from({ length: 7 }, () => false), true]);
   expect(new Set(excel.rows!.items.map(row => row.cells.length))).toEqual(new Set([excel.rows!.columns.length]));
   expect([excel.sheet, excel.rows!.items.length, excel.rows!.items[0]!.starts]).toEqual([null, 20, true]);
+});
+
+it.each([["es", "Ventas", "Comercial"], ["en", "Sales", "Sales team"]])("reads the reports of an account as they come (%s)", (language, title, name) => {
+  expect(list.parse(cohort.json(`reports-${language}.json`))).toEqual([{ key: "test-sales", title, area: { name, icon: "🛒" } }]);
 });
 
 it("reads a sheet of the PDF as an image", () => {

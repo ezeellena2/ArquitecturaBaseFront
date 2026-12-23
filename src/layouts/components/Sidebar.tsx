@@ -12,6 +12,7 @@ import {
   isAdministrationPath,
   isBranch,
   navigation,
+  withoutTrailingSlash,
   type NavigationBranch,
   type NavigationItem,
   type NavigationLink,
@@ -19,7 +20,8 @@ import {
 } from "../navigation";
 import { FormsOverviewNavigationContext } from "../formsOverviewNavigation";
 import { FolderMenuNavigationContext, isEntryPath, type FolderMenuAction, type FolderMenuContent, type FolderMenuEntry, type FolderMenuGroup, type FolderMenuLink, type FolderMenuSection } from "../folderMenuNavigation";
-import { FormIcon, PlusIcon, PublicTrackingIcon, TripleChevronLeftIcon, TripleChevronRightIcon } from "@/shared/ui/icons";
+import { isReportPath, ownMenus, ReportMenuNavigationContext, type ReportMenuArea } from "../reportMenuNavigation";
+import { ChartIcon, FormIcon, PlusIcon, PublicTrackingIcon, TripleChevronLeftIcon, TripleChevronRightIcon } from "@/shared/ui/icons";
 import { emojiIcon } from "@/shared/ui/emojiIcon";
 import { accountDetailOf, accountNameOf, initialOf } from "@/auth/accountName";
 import { useCurrentUser } from "@/auth/useCurrentUser";
@@ -310,20 +312,23 @@ function dependsOnPermissions(item: NavigationItem): boolean {
 }
 
 const folderPanelPrefix = "folder-menu:";
+/// The panel of an open report while the menu that has it is read: it keeps its place, so nothing moves when it arrives.
+const loadingPanel = "report-menu:loading";
 
-/// A folder of the first level as a panel of the same model (CM1): its forms and a group per subfolder, with the folders they
-/// come from for their actions.
-interface FolderPanel extends NavigationPanel {
-  readonly folder: FolderMenuSection;
+/// A menu of the company as a panel of the same model: a folder of the first level (CM1), with its forms and a group per subfolder,
+/// and the folders they come from for their actions; the reports of an area (RM1-C); or both, when they are called the same.
+interface OwnPanel extends NavigationPanel {
+  readonly folder: FolderMenuSection | null;
   readonly links: NavigationLink[];
   readonly groups: readonly { readonly branch: NavigationBranch; readonly group: FolderMenuGroup }[];
+  readonly reports: NavigationLink[];
 }
 
-/// The folders of the side menu (CM1, 2026-11-20) as items of the same model: each folder of the first level is a panel, with its
-/// forms and a group per subfolder. Their names come from the server, so they go in `labels` instead of a translation key;
-/// choosing a form records where it was opened from, which marks it, keeps its panel open while its screens are and, for a
-/// form of a subfolder, opens its group (`activeGroup`).
-function folderMenuModel(content: FolderMenuContent | undefined, entry: FolderMenuEntry | null, enter: ((entry: FolderMenuEntry) => void) | undefined) {
+/// The menus of the company (CM1, 2026-11-20, and RM1-C, 2026-12-23) as items of the same model. Their names come from the server, so
+/// they go in `labels` instead of a translation key. Choosing a form records where it was opened from, which marks it, keeps its
+/// panel open while its screens are and, for a form of a subfolder, opens its group (`activeGroup`). A report is in a single
+/// place, so its address is enough.
+function ownMenuModel(content: FolderMenuContent | undefined, areas: readonly ReportMenuArea[], language: string, entry: FolderMenuEntry | null, enter: ((entry: FolderMenuEntry) => void) | undefined) {
   const labels = new Map<string, string>();
   const link = (panel: string, menuLabel: string, scope: string, form: FolderMenuLink): NavigationLink => {
     const key = `folder-form:${scope}:${form.id}`;
@@ -336,12 +341,16 @@ function folderMenuModel(content: FolderMenuContent | undefined, entry: FolderMe
     labels.set(key, source.label);
     return { labelKey: key, icon: emojiIcon(source.icon), children: source.links.map(form => link(panel, menuLabel, `${panel}:${source.id}`, form)) };
   };
-  const own = (content?.menus ?? []).map((section): FolderPanel => {
-    const key = folderPanelPrefix + section.id;
-    labels.set(key, section.label);
-    const links = section.links.map(form => link(key, section.label, key, form));
-    const groups = section.groups.map(source => ({ branch: group(key, section.label, source), group: source }));
-    return { labelKey: key, icon: emojiIcon(section.icon), items: [...links, ...groups.map(({ branch }) => branch)], folder: section, links, groups };
+  const own = ownMenus(content?.menus ?? [], areas, language).map(({ label, icon, folder, reports }): OwnPanel => {
+    const key = folder ? folderPanelPrefix + folder.id : `report-menu:area:${label}`;
+    labels.set(key, label);
+    const links = (folder?.links ?? []).map(form => link(key, label, key, form));
+    const groups = (folder?.groups ?? []).map(source => ({ branch: group(key, label, source), group: source }));
+    const reportLinks = reports.map((report): NavigationLink => {
+      labels.set(report.to, report.label);
+      return { labelKey: report.to, to: report.to, icon: ChartIcon };
+    });
+    return { labelKey: key, icon: icon ? emojiIcon(icon) : ChartIcon, items: [...links, ...groups.map(({ branch }) => branch), ...reportLinks], folder, links, groups, reports: reportLinks };
   });
   const activeGroup = own.flatMap(panel => panel.groups).find(({ branch }) => branch.children.some(child => child.current))?.branch.labelKey;
   return { labels, own, activeGroup };
@@ -403,12 +412,12 @@ function MenuActionRow({ label, collapsed = false, onClick, ref }: { label: stri
   return collapsed ? <ActionTooltip label={label} side="right">{row}</ActionTooltip> : row;
 }
 
-/// What a folder has (CM1, CM6), in its panel or inside its group of the drawer: its forms, a group per subfolder (open only the
-/// one of the open form) and, for whoever administers, the ⋮ of each group and «Agregar formularios» at the end. Only whoever
-/// administers gets what is empty: a folder without forms or subfolders says so; one without any form but with catalogs leads to
-/// them instead; and an empty subfolder has its own «Agregar formularios».
-function FolderContents({ panel, act, controls, translate, onNavigate }: {
-  panel: FolderPanel;
+/// What a menu of the company has, in its panel or inside its group of the drawer: the forms of its folder (CM1, CM6), a group per
+/// subfolder (open only the one of the open form), the reports of its area (RM1-C) and, for whoever administers forms, the ⋮ of
+/// each group and «Agregar formularios» at the end. Only whoever administers gets what is empty: a folder with nothing says so; one
+/// without any form but with catalogs leads to them instead; and an empty subfolder has its own «Agregar formularios».
+function OwnMenuContents({ panel, act, controls, translate, onNavigate }: {
+  panel: OwnPanel;
   act: FolderMenuActor | undefined;
   controls: BranchControls;
   translate: (key: string) => string;
@@ -416,7 +425,7 @@ function FolderContents({ panel, act, controls, translate, onNavigate }: {
 }) {
   const { t } = useTranslation();
   const { folder } = panel;
-  const withoutForms = folder.links.length === 0 && folder.groups.every(group => group.links.length === 0);
+  const withoutForms = folder?.links.length === 0 && folder.groups.every(group => group.links.length === 0);
   return (
     <>
       <NavItems items={panel.links} controls={controls} translate={translate} onNavigate={onNavigate} />
@@ -425,7 +434,7 @@ function FolderContents({ panel, act, controls, translate, onNavigate }: {
           <NavItem item={{ labelKey: "layout.sidebar.folderCatalogs", to: `/catalogos?carpeta=${folder.id}`, icon: PublicTrackingIcon, current: false }}
             label={t("layout.sidebar.folderCatalogs", { count: folder.catalogCount })} collapsed={false} onNavigate={onNavigate} />
         </li>
-      ) : folder.links.length === 0 && folder.groups.length === 0 ? (
+      ) : folder && panel.items.length === 0 ? (
         <li><p className="px-2 py-1 text-xs text-[var(--color-content-muted)]">{t("layout.sidebar.emptyFolder", { name: folder.label })}</p></li>
       ) : null}
       {panel.groups.map(({ branch, group }) => (
@@ -435,7 +444,8 @@ function FolderContents({ panel, act, controls, translate, onNavigate }: {
             trailing={act && group.links.length === 0 ? <li><MenuActionRow label={t("layout.sidebar.addForms")} onClick={target => act({ kind: "addForms", folderId: group.id }, target)} /></li> : undefined} />
         </li>
       ))}
-      {act ? <li><MenuActionRow label={t("layout.sidebar.addForms")} onClick={target => act({ kind: "addForms", folderId: folder.id }, target)} /></li> : null}
+      <NavItems items={panel.reports} controls={controls} translate={translate} onNavigate={onNavigate} />
+      {act && folder ? <li><MenuActionRow label={t("layout.sidebar.addForms")} onClick={target => act({ kind: "addForms", folderId: folder.id }, target)} /></li> : null}
     </>
   );
 }
@@ -467,7 +477,7 @@ interface SidebarProps {
 /// Administración va al pie y abre un segundo panel al lado, con sus pantallas adentro.
 /// En menos de 768px es un cajón deslizable sobre un fondo oscurecido, que se cierra al navegar y con Escape.
 export function Sidebar({ collapsed, onToggleCollapsed, isMobile, mobileOpen, onCloseMobile }: SidebarProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { has, isError, refetch } = usePermissions();
   // `isPending` es "todavía no sabemos", no "no hay": mientras dura, el menú reserva el lugar de los ítems
   // que dependen de un permiso y el pie reserva el del usuario, así nada aparece de golpe empujando al resto.
@@ -477,8 +487,10 @@ export function Sidebar({ collapsed, onToggleCollapsed, isMobile, mobileOpen, on
   const folderMenu = useContext(FolderMenuNavigationContext);
   const entry = folderMenu?.entry ?? null;
   const activeEntry = isEntryPath(location.pathname, entry) ? entry : null;
-  const folderModel = folderMenuModel(folderMenu?.content, activeEntry, folderMenu?.enter);
-  const translate = (key: string) => folderModel.labels.get(key) ?? t(key);
+  const reportMenu = useContext(ReportMenuNavigationContext);
+  const ownModel = ownMenuModel(folderMenu?.content, reportMenu?.areas ?? [], i18n.language, activeEntry, folderMenu?.enter);
+  const ownPending = folderMenu?.pending === true || reportMenu?.pending === true;
+  const translate = (key: string) => ownModel.labels.get(key) ?? t(key);
   // The folders' actions only for whoever administers forms (CM4); the server decides. When the dialog closes, the focus goes back
   // to what asked for it or, if that left the document with its folder (deleted, or moved into another one), to «Nueva carpeta»,
   // which whoever administers always has, on the desktop and in the drawer (CM6).
@@ -491,7 +503,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, isMobile, mobileOpen, on
   // El grupo de la pantalla en la que estás parado. Los grupos arrancan plegados: el menú muestra a dónde se
   // puede ir sin desplegar todo, y el que importa —el de la ruta activa— se abre solo. Para un formulario abierto
   // desde una subcarpeta, es el grupo de esa subcarpeta (CM1).
-  const activeBranchKey = folderModel.activeGroup ?? branchOf(location.pathname)?.labelKey;
+  const activeBranchKey = ownModel.activeGroup ?? branchOf(location.pathname)?.labelKey;
   const [openBranchKeys, setOpenBranchKeys] = useState<string[]>(() => (activeBranchKey ? [activeBranchKey] : []));
   const [lastActiveBranchKey, setLastActiveBranchKey] = useState(activeBranchKey);
 
@@ -509,22 +521,24 @@ export function Sidebar({ collapsed, onToggleCollapsed, isMobile, mobileOpen, on
   // El panel sigue a la sección, no a los clics: entrar a una ruta de administración lo abre y salir lo
   // cierra, también recargando o llegando desde un favorito. Mientras estás adentro se puede cerrar y abrir
   // a mano cuantas veces quieras; lo que lo vuelve a decidir es cambiar de sección.
-  // A form opened from the menu keeps the panel of its folder open (CM1).
-  const routePanel = activeEntry ? activeEntry.panel : isAdministrationPath(location.pathname) ? "admin" : isWhatsAppPath(location.pathname) ? "whatsapp" : isFormsPath(location.pathname) ? "forms" : undefined;
+  // A form opened from the menu keeps the panel of its folder open (CM1), and a report, the one of its area (RM1-C).
+  const reportPath = withoutTrailingSlash(location.pathname);
+  const reportPanel = isReportPath(reportPath) ? ownPending ? loadingPanel : ownModel.own.find(panel => panel.reports.some(link => link.to === reportPath))?.labelKey : undefined;
+  const routePanel = activeEntry?.panel ?? reportPanel ?? (isAdministrationPath(location.pathname) ? "admin" : isWhatsAppPath(location.pathname) ? "whatsapp" : isFormsPath(location.pathname) ? "forms" : undefined);
   const [openPanel, setOpenPanel] = useState<string | undefined>(routePanel);
   const [lastRoutePanel, setLastRoutePanel] = useState(routePanel);
+  // The folder just created opens as soon as the menu brings it (CM2); a folder that leaves the menu (deleted, or moved into
+  // another one) closes its panel (CM6), unless it is the one of an open report, which goes on in the menu of its area (RM1-C). All
+  // are decided in the render, one at a time: each one draws again with what it changed.
+  const created = folderMenu?.created ?? null;
+  const [openedCreated, setOpenedCreated] = useState<string | null>(null);
   if (routePanel !== lastRoutePanel) {
     setLastRoutePanel(routePanel);
     setOpenPanel(routePanel);
-  }
-  // The folder just created opens as soon as the menu brings it (CM2); a folder that leaves the menu (deleted, or moved into
-  // another one) closes its panel (CM6). Both are decided in the render, like the panel of the route.
-  const created = folderMenu?.created ?? null;
-  const [openedCreated, setOpenedCreated] = useState<string | null>(null);
-  if (created !== null && created !== openedCreated && folderModel.own.some(panel => panel.folder.id === created)) {
+  } else if (created !== null && created !== openedCreated && ownModel.own.some(panel => panel.folder?.id === created)) {
     setOpenedCreated(created);
     setOpenPanel(folderPanelPrefix + created);
-  } else if (openPanel?.startsWith(folderPanelPrefix) && folderMenu?.content && !folderModel.own.some(panel => panel.labelKey === openPanel)) {
+  } else if (openPanel?.startsWith(folderPanelPrefix) && folderMenu?.content && !ownModel.own.some(panel => panel.labelKey === openPanel)) {
     setOpenPanel(undefined);
   }
   const panelOpen = openPanel === "admin";
@@ -543,7 +557,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, isMobile, mobileOpen, on
   // que su apertura tiene que contestar por el mismo camino que la de cualquier grupo, aunque el estado que la
   // guarda sea el del panel: también ahí se abre uno a la vez.
   const panelOf = (labelKey: string) => labelKey === forms.labelKey ? "forms" : labelKey === administration.labelKey ? "admin"
-    : labelKey === whatsapp.labelKey ? "whatsapp" : labelKey.startsWith(folderPanelPrefix) ? labelKey : undefined;
+    : labelKey === whatsapp.labelKey ? "whatsapp" : ownModel.own.some(panel => panel.labelKey === labelKey) ? labelKey : undefined;
   const controls: BranchControls = {
     isOpen: (labelKey) => { const panel = panelOf(labelKey); return panel === undefined ? openBranchKeys.includes(labelKey) : openPanel === panel; },
     toggle: (labelKey) => { const panel = panelOf(labelKey); if (panel === undefined) toggleBranch(labelKey); else setOpenPanel(openPanel === panel ? undefined : panel); },
@@ -597,12 +611,13 @@ export function Sidebar({ collapsed, onToggleCollapsed, isMobile, mobileOpen, on
   // together, with a line before the pages used to build forms (FU1-B, FormsDailyLinks).
   const formsPages = visibleItems(forms.items.filter(item => item.labelKey !== "navigation.formOverview" && item.labelKey !== "navigation.receivedDocuments"), canSee, false);
   const formsCounted = has(["formtemplates.read", "formrecords.read", "formapprovals.decide", "formrecords.create", "formdocuments.read"]);
-  const ownPanel = folderModel.own.find(panel => panel.labelKey === openPanel);
+  const ownPanel = ownModel.own.find(panel => panel.labelKey === openPanel);
   const selectedPanel = openPanel === "forms" ? forms : openPanel === "whatsapp" ? whatsapp : ownPanel ?? administration;
   const selectedItems = openPanel === "forms" ? formsPages : openPanel === "whatsapp" ? whatsappItems : ownPanel ? ownPanel.items : openPanel === "admin" ? adminItems : [];
   const PanelIcon = selectedPanel.icon;
   // A folder's panel shows also empty: only whoever administers gets an empty folder, with what to do in it.
-  const panelVisible = (selectedItems.length > 0 || openPanel === "forms" && formsCounted || ownPanel !== undefined) && openPanel !== undefined && !isMobile;
+  const panelLoading = openPanel === loadingPanel;
+  const panelVisible = (selectedItems.length > 0 || openPanel === "forms" && formsCounted || ownPanel !== undefined || panelLoading) && openPanel !== undefined && !isMobile;
 
   return (
     <>
@@ -664,7 +679,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, isMobile, mobileOpen, on
               una caída del backend pasa por un menú más corto de lo habitual, que nadie va a notar. El
               aviso queda para el lector de pantalla también cuando la barra está contraída. */}
           {isError ? <MenuLoadError iconsOnly={iconsOnly} onRetry={() => void refetch()} />
-            : folderMenu?.failed ? <MenuLoadError iconsOnly={iconsOnly} onRetry={folderMenu.retry} /> : null}
+            : folderMenu?.failed || reportMenu?.failed ? <MenuLoadError iconsOnly={iconsOnly} onRetry={() => { for (const menu of [folderMenu, reportMenu]) if (menu?.failed) menu.retry(); }} /> : null}
 
           {navigation.map((group, index) => {
             const items = visibleItems(group.items, canSee, iconsOnly);
@@ -749,20 +764,21 @@ export function Sidebar({ collapsed, onToggleCollapsed, isMobile, mobileOpen, on
             </div>
           ) : null}
 
-          {/* The folders (CM1): after WhatsApp and before Administración, in the order of the server, with «Nueva carpeta» at
-              the end for whoever administers forms. While the menu is read nothing takes their place: a block would leave
-              when there are none and lift what is below it. With nothing to show, neither the section nor its line. */}
-          {!folderMenu?.pending && (folderModel.own.length > 0 || act) ? (
+          {/* The menus of the company: its folders (CM1) and the areas of its reports (RM1-C), after WhatsApp and before
+              Administración, in one list by name, with «Nueva carpeta» at the end for whoever administers forms. They wait for each
+              other, so none pushes the others. While they are read nothing takes their place: a block would leave when there are
+              none and lift what is below it. With nothing to show, neither the section nor its line. */}
+          {!ownPending && (ownModel.own.length > 0 || act) ? (
             <div className="mt-2 border-t border-[var(--color-border)] pt-2">
               <ul className={cn("flex flex-col gap-1", iconsOnly ? "items-center" : "")}>
-                {folderModel.own.map(panel => (
+                {ownModel.own.map(panel => (
                   <li key={panel.labelKey}>
                     {isMobile ? (
                       <NavBranch labelKey={panel.labelKey} icon={panel.icon} items={[]} controls={controls} translate={translate} onNavigate={onNavigate}
-                        actions={act ? <FolderActions name={panel.folder.label} items={folderItems(panel.folder, t)} act={act} /> : undefined}
-                        trailing={<FolderContents panel={panel} act={act} controls={controls} translate={translate} onNavigate={onNavigate} />} />
+                        actions={act && panel.folder ? <FolderActions name={panel.folder.label} items={folderItems(panel.folder, t)} act={act} /> : undefined}
+                        trailing={<OwnMenuContents panel={panel} act={act} controls={controls} translate={translate} onNavigate={onNavigate} />} />
                     ) : (
-                      <PanelTrigger icon={panel.icon} label={panel.folder.label} open={openPanel === panel.labelKey} collapsed={iconsOnly} panelId={panelId}
+                      <PanelTrigger icon={panel.icon} label={translate(panel.labelKey)} open={openPanel === panel.labelKey} collapsed={iconsOnly} panelId={panelId}
                         onToggle={() => setOpenPanel(openPanel === panel.labelKey ? undefined : panel.labelKey)} />
                     )}
                   </li>
@@ -876,29 +892,33 @@ export function Sidebar({ collapsed, onToggleCollapsed, isMobile, mobileOpen, on
       {panelVisible ? (
         <nav
           id={panelId}
-          aria-label={translate(selectedPanel.labelKey)}
+          aria-label={panelLoading ? t("navigation.reports") : translate(selectedPanel.labelKey)}
+          aria-busy={panelLoading || undefined}
           className="subnavigation-surface relative z-30 flex h-svh w-56 shrink-0 flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)]"
         >
           {/* El mismo alto que la marca del menú y que el Topbar: los tres bordes de arriba forman una sola
               línea que cruza la pantalla. */}
           <div className="flex h-12 items-center gap-2 border-b border-[var(--color-border)] px-3">
-            <PanelIcon className="size-4 shrink-0 text-[var(--color-content-muted)]" />
-            <p className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--color-content)]">{translate(selectedPanel.labelKey)}</p>
-            {ownPanel && act ? <FolderActions name={ownPanel.folder.label} items={folderItems(ownPanel.folder, t)} act={act} /> : null}
+            {panelLoading ? <Skeleton aria-hidden="true" className="h-4 w-28" /> : <>
+              <PanelIcon className="size-4 shrink-0 text-[var(--color-content-muted)]" />
+              <p className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--color-content)]">{translate(selectedPanel.labelKey)}</p>
+            </>}
+            {ownPanel?.folder && act ? <FolderActions name={ownPanel.folder.label} items={folderItems(ownPanel.folder, t)} act={act} /> : null}
           </div>
 
-          <IconButton
+          {panelLoading ? null : <IconButton
             label={openPanel === "forms" ? t("layout.sidebar.closeForms") : openPanel === "admin" ? t("layout.sidebar.closeAdministration") : ownPanel ? t("layout.sidebar.closeMenu", { name: translate(ownPanel.labelKey) }) : t("layout.sidebar.closeWhatsApp")}
             onClick={() => setOpenPanel(undefined)}
             className={sidebarEdgeToggleClassName}
           >
             <ChevronLeftIcon className="size-3" />
-          </IconButton>
+          </IconButton>}
 
           <div className="flex-1 overflow-y-auto px-2 pt-2.5 pb-3">
             {openPanel === "forms" ? <FormsDailyLinks onNavigate={onNavigate} enteredFromMenu={activeEntry !== null} separated={formsPages.length > 0}/> : null}
             <ul className="flex flex-col gap-1">
-              {ownPanel ? <FolderContents panel={ownPanel} act={act} controls={controls} translate={translate} onNavigate={onNavigate} />
+              {panelLoading ? Array.from({ length: 3 }, (_, index) => <li key={index}><Skeleton aria-hidden="true" className="h-7.5 rounded-[var(--radius-control)]" /></li>)
+                : ownPanel ? <OwnMenuContents panel={ownPanel} act={act} controls={controls} translate={translate} onNavigate={onNavigate} />
                 : <NavItems items={openPanel === "forms" ? formsPages : selectedItems} controls={controls} translate={translate} onNavigate={onNavigate} pending={isPending} />}
             </ul>
           </div>

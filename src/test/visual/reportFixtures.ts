@@ -1,4 +1,4 @@
-import type { ReportDefinition, ReportExportRequest, ReportPreview, ReportQuery, ReportSearch } from "@/shared/reports/api";
+import type { ReportDefinition, ReportExportRequest, ReportListItem, ReportPreview, ReportQuery, ReportSearch } from "@/shared/reports/api";
 import definitionEn from "../fixtures/reports-http/report-en.json" with { type: "json" };
 import definitionEs from "../fixtures/reports-http/report-es.json" with { type: "json" };
 import excelEn from "../fixtures/reports-http/report-preview-excel-en.json" with { type: "json" };
@@ -6,13 +6,17 @@ import excelEs from "../fixtures/reports-http/report-preview-excel-es.json" with
 import pdfEs from "../fixtures/reports-http/report-preview-pdf-es.json" with { type: "json" };
 import searchEn from "../fixtures/reports-http/report-search-en.json" with { type: "json" };
 import searchEs from "../fixtures/reports-http/report-search-es.json" with { type: "json" };
+import listEn from "../fixtures/reports-http/reports-en.json" with { type: "json" };
+import listEs from "../fixtures/reports-http/reports-es.json" with { type: "json" };
 
 /**
  * Any report (ADR 0055) without a server, with the bodies of `fixtures/reports-http`: the invented sales of the test report of the
  * backend, whose sheet of the PDF was drawn by its engine. `report-readonly` cannot export; `report-loading` never answers and
  * `report-failed` fails; `report-empty` has nothing; `report-many` passes the limit; `report-preview-loading` never draws,
  * `report-preview-failed` fails and `report-preview-slow` answers that it took too long; `report-wait` makes the export wait,
- * `report-exporting` never sends the file and `report-single` offers only the Excel.
+ * `report-exporting` never sends the file and `report-single` offers only the Excel. The menu (RM1-C) has the report of the example in every
+ * one; `report-menu` has more areas, `report-menu-folder` also a folder of forms called like its area, `report-menu-loading` never
+ * answers and `report-menu-failed` fails.
  */
 export function createReportVisualFixtures(language: "es" | "en", scenario: string) {
   const json = (data: unknown, status = 200, headers: Record<string, string> = {}) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", ...headers } });
@@ -20,10 +24,21 @@ export function createReportVisualFixtures(language: "es" | "en", scenario: stri
   const definition: ReportDefinition = { ...base, canExport: scenario !== "report-readonly", files: scenario === "report-single" ? ["Excel"] : base.files };
   const found = (language === "en" ? searchEn : searchEs) as ReportSearch;
   const requests: { path: string; body: unknown }[] = [];
+  const listed = (language === "en" ? listEn : listEs) as ReportListItem[], sales = listed[0]!.area!;
+  const named = (key: string, spanish: string, english: string, area: ReportListItem["area"]): ReportListItem => ({ key, title: language === "en" ? english : spanish, area });
+  const others = (spanish: string, english: string, icon: string) => ({ name: language === "en" ? english : spanish, icon });
+  // By name, as the server sends them.
+  const menu = scenario.startsWith("report-menu") ? [...listed, named("cash", "Caja diaria", "Daily cash", null), named("collections", "Cobranzas por vencer", "Upcoming collections", sales),
+    named("commissions", "Comisiones", "Commissions", sales), named("shortages", "Faltantes", "Shortages", others("Depósito", "Warehouse", "📦")),
+    named("suppliers", "Compras por proveedor", "Purchases by supplier", others("Compras", "Purchases", "🧾"))].sort((a, b) => a.title.localeCompare(b.title, language)) : listed;
   return {
     requests,
     async handle(request: Request): Promise<Response | undefined> {
       const { pathname } = new URL(request.url);
+      if (pathname === "/api/reports") return scenario === "report-menu-loading" ? new Promise<Response>(() => {}) : scenario === "report-menu-failed" ? json({ status: 500, traceId: "00-visual" }, 500) : json(menu);
+      if (pathname === "/api/forms/menu" && scenario === "report-menu-folder") return json({ canManage: true, menus: [{ folderId: "0199a0c0-0000-7000-8000-0000000000f2", name: sales.name, icon: "🤝", revision: 1, catalogCount: 0,
+        forms: [{ id: "0199a0c0-0000-7000-8000-0000000000a1", name: language === "en" ? "Order" : "Nota de pedido" }], groups: [{ folderId: "0199a0c0-0000-7000-8000-0000000000f3", name: language === "en" ? "Visits" : "Visitas", icon: "📁", revision: 1,
+          forms: [{ id: "0199a0c0-0000-7000-8000-0000000000a2", name: language === "en" ? "Customer visit" : "Visita a un cliente" }] }] }] });
       if (!pathname.startsWith("/api/reports/test-sales")) return pathname.startsWith("/api/reports/")
         ? json({ status: 404, code: "Reports.Report.NotFound", detail: language === "en" ? "This report does not exist in this installation." : "Este reporte no existe en esta instalación." }, 404) : undefined;
       const action = pathname.slice("/api/reports/test-sales".length);

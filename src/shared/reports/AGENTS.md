@@ -8,7 +8,7 @@ Para sumarlo a una pantalla, en las acciones de su `Page`:
 {canExport ? <ReportExport report="usuarios" query={{ filters, search, sort }} count={data?.totalCount} many={t("exportMany")}/> : null}
 ```
 
-- `api.ts`: los tipos del contrato y sus cuatro pedidos. `reportHttpContract.test.ts` los compara con lo que exporta el servidor.
+- `api.ts`: los tipos del contrato y sus cinco pedidos, con la lista que usa el menú. `reportHttpContract.test.ts` los compara con lo que exporta el servidor.
 - `ReportExport.tsx`: el botón. Sin filas queda apagado y dice por qué. El diálogo se baja recién al abrirlo.
 - `ReportExportDialog.tsx`: qué se elige, el nombre, la descarga y «Compartir» en el celular.
 - `ReportPreview.tsx`: la hoja del PDF con sus páginas y su zoom, o las primeras filas del Excel con sus letras y números.

@@ -142,7 +142,7 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
       ...(chatLoadFixture?.permissions ?? []),
       ...(scenario === "business-roles" || roleGroupsScenario ? ["ai.read", "ai.manage"] : []),
       // The folders of the menu (CM1): whoever reads the responses also administers the forms.
-      ...(scenario === "responses-folders" ? ["formtemplates.read", "formtemplates.manage"] : [])],
+      ...(scenario === "responses-folders" || scenario === "report-menu-folder" ? ["formtemplates.read", "formtemplates.manage"] : [])],
   };
   const visualPermissions = externalDatabasesFixture?.permissions ?? mcpFixture?.permissions;
   const visualProfile = visualPermissions ? { ...profile, permissions: visualPermissions } : profile;
@@ -287,6 +287,7 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
     const request = new Request(input instanceof Request ? input : new URL(String(input), location.origin), init);
     const requestUrl = new URL(request.url);
     const path = requestUrl.pathname;
+    if (reportFixture) { const result = await reportFixture.handle(request); if (result) return result; }
     // The folders (CM1 a CM6) answer the same in every scene: none outside «*-folders».
     const folderResponse = await folderFixture.handle(request);
     if (folderResponse) return folderResponse;
@@ -294,7 +295,6 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
     if (assistantAgentFixture) { const result = await assistantAgentFixture.handle(request); if (result) return result; }
     if (whatsAppSettingsFixture) { const result = await whatsAppSettingsFixture.handle(request); if (result) return result; }
     if (usageFixture) { const result = await usageFixture.handle(request); if (result) return result; }
-    if (reportFixture) { const result = await reportFixture.handle(request); if (result) return result; }
     if (externalDatabasesFixture) { const result = await externalDatabasesFixture.handle(request); if (result) return result; }
     if (mcpFixture) { const result = await mcpFixture.handle(request); if (result) return result; }
     if (helpdeskFixture) { const result = await helpdeskFixture.handle(request); if (result) return result; }
@@ -470,7 +470,7 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
     if (path === "/api/me/whatsapp") return json(scenario === "profile-chat-linked" ? { state: "Linked", noticesUntilUtc: "2026-11-04T00:40:00Z" } : { state: "NotLinked", noticesUntilUtc: null });
     if (path === "/account/login-methods") return json({ registrationOpen: scenario !== "landing", google: true, whatsapp: whatsappInstalled,
       whatsappCountries: whatsappInstalled ? ["AR", "UY"] : [], whatsappNumber: whatsappInstalled ? "15551632662" : null });
-    if (path === "/api/settings/presentation") return json({ ...settings, ...(brandScenario ? { brand: { appName: settings.branding.appName, logoVersion: settings.branding.logoVersion, iconVersion: settings.branding.iconVersion } } : {}), installedFeatures: ["forms", "arca",
+    if (path === "/api/settings/presentation") return json({ ...settings, ...(brandScenario ? { brand: { appName: settings.branding.appName, logoVersion: settings.branding.logoVersion, iconVersion: settings.branding.iconVersion } } : {}), installedFeatures: [...(reportFixture ? ["reports"] : []), "forms", "arca",
       ...administrationMenu ? ["assistant", "helpdesk", "external-databases", "mcp"] : [],
       ...scenario === "forms-files" ? ["form-files"] : [],
       ...assistantFixture || aiScenario || businessScenario || scenario?.startsWith("forms-library-reading") || usageFixture ? ["assistant"] : [],

@@ -11,6 +11,9 @@ export type ReportPart = "Totals" | "Charts" | "Table";
 export interface ReportColumn { id: string; title: string; type: ReportColumnType; strong: boolean; hidden: boolean }
 export interface ReportFilter { id: string; title: string; any: string; several: boolean; pinned: boolean }
 
+/// A report the account can see, for the menu. Without an area it goes in «Reportes».
+export interface ReportListItem { key: string; title: string; area: { name: string; icon: string } | null }
+
 /// The sheet of a report: what it has, before reading any of its rows.
 export interface ReportDefinition {
   key: string;
@@ -76,6 +79,11 @@ const path = (report: string) => `/api/reports/${encodeURIComponent(report)}`;
 
 /// Everything comes in the language of the request, so the language is part of what is kept.
 export const reportQueryKey = (report: string, language: string) => ["reports", report, language] as const;
+
+/// `owner` is who asks and what they can do: with another account or other permissions the list is another one.
+export const reportListQueryKey = (owner: string, language: string) => ["report-list", owner, language] as const;
+
+export const fetchReports = (signal?: AbortSignal) => api.get<readonly ReportListItem[]>("/api/reports", { signal });
 
 export const fetchReport = (report: string, signal?: AbortSignal) => api.get<ReportDefinition>(path(report), { signal });
 

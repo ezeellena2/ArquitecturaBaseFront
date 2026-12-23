@@ -4,6 +4,7 @@ import { useCurrentUser } from "@/auth/useCurrentUser";
 import { Link, useLocation } from "react-router";
 import { branchOf, isFormsPath, navigationLinks, parentLinkOf, withoutTrailingSlash } from "../navigation";
 import { FolderMenuNavigationContext, isEntryScreen, type FolderMenuEntry } from "../folderMenuNavigation";
+import { ownMenus, ReportMenuNavigationContext } from "../reportMenuNavigation";
 import { useCurrentBreadcrumbLeaf, useCurrentBreadcrumbParent } from "@/shared/hooks/useBreadcrumbLeaf";
 import { rememberScreen } from "@/shared/lib/supportContext";
 
@@ -43,14 +44,17 @@ function Separator({ className = "" }: { className?: string }) {
 /// Una ruta hija (`/roles/abc`) no está en el menú: la pantalla de la que cuelga va como enlace, que es el
 /// camino de vuelta, y el último nivel lo pone la pantalla con `useBreadcrumbLeaf`, porque solo ella sabe
 /// cómo se llama lo que muestra. Hasta que lo pone, el enlace queda último y sin `aria-current`: la página
-/// actual no es el listado. Una pantalla que no cuelga de otra ni está en el menú (un reporte, ADR 0055) también se nombra así.
+/// actual no es el listado. Un reporte (ADR 0055) va debajo del menú de su área, con el nombre que tiene ahí (RM1-C); si el menú no lo
+/// trae, lo nombra su pantalla.
 export function Breadcrumbs() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // Sin la barra del final, como la lee el router: `/roles/` es el listado.
   const pathname = withoutTrailingSlash(useLocation().pathname);
   const leaf = useCurrentBreadcrumbLeaf();
   const parent = useCurrentBreadcrumbParent();
-  const menuEntry = useContext(FolderMenuNavigationContext)?.entry ?? null;
+  const folderMenu = useContext(FolderMenuNavigationContext);
+  const reportMenu = useContext(ReportMenuNavigationContext);
+  const menuEntry = folderMenu?.entry ?? null;
   // A form opened from a folder of the menu is named by that folder (CM1): «Repartos / Hoja de ruta».
   if (isEntryScreen(pathname, menuEntry)) return <MenuEntryBreadcrumbs entry={menuEntry} />;
   const pdfPath = /^\/formularios\/([^/]+)\/pdf$/.exec(pathname);
@@ -63,9 +67,12 @@ export function Breadcrumbs() {
   const activeLabelKey = pathname === "/" ? undefined : findActiveLabelKey(pathname);
   const parentLink = activeLabelKey ? undefined : parentLinkOf(pathname);
   const branchLabelKey = activeLabelKey || parentLink ? (isFormsPath(pathname) ? "navigation.forms" : branchOf(pathname)?.labelKey) : undefined;
+  const report = ownMenus(folderMenu?.content?.menus ?? [], reportMenu?.areas ?? [], i18n.language)
+    .flatMap(menu => menu.reports.map(({ label, to }) => ({ menu: menu.label, label, to }))).find(({ to }) => to === pathname);
+  const branchLabel = branchLabelKey ? t(branchLabelKey) : report?.menu;
   // En una ruta del menú, la hoja se ignora: si quedó puesta, no le agrega un nivel a una pantalla que no
   // es hija de nadie.
-  const currentLabel = activeLabelKey ? t(activeLabelKey) : leaf;
+  const currentLabel = activeLabelKey ? t(activeLabelKey) : report?.label ?? leaf;
   const homeLabel = t("navigation.dashboard");
   const compactTrail = parentLink?.compactChildTrail && !!currentLabel;
   const ancestorClassName = compactTrail ? "max-sm:hidden" : "";
@@ -98,9 +105,9 @@ export function Breadcrumbs() {
           </Link>
         </li>
         <Separator className={ancestorClassName} />
-        {branchLabelKey ? (
+        {branchLabel ? (
           <>
-            <li className={"truncate text-[var(--color-content-muted)] " + ancestorClassName}>{t(branchLabelKey)}</li>
+            <li className={"truncate text-[var(--color-content-muted)] " + ancestorClassName}>{branchLabel}</li>
             <Separator className={ancestorClassName} />
           </>
         ) : null}
