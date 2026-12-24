@@ -1,58 +1,112 @@
 {
   "schemaVersion": 1,
   "artifactSet": "reports",
-  "runId": "20261223-190315-167e8d21316e4423bc1f45ca8f2c3c4d",
-  "generatedAtUtc": "2026-12-23T19:03:15.6141495Z",
-  "repositoryHead": "9a1f0a45fafd0a8f4fa596f17798b56e12560c76",
+  "runId": "20261224-135828-951b27c098df4bd0aaebe339aef70586",
+  "generatedAtUtc": "2026-12-24T13:58:28.9764408Z",
+  "repositoryHead": "9095cd33aa53b6a397cd2fa05c4130ea384d3d36",
   "sourceState": [],
   "command": "dotnet test --project tests/ArquitecturaBase.Api.IntegrationTests/ArquitecturaBase.Api.IntegrationTests.csproj -- --filter-class ArquitecturaBase.Api.IntegrationTests.Reports.ReportsEndpointsTests",
   "producer": "ReportsEndpointsTests",
   "sources": [
     {
       "path": "tests/ArquitecturaBase.Api.IntegrationTests/Reports/ReportsEndpointsTests.cs",
-      "sha256": "e23ea0e188437ec78768fe71c8c25b0b2d71f4991b50500d7c072c18b40a0975"
+      "sha256": "6f7ca5266ddb6461d31d6ebf72ed99b514b524f7f6f85c858320f9197f874375"
+    },
+    {
+      "path": "tests/Shared/Reports/CollectionsReport.cs",
+      "sha256": "749727c906b3e3061e57b5dd4377383b38cbd356ebe9497f3abd53978f2dc264"
     },
     {
       "path": "tests/Shared/Reports/SalesReport.cs",
-      "sha256": "bf33c3feba5943f69193f87cfb30be3aecb95db780db80c51d292786708bede9"
+      "sha256": "1ff58b06eb16f35ef45e5fde71d66247881241f096a0419b0d9253a0a0e44806"
     }
   ],
-  "transport": "Actual HTTP with PostgreSQL and Redis Testcontainers and the invented sales of the test report",
+  "transport": "Actual HTTP with PostgreSQL and Redis Testcontainers and the invented sales and collections of the two test reports",
   "captures": [
     {
       "name": "report-en.json",
-      "length": 1579,
-      "sha256": "5a787826b5bba40d88b411621d9db5e61e4c8372c9403768b49efe3644e67dcb"
+      "length": 2033,
+      "sha256": "4d9bdb46c7b75672d85708d65c9a87a8faa5c5b444fe1852f0d3144e33c75c03"
     },
     {
       "name": "report-es.json",
-      "length": 1635,
-      "sha256": "f8c70a93998e765639342aae305cb0920dbd617949fe45d72f69b6482def9df5"
+      "length": 2092,
+      "sha256": "4b3d1654eb2c58d254ec6ea796b43ac1ddc4918504a5ec15d8d1588efc695de4"
     },
     {
       "name": "report-preview-excel-en.json",
-      "length": 3258,
-      "sha256": "acc1b1767586480ba55c0b0ed92e1f074b33317ef0a9c1c62d8bdcdd48502dde"
+      "length": 3270,
+      "sha256": "3359b0865e1e7020225d7fae90544414e10cffdaa72b87d792426928acbac805"
     },
     {
       "name": "report-preview-excel-es.json",
-      "length": 3305,
-      "sha256": "a65b3f28f6e35867a5541f548fccd3b82ad23b1e6b4f87ff96294b6b8bf70759"
+      "length": 3317,
+      "sha256": "d4977d5a5950c30dc333a7999c41c294ac19489a293356e69230bd23a3d8d932"
     },
     {
       "name": "report-preview-pdf-es.json",
       "length": 272442,
-      "sha256": "b962bdcf3490c6b7c22dc28bccc876d3379d46d9f91a6dabf9e15f2b38f4b69f"
+      "sha256": "cd2539a5e9734af3a15ccf4912965b5d8c93073fb76155e95c93a71ec5d0b381"
+    },
+    {
+      "name": "report-record-en.json",
+      "length": 1740,
+      "sha256": "3b3d94baf0912d05e549cb9712d679a61fecc38d4cb8d53035b5348cdceb2596"
+    },
+    {
+      "name": "report-record-es.json",
+      "length": 1748,
+      "sha256": "781a49426e6439a46103c6a44c4a17d1286162928dc26cab52338b2359a421ca"
     },
     {
       "name": "report-search-en.json",
-      "length": 11016,
-      "sha256": "a225e0882063542febac350ab4bc7038de4d183edc7efe2963b172e8643b97fc"
+      "length": 11314,
+      "sha256": "752ca48556fdf1223bd33454422e6d029bde6686469b03b8fe5b882635bbad7d"
     },
     {
       "name": "report-search-es.json",
-      "length": 11050,
-      "sha256": "034e6d36dbd94a256dbeefa63da7d313b30bfde70fe979770a5a6062b6a36c9b"
+      "length": 11345,
+      "sha256": "2d1dcfdfc6cabdfd991346b29047faf320d9f34aae569b309e9f481a3f180ff9"
+    },
+    {
+      "name": "report-tabs-boxes-en.json",
+      "length": 1497,
+      "sha256": "efbd46a2b6403d6228feb73f63ac7ec4bac8c958403d37908fa078e45864e17f"
+    },
+    {
+      "name": "report-tabs-boxes-es.json",
+      "length": 1523,
+      "sha256": "4954c6d5f745c4eebdd9093b37ef21dab1535260d9626242cecff425f20fa837"
+    },
+    {
+      "name": "report-tabs-chosen-en.json",
+      "length": 3961,
+      "sha256": "1f37ac46f98dcaddd56989bb8d79f8a33205ff9c8cc0f7a75873f58c4f7c006b"
+    },
+    {
+      "name": "report-tabs-chosen-es.json",
+      "length": 4021,
+      "sha256": "57b8473eebb7e8cde32701a5518259e4bcaaa7e279d760461b9848caf54e9d44"
+    },
+    {
+      "name": "report-tabs-en.json",
+      "length": 4943,
+      "sha256": "2baf616c06e119559b66f7799b686bf720cfd3d1c490f6a7ba0d5b43f84631a9"
+    },
+    {
+      "name": "report-tabs-es.json",
+      "length": 5113,
+      "sha256": "25d0530bc809179e6049fbb9e4ec008318165ccea2c2de694f290f84006c4087"
+    },
+    {
+      "name": "report-tabs-search-en.json",
+      "length": 9435,
+      "sha256": "40578139efb509c87428c091d8158a322bb6c3b12bb23c4fd406c604f7bd9ae7"
+    },
+    {
+      "name": "report-tabs-search-es.json",
+      "length": 9598,
+      "sha256": "ec0cbe6fbe4ca3848da1cf9a119199150b9e4ee120b9f79d46c830f4ed86e353"
     },
     {
       "name": "reports-en.json",

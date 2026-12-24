@@ -61,7 +61,7 @@ y [auditoría](../../ArquitecturaBase/docs/guides/auditar-documentacion.md).
 - Una ruta hija no tiene ítem: `parentLinkOf` y `branchOf` la reconocen por prefijo para desplegar el grupo y armar las
   migas. Un segmento estático (`/roles/nuevo`) le gana a uno dinámico en cualquier orden.
 - `/reportes/{clave}` es la pantalla de cualquier reporte del servidor (ADR 0055): sólo pide sesión, porque el permiso es el de cada
-  reporte. No está en el menú ni cuelga de otra: sus migas son Inicio y el nombre que pone la pantalla.
+  reporte. Está en el menú de su área y sus migas la nombran. La solapa (`tab`), el registro abierto (`record`) y los filtros van en la dirección.
 - **Ingreso sin recargar.** Sin `returnUrl` válido, `createSigninReturnUrl` usa `OidcClient` con la configuración y el
   almacén del proveedor para generar PKCE y el pedido de `/connect/authorize`, guardado en la query reemplazando la
   entrada. Viaja al código y a Google; el servidor lo valida y lo devuelve. `authorizeReturnUrl` rechaza otros destinos.

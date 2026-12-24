@@ -350,7 +350,7 @@ function ownMenuModel(content: FolderMenuContent | undefined, areas: readonly Re
       labels.set(report.to, report.label);
       return { labelKey: report.to, to: report.to, icon: ChartIcon };
     });
-    return { labelKey: key, icon: icon ? emojiIcon(icon) : ChartIcon, items: [...links, ...groups.map(({ branch }) => branch), ...reportLinks], folder, links, groups, reports: reportLinks };
+    return { labelKey: key, icon: emojiIcon(icon), items: [...links, ...groups.map(({ branch }) => branch), ...reportLinks], folder, links, groups, reports: reportLinks };
   });
   const activeGroup = own.flatMap(panel => panel.groups).find(({ branch }) => branch.children.some(child => child.current))?.branch.labelKey;
   return { labels, own, activeGroup };
@@ -892,7 +892,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, isMobile, mobileOpen, on
       {panelVisible ? (
         <nav
           id={panelId}
-          aria-label={panelLoading ? t("navigation.reports") : translate(selectedPanel.labelKey)}
+          aria-label={panelLoading ? t("states.loading") : translate(selectedPanel.labelKey)}
           aria-busy={panelLoading || undefined}
           className="subnavigation-surface relative z-30 flex h-svh w-56 shrink-0 flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)]"
         >

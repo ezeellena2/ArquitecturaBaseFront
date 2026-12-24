@@ -8,7 +8,7 @@ Para sumarlo a una pantalla, en las acciones de su `Page`:
 {canExport ? <ReportExport report="usuarios" query={{ filters, search, sort }} count={data?.totalCount} many={t("exportMany")}/> : null}
 ```
 
-- `api.ts`: los tipos del contrato y sus cinco pedidos, con la lista que usa el menú. `reportHttpContract.test.ts` los compara con lo que exporta el servidor.
+- `api.ts`: los tipos del contrato y sus seis pedidos, con la lista que usa el menú. `tabOf` da la solapa que se mira; en una pantalla con solapas, `query.tab` dice cuál se exporta. `reportHttpContract.test.ts` los compara con lo que exporta el servidor.
 - `ReportExport.tsx`: el botón. Sin filas queda apagado y dice por qué. El diálogo se baja recién al abrirlo.
 - `ReportExportDialog.tsx`: qué se elige, el nombre, la descarga y «Compartir» en el celular.
 - `ReportPreview.tsx`: la hoja del PDF con sus páginas y su zoom, o las primeras filas del Excel con sus letras y números.
@@ -16,6 +16,7 @@ Para sumarlo a una pantalla, en las acciones de su `Page`:
 ## Al modificar
 
 - **Nada se calcula ni se escribe acá:** los números, las fechas y los nombres llegan escritos en el idioma de la persona. Así la pantalla, el PDF y el Excel dicen lo mismo.
+- Un Excel tiene sólo filas: lo que no lista se dice debajo de su vista previa.
 - Lo que el reporte no tiene no se ofrece: sin gráficos no hay «Gráficos», con un solo archivo no hay «Archivo».
 - La caja de la vista previa mide lo mismo mientras se arma, si falla y con la hoja. El diálogo no salta.
 - Si falla sólo la vista previa, se puede exportar igual. Si el servidor dice que ese archivo no se puede (demasiadas filas, demasiado lento), el botón se apaga con ese motivo.
@@ -26,4 +27,4 @@ Para sumarlo a una pantalla, en las acciones de su `Page`:
 ## Referencias
 
 - [La pantalla de un reporte](../../features/reports/AGENTS.md).
-- Escenas en `src/test/visual/reports.spec.ts`, con el reporte de prueba del servidor (`src/test/fixtures/reports-http`).
+- Escenas en `src/test/visual/reports.spec.ts`, con los dos reportes de prueba del servidor (`src/test/fixtures/reports-http`).

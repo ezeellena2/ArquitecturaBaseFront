@@ -12,27 +12,23 @@ import { fetchReports, reportListQueryKey, type ReportListItem } from "@/shared/
 export function ReportMenuShell({ children }: { children: ReactNode }) {
   const { data: user, isPending: userPending } = useCurrentUser();
   const presentation = useSystemPresentation();
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const enabled = !!user && presentation.data?.installedFeatures?.includes("reports") === true;
   const { data, isPending, isError, isFetching, refetch } = useQuery({
     queryKey: reportListQueryKey([user?.id ?? "", ...[...(user?.permissions ?? [])].sort()].join(","), i18n.resolvedLanguage ?? i18n.language),
     queryFn: ({ signal }) => fetchReports(signal),
     enabled, staleTime: Infinity, meta: { errorOwner: "local" },
   });
-  const others = t("navigation.reports");
   const pending = enabled ? isPending : userPending || presentation.isPending;
   const value = useMemo<ReportMenuNavigation>(() => ({
-    areas: areasOf(data ?? [], others), pending, failed: enabled && isError && !isFetching, retry: () => { void refetch(); },
-  }), [data, others, pending, enabled, isError, isFetching, refetch]);
+    areas: areasOf(data ?? []), pending, failed: enabled && isError && !isFetching, retry: () => { void refetch(); },
+  }), [data, pending, enabled, isError, isFetching, refetch]);
   return <ReportMenuNavigationContext.Provider value={value}>{children}</ReportMenuNavigationContext.Provider>;
 }
 
 /// The reports come by name, so each area has its own in order.
-function areasOf(reports: readonly ReportListItem[], others: string): ReportMenuArea[] {
+function areasOf(reports: readonly ReportListItem[]): ReportMenuArea[] {
   const areas = new Map<string, ReportMenuArea>();
-  for (const { key, title, area } of reports) {
-    const label = area?.name ?? others, known = areas.get(label);
-    areas.set(label, { label, icon: known?.icon ?? area?.icon, links: [...(known?.links ?? []), { label: title, to: `/reportes/${key}` }] });
-  }
+  for (const { key, title, area: { name, icon } } of reports) areas.set(name, { label: name, icon, links: [...(areas.get(name)?.links ?? []), { label: title, to: `/reportes/${key}` }] });
   return [...areas.values()];
 }

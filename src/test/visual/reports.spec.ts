@@ -15,6 +15,23 @@ const words = {
 } as const;
 type Language = keyof typeof words;
 
+// RS1-A (2026-12-24): a report with tabs, with the invented collections of the backend's other test report. Compared with its board, form A.
+const tabbed = {
+  es: { title: "Cobranzas", tabs: ["A cobrar", "Por cliente", "Cajas", "Recibos sin cargar (3)"], boxes: "Cajas", last: "missing", total: "Vencido $", months: "A cobrar por mes de vencimiento ($)", customers: "A cobrar por cliente ($)",
+    names: ["Vencido", "Más adelante", "Sin fecha"], customer: "Taller Demo", record: "Factura F-2004 Vencido", what: "Factura", inside: "Recibos (6)", noData: "Sin dato", gone: "Este registro ya no está en la lista.", empty: "No hay facturas a cobrar.",
+    refreshing: "Actualizando…", retry: "Reintentar", action: "Exportar" },
+  en: { title: "Collections", tabs: ["To collect", "By customer", "Cash boxes", "Receipts not entered (3)"], boxes: "Cash boxes", last: "missing", total: "Overdue $", months: "To collect by due month ($)", customers: "To collect by customer ($)",
+    names: ["Overdue", "Later", "No date"], customer: "Taller Demo", record: "Invoice F-2004 Overdue", what: "Invoice", inside: "Receipts (6)", noData: "No data", gone: "This record is no longer in the list.", empty: "There are no invoices to collect.",
+    refreshing: "Refreshing…", retry: "Retry", action: "Export" },
+} as const;
+async function openTabbed(page: Page, language: Language, width: number, { scenario = "report", query = "" } = {}) {
+  await page.setViewportSize({ width, height: width < 640 ? 844 : 1000 });
+  await page.goto(`/src/test/visual/index.html?screen=${encodeURIComponent(`/reportes/test-collections${query}`)}&scenario=${scenario}&lang=${language}`);
+  // Behind an opened record, the title of the screen is out of reach.
+  await expect(page.getByRole("heading", { level: 1, name: tabbed[language].title, includeHidden: true })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+}
+
 async function open(page: Page, language: Language, width: number, scenario = "report") {
   await page.setViewportSize({ width, height: width < 640 ? 844 : 1000 });
   await page.goto(`/src/test/visual/index.html?screen=/reportes/test-sales&scenario=${scenario}&lang=${language}`);
@@ -40,7 +57,7 @@ for (const language of ["es", "en"] as const) for (const width of [1440, 390, 32
     const bars = page.getByRole("list", { name: text.byCustomer });
     await expect(bars.getByRole("listitem")).toHaveCount(8);
     // Every bar starts and ends at the same place, however long its number is.
-    const tracks = await bars.locator("li > [aria-hidden]").evaluateAll(items => items.map(item => { const { left, right } = item.getBoundingClientRect(); return `${Math.round(left)} ${Math.round(right)}`; }));
+    const tracks = await bars.locator("li [aria-hidden]").evaluateAll(items => items.map(item => { const { left, right } = item.getBoundingClientRect(); return `${Math.round(left)} ${Math.round(right)}`; }));
     expect(new Set(tracks).size, tracks.join(" | ")).toBe(1);
     await expectNoSideScroll(bars);
     await page.screenshot({ ...evidence(`screen-${language}-${width}`), fullPage: true });
@@ -134,5 +151,100 @@ for (const [language, width] of [["es", 1440], ["en", 390]] as const) {
     await page.mouse.move(x + wide / 2, y + tall / 2);
     await expect(page.getByRole("tooltip", { name: text.none })).toBeVisible();
     await page.screenshot({ ...evidence(`report-empty-${language}-${width}`), fullPage: true });
+  });
+}
+
+for (const language of ["es", "en"] as const) for (const width of [1440, 1280, 390, 320]) {
+  const text = tabbed[language], phone = width < 640;
+  test(`a report with tabs ${language} at ${width}px`, async ({ page }) => {
+    await openTabbed(page, language, width);
+    const months = page.getByRole("list", { name: text.months }), customers = page.getByRole("list", { name: text.customers });
+    await expect(page.getByRole("tab")).toHaveText([...text.tabs]);
+    for (const part of [page.getByRole("tablist"), months, customers]) await expectNoSideScroll(part);
+    // What is not a date always has its name, and no name touches the one beside it.
+    const named = await months.locator("xpath=following-sibling::div[1]").evaluate(axis => [...axis.children].filter(item => item.getClientRects().length > 0).map(item => {
+      // Word by word: a name of two can take two lines.
+      const text = document.createTreeWalker(item, NodeFilter.SHOW_TEXT).nextNode()!, words = [...text.textContent!.matchAll(/\S+/g)].map(({ index, 0: word }) => {
+        const range = document.createRange(); range.setStart(text, index); range.setEnd(text, index + word.length); return range.getBoundingClientRect();
+      });
+      return { name: item.textContent!, left: Math.min(...words.map(word => word.left)), right: Math.max(...words.map(word => word.right)) };
+    }));
+    expect(named.map(({ name }) => name)).toEqual(expect.arrayContaining([...text.names]));
+    for (const [index, { name, left }] of named.slice(1).entries()) expect(left - named[index]!.right, `${named[index]!.name} | ${name}`).toBeGreaterThan(2);
+    if (!phone) {
+      expect(named).toHaveLength(8);
+      // Side by side, a chart is as tall as the other and fills its card.
+      const [bars, rows] = [(await months.boundingBox())!, (await customers.boundingBox())!];
+      expect(bars.y + bars.height).toBeLessThanOrEqual(rows.y + rows.height + 1);
+      expect(rows.y + rows.height - (bars.y + bars.height)).toBeLessThan(40);
+    } else for (const row of await customers.getByRole("button").all()) expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.screenshot({ ...evidence(`tabs-${language}-${width}`), fullPage: true });
+
+    // Touching a total marks it at once, and the bars of the others stay in sight and dimmed to go to them.
+    await page.getByRole("button", { name: text.total }).click();
+    await expect(page.getByRole("button", { name: text.total, pressed: true })).toBeVisible();
+    await customers.getByRole("button", { name: text.customer }).click();
+    await expect(customers.getByRole("button", { pressed: true })).toHaveCount(1);
+    expect(await customers.locator("[data-dimmed]").count()).toBeGreaterThan(1);
+    await expect(customers.getByRole("button", { name: text.customer })).toBeFocused();
+    await page.screenshot({ ...evidence(`tabs-chosen-${language}-${width}`), fullPage: true });
+
+    // A record opens on itself, whole, and gives the focus back to its row.
+    const first = page.getByRole("link", { name: "F-2004" });
+    await first.click();
+    const dialog = page.getByRole("dialog", { name: text.record });
+    await expect(dialog.getByRole("heading", { name: text.inside })).toBeVisible();
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
+    if (phone) expect(await dialog.evaluate(box => [box.clientWidth, box.clientHeight])).toEqual([width - 2, 842]);
+    await page.screenshot(evidence(`tabs-record-${language}-${width}`));
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(first).toBeFocused();
+
+    await page.getByRole("tab", { name: text.boxes }).click();
+    await expect(page.getByText(text.noData)).toHaveCount(4);
+    await expect(page.getByRole("tab", { name: text.boxes })).toBeInViewport({ ratio: 0.99 });
+    await expectNoSideScroll(page.getByRole("tablist"));
+    await page.screenshot({ ...evidence(`tabs-boxes-${language}-${width}`), fullPage: true });
+
+    // The address opens any of them, and it is in sight although they do not all fit.
+    await openTabbed(page, language, width, { query: `?tab=${text.last}` });
+    await expect(page.getByRole("tab", { selected: true })).toHaveText(text.tabs[3]);
+    await expect(page.getByRole("tab", { selected: true })).toBeInViewport({ ratio: 0.99 });
+  });
+}
+
+for (const [language, width] of [["es", 1440], ["en", 390]] as const) {
+  const text = tabbed[language];
+  test(`the states of a report with tabs ${language} at ${width}px`, async ({ page }) => {
+    // The cards keep their place while they arrive: with their titles, and as tall as what comes, within a line.
+    await openTabbed(page, language, width);
+    const charts = () => page.getByRole("region", { name: text.customers }).first().boundingBox();
+    const arrived = (await charts())!;
+    await openTabbed(page, language, width, { scenario: "report-loading" });
+    await expect(page.getByRole("button", { name: text.refreshing })).toBeDisabled();
+    const arriving = (await charts())!;
+    if (width === 1440) expect(Math.abs(arriving.height - arrived.height)).toBeLessThan(40);
+    await page.screenshot({ ...evidence(`tabs-loading-${language}-${width}`), fullPage: true });
+
+    await openTabbed(page, language, width, { scenario: "report-failed" });
+    await expect(page.getByRole("button", { name: text.retry })).toBeVisible();
+    await page.screenshot({ ...evidence(`tabs-failed-${language}-${width}`), fullPage: true });
+
+    await openTabbed(page, language, width, { scenario: "report-empty" });
+    await expect(page.getByText(text.empty)).toBeVisible();
+    await expect(page.getByRole("list", { name: text.months })).toHaveCount(0);
+    await page.screenshot({ ...evidence(`tabs-empty-${language}-${width}`), fullPage: true });
+
+    await openTabbed(page, language, width, { scenario: "report-readonly" });
+    await expect(page.getByRole("button", { name: text.action, exact: true })).toHaveCount(0);
+
+    await openTabbed(page, language, width, { scenario: "report-record-loading", query: "?record=F-2004" });
+    await expect(page.getByRole("dialog", { name: text.what }).getByRole("status")).toBeVisible();
+    await page.screenshot(evidence(`tabs-record-loading-${language}-${width}`));
+
+    await openTabbed(page, language, width, { scenario: "report-record-gone", query: "?record=F-2004" });
+    await expect(page.getByRole("dialog", { name: text.what }).getByText(text.gone)).toBeVisible();
+    await page.screenshot(evidence(`tabs-record-gone-${language}-${width}`));
   });
 }

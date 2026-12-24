@@ -23,6 +23,7 @@ interface SortOption {
   id: string;
   label: string;
   kind: SortKind;
+  texts?: Column<never>["sortTexts"];
 }
 
 interface PhoneOption {
@@ -69,7 +70,7 @@ export function SortMenu<TRow>({ columns, sort, onSortChange, icon = false }: {
   /// On the phone, only its icon: the search next to it takes the rest of the row.
   icon?: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const phone = useMediaQuery("(width < 640px)");
   const sheet = useContext(FilterSheetContext);
   const [open, setOpen] = useState(false);
@@ -77,12 +78,14 @@ export function SortMenu<TRow>({ columns, sort, onSortChange, icon = false }: {
   const restore = useRestoreFocusOnClose(open && phone);
   const columnTitle = useId();
   const orderTitle = useId();
-  const options: SortOption[] = columns.flatMap(column => column.sortable ? [{ id: column.id, label: column.header, kind: column.sortKind }] : []);
+  const options: SortOption[] = columns.flatMap(column => column.sortable ? [{ id: column.id, label: column.header, kind: column.sortKind, texts: column.sortTexts }] : []);
   const parsed = parseSort(sort);
   const current = parsed ? options.find(option => option.id === parsed.field) : undefined;
   const descending = !!parsed?.descending;
   const direction = (desc: boolean) => desc ? "desc" : "asc";
-  const label = current ? t("sort.button", { column: current.label, order: t(`sort.${current.kind}.${direction(descending)}Short`) }) : t("sort.label");
+  const label = current ? t("sort.button", { column: current.label, order: current.texts?.[direction(descending)] ?? t(`sort.${current.kind}.${direction(descending)}Short`) }) : t("sort.label");
+  // Alone in its row, a direction starts with a capital.
+  const named = ({ kind, texts }: SortOption, desc: boolean) => texts ? texts[direction(desc)].charAt(0).toLocaleUpperCase(i18n.language) + texts[direction(desc)].slice(1) : t(`sort.${kind}.${direction(desc)}`);
   // Los dos sentidos, primero el útil.
   const directions = current ? [startsDescending(current.kind), !startsDescending(current.kind)] : [];
   const pickColumn = (option: SortOption) => {
@@ -99,7 +102,7 @@ export function SortMenu<TRow>({ columns, sort, onSortChange, icon = false }: {
         <PhoneGroup id={columnTitle} title={t("sort.column")} options={options.map(option => ({
           key: option.id, label: option.label, checked: option.id === current?.id, onSelect: () => pickColumn(option) }))} />
         {current ? <PhoneGroup id={orderTitle} title={t("sort.order")} options={directions.map(desc => ({
-          key: direction(desc), label: t(`sort.${current.kind}.${direction(desc)}`), checked: desc === descending, onSelect: () => pickDirection(desc) }))} /> : null}
+          key: direction(desc), label: named(current, desc), checked: desc === descending, onSelect: () => pickDirection(desc) }))} /> : null}
       </div>
     );
     if (sheet) {
@@ -159,7 +162,7 @@ export function SortMenu<TRow>({ columns, sort, onSortChange, icon = false }: {
             <DropdownMenuRadioGroup value={direction(descending)} aria-labelledby={orderTitle}>
               {directions.map(desc => (
                 <DropdownMenuRadioItem key={direction(desc)} value={direction(desc)} onSelect={event => { event.preventDefault(); pickDirection(desc); }}>
-                  {t(`sort.${current.kind}.${direction(desc)}`)}
+                  {named(current, desc)}
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>

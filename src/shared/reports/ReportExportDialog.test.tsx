@@ -144,7 +144,7 @@ describe("ReportExportDialog (XP1-A)", () => {
   });
 
   it("offers only what the report has", async () => {
-    server.use(http.get("/api/reports/test-sales", () => HttpResponse.json({ ...definition, files: ["Excel"], detail: null, columns: definition.columns.filter(column => !column.hidden) })));
+    server.use(http.get("/api/reports/test-sales", () => HttpResponse.json({ ...definition, tabs: definition.tabs.map(tab => ({ ...tab, files: ["Excel"], detail: null, columns: tab.columns.filter(column => !column.hidden) })) })));
     const { dialog } = await show();
 
     expect(await within(dialog).findByText("Primeras 20 filas")).toBeInTheDocument();

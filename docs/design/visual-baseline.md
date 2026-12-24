@@ -891,6 +891,7 @@ Información del negocio, y el [diseño](ubicacion-por-lugar.md) queda como ante
 | Filtros con varias opciones · FV1-A a FV1-C y FV2-A a FV2-C, en su [lienzo](https://claude.ai/artifact/Xr6G3iF8vojQEoHQh5s4PE) | `FilterBar`, `FilterChip` y `Picker`; los filtros de Usuarios, Respuestas, Documentos recibidos y Soporte, en la compu y en el celular | FV1-A y FV2-A [elegidas](#filtros-con-varias-opciones--2026-12-22) el 2026-12-22 y programadas en toda la app (AB-447); falta la prueba manual |
 | Exportar a Excel y PDF · XP1-A a XP1-C y XP2-A a XP2-C, en su [lienzo](https://claude.ai/artifact/MX1j6QmmtxLaS5h6cyVLDg) | El diálogo de exportar, el PDF y el Excel de cualquier reporte, en la compu y en el celular | XP1-A y XP2-A [elegidas](#exportar-a-excel-y-pdf--2026-12-23) y programadas el 2026-12-23 (AB-444, AB-445 y AB-450); falta prenderlo en una pantalla y la prueba manual |
 | Reportes en el menú · RM1-A a RM1-C, en su [lienzo](https://claude.ai/artifact/ScEymghyy8SffB5s9SpiQZ) | El menú, en la compu y en el celular: un menú «Reportes» (A), una página con la lista (B) o cada reporte en el menú de su área (C) | RM1-C [elegida](#reportes-en-el-menú--2026-12-23) y programada el 2026-12-23 (AB-455); falta la prueba manual |
+| Un reporte con solapas · RS1-A a RS1-C, en un lienzo privado porque es de una empresa | La pantalla de un reporte: solapas, totales y barras que filtran, un registro abierto y sus estados, en la compu y en el celular | RS1-A [elegida](#un-reporte-con-solapas--2026-12-24) y programada el 2026-12-24 (AB-456); falta la prueba manual con el primer reporte |
 
 Pendiente: comprobar el Artifact y sincronizarlo con el estándar local. La nota «Propuesta para aprobar» junto a
 «Ingreso con WhatsApp» quedó vieja: sus seis tableros están implementados.
@@ -1302,7 +1303,7 @@ El usuario eligió el mismo día:
   pantalla) y XP2-C (sacar el archivo sin mostrarlo).
 - **Es un motor de la base.** «Tiene que poder ser utilizado como un motor interno que después se instancia donde se utiliza». No conoce
   ningún reporte: la ficha de cada uno viaja del servidor. Se usa con `ReportExport` en cualquier pantalla, o con la genérica,
-  `/reportes/<clave>`, que se arma sola con piezas ya elegidas. Cómo se acomodan esas piezas se confirma con el tablero del primer reporte.
+  `/reportes/<clave>`, que se arma sola ([cómo queda](#un-reporte-con-solapas--2026-12-24)).
 
 Cómo queda:
 
@@ -1339,13 +1340,45 @@ que pasar siempre).
   reporte lleva el dibujo de gráfico en gris, como un formulario sin emoji lleva el suyo.
 - **Si hay una carpeta que se llama igual, es un solo menú,** el de la carpeta, aunque cambien mayúsculas o acentos. Van sus formularios, sus
   subcarpetas y después los reportes; «Agregar formularios» sigue al final. Un área sola no tiene ⋮: no se administra desde el menú.
-- **Sin área va en «Reportes»,** con el dibujo de gráfico.
+- **Todo reporte tiene su área.** No hay un menú «Reportes»: el usuario lo pidió el 24/12/2026, porque no todo es un reporte y la gente busca
+  por su trabajo. Una pantalla propia de un módulo va a compartir el menú de su área (AB-380).
 - **El reporte abierto** deja abierto el panel de su área y queda marcado. Las migas dicen «Inicio / Comercial / Ventas»; el área no es un
   enlace.
 - **Mientras se lee,** las carpetas y las áreas se esperan entre sí y aparecen juntas, así una no empuja a la otra. Si se entra directo a un
   reporte, el panel ya ocupa su lugar con bloques de carga y la pantalla no se corre. Si falla, el aviso del menú, una sola vez, y
   «Reintentar» relee lo que falló; las carpetas leídas y el reporte abierto siguen andando.
 - **Cajón, contraído y permisos,** como las carpetas. Un área sin nada que la persona pueda abrir no está.
+
+## Un reporte con solapas — 2026-12-24
+
+La pantalla de un reporte, `/reportes/<clave>`, se dibujó con el primero que la va a usar. Es de una empresa, así que su lienzo es privado:
+tres formas con las piezas reales y datos inventados. El usuario eligió **RS1-A, una pantalla con una solapa por pregunta**. Descartó RS1-B
+(todo junto, una tabla debajo de otra) y RS1-C (un reporte por pregunta en el menú, cada uno con su permiso). Lo que pide sirve para
+cualquier reporte y está en la base (AB-456):
+
+- **La banda** dice de cuándo son los datos, al lado del título. Sus acciones son «Actualizar», que los vuelve a leer sin sacar lo que se
+  ve, y «Exportar», que saca la solapa abierta.
+- **Una solapa por pregunta,** debajo de la banda, con sus filtros, sus totales, sus gráficos y su tabla. La que tiene algo pendiente dice
+  cuántos: «Recibos sin cargar (3)». Al cambiar quedan puestos los filtros que comparten; la búsqueda, el orden y la página empiezan de
+  nuevo. En el celular la abierta queda en el medio. Un reporte de una sola pregunta no dibuja solapas.
+- **Lo que se toca para filtrar** es un botón entero: un total, con el ícono de filtros arriba a la derecha, y cada barra o renglón de un
+  gráfico, con la (i) que lo cuenta. Deja sólo esa opción, y tocarlo de nuevo la saca. Lo elegido lleva más que un tinte: el total, borde
+  de 2 px y ×; el renglón, una barra de 3 px y negrita; la barra parada, su línea debajo y su nombre en negrita. Las demás quedan a la
+  vista al 35 %, para pasar de una a otra.
+- **Lo vencido va en rojo y rayado** (`bg-chart-marked`), separado 2 px del resto, con su referencia en la banda de la tarjeta si hace
+  falta. El rojo y el verde solos se confunden sin ver bien los colores.
+- **Dos gráficos lado a lado miden lo mismo** y llenan su tarjeta. Un nombre que no es una fecha, como «Vencido», siempre se lee debajo de
+  su barra.
+- **La fila se abre** al tocarla, o desde su primer dato con el teclado, en un diálogo: su nombre y su estado, todos sus datos en
+  `DataList` y lo que tiene adentro en una tabla. En el celular ocupa la pantalla. Se descartó desplegarla dentro de la tabla.
+- **En el celular el número principal va segundo,** al lado del primer dato, para leerlo sin correr la tabla.
+- **Debajo de la tabla,** en gris, un renglón con lo que no se lista o quedó afuera del filtro. Un dato que falta dice «Sin dato».
+- **Una tabla sin buscador y con hasta diez filas** es un resumen, como un renglón por caja, y no lleva paginado.
+- **Todo vive en la dirección:** la solapa, los filtros, el orden, la página y el registro abierto.
+- **Estados:** la primera carga con la forma de lo que llega y su mismo alto, sin datos, sin datos con esos filtros, el sistema de afuera
+  que no responde, sin permiso, sin exportar, y un registro que tarda o que ya no está.
+
+Diferencia con el tablero: en el celular la referencia de colores baja a la derecha de su banda, como las acciones de toda `Surface`.
 
 ## Comparaciones lado a lado — 2026-11-03
 

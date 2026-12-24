@@ -4,8 +4,8 @@ import type { FolderMenuSection } from "./folderMenuNavigation";
 /// The reports in the side menu (RM1-C, 2026-12-23): the ones the account can see, each in the menu of its area. The shell draws
 /// them without knowing any: `app` reads them and hands them over here.
 export interface ReportMenuLink { readonly label: string; readonly to: string }
-/// `icon` is its emoji. «Reportes», where the ones without an area go, has none.
-export interface ReportMenuArea { readonly label: string; readonly icon?: string; readonly links: readonly ReportMenuLink[] }
+/// `icon` is its emoji. Every report has its area: there is no menu «Reportes», because people look for their work and not for a kind of screen.
+export interface ReportMenuArea { readonly label: string; readonly icon: string; readonly links: readonly ReportMenuLink[] }
 export interface ReportMenuNavigation {
   readonly areas: readonly ReportMenuArea[];
   readonly pending: boolean;
@@ -19,7 +19,7 @@ export const isReportPath = (pathname: string) => /^\/reportes\/[^/]+$/.test(pat
 /// A menu of the company in the side menu: a folder of forms (CM1), an area of reports, or both when they are called the same.
 export interface OwnMenu {
   readonly label: string;
-  readonly icon?: string;
+  readonly icon: string;
   readonly folder: FolderMenuSection | null;
   readonly reports: readonly ReportMenuLink[];
 }

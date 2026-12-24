@@ -20,6 +20,9 @@ interface ColumnBase<TRow> {
   align?: "left" | "right";
   /// Una columna de números (cantidades, medidas, importes): va a la derecha, con su encabezado (A, 2026-11-02).
   numeric?: boolean;
+  /// Cómo dice «Ordenar por» sus dos sentidos cuando tiene palabras propias, en minúscula: «lo más urgente primero» en lugar de «según
+  /// el circuito» (RS1-A).
+  sortTexts?: { asc: string; desc: string };
 }
 
 /// Toda columna decide si ordena (OT1-C, 2026-11-22): con un dato, `sortable: true` y su `sortKind`, que nombra los dos

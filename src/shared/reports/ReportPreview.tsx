@@ -53,7 +53,8 @@ export function ReportPreview({ title, pages, page = 1, preview, loading, proble
   </>;
 
   if (!pages) return <Frame centered={!rows} bar={<span className="px-1">{rows ? rows.items.length < firstRows ? t("preview.allRows") : t("preview.firstRows", { total: firstRows }) : null}</span>}>
-    {rows ? <Rows rows={rows}/> : problem ? failed : waiting}
+    {/* The file has only rows: what it leaves out is said under them. */}
+    {rows ? <><Rows rows={rows}/>{rows.note ? <p className="px-3 py-2 text-xs text-[var(--color-content-muted)]">{rows.note}</p> : null}</> : problem ? failed : waiting}
   </Frame>;
 
   const size = phone ? "icon-touch" : "icon-sm";

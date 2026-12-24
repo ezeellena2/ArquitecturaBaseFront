@@ -3,7 +3,7 @@ import type { FolderMenuSection } from "./folderMenuNavigation";
 import { ownMenus, type ReportMenuArea } from "./reportMenuNavigation";
 
 const folder = (label: string): FolderMenuSection => ({ id: label.toLowerCase(), label, icon: "📁", revision: 1, catalogCount: 0, links: [], groups: [] });
-const area = (label: string, icon?: string): ReportMenuArea => ({ label, icon, links: [{ label: "Uno", to: `/reportes/${label.toLowerCase()}` }] });
+const area = (label: string, icon = "🧾"): ReportMenuArea => ({ label, icon, links: [{ label: "Uno", to: `/reportes/${label.toLowerCase()}` }] });
 const names = (folders: FolderMenuSection[], areas: ReportMenuArea[], language = "es") => ownMenus(folders, areas, language).map(menu => menu.label);
 
 it("puts the areas among the folders by name and leaves the folders in the order of the server", () => {

@@ -126,11 +126,11 @@ it("while it is read nothing takes its place in the menu, and an open report kee
   const nav = await mainMenu();
   await waitFor(() => expect(texts(nav)).toEqual(["Inicio"]));
   // What arrives with the reports does not move the screen: their panel is already there, loading.
-  expect(screen.getByRole("navigation", { name: "Reportes" })).toHaveAttribute("aria-busy", "true");
+  expect(screen.getByRole("navigation", { name: "Cargando…" })).toHaveAttribute("aria-busy", "true");
 
   rerender(tree({ areas: [sales], content: { canManage: false, menus: [{ ...folder, label: "Repartos" }] } }, "/reportes/ventas"));
   expect(texts(nav)).toEqual(["Inicio", "🛒Comercial", "🤝Repartos"]);
-  expect(screen.queryByRole("navigation", { name: "Reportes" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("navigation", { name: "Cargando…" })).not.toBeInTheDocument();
   expect(screen.getByRole("navigation", { name: "Comercial" })).toBeInTheDocument();
 });
 
@@ -148,12 +148,4 @@ it("when they could not be read the menu says it once, retries what failed and k
   expect(within(nav).getAllByText("No pudimos cargar tu menú.")).toHaveLength(1);
   await userEvent.click(within(nav).getByRole("button", { name: "Reintentar" }));
   expect([retry.mock.calls.length, folders.mock.calls.length]).toEqual([2, 1]);
-});
-
-it("without an area, they go in «Reportes»", async () => {
-  signIn([]);
-  renderWithProviders(tree({ areas: [{ label: "Reportes", links: [{ label: "Resumen", to: "/reportes/resumen" }] }] }, "/reportes/resumen"));
-
-  expect(await screen.findByRole("navigation", { name: "Reportes" })).not.toHaveAttribute("aria-busy");
-  expect(trail()).toBe("Inicio/Reportes/Resumen");
 });

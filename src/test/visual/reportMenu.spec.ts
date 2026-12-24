@@ -4,11 +4,11 @@ import { expect, test, type Page } from "@playwright/test";
 // alone, together with the folder called the same, collapsed, while it is read and when it fails. Evidence es/en at 1440, 390 and
 // 320 px, without golden: the captures go to test-results to compare them with the chosen board.
 const texts = {
-  es: { title: "Ventas", menu: "Navegación principal", drawer: "Menú de navegación", crumbs: "Migas de pan", collapse: "Contraer menú", area: "Comercial", others: "Reportes", shortages: "Faltantes", warehouse: "Depósito",
-    menus: ["Comercial", "Compras", "Depósito", "Reportes"], reports: ["Cobranzas por vencer", "Comisiones", "Ventas"], together: ["Nota de pedido", "Visitas", "Cobranzas por vencer", "Comisiones", "Ventas", "Agregar formularios"],
+  es: { title: "Ventas", menu: "Navegación principal", drawer: "Menú de navegación", crumbs: "Migas de pan", collapse: "Contraer menú", area: "Comercial", shortages: "Faltantes", warehouse: "Depósito",
+    menus: ["Comercial", "Compras", "Depósito", "Finanzas"], reports: ["Cobranzas por vencer", "Comisiones", "Ventas"], together: ["Nota de pedido", "Visitas", "Cobranzas por vencer", "Comisiones", "Ventas", "Agregar formularios"],
     retry: "Reintentar", failed: "No pudimos cargar tu menú." },
-  en: { title: "Sales", menu: "Main navigation", drawer: "Navigation menu", crumbs: "Breadcrumb", collapse: "Collapse menu", area: "Sales team", others: "Reports", shortages: "Shortages", warehouse: "Warehouse",
-    menus: ["Purchases", "Reports", "Sales team", "Warehouse"], reports: ["Commissions", "Sales", "Upcoming collections"], together: ["Order", "Visits", "Commissions", "Sales", "Upcoming collections", "Add forms"],
+  en: { title: "Sales", menu: "Main navigation", drawer: "Navigation menu", crumbs: "Breadcrumb", collapse: "Collapse menu", area: "Sales team", shortages: "Shortages", warehouse: "Warehouse",
+    menus: ["Finance", "Purchases", "Sales team", "Warehouse"], reports: ["Commissions", "Sales", "Upcoming collections"], together: ["Order", "Visits", "Commissions", "Sales", "Upcoming collections", "Add forms"],
     retry: "Retry", failed: "We couldn't load your menu." },
 } as const;
 

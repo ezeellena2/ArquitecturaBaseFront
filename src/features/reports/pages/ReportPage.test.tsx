@@ -12,7 +12,7 @@ import { cellUnder } from "@/test/utils/tableCells";
 
 vi.mock("react-oidc-context", async () => ({ ...await vi.importActual<typeof import("react-oidc-context")>("react-oidc-context"), useAuth: () => ({ isAuthenticated: true, isLoading: false, user: { access_token: "test" } }) }));
 
-const definition = definitionJson as ReportDefinition, found = searchJson as ReportSearch;
+const definition = definitionJson as ReportDefinition, sheet = definition.tabs[0]!, found = searchJson as ReportSearch;
 const nothing: ReportSearch = { ...found, page: { ...found.page, items: [], totalCount: 0, totalPages: 0, hasNext: false }, charts: found.charts.map(chart => ({ ...chart, bars: [] })) };
 let asked: Record<string, unknown>[];
 
@@ -44,11 +44,14 @@ describe("ReportPage", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Ventas" })).toBeInTheDocument();
     const [first] = found.page.items;
-    const visible = definition.columns.filter(column => !column.hidden), row = (await records()).closest("tr")!, table = row.closest("table")!;
+    const visible = sheet.columns.filter(column => !column.hidden), row = (await records()).closest("tr")!, table = row.closest("table")!;
     expect(within(table).getAllByRole("columnheader").map(header => header.textContent)).toEqual(visible.map(column => column.title));
     expect(cellUnder(table, row, "Importe ($)")).toHaveTextContent(first!.cells[visible.findIndex(column => column.id === "amount")]!.text!);
     for (const total of found.totals) expect(screen.getAllByText(total.value).length).toBeGreaterThan(0);
     expect(within(screen.getByRole("list", { name: "Ventas por cliente ($)" })).getAllByRole("listitem")).toHaveLength(found.charts[1]!.bars.length);
+    // Without tabs of its own, nothing draws the only one it has.
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    expect(screen.getByText(found.dataFrom)).toBeInTheDocument();
     // Without an order of its own, the server uses the one of the report.
     expect(asked).toEqual([{ filters: {}, page: 1, pageSize: 20 }]);
   });
@@ -122,7 +125,7 @@ describe("ReportPage", () => {
 
   it("shows only what the report has", async () => {
     server.use(
-      http.get("/api/reports/test-sales", () => HttpResponse.json({ ...definition, filters: [], searchLabel: null, hasTotals: false, hasCharts: false })),
+      http.get("/api/reports/test-sales", () => HttpResponse.json({ ...definition, tabs: [{ ...sheet, filters: [], searchLabel: null, totals: 0, charts: [] }] })),
       http.post("/api/reports/test-sales/search", () => HttpResponse.json({ ...found, totals: [], charts: [], options: [] })));
     renderRouteWithProviders("/reportes/test-sales");
     await records();

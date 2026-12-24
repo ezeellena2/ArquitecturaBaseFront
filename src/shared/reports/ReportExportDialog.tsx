@@ -20,7 +20,7 @@ import { ShareIcon } from "@/shared/ui/icons";
 import { notify } from "@/shared/ui/notifications";
 import { Picker, type PickerOption } from "@/shared/ui/Picker";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { exportReport, fetchReport, previewReport, reportQueryKey, type ReportDefinition, type ReportExportRequest, type ReportFile, type ReportPart, type ReportQuery } from "./api";
+import { exportReport, fetchReport, previewReport, reportQueryKey, tabOf, type ReportExportRequest, type ReportFile, type ReportPart, type ReportQuery, type ReportTab } from "./api";
 import { ReportPreview } from "./ReportPreview";
 
 /** A choice of the dialog: a field on a computer and a row on the phone, with the same list. */
@@ -31,7 +31,7 @@ const canSharePdf = () => typeof navigator.canShare === "function" && navigator.
 
 /**
  * «Exportar» for any screen (XP1-A and XP2-A): what goes out, what can be chosen and the file as it will be, drawn by the server.
- * It knows no report: the server says what this one has (`ReportDefinition`), and what it does not have is not offered.
+ * It knows no report: the server says what the tab that is seen has (`ReportTab`), and what it does not have is not offered.
  */
 export function ReportExportDialog({ report, query, count, columns, onClose }: {
   report: string;
@@ -47,14 +47,15 @@ export function ReportExportDialog({ report, query, count, columns, onClose }: {
   const definition = useQuery({
     queryKey: reportQueryKey(report, language), queryFn: ({ signal }) => fetchReport(report, signal), meta: { errorOwner: "local" },
   });
-  const title = definition.data ? t("export.title", { many: definition.data.many }) : t("export.action");
+  const tab = definition.data ? tabOf(definition.data, query.tab) : undefined;
+  const title = tab ? t("export.title", { many: tab.many }) : t("export.action");
   const frame = {
     "aria-describedby": undefined, onCloseAutoFocus: restore,
     // It opens on itself: on its first (i), a tooltip would cover the choice.
     onOpenAutoFocus: (event: Event) => { event.preventDefault(); (event.currentTarget as HTMLElement).focus(); },
   };
-  const content = definition.data
-    ? <ExportContent definition={definition.data} query={query} count={count} columns={columns} language={language} phone={phone} onClose={onClose}/>
+  const content = definition.data && tab
+    ? <ExportContent report={report} tab={tab} maximumRecords={definition.data.maximumRecords} query={query} count={count} columns={columns} language={language} phone={phone} onClose={onClose}/>
     : <ExportFrame phone={phone} onClose={onClose} fields={<Skeleton aria-hidden="true" className="h-24 w-full max-sm:h-14"/>} preview={
       <ReportPreview title={title} pages phone={phone} loading={definition.isPending} problem={definition.error ? readErrorMessage(definition.error, t) : undefined} onSheet={() => {}}
         onRetry={definition.error && !isFinal(definition.error) ? () => { void definition.refetch(); } : undefined}/>}/>;
@@ -85,12 +86,12 @@ function ExportFrame({ phone, fields, preview, actions, onClose }: { phone: bool
   </>;
 }
 
-function ExportContent({ definition, query, count, columns, language, phone, onClose }: {
-  definition: ReportDefinition; query: ReportQuery; count: number; columns?: readonly string[]; language: string; phone: boolean; onClose: () => void;
+function ExportContent({ report, tab, maximumRecords, query, count, columns, language, phone, onClose }: {
+  report: string; tab: ReportTab; maximumRecords: number; query: ReportQuery; count: number; columns?: readonly string[]; language: string; phone: boolean; onClose: () => void;
 }) {
   const { t } = useTranslation("reports");
-  const parts = (["Totals", "Charts", "Table"] as const).filter(part => part === "Table" || (part === "Totals" ? definition.hasTotals : definition.hasCharts));
-  const [file, setFile] = useState<ReportFile>(definition.files[0]!);
+  const parts = (["Totals", "Charts", "Table"] as const).filter(part => part === "Table" || (part === "Totals" ? tab.totals > 0 : tab.charts.length > 0));
+  const [file, setFile] = useState<ReportFile>(tab.files[0]!);
   const [chosen, setChosen] = useState<readonly ReportPart[]>(parts);
   const [detail, setDetail] = useState(false);
   const [everyColumn, setEveryColumn] = useState(false);
@@ -102,17 +103,17 @@ function ExportContent({ definition, query, count, columns, language, phone, onC
   const working = useRef<AbortController | null>(null);
   useEffect(() => () => working.current?.abort(), []);
 
-  const { one, many, maximumRecords } = definition;
+  const { one, many } = tab;
   const excel = file === "Excel";
-  const visible = columns ?? definition.columns.filter(column => !column.hidden).map(column => column.id);
+  const visible = columns ?? tab.columns.filter(column => !column.hidden).map(column => column.id);
   const request: ReportExportRequest = {
     ...query, file,
-    ...(excel ? { detail, columns: everyColumn && !detail ? definition.columns.map(column => column.id) : columns } : { parts: chosen, columns }),
+    ...(excel ? { detail, columns: everyColumn && !detail ? tab.columns.map(column => column.id) : columns } : { parts: chosen, columns }),
   };
   const tooMany = count > maximumRecords ? t("export.tooMany", { max: maximumRecords, many }) : null;
   const preview = useQuery({
-    queryKey: [...reportQueryKey(definition.key, language), "preview", request, excel ? 1 : sheet],
-    queryFn: ({ signal }) => previewReport(definition.key, excel ? request : { ...request, sheet }, signal),
+    queryKey: [...reportQueryKey(report, language), "preview", request, excel ? 1 : sheet],
+    queryFn: ({ signal }) => previewReport(report, excel ? request : { ...request, sheet }, signal),
     enabled: !tooMany,
     // Going over the sheets keeps the one before; another choice is another file, and waits for its own.
     placeholderData: (previous, previousQuery) => sameFile(previousQuery?.queryKey, request) ? keepPreviousData(previous) : undefined,
@@ -133,25 +134,25 @@ function ExportContent({ definition, query, count, columns, language, phone, onC
     working.current = current;
     setExporting(true);
     try {
-      const received = ready ?? await exportReport(definition.key, request, current.signal);
+      const received = ready ?? await exportReport(report, request, current.signal);
       if (current.signal.aborted) return;
-      const made = received instanceof File ? received : new File([received.blob], received.fileName ?? preview.data?.fileName ?? definition.title, { type: received.blob.type });
+      const made = received instanceof File ? received : new File([received.blob], received.fileName ?? preview.data?.fileName ?? tab.title, { type: received.blob.type });
       if (share) {
         if (!await handOver(made)) {
           setReady(made);
-          notify({ id: `report:${definition.key}:export`, kind: "info", message: t("export.ready") });
+          notify({ id: `report:${report}:export`, kind: "info", message: t("export.ready") });
           return;
         }
       } else {
         savePrivateBlob(made, made.name);
-        notify({ id: `report:${definition.key}:export`, kind: "success", message: t(excel ? "export.doneExcel" : "export.donePdf") });
+        notify({ id: `report:${report}:export`, kind: "success", message: t(excel ? "export.doneExcel" : "export.donePdf") });
       }
       onClose();
     } catch (error) {
       if (current.signal.aborted) return;
       const { kind, retryAfterSeconds } = errorFeedback(error);
       if (kind === "wait") cooldown.restart(retryAfterSeconds ?? 60);
-      else if (kind !== "session" && kind !== "cancelled") notify({ id: `report:${definition.key}:export`, kind: "error", message: readErrorMessage(error, t) });
+      else if (kind !== "session" && kind !== "cancelled") notify({ id: `report:${report}:export`, kind: "error", message: readErrorMessage(error, t) });
     } finally {
       if (!current.signal.aborted) setExporting(false);
     }
@@ -160,21 +161,21 @@ function ExportContent({ definition, query, count, columns, language, phone, onC
   const change = <T,>(set: (value: T) => void) => (value: T) => { set(value); setSheet(1); setReady(null); };
   const rowsOf = (name: string, total: number | null | undefined) => total === null || total === undefined ? t("export.rowPer", { name }) : t("export.rowPerTotal", { name, total });
   const choices: Choice[] = [
-    ...definition.files.length > 1 ? [{
+    ...tab.files.length > 1 ? [{
       key: "file", label: t("export.file"), help: t("export.fileHelp"), value: [file], onChange: ([value]: string[]) => change(setFile)(value as ReportFile),
-      options: definition.files.map(id => ({ id, label: t(`export.files.${id}`) })),
+      options: tab.files.map(id => ({ id, label: t(`export.files.${id}`) })),
     }] : [],
     ...!excel && parts.length > 1 ? [{
       key: "parts", label: t("export.parts"), several: true, value: chosen, onChange: (value: string[]) => change(setChosen)(parts.filter(part => value.includes(part))),
       options: parts.map(id => ({ id, label: t(`export.part.${id}`), disabledReason: chosen.length === 1 && chosen[0] === id ? t("export.onePart") : null })),
     }] : [],
-    ...excel && definition.detail ? [{
-      key: "rows", label: t("export.rows"), help: t("export.rowsHelp", { one, inside: definition.detail.one }), value: [detail ? "detail" : "record"], onChange: ([value]: string[]) => change(setDetail)(value === "detail"),
-      options: [{ id: "record", label: rowsOf(one, count) }, { id: "detail", label: rowsOf(definition.detail.one, preview.data?.detailRows) }],
+    ...excel && tab.detail ? [{
+      key: "rows", label: t("export.rows"), help: t("export.rowsHelp", { one, inside: tab.detail.one }), value: [detail ? "detail" : "record"], onChange: ([value]: string[]) => change(setDetail)(value === "detail"),
+      options: [{ id: "record", label: rowsOf(one, count) }, { id: "detail", label: rowsOf(tab.detail.one, preview.data?.detailRows) }],
     }] : [],
-    ...excel && !detail && visible.length < definition.columns.length ? [{
+    ...excel && !detail && visible.length < tab.columns.length ? [{
       key: "columns", label: t("export.columns"), value: [everyColumn ? "all" : "visible"], onChange: ([value]: string[]) => change(setEveryColumn)(value === "all"),
-      options: [{ id: "visible", label: t("export.visible", { total: visible.length }) }, { id: "all", label: t("export.all", { total: definition.columns.length }) }],
+      options: [{ id: "visible", label: t("export.visible", { total: visible.length }) }, { id: "all", label: t("export.all", { total: tab.columns.length }) }],
     }] : [],
   ];
   const pick = ({ label, options, value, several, onChange }: Choice) => several ? <Picker multiple label={label} options={options} value={value} onChange={onChange}/>
@@ -183,7 +184,7 @@ function ExportContent({ definition, query, count, columns, language, phone, onC
   const said = preview.data?.filters;
   const fields = phone ? <FilterSheetContext.Provider value={{ leave: () => {}, applied: false }}>{choices.map(choice => <Fragment key={choice.key}>{pick(choice)}</Fragment>)}</FilterSheetContext.Provider> : <>
     <DataList items={[
-      { key: "records", label: definition.title, value: formatNumber(count, language) },
+      { key: "records", label: tab.title, value: formatNumber(count, language) },
       {
         key: "filters", label: t("export.filters"), value: tooMany || refused ? "—" : !said ? arriving : said.length === 0 ? <span className="text-[var(--color-content-muted)]">{t("export.noFilters")}</span>
           : <span className="flex flex-wrap gap-1.5">{said.map(filter => <FilterChip key={filter.title}><FilterChipText label={filter.title} names={filter.names}/></FilterChip>)}</span>,
@@ -206,7 +207,7 @@ function ExportContent({ definition, query, count, columns, language, phone, onC
   </> : <><Button type="button" variant="outline" size="touch" onClick={onClose}>{t("common:actions.cancel")}</Button>{download(true)}</>;
 
   return <ExportFrame phone={phone} fields={fields} actions={actions} onClose={onClose} preview={
-    <ReportPreview title={definition.title} pages={!excel} page={sheet} phone={phone} preview={preview.data} loading={preview.isPlaceholderData || (preview.isFetching && !preview.data)}
+    <ReportPreview title={tab.title} pages={!excel} page={sheet} phone={phone} preview={preview.data} loading={preview.isPlaceholderData || (preview.isFetching && !preview.data)}
       problem={tooMany ?? refused ?? (preview.error ? t("preview.failed") : undefined)} onSheet={setSheet}
       onRetry={!tooMany && !refused && preview.error ? () => { void preview.refetch(); } : undefined} retryReason={wait}/>}/>;
 }
