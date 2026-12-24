@@ -1,9 +1,75 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { OtpInput } from "./OtpInput";
 
+/// Un código que se escribe de verdad: las casillas muestran lo que quedó.
+function Host({ initial = "" }: { readonly initial?: string }) {
+  const [code, setCode] = useState(initial);
+
+  return (
+    <>
+      <OtpInput length={6} value={code} onChange={setCode} label="Código" />
+      <output>{code}</output>
+    </>
+  );
+}
+
+const typed = () => screen.getByRole("status").textContent;
+
 describe("OtpInput", () => {
+  it("lets the last digit be deleted and typed again", async () => {
+    render(<Host />);
+
+    await userEvent.click(screen.getByRole("textbox", { name: "Código 1" }));
+    await userEvent.keyboard("123456{Backspace}");
+    expect(typed()).toBe("12345");
+    expect(screen.getByRole("textbox", { name: "Código 6" })).toHaveFocus();
+
+    await userEvent.keyboard("7");
+    expect(typed()).toBe("123457");
+  });
+
+  it("replaces the digit of a full box by the one typed over it, on either side of the cursor", async () => {
+    render(<Host initial="123456" />);
+    const box = screen.getByRole<HTMLInputElement>("textbox", { name: "Código 3" });
+
+    await userEvent.type(box, "9");
+    expect(typed()).toBe("129456");
+
+    await userEvent.type(box, "7", { initialSelectionStart: 0, initialSelectionEnd: 0 });
+    expect(typed()).toBe("127456");
+  });
+
+  it.each(["{Backspace}", "{Delete}"])("empties a box in the middle with %s and leaves the others in their place", async (key) => {
+    render(<Host initial="123456" />);
+
+    await userEvent.click(screen.getByRole("textbox", { name: "Código 3" }));
+    await userEvent.keyboard(key);
+    expect(screen.getAllByRole("textbox").map((box) => (box as HTMLInputElement).value)).toEqual(["1", "2", "", "4", "5", "6"]);
+
+    await userEvent.keyboard("8");
+    expect(typed()).toBe("128456");
+  });
+
+  // El teclado de un teléfono puede no avisar qué tecla se tocó: sólo llega la casilla vacía.
+  it("empties the box when only the change arrives", () => {
+    render(<Host initial="123456" />);
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Código 6" }), { target: { value: "" } });
+
+    expect(typed()).toBe("12345");
+  });
+
+  it("spreads over the boxes a code that arrives whole in the first one", () => {
+    render(<Host />);
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Código 1" }), { target: { value: "482913" } });
+
+    expect(typed()).toBe("482913");
+  });
+
   it("moves to the next box while typing and reports the code", async () => {
     const onChange = vi.fn();
     render(<OtpInput length={6} value="" onChange={onChange} label="Código" />);

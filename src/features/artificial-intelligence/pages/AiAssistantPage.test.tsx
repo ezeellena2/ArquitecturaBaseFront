@@ -1915,6 +1915,30 @@ describe("documents in Home (Stage 3)", () => {
     expect(warning).not.toHaveBeenCalled();
   });
 
+  // A file without text is a draft too: changing conversation asks first, and the file never goes to the other one.
+  it("asks before changing conversation with only a file chosen, and leaves it behind", async () => {
+    server.use(withKinds(all));
+    const { router } = renderRouteWithProviders("/");
+    await screen.findByRole("button", { name: "Adjuntar un archivo" });
+    await act(async () => {
+      await router.navigate(`/?conversacion=${conversationId}`);
+    });
+    await screen.findByText("Hay tres usuarios activos.");
+    choose("comprobante.pdf");
+    await screen.findByRole("button", { name: "Quitar comprobante.pdf" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Nueva conversación" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Seguir editando" }));
+    expect(router.state.location.search).toContain(conversationId);
+    expect(screen.getByRole("button", { name: "Quitar comprobante.pdf" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Nueva conversación" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Nueva conversación" }));
+    await waitFor(() => expect(router.state.location.search).not.toContain("conversacion="));
+    expect(screen.queryByRole("button", { name: "Quitar comprobante.pdf" })).not.toBeInTheDocument();
+    expect(writes).toHaveLength(0);
+  });
+
   // Leaving the conversation confirms discarding the draft: its file and its recording go, the reading stops and nothing reaches the
   // conversation that was left.
   it("discards the file and the recording and stops the reading when the person leaves during it", async () => {

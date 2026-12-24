@@ -498,9 +498,10 @@ function correctionAnswer(question: FormEntryQuestion, answer: FormEntryCorrecti
   else if (answer.value !== null) values[question.fieldId] = question.type === "decimal" && language.startsWith("es") ? answer.value.replace(".", ",") : answer.value;
 }
 
-/** The ids of the files of the replaced response that stay in the correction. */
-export function keptFileIds(draft: EntryDraft): string[] {
-  return Object.values(draft.kept ?? {}).flat().map(file => file.fileId);
+/** The ids of the files of the replaced response that stay in the correction; those of a question its condition hides do not (CO1-A). */
+export function keptFileIds(entry: FormEntry, draft: EntryDraft): string[] {
+  const hidden = entryHiddenQuestions(entry, draft);
+  return Object.entries(draft.kept ?? {}).flatMap(([fieldId, files]) => hidden.has(fieldId) ? [] : files.map(file => file.fileId));
 }
 
 /** How a question's answer reads, for «Antes: …»: the text, the number as typed, the date, Sí or No, or the options chosen. */
@@ -528,7 +529,7 @@ export function correctionBefore(entry: FormEntry, initial: EntryDraft, draft: E
 
 /** What a correction carries: the same signature repeats its request, so a retry neither duplicates nor takes another number. */
 export function correctionSignature(entry: FormEntry, draft: EntryDraft, reason: string, culture: string): string {
-  return JSON.stringify([entrySignature(entry, draft, culture), keptFileIds(draft).sort(), reason.trim()]);
+  return JSON.stringify([entrySignature(entry, draft, culture), keptFileIds(entry, draft).sort(), reason.trim()]);
 }
 
 /** What a draft holds, to tell whether a correction changed anything: values, chosen ids, files and the files that stay. */

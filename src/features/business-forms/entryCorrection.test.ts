@@ -37,7 +37,7 @@ describe("correcting a response (CW10-A)", () => {
     expect(draft.values).toEqual({ [ids.consumption]: "1,2" });
     expect(draft.choices[ids.branch]).toEqual([{ id: ids.seven, title: "Sucursal 7 · Planta baja", description: null }]);
     expect(draft.choices[ids.service]).toEqual([{ id: ids.install, title: "Instalación", description: null }]);
-    expect(keptFileIds(draft)).toEqual([ids.file]);
+    expect(keptFileIds(entry, draft)).toEqual([ids.file]);
     expect(correctionDraft(correction, "en").values[ids.consumption]).toBe("1.2");
     expect(validateEntry(entry, draft, "es")).toEqual({});
     expect(entryAnswered(entry.questions[4], draft)).toBe(true);
@@ -61,8 +61,19 @@ describe("correcting a response (CW10-A)", () => {
     const removed = { ...initial, kept: { [ids.photos]: [] } };
 
     expect(validateEntry(entry, removed, "es")).toEqual({ [ids.photos]: "filesAtLeast" });
-    expect(keptFileIds(removed)).toEqual([]);
+    expect(keptFileIds(entry, removed)).toEqual([]);
     expect(correctionBefore(entry, initial, removed, words)).toEqual({ [ids.photos]: "equipo.jpg" });
+  });
+
+  it("leaves behind the kept files of a question the correction hides", () => {
+    const other = "00000000-0000-4000-8000-0000000000ee";
+    const conditional: FormEntry = { ...entry, questions: entry.questions.map(item => item.fieldId === ids.photos
+      ? { ...item, showWhen: { questionId: ids.service, values: [ids.install] } } : item) };
+    const shown = correctionDraft({ ...correction, entry: conditional }, "es");
+    const hidden = { ...shown, choices: { ...shown.choices, [ids.service]: [{ id: other, title: "Otro", description: null }] } };
+
+    expect(keptFileIds(conditional, shown)).toEqual([ids.file]);
+    expect(keptFileIds(conditional, hidden)).toEqual([]);
   });
 
   it("is a new send when the reason or the kept files change, and the same while nothing changes", () => {

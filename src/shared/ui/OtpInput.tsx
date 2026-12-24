@@ -19,8 +19,8 @@ interface OtpInputProps {
   "aria-describedby"?: string;
 }
 
-/// Casilleros para un código de un solo uso: avanzan solos, aceptan pegar y vuelven con Backspace. Los usan el ingreso
-/// (`/login/codigo`) y el perfil, al comprobar un número o un correo.
+/// Casilleros para un código de un solo uso: avanzan solos, aceptan pegar, se corrigen escribiendo encima o borrando, y
+/// vuelven con Backspace. Los usan el ingreso (`/login/codigo`) y el perfil, al comprobar un número o un correo.
 export function OtpInput({
   id,
   length,
@@ -39,22 +39,44 @@ export function OtpInput({
     boxes.current[Math.min(Math.max(index, 0), length - 1)]?.focus();
   }
 
-  function handleChange(index: number, event: ChangeEvent<HTMLInputElement>) {
-    const digit = event.target.value.replace(/\D/gu, "").slice(-1);
+  /// Escribe desde una casilla sin correr las demás. Borrar una del medio deja su hueco, que quien usa la pieza no envía.
+  function put(index: number, text: string) {
+    onChange((digits.slice(0, index).join("") + text + digits.slice(index + text.length).join("")).slice(0, length).trimEnd());
+  }
 
-    if (!digit) {
+  function handleChange(index: number, event: ChangeEvent<HTMLInputElement>) {
+    const text = event.target.value;
+
+    if (text === "") {
+      put(index, " ");
+
       return;
     }
 
-    const next = value.padEnd(index, " ").slice(0, index) + digit + value.slice(index + 1);
-    onChange(next.trimEnd());
-    focusBox(index + 1);
+    // Sobre una casilla llena llegan los dos, el que estaba y el nuevo, en el orden que dé el cursor: gana el nuevo. Más de
+    // dos son el código entero, que el teléfono completa en la primera casilla.
+    const typed = (text.length === 2 ? text.replace(digits[index]!.trim(), "") : text).replace(/\D/gu, "");
+
+    if (!typed) {
+      return;
+    }
+
+    put(index, typed);
+    focusBox(index + typed.length);
   }
 
   function handleKeyDown(index: number, event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Backspace" && !digits[index]?.trim()) {
+    if (event.key !== "Backspace" && event.key !== "Delete") {
+      return;
+    }
+
+    // Se borra acá y no en el campo: con el cursor delante del dígito, Backspace no borraría nada.
+    if (digits[index]?.trim()) {
       event.preventDefault();
-      onChange(value.slice(0, Math.max(index - 1, 0)));
+      put(index, " ");
+    } else if (event.key === "Backspace" && index > 0) {
+      event.preventDefault();
+      put(index - 1, " ");
       focusBox(index - 1);
     }
   }
@@ -85,7 +107,6 @@ export function OtpInput({
           inputMode="numeric"
           autoComplete={index === 0 ? "one-time-code" : "off"}
           autoFocus={index === 0 ? autoFocus : undefined}
-          maxLength={1}
           disabled={disabled}
           aria-label={`${label} ${index + 1}`}
           aria-invalid={invalid ? true : undefined}

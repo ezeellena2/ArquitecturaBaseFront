@@ -69,6 +69,30 @@ describe("LoginCodePage", () => {
     await waitFor(() => expect(assign).toHaveBeenCalledWith(returnUrl));
   });
 
+  it("offers to verify again after a failure of the server, with the code as it was typed", async () => {
+    verifyFailsWith(503, {});
+    renderRouteWithProviders(codeUrl, { state: { email: "ana@example.com" } });
+
+    await typeCodeAndVerify("482913");
+
+    expect(await screen.findByRole("button", { name: "Verificar" })).toBeEnabled();
+    expect(screen.getAllByRole("textbox").map((box) => (box as HTMLInputElement).value).join("")).toBe("482913");
+
+    server.use(http.post("/account/login-code/verify", () => HttpResponse.json({ returnUrl })));
+    await userEvent.click(screen.getByRole("button", { name: "Verificar" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(returnUrl));
+  });
+
+  it("does not verify a code with an empty box in the middle", async () => {
+    renderRouteWithProviders(codeUrl, { state: { email: "ana@example.com" } });
+    await userEvent.type(screen.getAllByRole("textbox")[0], "482913");
+
+    await userEvent.click(screen.getAllByRole("textbox")[2]);
+    await userEvent.keyboard("{Backspace}");
+
+    expect(screen.getByRole("button", { name: "Verificar" })).toBeDisabled();
+  });
+
   it("says it is verifying, and takes no second click, until the page changes", async () => {
     let release = () => {};
     const answered = new Promise<void>((resolve) => {

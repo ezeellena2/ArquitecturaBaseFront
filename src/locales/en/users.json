@@ -119,6 +119,7 @@
     "displayName": "Name",
     "roles": "Roles",
     "rolesPlaceholder": "No roles",
+    "rolesRequired": "Choose at least one role.",
     "rolesEmpty": "There are no roles to assign yet.",
     "rolesNeedPermission": "You need read permission on roles to assign them."
   },

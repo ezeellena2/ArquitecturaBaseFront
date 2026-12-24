@@ -99,7 +99,11 @@ export function LoginCodePage() {
       // Navegación real, no del router: el servidor ya tiene la cookie y emite el code de OIDC.
       globalThis.location.assign(response.returnUrl);
     } catch (caught) {
-      if (notifyOperationalError(caught, "access:code:verify", t, true)) return;
+      if (notifyOperationalError(caught, "access:code:verify", t, true)) {
+        setIsVerifying(false);
+
+        return;
+      }
       if (!(caught instanceof ApiError)) {
         throw caught;
       }
@@ -244,7 +248,7 @@ export function LoginCodePage() {
           type="submit"
           className="w-full"
           pending={isVerifying}
-          disabled={code.length !== CODE_LENGTH || isCodeSpent || isAccountClosed}
+          disabled={code.length !== CODE_LENGTH || code.includes(" ") || isCodeSpent || isAccountClosed}
         >
           {isVerifying ? t("common:code.verifying") : t(registration ? "registration.verify" : "common:code.verify")}
         </Button>

@@ -119,6 +119,7 @@
     "displayName": "Nombre",
     "roles": "Roles",
     "rolesPlaceholder": "Sin roles",
+    "rolesRequired": "Elegí al menos un rol.",
     "rolesEmpty": "Todavía no hay roles para asignar.",
     "rolesNeedPermission": "Para asignar roles necesitás permiso de lectura sobre ellos."
   },

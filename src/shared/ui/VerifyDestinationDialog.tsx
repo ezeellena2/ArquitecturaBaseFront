@@ -642,7 +642,8 @@ export function VerifyDestinationDialog(props: VerifyDestinationDialogProps) {
                 pending={confirm.isPending}
                 disabled={
                   code.length !== CODE_LENGTH ||
-                  (confirmWith !== undefined && confirmationCode.length !== CODE_LENGTH) ||
+                  code.includes(" ") ||
+                  (confirmWith !== undefined && (confirmationCode.length !== CODE_LENGTH || confirmationCode.includes(" "))) ||
                   failure?.spent === true ||
                   (confirmWith !== undefined && confirmationFailure?.spent === true) ||
                   failure?.taken === true

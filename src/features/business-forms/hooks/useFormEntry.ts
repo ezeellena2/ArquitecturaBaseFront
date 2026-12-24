@@ -119,7 +119,7 @@ export function useFormEntryCorrectionSubmit(formId: string, recordId: string) {
     setProgress(0);
     try {
       const result = await submitFormEntryCorrection(formId, recordId, toEntrySend(entry, draft, last.current.requestId, i18n.language), reason.trim(),
-        keptFileIds(draft), fraction => setProgress(fraction));
+        keptFileIds(entry, draft), fraction => setProgress(fraction));
       last.current = null;
       return result;
     } catch (error) {

@@ -220,7 +220,7 @@ export function UnlinkWhatsAppCodeDialog({ maskedPhone, email, focusFallback, on
               {t("common:actions.cancel")}
             </Button>
             {sent ? (
-              <Button type="submit" variant="destructive" pending={unlink.isPending} disabled={code.length !== CODE_LENGTH}>
+              <Button type="submit" variant="destructive" pending={unlink.isPending} disabled={code.length !== CODE_LENGTH || code.includes(" ")}>
                 {unlink.isPending ? t("unlinkWhatsApp.unlinking") : t("unlinkWhatsApp.confirm")}
               </Button>
             ) : (

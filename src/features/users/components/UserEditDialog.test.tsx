@@ -238,6 +238,23 @@ describe("UserEditDialog", () => {
     expect(dialog.getByRole("textbox", { name: "Nombre" })).toHaveAttribute("maxlength", "100");
   });
 
+  it("asks for a role under Roles instead of sending an account without any", async () => {
+    const updates = withUser(juan);
+    const dialog = await openEdit("+54 9 11 2345-6789");
+
+    await pickRole("User");
+    await userEvent.click(dialog.getByRole("button", { name: "Guardar" }));
+
+    expect(await dialog.findByRole("alert")).toHaveTextContent("Elegí al menos un rol.");
+    expect(dialog.getByRole("button", { name: /^Roles/ })).toHaveAccessibleDescription("Elegí al menos un rol.");
+    expect(updates).toHaveLength(0);
+
+    await pickRole("User");
+    expect(dialog.queryByRole("alert")).not.toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(updates).toHaveLength(1));
+  });
+
   it("turns Roles off without permission to read them, keeping the roles the account has", async () => {
     withUser(juan);
     server.use(http.get("/api/me", () => HttpResponse.json({ ...admin, permissions: ["users.read", "users.manage"] })));

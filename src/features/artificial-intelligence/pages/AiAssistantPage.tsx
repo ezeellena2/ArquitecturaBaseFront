@@ -349,12 +349,20 @@ export function AiAssistantPage() {
       });
     }
   }, [data, userId, t, reread]);
-  function go(id: string | null) {
+  // Leaving discards the draft whole: the text, the file and the recording, and what was being prepared to send them.
+  function discardDraft() {
     retireSend();
+    dictation.cancel();
+    reading.cancel();
+    setDraft("");
+    setAttachment(undefined);
+    recorder.discard();
+    setAccepted(undefined);
+  }
+  function go(id: string | null) {
+    discardDraft();
     navigation.allowNextNavigation();
     locallyAcceptedRequest.current = undefined;
-    setAccepted(undefined);
-    setDraft("");
     setLocalError(undefined);
     setDrawerOpen(false);
     update(
@@ -369,7 +377,7 @@ export function AiAssistantPage() {
   }
   function choose(id: string | null) {
     if (actions.busy || actions.uncertain || (id !== null && id === conversationId)) return;
-    if (draft.trim() || data.active) setNextConversation(id);
+    if (draft.trim() || attachment || recorder.state !== "idle" || data.active) setNextConversation(id);
     else go(id);
   }
   const context = useMemo(
@@ -824,14 +832,7 @@ export function AiAssistantPage() {
                 navigation.stay();
                 void actions.recover();
               } else {
-                // Leaving discards the draft whole: the text, the file and the recording, and what was being prepared to send them.
-                retireSend();
-                dictation.cancel();
-                reading.cancel();
-                setDraft("");
-                setAttachment(undefined);
-                recorder.discard();
-                setAccepted(undefined);
+                discardDraft();
                 navigation.leave();
               }
             }}

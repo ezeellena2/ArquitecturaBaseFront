@@ -269,7 +269,7 @@ export function UserEditDialog({ user, prefetchedDetail, onClose }: { user: User
   const isAddingEmail = addingEmail && detail?.email === null;
   const isAddingPhone = whatsappEnabled && addingPhone && phone === null;
 
-  const visibleFields: UserFormField[] = ["displayName"];
+  const visibleFields: UserFormField[] = ["displayName", "roles"];
 
   if (isAddingEmail) {
     visibleFields.push("email");
@@ -411,6 +411,12 @@ export function UserEditDialog({ user, prefetchedDetail, onClose }: { user: User
       return;
     }
 
+    if (values.roles.length === 0) {
+      setErrors({ fields: { roles: t("form.rolesRequired") } });
+
+      return;
+    }
+
     setErrors({ fields: {} });
     // Lo que no se agregó no viaja: ausente, el backend lo deja como está.
     submittedExtraOwner.current = extraOwner;
@@ -499,7 +505,14 @@ export function UserEditDialog({ user, prefetchedDetail, onClose }: { user: User
                 />
               </FormField>
 
-              <RolesField value={draft.roles} onChange={(roles) => setDraft({ ...draft, roles })} />
+              <RolesField
+                value={draft.roles}
+                error={errors.fields.roles}
+                onChange={(roles) => {
+                  setDraft({ ...draft, roles });
+                  clearError("roles");
+                }}
+              />
               {extension ? <extension.Section userId={user.id} disabled={mutation.isPending} userSaved={userSaved} onState={onExtraState} /> : null}
 
               {/* `shrink-0`: con `overflow-hidden`, un hijo de una columna flexible se deja achicar por debajo de su

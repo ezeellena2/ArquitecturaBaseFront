@@ -34,7 +34,7 @@ export function userActionErrorMessage(error: unknown, t: Translate): string {
 }
 
 /// Los lugares del alta y de la edición donde puede ir un error: debajo de un campo, o arriba de los botones.
-export type UserFormField = "email" | "phone" | "displayName" | "channel" | "consent";
+export type UserFormField = "email" | "phone" | "displayName" | "roles" | "channel" | "consent";
 
 export interface UserFormErrors {
   readonly fields: Partial<Record<UserFormField, string>>;
@@ -61,6 +61,7 @@ const fieldOfServerField: Readonly<Partial<Record<string, UserFormField>>> = {
   "phone.number": "phone",
   "phone.country": "phone",
   displayName: "displayName",
+  roles: "roles",
   "invitation.channel": "channel",
   "invitation.consent": "consent",
 };
