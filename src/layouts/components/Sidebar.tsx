@@ -632,7 +632,9 @@ export function Sidebar({ collapsed, onToggleCollapsed, isMobile, mobileOpen, on
         />
       ) : null}
 
+      {/* AB-383: closed on the phone it is only off the screen, so `inert` keeps Tab and the screen reader out of it. */}
       <aside
+        inert={isMobile && !mobileOpen}
         className={cn(
           "navigation-surface relative flex flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)]",
           isMobile
@@ -942,13 +944,13 @@ function FormsDailyLinks({onNavigate,enteredFromMenu=false,separated}:{onNavigat
 /// «Formularios», con lo que espera tu decisión. Mientras el número carga, su lugar lo ocupa un bloque de carga en el
 /// mismo renglón: debajo no se agrega nada que desaparezca al llegar el número y suba al resto del panel.
 function FormsOverviewLink({onNavigate,enteredFromMenu=false}:{onNavigate?:()=>void;enteredFromMenu?:boolean}) {
- const overview=useContext(FormsOverviewNavigationContext);const {t}=useTranslation();const {has,isPending}=usePermissions();
+ const overview=useContext(FormsOverviewNavigationContext);const {t,i18n}=useTranslation();const {has,isPending}=usePermissions();
  if(isPending)return <li><Skeleton aria-hidden="true" className="h-7.5 rounded-[var(--radius-control)]"/></li>;
  const link=forms.items.find(item=>item.labelKey==="navigation.formOverview") as NavigationLink;
  if(!has(link.permission!))return null;
  const pending=overview?.pending===true;
  const count=has("formapprovals.decide")&&!pending?overview?.count:undefined;
- return <li><NavItem item={{...link,current:enteredFromMenu?false:undefined}} label={t(link.labelKey)+(count===undefined?"":" ("+count+")")} trailing={pending?<Skeleton aria-hidden="true" className="h-3 w-5 shrink-0"/>:undefined} collapsed={false} onNavigate={onNavigate}/>{!pending&&overview?.failed?<Button variant="ghost" size="sm" onClick={overview.retry}>{t("actions.retry")}</Button>:null}</li>;
+ return <li><NavItem item={{...link,current:enteredFromMenu?false:undefined}} label={t(link.labelKey)+(count===undefined?"":" ("+formatNumber(count,i18n.language)+")")} trailing={pending?<Skeleton aria-hidden="true" className="h-3 w-5 shrink-0"/>:undefined} collapsed={false} onNavigate={onNavigate}/>{!pending&&overview?.failed?<Button variant="ghost" size="sm" onClick={overview.retry}>{t("actions.retry")}</Button>:null}</li>;
 }
 
 /// «Documentos recibidos» (DOC5-A), right below «Formularios» (FU1-B), with the documents that wait for someone of

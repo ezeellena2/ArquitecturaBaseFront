@@ -1,5 +1,5 @@
 import { ComposerPrimitive, useAui } from "@assistant-ui/react";
-import { useEffect, useId, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import { IconButton } from "../IconButton";
 import { ArrowUpIcon, MicIcon } from "../icons";
 
@@ -30,6 +30,18 @@ export function AssistantComposer({ label, hint, placeholder, sendLabel, sending
   const aui = useAui();
   const id = useId();
   useEffect(() => aui.composer().setText(value), [aui, value]);
+  // AB-408: a field that turns off loses the focus. Sending with the keyboard gives it back when the text turns on again,
+  // unless the person went somewhere else meanwhile; not on a touch screen, where it would open the keyboard over the answer.
+  const input = useRef<HTMLTextAreaElement>(null);
+  const hadFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (disabled) {
+      hadFocus.current = document.activeElement === input.current;
+      return;
+    }
+    if (hadFocus.current && document.activeElement === document.body && !globalThis.matchMedia("(pointer: coarse)").matches) input.current?.focus();
+    hadFocus.current = false;
+  }, [disabled]);
   const send = (
     <IconButton label={sendLabel} className="assistant-send" type={onSendMedia ? "button" : "submit"} pending={sending}
       disabled={disabled || (!onSendMedia && !value.trim())} onClick={onSendMedia}>
@@ -41,7 +53,7 @@ export function AssistantComposer({ label, hint, placeholder, sendLabel, sending
       <ComposerPrimitive.Root data-slot="assistant-composer" className="assistant-composer" data-invalid={!!error}>
         {attachment}
         {recorder}
-        <ComposerPrimitive.Input aria-label={label} aria-describedby={id + "-hint" + (error ? " " + id + "-error" : "")}
+        <ComposerPrimitive.Input ref={input} aria-label={label} aria-describedby={id + "-hint" + (error ? " " + id + "-error" : "")}
           aria-invalid={!!error} className="assistant-input" placeholder={placeholder} autoComplete="off"
           submitMode={onSendMedia ? "none" : "ctrlEnter"} cancelOnEscape={false} unstable_focusOnRunStart={false}
           unstable_focusOnScrollToBottom={false} unstable_focusOnThreadSwitched={false} addAttachmentOnPaste={false}

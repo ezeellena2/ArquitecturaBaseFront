@@ -32,6 +32,7 @@ export function AppLayout() {
   const isSigningOut = useIsSigningOut();
   const shellRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   // El idioma guardado en la cuenta manda sobre el de este navegador, y acá es donde se aplica: apenas llega
   // el perfil, y para toda pantalla con sesión (sección 9 del spec de la Fase 4).
@@ -79,8 +80,10 @@ export function AppLayout() {
     setSidebarState((previous) => (previous === "collapsed" ? "expanded" : "collapsed"));
   }
 
+  // El cajón cerrado queda fuera del teclado: el foco que tenía vuelve al ☰ que lo abrió (AB-383).
   function closeMobileMenu() {
     setMobileOpen(false);
+    menuButtonRef.current?.focus();
   }
 
   // Solo el teléfono: en escritorio el menú se contrae con la flecha de su borde, no desde la barra.
@@ -116,7 +119,7 @@ export function AppLayout() {
       />
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <Topbar isMobile={isMobile} drawerOpen={mobileOpen} onToggleDrawer={toggleMobileMenu} />
+        <Topbar isMobile={isMobile} drawerOpen={mobileOpen} onToggleDrawer={toggleMobileMenu} toggleRef={menuButtonRef} />
 
         {/* Sin padding: la banda de encabezado de cada pantalla llega a los bordes. El margen del contenido
             lo pone `Page`, que es el único que sabe dónde termina la banda y dónde empieza el cuerpo.

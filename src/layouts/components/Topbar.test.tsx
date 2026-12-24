@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
@@ -54,5 +54,22 @@ describe("Topbar", () => {
 
     await userEvent.keyboard("{Escape}");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  // AB-383: closed, the drawer is only off the screen: Tab must not go into it, and the focus goes back to ☰.
+  it("takes the closed drawer out of the keyboard's way and gives the focus back to ☰", async () => {
+    mockMobileViewport();
+    renderRouteWithProviders("/");
+    const toggle = await screen.findByRole("button", { name: /menú de navegación/i });
+    const drawer = screen.getByRole("complementary", { hidden: true });
+    expect(drawer).toHaveAttribute("inert");
+
+    await userEvent.click(toggle);
+    expect(drawer).not.toHaveAttribute("inert");
+    act(() => within(drawer).getByRole("link", { name: "Inicio" }).focus());
+    await userEvent.keyboard("{Escape}");
+
+    expect(drawer).toHaveAttribute("inert");
+    expect(toggle).toHaveFocus();
   });
 });

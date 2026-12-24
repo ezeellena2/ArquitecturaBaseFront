@@ -1,5 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Pagination } from "./Pagination";
 import { renderWithProviders } from "@/test/utils/renderWithProviders";
@@ -36,6 +37,21 @@ describe("Pagination", () => {
 
     expect(screen.getByRole("button", { name: /anterior/i })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByRole("button", { name: /siguiente/i })).toHaveAttribute("aria-disabled", "true");
+  });
+
+  // AB-408: the control changes its element when it turns off, and the focus used to fall on the page.
+  it("keeps the keyboard on «Siguiente» when it reaches the last page", async () => {
+    function Pages() {
+      const [page, setPage] = useState(1);
+      return <Pagination page={page} pageSize={10} totalCount={15} totalPages={2} hasPrevious={page > 1} hasNext={page < 2} onPageChange={setPage} />;
+    }
+    renderWithProviders(<Pages />);
+    screen.getByRole("button", { name: /siguiente/i }).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
+    const next = screen.getByRole("button", { name: /siguiente/i });
+    expect(next).toHaveAttribute("aria-disabled", "true");
+    expect(next).toHaveFocus();
   });
 
   it("changes the rows per page in the shared piece, with the current size chosen", async () => {

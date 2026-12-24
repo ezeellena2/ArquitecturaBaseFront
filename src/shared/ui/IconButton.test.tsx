@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { IconButton } from "./IconButton";
@@ -51,5 +51,21 @@ describe("IconButton", () => {
     await userEvent.pointer({ keys: "[TouchA]", target: button });
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Ya es la primera.");
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  // AB-408: downloading a PDF turns the button off and on again; the focus stays on the action, never on the page.
+  it("keeps the focus while its action works and gives it back when it ends", () => {
+    const { rerender } = renderWithProviders(<IconButton label="Descargar"><span>↓</span></IconButton>);
+    act(() => screen.getByRole("button", { name: "Descargar" }).focus());
+    rerender(<IconButton label="Descargando" pending><span>↓</span></IconButton>);
+    expect(document.activeElement).toHaveAccessibleName("Descargando");
+    rerender(<IconButton label="Descargar"><span>↓</span></IconButton>);
+    expect(screen.getByRole("button", { name: "Descargar" })).toHaveFocus();
+  });
+
+  it("does not take the focus when it was somewhere else", () => {
+    const { rerender } = renderWithProviders(<IconButton label="Descargar"><span>↓</span></IconButton>);
+    rerender(<IconButton label="Descargando" pending><span>↓</span></IconButton>);
+    expect(document.body).toHaveFocus();
   });
 });
