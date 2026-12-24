@@ -158,6 +158,8 @@ describe("UsersPage", () => {
     await waitFor(() => expect(containerOf()).toHaveAttribute("aria-busy", "true"));
     expect(within(screen.getByRole("table")).getAllByRole("rowgroup")[1]).toHaveAttribute("inert");
 
+    // La tabla se atenúa antes de que el pedido llegue al servidor: soltarlo sin esperarlo lo dejaría retenido.
+    await waitFor(() => expect(releases).toHaveLength(1));
     releases.forEach((release) => release());
 
     await waitFor(() => expect(containerOf()).not.toHaveAttribute("aria-busy"));
