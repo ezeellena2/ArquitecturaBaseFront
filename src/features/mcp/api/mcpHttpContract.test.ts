@@ -18,7 +18,7 @@ const parameter: z.ZodType<McpParameter> = z.strictObject({
 });
 const tool = z.strictObject({
   id: z.uuid(), name: z.string(), title: z.string().nullable(), serverDescription: z.string().nullable(),
-  compatibility: z.enum(["Compatible", "NonScalarSchema", "WritesData", "SchemaChanged"]),
+  compatibility: z.enum(["Compatible", "NonScalarSchema", "WritesData", "SchemaChanged", "ConnectionChanged", "MissingOnServer"]),
   state: z.enum(["Disabled", "Enabled", "RequiresReview"]), parameters: z.array(parameter), approvedParameters: z.array(parameter).nullable(),
   requiredPermissionCode: z.string().nullable(), requiredPermissionName: z.string().nullable(), adminDescription: z.string().nullable(),
   schemaSha256: z.string().length(64).nullable(), revision: z.number().int().positive(),

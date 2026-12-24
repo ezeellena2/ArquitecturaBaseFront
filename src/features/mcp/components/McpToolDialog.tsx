@@ -21,7 +21,7 @@ import {
   type McpConnectionDetail, type McpParameter, type McpTool,
 } from "../api/mcp";
 import { refreshMcpConnections, useMcpActionError, useMcpReadNotice } from "../useMcpConnections";
-import { toolEnableBlock } from "../toolAvailability";
+import { toolEnableBlock, toolIncompatibility } from "../toolAvailability";
 
 const defaultPermission = "ai.assistant.use";
 const min = 10;
@@ -104,11 +104,10 @@ export function McpToolDialog({ connection, tool, onClose, focusFallback }: {
   const reviewing = reviewedTool.state === "RequiresReview";
   const editing = tool.state === "Enabled" && !reviewing;
   const title = t(reviewing ? "tool.reviewTitle" : editing ? "actions.editOf" : "tool.enableTitle", { name: tool.name });
-  const approvalBlock = missing || !current ? t("blocked.missingTool")
+  const approvalBlock = missing || !current ? t("blocked.MissingOnServer")
     : !permissions.data ? t("blocked.permissions") : toolEnableBlock(reviewedTool, connection, t);
   const groups = reviewing && reviewedTool.schemaSha256 ? parameterChanges(reviewedTool, t) : [];
-  const incompatible = reviewedTool.compatibility === "NonScalarSchema" || reviewedTool.compatibility === "WritesData"
-    ? t(`blocked.${reviewedTool.compatibility}`) : undefined;
+  const incompatible = toolIncompatibility(reviewedTool, t);
   const actionLabel = t(reviewing ? "tool.approve" : editing ? "common:actions.save" : "tool.enable");
   const saving = t("actions.saving");
   const permissionLabel = t("columns.requiredPermission");
@@ -128,7 +127,7 @@ export function McpToolDialog({ connection, tool, onClose, focusFallback }: {
       setConflict(undefined);
       await refreshMcpConnections(client, latest);
       notify({ id: notice, kind: "warning", message: t("tool.conflict"),
-        description: t(!updated ? "blocked.missingTool" : kind === "disable" ? "tool.conflictDisable" : editing ? "tool.conflictSave" : "tool.conflictEnable") });
+        description: t(!updated ? "blocked.MissingOnServer" : kind === "disable" ? "tool.conflictDisable" : editing ? "tool.conflictSave" : "tool.conflictEnable") });
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {
         void refreshMcpConnections(client);
@@ -178,7 +177,7 @@ export function McpToolDialog({ connection, tool, onClose, focusFallback }: {
       } else if (error instanceof ApiError && error.code === "Mcp.Tool.NotFound") {
         setMissing(true);
         void refreshMcpConnections(client);
-        notify({ id: notice, kind: "warning", message: t("blocked.missingTool") });
+        notify({ id: notice, kind: "warning", message: t("blocked.MissingOnServer") });
       } else if (feedback.kind === "fields") {
         showErrors(Object.fromEntries(Object.entries(feedback.fields).map(([field, messages]) => [field, messages.join(" ")])));
       } else {
@@ -207,7 +206,7 @@ export function McpToolDialog({ connection, tool, onClose, focusFallback }: {
             {incompatible ? <EmptyState embedded title={t(`compatibility.${reviewedTool.compatibility}`)} description={incompatible} />
               : groups.length ? <ComparisonTable columns={{ identity: [{ key: "name", header: t("tool.parameter") }],
               before: t("tool.approved"), after: t("tool.current") }} groups={groups} />
-              : <EmptyState embedded title={t("tool.schemaUpdated")} />}
+              : <EmptyState embedded title={t(reviewedTool.compatibility === "Compatible" ? "tool.schemaSame" : "tool.schemaUpdated")} />}
           </Surface> : <Surface>
             <DataList flush items={[
               { key: "description", label: t("tool.serverDescription"), value: reviewedTool.serverDescription || "—" },

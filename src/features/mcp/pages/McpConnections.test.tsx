@@ -124,6 +124,30 @@ it("keeps an unchanged connection credential server-side and submits its current
   }]);
 });
 
+it("asks for the token alone, says so in the field and drops the spaces around it (AB-386)", async () => {
+  setup();
+  const sent: { secret: string }[] = [];
+  server.use(http.put(detailPath, async ({ request }) => {
+    sent.push(await request.json() as { secret: string });
+    return HttpResponse.json({ ...example.details, revision: 2 });
+  }));
+  renderRouteWithProviders(mcpListRoute);
+  await userEvent.click(await screen.findByRole("button", { name: "Editar Informes" }));
+  const dialog = await screen.findByRole("dialog", { name: "Editar Informes" });
+  const token = within(dialog).getByPlaceholderText("Sin cambiar");
+  await userEvent.type(token, "bearer synthetic");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Guardar" }));
+  expect(await within(dialog).findByText("Pegá sólo el token, sin la palabra «Bearer»: la aplicación la agrega.")).toBeVisible();
+  expect(token).toHaveFocus();
+  expect(sent).toEqual([]);
+
+  await userEvent.clear(token);
+  await userEvent.type(token, "  synthetic ");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Guardar" }));
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  expect(sent[0]?.secret).toBe("synthetic");
+});
+
 it("requires a new credential before saving a different HTTPS destination", async () => {
   setup();
   const user = userEvent.setup();
@@ -184,6 +208,40 @@ it("explains why a changed incompatible schema cannot be reviewed and permits di
   expect(within(dialog).queryByText("Quitado")).not.toBeInTheDocument();
   expect(within(dialog).getByText(/usa parámetros/, { selector: "p" })).toBeVisible();
   expect(within(dialog).getByRole("button", { name: "Deshabilitar" })).toBeEnabled();
+});
+
+it.each([
+  ["ConnectionChanged", "Falta volver a comprobar", /Tocá «Descubrir herramientas»/],
+  ["MissingOnServer", "Ya no está en el servidor", /dejó de publicar/],
+] as const)("says why a tool under review cannot be approved: %s (AB-386)", async (compatibility, label, reason) => {
+  setup();
+  server.use(http.get(detailPath, () => HttpResponse.json({
+    ...example.details,
+    tools: [{
+      ...example.tool, state: "RequiresReview", compatibility, parameters: [],
+      approvedParameters: example.tool.parameters, schemaSha256: null,
+    }],
+  })));
+  renderRouteWithProviders(detailRoute);
+  expect(await screen.findByText(label)).toBeVisible();
+  expect(screen.queryByText("Esquema incompatible")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Revisar el cambio de list_reports" }));
+  const dialog = await screen.findByRole("dialog", { name: /Revisar/ });
+  expect(within(dialog).getByText(reason, { selector: "p" })).toBeVisible();
+  expect(within(dialog).getByRole("button", { name: "Deshabilitar" })).toBeEnabled();
+});
+
+it("does not say that the schema changed when it is the approved one (AB-386)", async () => {
+  setup();
+  server.use(http.get(detailPath, () => HttpResponse.json({
+    ...example.details,
+    tools: [{ ...example.tool, state: "RequiresReview", compatibility: "Compatible", approvedParameters: example.tool.parameters }],
+  })));
+  renderRouteWithProviders(detailRoute);
+  await userEvent.click(await screen.findByRole("button", { name: "Revisar el cambio de list_reports" }));
+  const dialog = await screen.findByRole("dialog", { name: /Revisar/ });
+  expect(within(dialog).getByText("El esquema es el mismo que aprobaste.")).toBeVisible();
+  expect(within(dialog).queryByText(/cambió sin diferencias/)).not.toBeInTheDocument();
 });
 
 it("explains the live quota and both incompatible tool types on disabled actions", async () => {

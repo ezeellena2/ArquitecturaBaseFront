@@ -14,6 +14,8 @@ const compatibility = {
   SchemaChanged: { icon: AlertTriangleIcon, color: "text-[var(--color-warning-700)]" },
   NonScalarSchema: { icon: AlertCircleIcon, color: "text-[var(--color-danger-700)]" },
   WritesData: { icon: AlertCircleIcon, color: "text-[var(--color-danger-700)]" },
+  ConnectionChanged: { icon: AlertTriangleIcon, color: "text-[var(--color-warning-700)]" },
+  MissingOnServer: { icon: AlertCircleIcon, color: "text-[var(--color-danger-700)]" },
 };
 
 export function McpTools({ connection, phone, discovering, onEdit, onDisable, disablingId, busy, titleRef }: {

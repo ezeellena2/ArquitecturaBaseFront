@@ -39,7 +39,7 @@ export interface McpTool {
   name: string;
   title: string | null;
   serverDescription: string | null;
-  compatibility: "Compatible" | "NonScalarSchema" | "WritesData" | "SchemaChanged";
+  compatibility: "Compatible" | "NonScalarSchema" | "WritesData" | "SchemaChanged" | "ConnectionChanged" | "MissingOnServer";
   state: "Disabled" | "Enabled" | "RequiresReview";
   parameters: McpParameter[];
   approvedParameters: McpParameter[] | null;

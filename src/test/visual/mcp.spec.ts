@@ -100,7 +100,7 @@ for (const language of ["es", "en"] as const) {
     await capture(page, "authentication", language);
     await option.click();
     await expect(dialog.getByRole("textbox", { name: label.headerName, exact: true })).toBeVisible();
-    await expect(dialog.getByLabel(label.headerValue)).toHaveValue("");
+    await expect(dialog.getByLabel(label.headerValue).and(page.locator("input"))).toHaveValue("");
     await capture(page, "add", language);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: label.add, exact: true })).toBeFocused();

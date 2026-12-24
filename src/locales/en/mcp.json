@@ -41,14 +41,17 @@
     "Compatible": "Compatible",
     "NonScalarSchema": "Unsupported schema",
     "WritesData": "Writes data",
-    "SchemaChanged": "Schema changed"
+    "SchemaChanged": "Schema changed",
+    "ConnectionChanged": "Needs to be checked again",
+    "MissingOnServer": "No longer on the server"
   },
   "blocked": {
     "limit": "There are already {{limit}} active tools, the installation limit. Disable one to enable this tool.",
     "NonScalarSchema": "The tool uses parameters or constraints the application cannot validate.",
     "WritesData": "The server declares that this tool writes data. Only read-only tools can be enabled.",
     "SchemaChanged": "Review the current schema before enabling the tool.",
-    "missingTool": "The server stopped publishing this tool.",
+    "MissingOnServer": "The server stopped publishing this tool.",
+    "ConnectionChanged": "You changed the address or the key of the connection. Select “Discover tools” to check it again.",
     "permissions": "Load the permissions to enable the tool.",
     "operation": "Wait for the current operation to finish."
   },
@@ -115,6 +118,9 @@
     "https": "HTTPS address",
     "headerName": "Header name",
     "token": "Token",
+    "tokenHelp": "It is the key the server gave you. Paste only the token, without the word “Bearer”.",
+    "tokenWithBearer": "Paste only the token, without the word “Bearer”: the application adds it.",
+    "headerValueHelp": "It is sent exactly as you write it. If the server asks for a word before the key, include it.",
     "headerValue": "Header value",
     "keepSecret": "Keep current value",
     "required": "Fill in this field.",
@@ -138,6 +144,7 @@
     "approved": "Approved",
     "current": "Now",
     "removed": "Removed",
+    "schemaSame": "The schema is the one you approved.",
     "schemaUpdated": "The schema changed without visible differences in the parameters.",
     "required": "required",
     "optional": "optional",

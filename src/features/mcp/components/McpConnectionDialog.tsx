@@ -100,7 +100,7 @@ export function McpConnectionDialog({ connection, onClose, focusFallback, onSave
     const required = t("connection.required");
     const customHeader = draft.authMode === "CustomHeader";
     const headerName = customHeader ? draft.headerName.trim() : null;
-    const secret = draft.authMode !== "None" && draft.secret ? draft.secret : null;
+    const secret = draft.authMode !== "None" ? draft.secret.trim() || null : null;
 
     if (!conflict) {
       const invalid: FieldErrors = {};
@@ -109,7 +109,8 @@ export function McpConnectionDialog({ connection, onClose, focusFallback, onSave
       else if (!destination) invalid.url = t("connection.invalidUrl");
       if (customHeader && !headerName) invalid.headerName = required;
       else if (headerName && !/^[!#$%&'*+.^_|~0-9a-z-]+$/i.test(headerName)) invalid.headerName = t("connection.invalidHeader");
-      if (draft.authMode !== "None" && !keepSecret && !secret?.trim()) invalid.secret = required;
+      if (draft.authMode !== "None" && !keepSecret && !secret) invalid.secret = required;
+      else if (draft.authMode === "Bearer" && secret && /^bearer(\s|$)/i.test(secret)) invalid.secret = t("connection.tokenWithBearer");
       if (Object.keys(invalid).length) { showErrors(invalid); return; }
     }
 
@@ -175,7 +176,7 @@ export function McpConnectionDialog({ connection, onClose, focusFallback, onSave
               onChange={event => change("headerName", event.target.value)} />
           </FormField> : null}
           {draft.authMode !== "None" ? <FormField label={t(draft.authMode === "Bearer" ? "connection.token" : "connection.headerValue")}
-            required={!keepSecret} error={errors.secret}>
+            required={!keepSecret} help={t(draft.authMode === "Bearer" ? "connection.tokenHelp" : "connection.headerValueHelp")} error={errors.secret}>
             <Input id={`${prefix}-secret`} name="secret" type="password" autoComplete="new-password" maxLength={1024}
               value={draft.secret} required={!keepSecret} disabled={pending} placeholder={keepSecret ? t("connection.keepSecret") : undefined}
               onChange={event => change("secret", event.target.value)} />
