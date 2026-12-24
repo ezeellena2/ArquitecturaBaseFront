@@ -19,6 +19,10 @@ export function errorFeedback(error: unknown, options: { writing?: boolean; publ
 /// ingress, o un cuerpo que no es ProblemDetails (N9). Su texto dice que el servicio no responde, sin «informá el código ?».
 const isUnavailable = (error: unknown) => error instanceof ApiError && error.status >= 500 && !error.traceId;
 
+/// Un 503 que declaró la Api, con su código y su texto: no respondió un sistema de afuera, como la base de la empresa. Al leer se
+/// dice con esas palabras, porque no es un error inesperado ni sirve informar un código.
+const isDeclared = (error: unknown): error is ApiError & { detail: string } => error instanceof ApiError && error.status === 503 && !!error.code && !!error.detail;
+
 export function operationalErrorMessage(error: unknown, t: (key: string, options?: Record<string, unknown>) => string, recovery: "review" | "save" = "review"): string {
   const feedback = errorFeedback(error, { writing: true });
   if (feedback.kind === "uncertain" && isUnavailable(error)) return t(recovery === "save" ? "common:errors.unavailableSave" : "common:errors.unavailableWrite");
@@ -29,6 +33,7 @@ export function operationalErrorMessage(error: unknown, t: (key: string, options
 export function readErrorMessage(error: unknown, t: (key: string, options?: Record<string, unknown>) => string): string {
   const feedback = errorFeedback(error);
   return feedback.network ? t("common:errors.network")
+    : isDeclared(error) ? error.detail
     : isUnavailable(error) ? t("common:errors.unavailable")
     : error instanceof ApiError && error.status >= 500 ? t("common:errors.unexpected", { traceId: feedback.traceId ?? "?" })
     : feedback.detail ?? t("common:states.error");

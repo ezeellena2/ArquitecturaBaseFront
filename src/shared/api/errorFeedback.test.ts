@@ -44,3 +44,11 @@ it("explains a 5xx without a code from the API instead of asking to report a mis
   expect(operationalErrorMessage(new ApiError(503,{}),t,"save")).toBe("common:errors.unavailableSave");
   expect(operationalErrorMessage(new ApiError(500,{code:"General.Unexpected",traceId:"abc"}),t,"save")).toBe("common:errors.saveRetry");
 });
+
+// A 503 the Api declared (the external database did not answer) brings what happened and what to do: it is not unexpected.
+it("says a read failed because of a service of another system with the words of the server",()=>{
+  const t=(key:string)=>key;
+  expect(readErrorMessage(new ApiError(503,{code:"ExternalData.Source.Unavailable",detail:"La base externa no respondió.",traceId:"abc"}),t)).toBe("La base externa no respondió.");
+  expect(readErrorMessage(new ApiError(503,{code:"ExternalData.Source.Unavailable",traceId:"abc"}),t)).toBe("common:errors.unexpected");
+  expect(readErrorMessage(new ApiError(503,{title:"Service Unavailable"}),t)).toBe("common:errors.unavailable");
+});

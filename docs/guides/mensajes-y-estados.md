@@ -129,6 +129,8 @@ palabras en `detail` ni mostrando una excepción cruda.
    Un 5xx sin `traceId` no lo armó la Api (el 502 o el 504 del ingress, o un cuerpo que no es
    ProblemDetails): `readErrorMessage` y `operationalErrorMessage` dicen que el servicio no responde
    (`common:errors.unavailable`, `unavailableWrite` y `unavailableSave`), sin pedir un código que no hay (N9).
+   Un 503 que sí declaró la Api, con su `code` y su `detail`, es de un sistema de afuera que no respondió, como la base de la
+   empresa: al leer, `readErrorMessage` lo dice con el texto del servidor.
 5. Un 401 de una petición autenticada sigue la renovación y el flujo de expiración de sesión;
    un 403 por falta de permiso sigue la página/estado de acceso: al leer, la pantalla muestra «No tenés permiso» en su
    lugar; al guardar, vuelve a leer lo que está a la vista y queda en sólo lectura o sin permiso (SP1-B). No duplicarlos
