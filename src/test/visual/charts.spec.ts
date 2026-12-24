@@ -82,6 +82,12 @@ for (const lang of ["es", "en"] as const) for (const width of [1440, 390, 320]) 
     await expect(page.getByRole("button", { name: es ? /^Sin fecha 120/ : /^No date 120/, pressed: true })).toBeVisible();
     await expect(due.getByRole("button", { name: "12/2026: 0" })).toBeDisabled();
     await expectNoSideScroll(due);
+    // A name of two lines makes room for itself: it never leaves its card.
+    const dueCard = (await page.getByRole("region", { name: es ? "Por mes de vencimiento" : "By due month", exact: true }).boundingBox())!;
+    for (const word of await due.locator("xpath=following-sibling::div[1]").getByText(es ? /^(Vencido|Más adelante|Sin fecha)$/ : /^(Overdue|Later|No date)$/).all()) {
+      const box = (await word.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(dueCard.y + dueCard.height - 8);
+    }
     await page.getByRole("region", { name: es ? "Por cliente" : "By customer", exact: true }).screenshot({ path: `test-results/charts/customers-${lang}-${width}.png` });
     await page.getByRole("region", { name: es ? "Por mes de vencimiento" : "By due month", exact: true }).screenshot({ path: `test-results/charts/due-${lang}-${width}.png` });
 

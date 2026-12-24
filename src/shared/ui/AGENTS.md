@@ -30,7 +30,7 @@ Reúne primitivas generadas por shadcn y componentes propios de formularios, tab
 - [Mensajes del chat](../../../docs/guides/piezas-compartidas.md#mensajes-del-chat): `MessageHistory`, `MessageBubble`, `MessageDateDivider` y `MessageCard`, sin contratos ni WhatsApp.
 - [Páginas, menús y pestañas](../../../docs/guides/piezas-compartidas.md#páginas-menús-y-pestañas): `ForbiddenPage` (SP1-B), `ActionsMenu` (AC1-A), `PublicLanding`, `Tabs`, `Emoji`, `EmojiField` y `EmojiDialog` (IW1-B).
 - [Apariencia](../../../docs/guides/piezas-compartidas.md#apariencia): `AppearancePreview` y `PieceColors` (ME10).
-- [`charts/`](charts/AGENTS.md) reúne las piezas de un tablero (DOC7-A): `StatCard`, `BarChart`, `BarList` y `ChartRefreshing`, con su tabla gemela y su ficha en el catálogo.
+- [`charts/`](charts/AGENTS.md) reúne las piezas de un tablero (DOC7-A) y de un reporte (RS1-A): `StatCard`, `BarChart`, `BarList`, `ChartLegend`, `ChartSkeleton` y `ChartRefreshing`, con su tabla gemela y su ficha en el catálogo.
 - [`assistant/`](assistant/AGENTS.md) reúne las primitivas del asistente de Inicio, sin API, sesión ni features.
 
 ## Referencias

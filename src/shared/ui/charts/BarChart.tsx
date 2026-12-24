@@ -17,8 +17,9 @@ export interface BarChartBucket {
   axis: string;
   /** The whole bucket, for the table and its description («05/10/2026 – 11/10/2026»). */
   period: string;
-  /** How much of its value stands out, in red and striped from the baseline, such as what is overdue (RS1-A). */
-  marked?: number;
+  /** How much of its value stands out, in red and striped from the baseline, such as what is overdue (RS1-A), and how it is said beside its
+   * value («vencido 88.240»), unless its name already does. */
+  marked?: { value: number; text?: string };
 }
 
 export interface BarChartProps {
@@ -103,17 +104,18 @@ export function BarChart({ label, buckets, asTable = false, periodHeader, valueH
         <ol aria-label={label} className={cn("flex items-stretch border-b border-[var(--color-border)]/50 pt-4", fill ? "min-h-40 flex-1" : "h-40")} style={{ columnGap: `min(0.125rem, ${25 / buckets.length}%)` }}>
           {buckets.map((bucket, index) => {
             const height = bucket.value !== null && bucket.value > 0 && max > 0 ? bucket.value / max * 100 : 0;
-            const quiet = bucket.value === 0, on = chosen.includes(bucket.key), marked = height > 0 ? Math.min(1, (bucket.marked ?? 0) / bucket.value!) : 0;
+            const quiet = bucket.value === 0, on = chosen.includes(bucket.key), marked = height > 0 && bucket.marked ? Math.min(1, bucket.marked.value / bucket.value!) : 0;
+            const said = `${bucket.period}: ${bucket.exact}${bucket.marked?.text ? `, ${bucket.marked.text}` : ""}`;
             const dimmed = onToggle && chosen.length > 0 && !on;
             // The readout of the first buckets opens to the right and the one of the last, to the left, so the card never cuts it.
             const side = index < buckets.length / 3 ? "left-0" : index >= buckets.length * 2 / 3 ? "right-0" : "left-1/2 -translate-x-1/2";
             return (
               <li key={bucket.key} className="group @container relative min-w-0 flex-1">
                 {/* The whole slot is touched, also over its bar; one without anything has nothing to leave, unless it was already chosen. */}
-                {onToggle ? <button type="button" aria-label={`${bucket.period}: ${bucket.exact}`} aria-pressed={on} disabled={!height && !on} onClick={() => onToggle(bucket.key)}
+                {onToggle ? <button type="button" aria-label={said} aria-pressed={on} disabled={!bucket.value && !on} onClick={() => onToggle(bucket.key)}
                   className={cn("absolute inset-x-0 -top-4 bottom-0 rounded-t-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-brand-500)]",
                     on ? "bg-[var(--color-brand-50)] shadow-[inset_0_-3px_0_var(--color-brand-600)]" : "enabled:hover:bg-[var(--color-surface-muted)]")} />
-                  : <span className="sr-only">{bucket.period}: {bucket.exact}</span>}
+                  : <span className="sr-only">{said}</span>}
                 {bucket.value === null ? null : marked > 0 ? (
                   <span aria-hidden="true" data-dimmed={dimmed || undefined} className={cn("pointer-events-none absolute inset-x-0 bottom-0 mx-auto flex max-w-6 flex-col-reverse gap-0.5", dimmed && "opacity-35")} style={{ height: `${height}%` }}>
                     <span data-marked="" className={cn("min-h-0.5 shrink-0 bg-chart-marked", marked === 1 && "rounded-t-sm")} style={{ height: `${marked * 100}%` }} />
@@ -130,22 +132,23 @@ export function BarChart({ label, buckets, asTable = false, periodHeader, valueH
                     style={{ bottom: `calc(${height}% + 0.125rem)` }}>{bucket.cap}</span>
                 )}
                 <span aria-hidden="true" className={cn("pointer-events-none absolute -top-4 z-10 hidden w-max max-w-[min(18rem,80vw)] rounded-[var(--radius-control)] bg-[var(--color-content)] px-2 py-1.5 text-xs font-medium text-[var(--color-tooltip-foreground)] group-hover:block", side)}>
-                  {bucket.period}: {bucket.exact}
+                  {said}
                 </span>
               </li>
             );
           })}
         </ol>
-        {/* A name of two words takes two lines where its slot is narrow. */}
-        <div aria-hidden="true" className={cn("relative shrink-0 text-[length:var(--text-caption)] whitespace-nowrap text-[var(--color-content-muted)] tabular-nums", names ? "h-7 leading-3.5 @min-[34rem]:h-4 @min-[34rem]:leading-4" : "h-4 leading-4")}>
+        {/* The names that are not dates hold the height of the axis, each in its column: one of two words takes two lines where it is narrow. */}
+        <div aria-hidden="true" className={cn("relative shrink-0 text-[length:var(--text-caption)] leading-4 whitespace-nowrap text-[var(--color-content-muted)] tabular-nums", names ? "grid min-h-4" : "h-4")}
+          style={names ? { gridTemplateColumns: `repeat(${buckets.length}, minmax(0, 1fr))` } : undefined}>
           {buckets.map((bucket, index) => {
             const tier = axis.get(index), on = chosen.includes(bucket.key) && "font-semibold text-[var(--color-content)]";
             const shown = few ? few[index] : tier === undefined ? undefined : tickTiers[tier];
             if (!shown) return null;
-            // Where there is little room they go against the side of their slot: the first to the left and the others, one after the other, to the right.
-            if (isName(bucket.axis)) return <span key={bucket.key} className={cn("absolute top-0 flex justify-center text-center whitespace-normal",
+            // Where there is little room they go against the side of their column: the first to the left and the others, one after the other, to the right.
+            if (isName(bucket.axis)) return <span key={bucket.key} className={cn("row-start-1 flex justify-center text-center whitespace-normal",
               index === 0 ? "@max-[25rem]:justify-start @max-[25rem]:text-left" : "@max-[25rem]:justify-end @max-[25rem]:text-right", index > 0 && index < buckets.length - 1 && "@max-[25rem]:pr-1", on)}
-              style={{ left: `${index / buckets.length * 100}%`, width: `${100 / buckets.length}%` }}><span>{bucket.axis}</span></span>;
+              style={{ gridColumnStart: index + 1 }}><span>{bucket.axis}</span></span>;
             const edge = index === 0 || index === buckets.length - 1;
             // The first and the last date go under their bar while its slot fits them, and against the plot's edge when it does
             // not, never past it: auto margins center a date that fits and, when it does not, the flex start keeps it flush with

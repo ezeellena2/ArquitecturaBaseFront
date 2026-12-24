@@ -16,7 +16,7 @@ export interface BarListItem {
   share?: string;
   tone?: ChartTone;
   /** How much of its value stands out, in red and striped from the start of its bar, and how the reader says it («vencido 88.240»). */
-  marked?: { value: number; text: string };
+  marked?: { value: number; text?: string };
 }
 
 export interface BarListProps {
@@ -84,7 +84,7 @@ export function BarList({ label, items, asTable = false, labelHeader, valueHeade
             <span className="text-right whitespace-nowrap tabular-nums">
               {item.valueLabel}
               {item.share ? <span className="font-normal text-[var(--color-content-muted)]"> · {item.share}</span> : null}
-              {marked > 0 ? <span className="sr-only">, {item.marked!.text}</span> : null}
+              {item.marked?.text ? <span className="sr-only">, {item.marked.text}</span> : null}
             </span>
           </>;
           if (!onToggle || item.tone === "muted") return <li key={item.key} className={row}>{content}</li>;

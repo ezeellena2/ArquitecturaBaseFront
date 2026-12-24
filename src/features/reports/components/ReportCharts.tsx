@@ -35,11 +35,11 @@ function Card({ chart: { title, legend }, children }: { chart: Omit<ReportChart,
 /** Every number comes written; the drawing only takes how long each bar is. */
 function Bars({ chart: { title, byPeriod, legend, bars }, chosen, onToggle }: { chart: ReportChart; chosen: readonly string[] | undefined; onToggle: (option: string) => void }) {
   const { t, i18n } = useTranslation("reports");
+  const markOf = ({ marked }: ReportChart["bars"][number]) => marked ? { value: marked.value, text: legend ? `${legend.marked.toLocaleLowerCase(i18n.language)} ${marked.exact}` : undefined } : undefined;
   const shared = { label: title, valueHeader: t("page.value"), empty: t("page.noData"), chosen, onToggle, fill: true };
   if (byPeriod) return <BarChart {...shared} periodHeader={t("page.month")}
-    buckets={bars.map(bar => ({ key: bar.option ?? bar.label, value: bar.value, cap: bar.brief, exact: bar.exact, axis: bar.label, period: bar.label, marked: bar.marked?.value }))}/>;
+    buckets={bars.map(bar => ({ key: bar.option ?? bar.label, value: bar.value, cap: bar.brief, exact: bar.exact, axis: bar.label, period: bar.label, marked: markOf(bar) }))}/>;
   return <BarList {...shared} labelHeader={t("page.option")} shareHeader={t("page.share")} items={bars.map(bar => ({
-    key: bar.option ?? "rest", label: bar.label, value: bar.value, valueLabel: bar.exact, share: bar.share ?? undefined, tone: bar.option === null ? "muted" as const : undefined,
-    marked: bar.marked ? { value: bar.marked.value, text: [legend?.marked.toLocaleLowerCase(i18n.language), bar.marked.exact].filter(Boolean).join(" ") } : undefined,
+    key: bar.option ?? "rest", label: bar.label, value: bar.value, valueLabel: bar.exact, share: bar.share ?? undefined, tone: bar.option === null ? "muted" as const : undefined, marked: markOf(bar),
   }))}/>;
 }

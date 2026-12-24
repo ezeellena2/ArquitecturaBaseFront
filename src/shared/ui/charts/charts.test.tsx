@@ -73,6 +73,11 @@ describe("touching to filter", () => {
     expect([...list.querySelectorAll("[data-dimmed]")].map(bar => bar.closest("li"))).toEqual([within(list).getAllByRole("listitem")[0]]);
   });
 
+  it("a bucket below zero is touched too: it has no bar, but it has something to see", () => {
+    renderWithProviders(<BarChart label="Saldo por día" periodHeader="Día" valueHeader="Total" empty="Sin datos" onToggle={() => {}} buckets={[{ ...buckets[0]!, value: -1200, cap: "-1.200", exact: "-1.200" }, buckets[3]!]} />);
+    expect(screen.getByRole("button", { name: "01/10/2026: -1.200" })).toBeEnabled();
+  });
+
   it("each option of a distribution is a button, except what is left", async () => {
     const onToggle = vi.fn();
     renderWithProviders(<BarList label="Por banco" items={items} labelHeader="Opción" valueHeader="Cantidad" shareHeader="%" empty="Sin datos" onToggle={onToggle} chosen={["galicia"]} />);
@@ -87,11 +92,13 @@ describe("touching to filter", () => {
 describe("what stands out", () => {
   it("is a part of the bar, from where it starts, that the reader also says", () => {
     renderWithProviders(<>
-      <BarChart label="Por mes" periodHeader="Mes" valueHeader="Valor" empty="Sin datos" buckets={[{ ...buckets[0]!, marked: 7 }, { ...buckets[3]!, marked: 4 }]} />
+      <BarChart label="Por mes" periodHeader="Mes" valueHeader="Valor" empty="Sin datos" buckets={[{ ...buckets[0]!, marked: { value: 7 } }, { ...buckets[3]!, marked: { value: 4, text: "vencido 4" } }]} />
       <BarList label="Por cliente" labelHeader="Opción" valueHeader="Cantidad" shareHeader="%" empty="Sin datos" items={[{ ...items[0]!, marked: { value: 19, text: "vencido 19" } }, items[1]!]} />
     </>);
     const [whole, part] = within(screen.getByRole("list", { name: "Por mes" })).getAllByRole("listitem");
     expect([whole, part].map(bucket => bucket!.querySelector<HTMLElement>("[data-marked]")!.style.height)).toEqual(["100%", "40%"]);
+    // Where the name of the bar already says it, nothing is added.
+    expect([whole, part].map(bucket => bucket!.querySelector(".sr-only")!.textContent)).toEqual(["01/10/2026: 7", "04/10/2026: 10, vencido 4"]);
     const [customer, others] = within(screen.getByRole("list", { name: "Por cliente" })).getAllByRole("listitem");
     expect(customer!.querySelector<HTMLElement>("[data-marked]")!.style.width).toBe("50%");
     expect(customer).toHaveTextContent("Banco Galicia38 · 31%, vencido 19");

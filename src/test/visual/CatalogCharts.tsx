@@ -66,7 +66,7 @@ export function CatalogCharts() {
   const clients: BarListItem[] = [...banks.slice(0, 3), { key: "others", label: text.others, value: 42, valueLabel: "42", share: percent(42 / 123), tone: "muted" }];
   const due: BarChartBucket[] = [{ key: "overdue", label: text.overdue, value: 1284 }, ...["12/2026", "01/2027", "02/2027", "03/2027", "04/2027"].map((label, index) => ({ key: label, label, value: [0, 2130, 1742, 960, 615][index]! })),
     { key: "later", label: text.later, value: 480 }, { key: "undated", label: text.undated, value: 120 }]
-    .map(({ key, label, value }) => ({ key, value, cap: formatNumber(value, es ? "es" : "en"), exact: formatNumber(value, es ? "es" : "en"), axis: label, period: label, marked: key === "overdue" ? value : undefined }));
+    .map(({ key, label, value }) => ({ key, value, cap: formatNumber(value, es ? "es" : "en"), exact: formatNumber(value, es ? "es" : "en"), axis: label, period: label, marked: key === "overdue" ? { value } : undefined }));
   const customers: BarListItem[] = banks.map((bank, index) => ({ ...bank, marked: index % 2 === 0 ? { value: bank.value! * (index + 1) / 6, text: `${text.overdue} ${bank.valueLabel}` } : undefined }));
   return <div className="@container flex flex-col gap-5">
     <section aria-label={text.stats} className="grid grid-cols-1 gap-3 @min-[30rem]:grid-cols-2 @min-[60rem]:grid-cols-4">
