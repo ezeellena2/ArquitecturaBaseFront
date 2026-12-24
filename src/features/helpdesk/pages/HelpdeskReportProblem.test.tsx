@@ -157,4 +157,13 @@ describe("«Reportar el problema» (SO60-A)", () => {
     await user.click(screen.getByRole("button", { name: "Cancelar" }));
     await waitFor(() => expect(address(router)).toMatch(/^\/usuarios\?search=ana/));
   });
+
+  // AB-406: the browser keeps the state of an address; someone else who signs in and goes back must not see the first one's error.
+  it("ignores the error that another account was reporting", async () => {
+    setup();
+    renderRouteWithProviders("/soporte/nuevo", { state: { type: "problem", lastTraceId: "another-trace", screen: { name: "Compras", path: "/compras" }, userId: "another-account" } });
+    const sentZone = await screen.findByRole("region", { name: "Lo que le llega al soporte" });
+    expect(sentZone).not.toHaveTextContent("another-trace");
+    expect(sentZone).not.toHaveTextContent("Compras");
+  });
 });

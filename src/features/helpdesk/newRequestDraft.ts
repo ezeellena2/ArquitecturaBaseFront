@@ -9,6 +9,9 @@ export interface NewRequestNavigationState {
   readonly type?: HelpdeskRequestType;
   readonly screen?: SupportScreen;
   readonly lastTraceId?: string | null;
+  /// Whose error it is («Reportar el problema»). The browser keeps the state of an address, also after signing out: for
+  /// another account it does not count (AB-406).
+  readonly userId?: string;
 }
 
 export interface NewRequestVideo {
@@ -59,7 +62,8 @@ function validReturnPath(candidate: unknown): string | undefined {
 
 /// Initializes or resumes the in-memory draft when `/soporte/nuevo` mounts (SO30-B). Leaving to another screen of the app keeps
 /// what was loaded; reloading the page, cancelling or sending clears it.
-export function openNewRequestDraft(userId: string | null, navigation: NewRequestNavigationState | null): void {
+export function openNewRequestDraft(userId: string | null, state: NewRequestNavigationState | null): void {
+  const navigation = state?.userId === undefined || state.userId === userId ? state : null;
   const base = userId !== null && draft.userId !== null && draft.userId !== userId ? emptyDraft : draft;
   const context = supportContext();
   const returnTo = validReturnPath(navigation?.returnTo) ?? base.returnTo;

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router";
+import { useCurrentUser } from "@/auth/useCurrentUser";
 import { usePermissions } from "@/auth/usePermissions";
 import { useSystemPresentation } from "@/shared/api/presentation";
 import { registerProblemReporter } from "@/shared/lib/reportProblem";
@@ -15,18 +16,20 @@ import type { NewRequestNavigationState } from "../newRequestDraft";
 export function HelpdeskProblemReporter() {
   const { data: presentation } = useSystemPresentation();
   const { has } = usePermissions();
+  const { data: user } = useCurrentUser();
   const navigate = useNavigate();
+  const userId = user?.id;
   const enabled = presentation?.installedFeatures?.includes("helpdesk") === true && has("helpdesk.request");
 
   useEffect(() => {
     if (!enabled) return;
     return registerProblemReporter(({ traceId, screen, returnTo }) => {
       const state: NewRequestNavigationState = {
-        type: "problem", lastTraceId: traceId, ...screen ? { screen } : {}, ...returnTo ? { returnTo } : {},
+        type: "problem", lastTraceId: traceId, ...screen ? { screen } : {}, ...returnTo ? { returnTo } : {}, ...userId ? { userId } : {},
       };
       void navigate("/soporte/nuevo", { state });
     });
-  }, [enabled, navigate]);
+  }, [enabled, navigate, userId]);
 
   return null;
 }
