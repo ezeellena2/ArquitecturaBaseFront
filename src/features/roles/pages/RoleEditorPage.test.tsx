@@ -336,7 +336,7 @@ describe("RoleEditorPage", () => {
 
     // El camino de todos los días: el listado deja los roles en caché y "Editar" abre la pantalla.
     const { router } = renderRouteWithProviders("/roles");
-    await userEvent.click(await screen.findByRole("button", { name: "Editar el rol Soporte" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Editar el rol Soporte" }));
 
     // Sembrar con lo que había en caché sería guardar encima de una lista de permisos vieja: el PUT la reemplaza
     // entera y "Administrar usuarios" se borraba sin aviso.

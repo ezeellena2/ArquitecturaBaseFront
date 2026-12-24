@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { notify } from "@/shared/ui/notifications";
 import { fetchPagedRoles, deleteRole } from "../api/roles";
 import { roleActionErrorMessage } from "../errors";
@@ -37,7 +37,6 @@ export function RolesPage() {
   const { t, i18n } = useTranslation("roles");
   const { has } = usePermissions();
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const presentation = useSystemPresentation();
   const { page, pageSize, sort, ready, setPage, setPageSize, toggleSort, setSort } = usePagination(presentation.data?.defaultPageSize, true, usualSort);
 
@@ -97,13 +96,13 @@ export function RolesPage() {
                   label: t("actions.view"),
                   accessibleName: t("actions.viewFor", { name: row.name }),
                   icon: EyeIcon,
-                  onSelect: () => void navigate(`/roles/${row.id}`),
+                  to: `/roles/${row.id}`,
                 }
               : {
                   label: t("actions.edit"),
                   accessibleName: t("actions.editFor", { name: row.name }),
                   icon: PencilIcon,
-                  onSelect: () => void navigate(`/roles/${row.id}`),
+                  to: `/roles/${row.id}`,
                 },
             {
               label: t("actions.delete"),

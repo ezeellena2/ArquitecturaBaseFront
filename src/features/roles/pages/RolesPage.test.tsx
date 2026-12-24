@@ -282,7 +282,7 @@ describe("RolesPage", () => {
 
     const { router } = renderRouteWithProviders("/roles");
 
-    await userEvent.click(await screen.findByRole("button", { name: "Editar el rol Soporte" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Editar el rol Soporte" }));
 
     expect(await screen.findByRole("heading", { level: 1, name: "Editar el rol Soporte" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/roles/r2");
@@ -297,11 +297,11 @@ describe("RolesPage", () => {
     expect(within(table).getByRole("cell", { name: "Admin" })).toBeInTheDocument();
     expect(within(table).getByRole("cell", { name: "User" })).toBeInTheDocument();
     expect(within(table).queryByText("Del sistema")).not.toBeInTheDocument();
-    expect(within(table).queryByRole("button", { name: "Editar el rol Admin" })).not.toBeInTheDocument();
+    expect(within(table).queryByRole("link", { name: "Editar el rol Admin" })).not.toBeInTheDocument();
     expect(within(table).queryByRole("button", { name: "Eliminar el rol Admin" })).not.toBeInTheDocument();
 
     // Admin no se cambia, pero se puede mirar: su pantalla es de solo lectura.
-    await userEvent.click(within(table).getByRole("button", { name: "Ver el rol Admin" }));
+    await userEvent.click(within(table).getByRole("link", { name: "Ver el rol Admin" }));
 
     expect(await screen.findByRole("heading", { level: 1, name: "Admin" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/roles/r1");
@@ -313,9 +313,9 @@ describe("RolesPage", () => {
     renderRouteWithProviders("/roles");
 
     const table = await screen.findByRole("table");
-    expect(within(table).getByRole("button", { name: "Editar el rol User" })).toBeInTheDocument();
+    expect(within(table).getByRole("link", { name: "Editar el rol User" })).toBeInTheDocument();
     expect(within(table).queryByRole("button", { name: "Eliminar el rol User" })).not.toBeInTheDocument();
-    expect(within(table).queryByRole("button", { name: "Ver el rol User" })).not.toBeInTheDocument();
+    expect(within(table).queryByRole("link", { name: "Ver el rol User" })).not.toBeInTheDocument();
     // El que no es del sistema sí se elimina, para que el test no pase por no haberse dibujado nada.
     expect(within(table).getByRole("button", { name: "Eliminar el rol Soporte" })).toBeInTheDocument();
   });
@@ -408,9 +408,9 @@ describe("RolesPage", () => {
 
     // Es un enlace: buscarlo como botón pasaría siempre, con el permiso o sin él.
     expect(screen.queryByRole("link", { name: "Nuevo rol" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Editar el rol Soporte" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Editar el rol User" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Ver el rol Admin" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Editar el rol Soporte" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Editar el rol User" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Ver el rol Admin" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Eliminar el rol Soporte" })).not.toBeInTheDocument();
     // Sin ninguna acción, tampoco queda la columna vacía.
     expect(screen.queryByRole("columnheader", { name: "Acciones" })).not.toBeInTheDocument();
