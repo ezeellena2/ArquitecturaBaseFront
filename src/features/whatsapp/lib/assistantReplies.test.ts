@@ -48,6 +48,8 @@ describe("why the assistant handed off", () => {
     ["replyNotAllowed", null, "La respuesta no pasó los límites"],
     ["blockedTopic", null, "Le preguntaron por un tema que no responde"],
     ["unknown", null, "No encontró la respuesta en lo cargado"],
+    // AB-352: the person asked for someone without a case for it; «unknown» stays to read the history.
+    ["requested", null, "Pidió hablar con una persona"],
     ["button", "Hablar con alguien", "Tocó «Hablar con alguien»"],
     ["button", null, "Lo derivó el asistente"],
     // Task 8 of the documents: a linked account that can neither load nor build forms sent a document.
@@ -63,5 +65,6 @@ describe("why the assistant handed off", () => {
     expect(handoffReasonText(i18n.getFixedT("en", "whatsappAssistant") as TFunction<"whatsappAssistant">, "button", "Talk to someone")).toBe("They tapped «Talk to someone»");
     expect(handoffReasonText(i18n.getFixedT("en", "whatsappAssistant") as TFunction<"whatsappAssistant">, "documentNotAllowed", null)).toBe("The account can't load documents");
     expect(handoffReasonText(i18n.getFixedT("en", "whatsappAssistant") as TFunction<"whatsappAssistant">, "assistantFailed", null)).toBe("The assistant couldn't reply");
+    expect(handoffReasonText(i18n.getFixedT("en", "whatsappAssistant") as TFunction<"whatsappAssistant">, "requested", null)).toBe("Asked to talk to a person");
   });
 });

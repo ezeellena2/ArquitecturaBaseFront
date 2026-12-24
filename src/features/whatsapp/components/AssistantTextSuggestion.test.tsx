@@ -41,13 +41,13 @@ const card = async () => screen.findByRole("region", { name: "Sugerencia de resp
 const valueOf = (scope: HTMLElement, label: string) => within(scope).queryByText(label, { selector: "dt" })?.nextElementSibling ?? null;
 function held() { let release!: () => void; const answer = new Promise<void>(resolve => { release = resolve; }); return { answer, release: () => act(async () => release()) }; }
 
-// «Fallback» is a text without a case since «Cualquier otra cosa» was removed (2026-12-21): it shows no «Caso».
-it("shows the suggested text whole, without a case and with what it used, and no form to review", async () => {
+// NS1-A (2026-12-24): «Fallback» is a text without a case; the suggestion says that none matched.
+it("shows the suggested text whole, that no case matched and what it used, and no form to review", async () => {
   renderWithProviders(<Harness />);
   const suggestion = await card();
   expect(within(suggestion).getByText("El asistente sugiere responder")).toBeInTheDocument();
   expect(within(suggestion).getByText((_, node) => node?.tagName === "P" && node.textContent === text)).toBeInTheDocument();
-  expect(valueOf(suggestion, "Caso")).toBeNull();
+  expect(valueOf(suggestion, "Caso")).toHaveTextContent(/^Ninguno encajó$/);
   expect(suggestion).not.toHaveTextContent("Cualquier otra cosa");
   expect(within(valueOf(suggestion, "Usó") as HTMLElement).getAllByRole("listitem")).toHaveLength(2);
   expect(within(suggestion).queryByRole("button", { name: "Revisar y enviar" })).not.toBeInTheDocument();

@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { agentConfigurableActionKinds, type AgentAction, type AgentActionKind, type AgentButtonDestination, type AgentConfigurableActionKind, type AgentCulture, type AgentForm, type AgentInputType, type AgentTexts, type AssistantAgent, type AssistantAgentSaveRequest } from "../api/assistantAgent";
+import { agentConfigurableActionKinds, type AgentAction, type AgentActionKind, type AgentButtonDestination, type AgentConfigurableActionKind, type AgentCulture, type AgentForm, type AgentInputType, type AgentTestAction, type AgentTexts, type AssistantAgent, type AssistantAgentSaveRequest } from "../api/assistantAgent";
 
 // The editor of the screen «Asistente» (AS1-A): the draft of the four tabs, what Guardar sends, what changed, what is wrong and
 // where, and how a conflict keeps what was edited. Pure: identities, the time and the translations come as parameters.
@@ -317,6 +317,25 @@ export function describeAction(t: TFunction<"whatsappAssistant">, action: DraftA
   }
 }
 
+/** What names an action and its case; the suggestion for the operator has no kind. */
+interface CasedAction { kind?: AgentTestAction["kind"]; caseSource: AgentTestAction["caseSource"]; caseTitle: string | null; handoffReasonCode?: string | null }
+
+/**
+ * NS1-A (2026-12-24): the case an action followed, the same in Probar, in the chat and in the suggestion: without one («Fallback»)
+ * it says that none matched. A handoff without a case, or because the assistant could not reply (H5), has none to show (null): it
+ * already says its reason.
+ */
+export function actionCaseText(t: TFunction<"whatsappAssistant">, action: CasedAction): string | null {
+  const withoutCase = action.caseSource === "Fallback";
+  if (action.kind === "Handoff" && (withoutCase || action.handoffReasonCode === "assistantFailed")) return null;
+  return withoutCase ? t("test.noCase") : action.caseTitle?.trim() || "—";
+}
+
+/** The tag of an action: a reply without a case is just «Responder», since it follows no action chosen in Casos (NS1-A). */
+export function actionLabel(t: TFunction<"whatsappAssistant">, action: Pick<AgentTestAction, "kind" | "caseSource">): string {
+  return action.caseSource === "Fallback" && (action.kind === "DraftedReply" || action.kind === "ExactText") ? t("test.reply") : t(`actions.${action.kind}`);
+}
+
 /** Why a test or the chat hands off, from the code of the server: a case says its own reason as it is; a button, what was tapped (AS4). */
 export function handoffReasonText(t: TFunction<"whatsappAssistant">, code: string | null, reason: string | null): string {
   switch (code) {
@@ -327,6 +346,8 @@ export function handoffReasonText(t: TFunction<"whatsappAssistant">, code: strin
     case "dailyOfferLimit": return t("test.handoff.dailyOfferLimit");
     case "replyTooLong": case "replyNotAllowed": return t("test.handoff.limits");
     case "blockedTopic": return t("test.handoff.blockedTopic");
+    // AB-352: the person asked for someone, without a case for it. «unknown» is only read from the history: it no longer hands off.
+    case "requested": return t("test.handoff.requested");
     case "unknown": return t("test.handoff.unknown");
     // Task 8 of the documents: a linked account that can neither load nor build forms sent a document.
     case "documentNotAllowed": return t("test.handoff.documentNotAllowed");

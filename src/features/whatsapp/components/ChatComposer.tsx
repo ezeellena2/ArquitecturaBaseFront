@@ -16,6 +16,7 @@ import { Spinner } from "@/shared/ui/Spinner";
 import { Textarea } from "@/shared/ui/textarea";
 import { chatKey, findOutgoing, sendText, type Chat, type Outgoing } from "../api/chat";
 import { readResumeTemplate, sendResumeTemplate } from "../api/templates";
+import { actionCaseText } from "../lib/assistantAgentDraft";
 import { replyDisabledReason, replyWindowClosed } from "../lib/replyAvailability";
 import { ChatTemplatePreview } from "./ChatTemplatePreview";
 import { FormComposer } from "./FormComposer";
@@ -42,6 +43,7 @@ interface ChatComposerProps {
 }
 export function ChatComposer({ contact, actor, canSend, outgoing, draft, updateDraft, timeZone, formOpenRequest = 0, onFormAvailabilityChange, assistantContext, focusFallback }: ChatComposerProps) {
   const { t } = useTranslation("whatsapp");
+  const { t: agent } = useTranslation("whatsappAssistant");
   const client = useQueryClient();
   const reply = useRef<HTMLTextAreaElement>(null);
   const [fieldError, setFieldError] = useState<string>();
@@ -215,13 +217,13 @@ export function ChatComposer({ contact, actor, canSend, outgoing, draft, updateD
         <ChatIcon className="size-4 shrink-0" />
         {/* The content keeps a width of its own: where it does not fit next to the buttons, they go down, to the right. */}
         <div className="min-w-0 flex-1 basis-48"><p className="text-sm font-medium">{t("assistant.textSuggestion")}</p>
-          {/* The text as it would go out, whole in its box (LR1); the case (none for «Fallback», a reply without a case since
-              2026-12-21) and what it used, in two columns. */}
+          {/* The text as it would go out, whole in its box (LR1); the case («Ninguno encajó» without one, NS1-A) and what
+              it used, in two columns. */}
           <p className="mt-2 rounded-[var(--radius-control)] border border-[var(--color-border)]/50 bg-[var(--color-surface)] px-2.5 py-1.5 text-sm break-words whitespace-pre-wrap">{assistant.textProposal.text}</p>
-          {assistant.textProposal.caseSource !== "Fallback" || assistant.textProposal.used.length ? <div className="mt-1"><DataList items={[
-            ...(assistant.textProposal.caseSource === "Fallback" ? [] : [{ key: "case", label: t("assistantReply.case"), value: assistant.textProposal.caseTitle?.trim() || "—" }]),
+          <div className="mt-1"><DataList items={[
+            { key: "case", label: t("assistantReply.case"), value: actionCaseText(agent, assistant.textProposal) },
             ...(assistant.textProposal.used.length ? [{ key: "used", label: t("assistantReply.used"), value: <ul className="flex flex-col gap-1">{assistant.textProposal.used.map((item, index) => <li key={index}>{item}</li>)}</ul> }] : []),
-          ]} /></div> : null}
+          ]} /></div>
         </div>
         <div className="ml-auto flex flex-wrap justify-end gap-2"><DisabledReason reason={suggestionWait}><Button variant="outline" size="sm" pending={discarding} disabled={assistant.busy || assistant.waiting} onClick={() => void assistant.discard()}>{t(discarding ? "assistant.discarding" : "assistant.discard")}</Button></DisabledReason>
           <DisabledReason reason={drafting ? null : draftReason}><Button size="sm" pending={drafting} disabled={assistant.busy || Boolean(draftReason)} onClick={() => void assistant.toDraft(putDraft)}>{t(drafting ? "assistant.usingAsDraft" : "assistant.useAsDraft")}</Button></DisabledReason></div>

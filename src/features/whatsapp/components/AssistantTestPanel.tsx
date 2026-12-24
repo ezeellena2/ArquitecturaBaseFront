@@ -24,7 +24,7 @@ import { Surface } from "@/shared/ui/Surface";
 import { Textarea } from "@/shared/ui/textarea";
 import { assistantAgentKey, fetchAssistantTestRecipients, type AgentTestAction, type AgentTestRecipient } from "../api/assistantAgent";
 import { useAssistantAgentTests, type AgentTestRun } from "../hooks/useAssistantAgentTests";
-import { handoffReasonText, testMessages, testMessagesIssue } from "../lib/assistantAgentDraft";
+import { actionCaseText, actionLabel, handoffReasonText, testMessages, testMessagesIssue } from "../lib/assistantAgentDraft";
 import { AssistantActionTag } from "./AssistantActionTag";
 
 /** What the panel keeps while the page is open: the account and the messages, so testing again after saving does not start over. */
@@ -121,7 +121,8 @@ function TestAction({ action, time }: { action: AgentTestAction; time: { timesta
   const { t } = useTranslation("whatsappAssistant");
   // Without reading responses the server leaves out what the model wrote and what a form would fill (H4): it says why there.
   const hidden = !usePermissions().has("formrecords.read");
-  const label = action.kind === "SendForm" && action.form ? t("cases.sendNamed", { form: action.form.name }) : t("actions." + action.kind);
+  const label = action.kind === "SendForm" && action.form ? t("cases.sendNamed", { form: action.form.name }) : actionLabel(t, action);
+  const caseText = actionCaseText(t, action);
   const attachment = action.form ? <MessageCard icon={<FormIcon className="size-4" />} title={action.form.name} description={t("test.openForm")}>
     {action.form.fields.length ? <div className="border-t border-[var(--color-border)]"><DataList flush items={action.form.fields.map((field, index) => ({ key: String(index), label: field.label, value: field.value ?? "—" }))} /></div>
       : hidden ? <p className="border-t border-[var(--color-border)] px-3 py-2 text-sm text-[var(--color-content-muted)]">{t("test.recordsHidden")}</p> : null}
@@ -132,8 +133,7 @@ function TestAction({ action, time }: { action: AgentTestAction; time: { timesta
   return <div className="flex min-w-0 flex-col gap-2">
     <div><AssistantActionTag kind={action.kind} label={label} /></div>
     <DataList items={[
-      // «Fallback» is «without a case» since «Cualquier otra cosa» was removed (2026-12-21): the row does not show.
-      ...(action.caseSource === "Fallback" ? [] : [{ key: "case", label: t("test.case"), value: action.caseTitle || "—" }]),
+      ...(caseText ? [{ key: "case", label: t("test.case"), value: caseText }] : []),
       { key: "why", label: t("test.why"), value: action.reason || (hidden ? t("test.recordsHidden") : "—") },
       { key: "used", label: t("test.used"), value: action.used.length ? <ul className="flex flex-col gap-1">{action.used.map((item, index) => <li key={index}>{item}</li>)}</ul> : "—" },
     ]} />

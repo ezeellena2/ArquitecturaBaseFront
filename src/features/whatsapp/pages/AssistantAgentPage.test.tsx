@@ -402,8 +402,8 @@ describe("the screen «Asistente»", () => {
     expect(writes[0]!.cases[0]!.action).toEqual({ ...none, kind: "SendForm", formDefinitionId: part });
   });
 
-  // «Cualquier otra cosa» was removed on 2026-12-21, at the request of the owner: a message that fits no case gets no reply, and
-  // a question about data goes to the enabled query. Casos has no «Siempre al final» and Guardar sends no fallback.
+  // «Cualquier otra cosa» was removed on 2026-12-21, at the request of the owner; a message that fits no case is answered
+  // with what the assistant can do (CO4-B). Casos has no «Siempre al final» and Guardar sends no fallback.
   it("shows no «Siempre al final» and saves the cases without a fallback", async () => {
     await open();
     expect(screen.queryByText("Siempre al final")).not.toBeInTheDocument();
@@ -415,6 +415,18 @@ describe("the screen «Asistente»", () => {
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]!.cases[2]!.isActive).toBe(true);
     expect(writes[0]).not.toHaveProperty("fallback");
+  });
+
+  // CO4-B: without a case it answers what it can, and it hands off only when asked or when a case or a topic says so.
+  it("explains in the help of Casos and Límites that it answers without a case and that it says so when it does not know", async () => {
+    await open();
+    const cases = screen.getByRole("button", { name: "Más información sobre Casos" });
+    expect(cases).toHaveAccessibleDescription(expect.stringContaining("Si no encaja ninguno, responde"));
+    expect(cases).not.toHaveAccessibleDescription(expect.stringContaining("no responde"));
+    await userEvent.click(screen.getByRole("tab", { name: "Límites" }));
+    const limits = screen.getByRole("button", { name: "Más información sobre Límites" });
+    expect(limits).toHaveAccessibleDescription(expect.stringContaining("si no sabe, lo dice"));
+    expect(limits).not.toHaveAccessibleDescription(expect.stringContaining("deriva"));
   });
 
   // «Qué hacer» goes in the only piece to choose (2026-11-22): the help of each action is the grey line under its name, and
@@ -672,9 +684,12 @@ describe("Probar", () => {
     expect(await within(test).findByText("Acciones, en orden (2)", undefined, { timeout: 4000 })).toBeInTheDocument();
     expect(reads).toBe(2);
     expect(started).toHaveLength(1);
-    // A reply without a case («Fallback», since «Cualquier otra cosa» was removed) has no «Caso»; one of a form says it.
+    // NS1-A (2026-12-24): a reply without a case («Fallback») says «Responder» and that none matched; one of a form says its case.
     const terms = within(test).getAllByRole("term").map(term => term.textContent);
-    expect(terms.slice(0, 5)).toEqual(["Por qué", "Usó", "Caso", "Por qué", "Usó"]);
+    expect(terms.slice(0, 6)).toEqual(["Caso", "Por qué", "Usó", "Caso", "Por qué", "Usó"]);
+    expect(within(test).getAllByText("Caso", { selector: "dt" }).map(term => term.nextElementSibling?.textContent)).toEqual(["Ninguno encajó", "Registrar visita"]);
+    expect(within(test).getByText("Responder")).toBeInTheDocument();
+    expect(within(test).queryByText("Responder con la información del negocio")).not.toBeInTheDocument();
     expect(within(test).queryByText("Cualquier otra cosa")).not.toBeInTheDocument();
     expect(within(test).getByText("¡Hola! Ya te paso el formulario.")).toBeInTheDocument();
     expect(within(test).getByText("Mandar Registrar visita")).toBeInTheDocument();
@@ -732,6 +747,33 @@ describe("Probar", () => {
     expect(await within(test).findByText("Necesita una persona")).toBeInTheDocument();
     expect(within(test).getByText("Llegó al tope de respuestas del día")).toBeInTheDocument();
     expect(within(test).getByText("Te paso con una persona.")).toBeInTheDocument();
+  });
+
+  // NS1-A (2026-12-24): only what goes without a case changes, and a handoff without one says its reason instead of «Caso».
+  it("says that no case matched for a fixed text and for no reply, and leaves «Caso» out of a handoff without a case", async () => {
+    const none = { caseSource: "Fallback", caseTitle: null, used: [], text: null, buttons: null, form: null, handoffReasonCode: null, handoffReason: null };
+    server.use(http.get("/api/whatsapp/assistant-agent/test-recipients", () => HttpResponse.json({ items: [{ contactId: juan, name: "Juan Gómez", email: null }] })),
+      http.post("/api/whatsapp/assistant-agent/tests", async ({ request }) =>
+        HttpResponse.json({ requestId: (await request.json() as { requestId: string }).requestId, state: "pending" }, { status: 202 })),
+      http.get("/api/whatsapp/assistant-agent/tests/:id", ({ params }) => HttpResponse.json({ requestId: params.id, state: "completed", failureCode: null, actions: [
+        { ...none, kind: "ExactText", reason: "Pregunta por el partido.", text: "No sé contestarte sobre eso." },
+        { ...none, kind: "NoReply", reason: "Agradece." },
+        { ...none, kind: "Handoff", reason: "Pide una persona.", text: "Te paso con una persona.", handoffReasonCode: "requested" }] })));
+    await open();
+    await userEvent.click(within(header()).getByRole("button", { name: "Probar" }));
+    const panel = await screen.findByRole("dialog", { name: "Probar el asistente" });
+    await chooseRecipient(panel);
+    await userEvent.click(within(panel).getByRole("textbox", { name: "Mensajes" }));
+    await userEvent.paste("¿Quién ganó?");
+    await userEvent.click(within(panel).getByRole("button", { name: "Probar" }));
+    const test = await within(panel).findByRole("article", { name: "Prueba como Juan Gómez" });
+    expect(await within(test).findByText("Pidió hablar con una persona")).toBeInTheDocument();
+    expect(within(test).getAllByRole("term").map(term => term.textContent)).toEqual(["Caso", "Por qué", "Usó", "Caso", "Por qué", "Usó", "Por qué", "Usó"]);
+    expect(within(test).getAllByText("Ninguno encajó")).toHaveLength(2);
+    expect(within(test).getByText("Responder")).toBeInTheDocument();
+    expect(within(test).queryByText("Responder con un texto exacto")).not.toBeInTheDocument();
+    expect(within(test).getByText("No responder")).toBeInTheDocument();
+    expect(within(test).getByText("Derivar a una persona")).toBeInTheDocument();
   });
 
   it("turns Probar off with its reason when the AI is not available", async () => {

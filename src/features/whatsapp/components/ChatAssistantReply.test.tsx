@@ -42,12 +42,13 @@ it("keeps explanations closed until requested and toggles only the selected answ
   expect(screen.queryByText(reply.reason)).not.toBeInTheDocument();
 });
 
-// «Fallback» is a reply without a case since «Cualquier otra cosa» was removed (2026-12-21): its why has no «Caso».
-it("says under a drafted answer without a case the action, why and what it used, in two columns, without «Caso»", async () => {
+// NS1-A (2026-12-24): «Fallback» is a reply without a case; its why says that none matched.
+it("says under a drafted answer without a case «Responder», that no case matched, why and what it used, in two columns", async () => {
   await show([sent("drafted", "Sí: al interior enviamos por transporte.", reply)]);
   const card = await openWhy("Sí: al interior enviamos por transporte.");
-  expect(within(card).getByText("Responder con la información del negocio")).toBeInTheDocument();
-  expect(valueOf(card, "Caso")).toBeNull();
+  expect(within(card).getByText("Responder")).toBeInTheDocument();
+  expect(within(card).queryByText("Responder con la información del negocio")).not.toBeInTheDocument();
+  expect(valueOf(card, "Caso")).toHaveTextContent(/^Ninguno encajó$/);
   expect(card).not.toHaveTextContent("Cualquier otra cosa");
   expect(valueOf(card, "Por qué")).toHaveTextContent(/^Pregunta por envíos: no encaja en ningún caso propio\.$/);
   expect(within(valueOf(card, "Usó") as HTMLElement).getAllByRole("listitem").map(item => item.textContent)).toEqual(["La pregunta frecuente «¿Hacen envíos o entregas?»", "La zona de entrega"]);
@@ -109,6 +110,18 @@ it("draws what the assistant decided without a message as lines of the history, 
   // In order: the chain, its line, the question of Saturday and its line.
   const order = [screen.getByText("Reenviá esta cadena a 10 contactos."), screen.getByText("Sin respuesta del asistente"), screen.getByText("¿Y los sábados?"), screen.getByText("El asistente derivó la conversación")];
   for (let index = 1; index < order.length; index++) expect(order[index - 1].compareDocumentPosition(order[index])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});
+it("says that no case matched in the line of a message without a reply", async () => {
+  await show([], [], [{ id: "019abcde-1000-7000-8000-000000000004", atUtc: "2026-11-11T13:30:00Z", reply: { ...reply, kind: "NoReply", reason: "Agradece.", used: [] } }]);
+  const line = within(screen.getByLabelText("Historial de mensajes")).getByText("Sin respuesta del asistente").parentElement!;
+  expect(valueOf(line, "Caso")).toHaveTextContent(/^Ninguno encajó$/);
+  expect(valueOf(line, "Por qué")).toHaveTextContent(/^Agradece\.$/);
+});
+it("keeps the action and the case of a drafted answer that followed one", async () => {
+  await show([sent("own", "Atendemos de 8 a 17.", { ...reply, caseSource: "Own", caseTitle: "Pregunta el horario." })]);
+  const card = await openWhy("Atendemos de 8 a 17.");
+  expect(within(card).getByText("Responder con la información del negocio")).toBeInTheDocument();
+  expect(valueOf(card, "Caso")).toHaveTextContent(/^Pregunta el horario\.$/);
 });
 // H5: a handoff because the assistant could not reply followed no case: the line says only the mark and why.
 it("draws a handoff because the assistant could not reply without a case", async () => {

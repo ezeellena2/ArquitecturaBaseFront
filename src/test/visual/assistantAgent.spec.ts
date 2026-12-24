@@ -6,11 +6,11 @@ import { expect, test, type Page } from "@playwright/test";
 const words = {
   es: { loadCap: /Tope de una carga conversando/, title: "Agente principal", cases: "Casos", profile: "Perfil", limits: "Límites", knowledge: "Conocimiento", add: "Nuevo caso", newEditor: "Nuevo caso",
     whatToDo: "Qué hacer", askSupport: "Pedir al soporte", supportCases: "De Soporte · 1", supportLock: "Viene con Soporte", edit: "Editar el caso 3", editor: "Caso 3", done: "Listo",
-    test: "Probar", panel: "Probar el asistente", recipient: "Como si escribiera", messages: "Mensajes", actions: "Acciones, en orden (3)", notice: "El agente principal todavía no tiene perfil.",
+    test: "Probar", panel: "Probar el asistente", recipient: "Como si escribiera", messages: "Mensajes", actions: "Acciones, en orden (3)", noCase: "Ninguno encajó", replied: "Responder", notice: "El agente principal todavía no tiene perfil.",
     save: "Guardar", discard: "Descartar", tabs: "Partes del agente principal", menu: "Menú de Ana Pérez" },
   en: { loadCap: /Limit of a conversational entry/, title: "Main agent", cases: "Cases", profile: "Profile", limits: "Limits", knowledge: "Knowledge", add: "New case", newEditor: "New case",
     whatToDo: "What to do", askSupport: "Ask support", supportCases: "From Support · 1", supportLock: "Comes with Support", edit: "Edit case 3", editor: "Case 3", done: "Done",
-    test: "Test", panel: "Test the assistant", recipient: "As if written by", messages: "Messages", actions: "Actions, in order (3)", notice: "The main agent doesn't have a profile yet.",
+    test: "Test", panel: "Test the assistant", recipient: "As if written by", messages: "Messages", actions: "Actions, in order (3)", noCase: "None matched", replied: "Reply", notice: "The main agent doesn't have a profile yet.",
     save: "Save", discard: "Discard", tabs: "Parts of the main agent", menu: "Ana Pérez's menu" },
 } as const;
 
@@ -126,6 +126,9 @@ for (const language of ["es", "en"] as const) {
       await panel.getByRole("textbox", { name: text.messages }).fill(language === "es" ? "Hola\nEstoy en la sucursal Centro\nSe rompió la heladera y necesito un repuesto" : "Hi\nI'm at the Centro branch\nThe fridge broke and I need a part");
       await panel.getByRole("button", { name: text.test, exact: true }).click();
       await expect(panel.getByText(text.actions, { exact: true })).toBeVisible();
+      // NS1-A: the greeting followed no case; its row says so and its tag, only that it replies.
+      await expect(panel.getByText(text.noCase, { exact: true })).toHaveCount(1);
+      await expect(panel.getByText(text.replied, { exact: true })).toHaveCount(1);
       expect(await fitsWidth(page)).toBe(true);
       await expect(page).toHaveScreenshot(`assistant-agent-test-${language}-${width}.png`, { fullPage: true });
     });
