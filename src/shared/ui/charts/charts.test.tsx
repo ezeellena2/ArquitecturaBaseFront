@@ -1,9 +1,12 @@
 import { screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/utils/renderWithProviders";
 import { BarChart, type BarChartBucket } from "./BarChart";
 import { BarList, type BarListItem } from "./BarList";
+import { ChartLegend } from "./ChartLegend";
 import { ChartRefreshing } from "./ChartRefreshing";
+import { ChartSkeleton } from "./ChartSkeleton";
 import { StatCard } from "./StatCard";
 
 // DOC7-A: the pieces of a chart; their owner formats every value and date and names them.
@@ -38,6 +41,75 @@ describe("StatCard", () => {
     rerender(<StatCard flush label="WhatsApp" value="USD 12,90" />);
     expect(container.querySelector("[data-slot=stat-card]")).toHaveAttribute("data-flush");
   });
+});
+
+// RS1-A (2026-12-24): what a report shows is touched to filter by it, and touched again to let it go.
+describe("touching to filter", () => {
+  it("a number is a button that says it whole and whether it is chosen", async () => {
+    const onToggle = vi.fn();
+    const { rerender } = renderWithProviders(<StatCard label="Vencido" value="$ 824.988" detail="4 facturas" onToggle={onToggle} />);
+    await userEvent.click(screen.getByRole("button", { name: "Vencido $ 824.988 4 facturas", pressed: false }));
+    expect(onToggle).toHaveBeenCalledOnce();
+    rerender(<StatCard label="Vencido" value="$ 824.988" detail="4 facturas" onToggle={onToggle} chosen />);
+    expect(screen.getByRole("button", { pressed: true })).toBeVisible();
+    rerender(<StatCard label="Vencido" value="$ 824.988" detail="4 facturas" />);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("each bar of a chart is a button with its period and its value, without the ones that have nothing", async () => {
+    const onToggle = vi.fn();
+    const chart = (chosen: string[]) => <BarChart label="Ventas por día" buckets={buckets} periodHeader="Día" valueHeader="Cantidad" empty="Sin datos" onToggle={onToggle} chosen={chosen} />;
+    const { rerender } = renderWithProviders(chart([]));
+    const list = screen.getByRole("list", { name: "Ventas por día" });
+    expect(within(list).getAllByRole("button").map(button => [button.getAttribute("aria-label"), button.hasAttribute("disabled")])).toEqual([["01/10/2026: 7", false], ["02/10/2026: 0", true], ["03/10/2026: —", true], ["04/10/2026: 10", false]]);
+    await userEvent.click(within(list).getByRole("button", { name: "04/10/2026: 10" }));
+    expect(onToggle).toHaveBeenCalledWith("2026-10-04");
+    expect(list.querySelector("[data-dimmed]")).toBeNull();
+
+    // The chosen one stays whole and the others, in sight and dimmed; one that was left with nothing can still be let go.
+    rerender(chart(["2026-10-04", "2026-10-02"]));
+    expect(within(list).getAllByRole("button", { pressed: true }).map(button => button.getAttribute("aria-label"))).toEqual(["02/10/2026: 0", "04/10/2026: 10"]);
+    expect(within(list).getByRole("button", { name: "02/10/2026: 0" })).toBeEnabled();
+    expect([...list.querySelectorAll("[data-dimmed]")].map(bar => bar.closest("li"))).toEqual([within(list).getAllByRole("listitem")[0]]);
+  });
+
+  it("each option of a distribution is a button, except what is left", async () => {
+    const onToggle = vi.fn();
+    renderWithProviders(<BarList label="Por banco" items={items} labelHeader="Opción" valueHeader="Cantidad" shareHeader="%" empty="Sin datos" onToggle={onToggle} chosen={["galicia"]} />);
+    const [bank, others] = within(screen.getByRole("list", { name: "Por banco" })).getAllByRole("listitem");
+    await userEvent.click(within(bank!).getByRole("button", { name: /^Banco Galicia 38\s?· 31%$/, pressed: true }));
+    expect(onToggle).toHaveBeenCalledWith("galicia");
+    expect(within(others!).queryByRole("button")).not.toBeInTheDocument();
+    expect([bank!.querySelector("[data-dimmed]"), others!.querySelector("[data-dimmed]")]).toEqual([null, expect.anything()]);
+  });
+});
+
+describe("what stands out", () => {
+  it("is a part of the bar, from where it starts, that the reader also says", () => {
+    renderWithProviders(<>
+      <BarChart label="Por mes" periodHeader="Mes" valueHeader="Valor" empty="Sin datos" buckets={[{ ...buckets[0]!, marked: 7 }, { ...buckets[3]!, marked: 4 }]} />
+      <BarList label="Por cliente" labelHeader="Opción" valueHeader="Cantidad" shareHeader="%" empty="Sin datos" items={[{ ...items[0]!, marked: { value: 19, text: "vencido 19" } }, items[1]!]} />
+    </>);
+    const [whole, part] = within(screen.getByRole("list", { name: "Por mes" })).getAllByRole("listitem");
+    expect([whole, part].map(bucket => bucket!.querySelector<HTMLElement>("[data-marked]")!.style.height)).toEqual(["100%", "40%"]);
+    const [customer, others] = within(screen.getByRole("list", { name: "Por cliente" })).getAllByRole("listitem");
+    expect(customer!.querySelector<HTMLElement>("[data-marked]")!.style.width).toBe("50%");
+    expect(customer).toHaveTextContent("Banco Galicia38 · 31%, vencido 19");
+    expect(others!.querySelector("[data-marked]")).toBeNull();
+  });
+
+  it("has a legend with the name of each part", () => {
+    renderWithProviders(<ChartLegend marked="Vencido" rest="Al día" />);
+    expect(screen.getByText("Vencido").parentElement).toHaveTextContent("VencidoAl día");
+  });
+});
+
+it("keeps the place of a chart while it arrives, without saying anything", () => {
+  const { container, rerender } = renderWithProviders(<ChartSkeleton byPeriod />);
+  expect(container.querySelectorAll("[data-slot=skeleton]").length).toBeGreaterThan(3);
+  rerender(<ChartSkeleton />);
+  expect(container.querySelectorAll("[data-slot=skeleton]").length).toBeGreaterThan(6);
+  expect(container.querySelector("[data-slot=skeleton]")!.closest("[aria-hidden=true]")).toHaveTextContent("");
 });
 
 describe("BarChart", () => {
@@ -109,6 +181,8 @@ describe("ChartRefreshing", () => {
     const { rerender } = renderWithProviders(<ChartRefreshing active><button type="button">Agregar gráfico</button></ChartRefreshing>);
     expect(screen.getByText("Agregar gráfico").closest("[aria-busy]")).toHaveAttribute("aria-busy", "true");
     expect(screen.getByText("Agregar gráfico").parentElement).toHaveAttribute("inert");
+    rerender(<ChartRefreshing active reachable><button type="button">Agregar gráfico</button></ChartRefreshing>);
+    expect(screen.getByRole("button", { name: "Agregar gráfico" }).parentElement).not.toHaveAttribute("inert");
     rerender(<ChartRefreshing active={false}><button type="button">Agregar gráfico</button></ChartRefreshing>);
     expect(screen.getByRole("button", { name: "Agregar gráfico" }).parentElement).not.toHaveAttribute("inert");
   });

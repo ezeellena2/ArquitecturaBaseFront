@@ -221,6 +221,13 @@
   to { transform: translateX(300%); }
 }
 
+/* RS1-A: lo que resalta de una barra, como lo vencido, va en rojo y rayado. El rojo y el verde solos se confunden sin ver bien los
+   colores, y en una impresión en blanco y negro. */
+@utility bg-chart-marked {
+  background-color: var(--chart-4);
+  background-image: repeating-linear-gradient(135deg, transparent 0 3px, rgb(255 255 255 / 0.5) 3px 4.5px);
+}
+
 @layer components {
   /* Solo el cuerpo alterna filas; bandas, hover y selección mantienen prioridad. */
   [data-slot="table-body"] > :where([data-slot="table-row"]) {

@@ -73,6 +73,18 @@ for (const lang of ["es", "en"] as const) for (const width of [1440, 390, 320]) 
     if (width === 1440) expect(track.x).toBeGreaterThan(name.x + name.width);
     else expect(track.y).toBeGreaterThan(name.y);
 
+    // The ones that are touched to filter (RS1-A): a chosen one stays whole and the others, dimmed; what stands out has its stripes.
+    const due = page.getByRole("list", { name: es ? "Por mes de vencimiento" : "By due month", exact: true });
+    await expect(due.getByRole("button", { pressed: true })).toHaveCount(1);
+    await expect(due.locator("[data-dimmed]")).toHaveCount(6);
+    await expect(due.locator("[data-marked]")).toHaveCSS("background-image", /repeating-linear-gradient/);
+    await due.getByRole("button", { name: es ? "Sin fecha: 120" : "No date: 120" }).click();
+    await expect(page.getByRole("button", { name: es ? /^Sin fecha 120/ : /^No date 120/, pressed: true })).toBeVisible();
+    await expect(due.getByRole("button", { name: "12/2026: 0" })).toBeDisabled();
+    await expectNoSideScroll(due);
+    await page.getByRole("region", { name: es ? "Por cliente" : "By customer", exact: true }).screenshot({ path: `test-results/charts/customers-${lang}-${width}.png` });
+    await page.getByRole("region", { name: es ? "Por mes de vencimiento" : "By due month", exact: true }).screenshot({ path: `test-results/charts/due-${lang}-${width}.png` });
+
     // The tables: one datum per column, the numbers to the right, a line between columns.
     const weekly = page.getByRole("region", { name: es ? "Total de Monto (pesos), por semana · como tabla" : "Total of Amount (pesos), by week · as a table", exact: true });
     await expectColumnLines(weekly.locator("table"));
