@@ -11,7 +11,9 @@ import failedStatusFixture from "@/test/fixtures/forms-http/failed/status-en.jso
 import publishedListFixture from "@/test/fixtures/forms-http/published/list-es.json";
 import draftListFixture from "@/test/fixtures/forms-http/published/draft-list.json";
 import failedDetailFixture from "@/test/fixtures/forms-http/failed/detail-es.json";
-import { readFormDetail, readFormPage, readFormPublicationReceipt, readFormPublicationStatus, readFormPublicationCheck } from "./response";
+import { readFolder, readFolderDeletion, readFolderForms, readFolderTree, readFormMenu, readItemFolders } from "./folders";
+import { readSuggestionOptions } from "./suggestions";
+import { readFormCommit, readFormDetail, readFormPage, readFormPublicationReceipt, readFormPublicationStatus, readFormPublicationCheck } from "./response";
 
 import firstCheckFixture from "@/test/fixtures/forms-http/published/check-unavailable.json";
 import nextCheckFixture from "@/test/fixtures/forms-http/published/check-next-unavailable.json";
@@ -55,8 +57,8 @@ describe("Actual backend HTTP contract", () => {
   });
 });
 
-// app-only, document-reading, folders, library and location-contact arrived with the 2026-11-17 export, still without a reader; the
-// folder forms (before and after saving them) and the menu of a manager, with the 2026-11-24 export, also without one.
+// document-reading, library and location-contact arrived with the 2026-11-17 export, still without a reader here; app-only and
+// folders are read below (AB-69).
 it("verifies all ninety-six exact form captures from the common final run", () => {
  const provenance=httpCohort("forms").verify();
  expect(provenance.sources.some(source=>source.path.endsWith("FormHttpContractFixturesTests.cs"))).toBe(true);
@@ -93,4 +95,45 @@ for (const original of ["es", "en"] as const) it("reads sealed language addition
     versionIds.push(active.versionId);
   }
   expect(new Set(versionIds).size).toBe(3);
+});
+
+it("reads a form completed only in the app, published as soon as it is accepted, from actual HTTP", () => {
+  const cohort = httpCohort("forms");
+  const created = readFormCommit(cohort.json("app-only/created.json"));
+  expect(created.definition.draft.appOnly).toBe(true);
+  const { id, revision } = created.definition;
+  const detail = readFormDetail(cohort.json("app-only/detail-es.json"));
+  const active = detail.publication.activeVersion!;
+  expect(detail.definition.id).toBe(id);
+  expect(detail.definition.draft.appOnly).toBe(true);
+  expect(active.appOnly).toBe(true);
+  expect(detail.lifecycle.publishedOnlyInApp).toBe(true);
+  const { requestId } = cohort.json("app-only/accepted.json") as { requestId: string };
+  const receipt = readFormPublicationReceipt(cohort.json("app-only/accepted.json"), id, requestId, revision);
+  const status = readFormPublicationStatus(cohort.json("app-only/status-es.json"), id, requestId);
+  expect(receipt).toMatchObject({ state: "Published", versionId: active.versionId });
+  expect(status).toMatchObject({ state: "Published", versionId: active.versionId, issues: [] });
+  expect(readFormPage(cohort.json("app-only/list-es.json")).items.find(item => item.id === id)).toMatchObject({ displayState: "Published", appOnly: true });
+  expect(readSuggestionOptions(cohort.json("app-only/suggestion-options-es.json")).destinations.length).toBeGreaterThan(0);
+});
+
+it("reads the folder tree, the menu and the forms of a folder from actual HTTP", () => {
+  const cohort = httpCohort("forms");
+  const tree = readFolderTree(cohort.json("folders/tree-designs-es.json"));
+  expect(tree.canManage).toBe(true);
+  expect(tree.folders.some(folder => folder.parentId !== null)).toBe(true);
+  expect(readFolder(cohort.json("folders/created.json"))).toMatchObject({ parentId: null, revision: 1 });
+  expect(readFolderDeletion(cohort.json("folders/deletion.json"))).toEqual({ revision: 1, subfolderCount: 1, formCount: 2, catalogCount: 1 });
+  expect(readItemFolders(cohort.json("folders/item-folders.json"))).toEqual({ folderIds: [] });
+  const [before, saved] = ["forms", "forms-saved"].map(name => readFolderForms(cohort.json("folders/" + name + ".json")).formIds);
+  expect(saved).toHaveLength(3);
+  expect(saved).not.toEqual(before);
+  // Whoever only completes forms gets neither empty folders nor catalogs; whoever administers them gets both.
+  const reader = readFormMenu(cohort.json("folders/menu-es.json"));
+  const manager = readFormMenu(cohort.json("folders/menu-manager-es.json"));
+  expect(reader.canManage).toBe(false);
+  expect(reader.menus.some(menu => menu.groups.length > 0)).toBe(true);
+  expect(manager.canManage).toBe(true);
+  expect(manager.menus.some(menu => menu.forms.length === 0 && menu.groups.length === 0)).toBe(true);
+  expect(manager.menus.some(menu => menu.catalogCount > 0)).toBe(true);
 });
