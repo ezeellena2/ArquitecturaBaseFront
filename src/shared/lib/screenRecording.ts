@@ -216,12 +216,6 @@ export function resetScreenRecording(): void {
   emit();
 }
 
-/// Test-only helper for visual scenes of SO31-A to display a deterministic clock on the global recording bar.
-export function setScreenRecordingPreview(active: ActiveScreenRecording | null): void {
-  snapshot = active ? { active, pendingNavigation: null } : emptySnapshot;
-  emit();
-}
-
 export function useScreenRecording(): ScreenRecordingSnapshot {
   return useSyncExternalStore(
     listener => {

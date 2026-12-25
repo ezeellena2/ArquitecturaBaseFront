@@ -120,19 +120,6 @@ function TableCell({ className, numeric = false, ...props }: React.ComponentProp
   )
 }
 
-function TableCaption({
-  className,
-  ...props
-}: React.ComponentProps<"caption">) {
-  return (
-    <caption
-      data-slot="table-caption"
-      className={cn("mt-4 text-sm text-muted-foreground", className)}
-      {...props}
-    />
-  )
-}
-
 function TableRowHeader({ className, ...props }: Omit<React.ComponentProps<"th">, "scope">) {
   return <th {...props} scope="row" data-slot="table-row-header" className={cn("px-4 py-1.5 text-left align-middle text-sm font-normal", className)} />
 }
@@ -145,6 +132,5 @@ export {
   TableHead,
   TableRow,
   TableCell,
-  TableCaption,
   TableRowHeader,
 }

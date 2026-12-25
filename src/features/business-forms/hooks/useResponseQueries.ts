@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import {
   keepPreviousData,
   useQuery,
@@ -202,18 +202,4 @@ export function useResponseFacet(
     if (paused) setPaused(false);
     else void query.refetch();
   } };
-}
-
-export function useResponseCount(id: string, filter: ResponseQuery | null) {
-  const scope = useResponseScope();
-  const cooldown = useCountdown(0);
-  const [paused, setPaused] = useState(false);
-  const query = useQuery({ queryKey: ["form-responses", scope.owner, "count", id, filter], enabled: scope.allowed && !!filter && !paused,
-    queryFn: async ({ signal }) => { try { return (await fetchResponseSheet(id, { ...filter!, page: 1, pageSize: 1 }, signal)).records.totalCount; } catch (error) {
-      if (error instanceof ApiError && error.status === 429) { setPaused(true); cooldown.restart(error.retryAfterSeconds ?? 60); } throw error;
-    } }, gcTime: 0, meta: { errorOwner: "local" } });
-  const { refetch } = query;
-  const { isRunning } = cooldown;
-  const retry = useCallback(() => { if (isRunning) return; if (paused) setPaused(false); else void refetch(); }, [isRunning, paused, refetch]);
-  return { ...query, cooldown, retry, isCountPaused: paused };
 }
