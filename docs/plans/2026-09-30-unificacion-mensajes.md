@@ -1,6 +1,6 @@
 # Unificación de mensajes del front
 
-Fecha: **2026-09-30**. Estado: **adopción transversal del emisor implementada; revisión de recuperaciones específicas pendiente**.
+Fecha: **2026-09-30**. Estado: **adopción transversal del emisor implementada; la revisión de recuperaciones específicas se descartó el 2026-12-25 (AB-84)**. Falta retirarlo con la auditoría documental.
 
 Al 2026-11-18: el emisor, el clasificador, la fábrica de consultas y el límite de imports están hechos (sólo
 `shared/ui/notifications.ts` y `shared/ui/sonner.tsx` importan Sonner: `src/test/architecture/designArchitecture.test.ts`).
