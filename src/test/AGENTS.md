@@ -5,7 +5,7 @@
 ## Al modificar
 
 - Esta guía tiene las reglas del arnés; las cohortes HTTP de cada familia y la corrida conjunta están en el [detalle del arnés](../../docs/guides/arnes-de-pruebas.md). Si cambia una cohorte, se actualiza ahí en el mismo cambio.
-- Reutilizá `renderWithProviders` o `renderRouteWithProviders`; cada render aísla su QueryClient y no reintenta.
+- Reutilizá `renderWithProviders` o `renderRouteWithProviders`; `renderWithProviders` aísla su QueryClient y no reintenta; `renderRouteWithProviders` y `renderInRouterWithProviders` usan el de la app, así que el test lo vacía con `queryClient.clear()`.
 - Simulá HTTP con MSW y conservá formas de respuestas del backend. Los handlers de un escenario se restauran.
 - Las cohortes que exporta el backend viven en `fixtures/*-http`, una carpeta por familia, con su procedencia y SHA256 ([las familias](../../docs/guides/arnes-de-pruebas.md#cohortes-por-familia)); `httpCohort` las lee intactas y la variable de entrada de cada familia apunta a una salida nueva del productor. No serializar DTOs a mano como prueba de contrato real; los dobles complementan comportamiento y no acreditan Meta.
 - Consultá por rol, texto accesible y comportamiento. Para páginas lazy esperá `findBy` o `waitFor`.
