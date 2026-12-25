@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { beginDraftSave, changeDraft, openDraftSession } from "../draftSession";
 import { configureHttpClient, resetHttpClient } from "@/shared/api/httpClient";
-import { acceptFormPublication, checkFormPublication, createFormDraft, fetchFormDefinition, fetchFormDefinitions, fetchFormFacets, recoverFormDraft, updateFormDraft } from "./forms";
+import { acceptFormPublication, checkFormPublication, createFormDraft, fetchFormDefinition, fetchFormDefinitions, recoverFormDraft, updateFormDraft } from "./forms";
 import { readFormDetail } from "./response";
 
 const id = "01990000-0000-7000-8000-000000000001";
@@ -96,15 +96,13 @@ describe("form draft HTTP contract", () => {
     await expect(createFormDraft(body)).rejects.toThrow("Unsupported form response.");
   });
 
-  it("encodes list filters/sort/paging and consumes the direct page and facets", async () => {
+  it("encodes list filters/sort/paging and consumes the direct page", async () => {
     const urls: URL[] = [];
     const page = { items: [], page: 3, pageSize: 50, totalCount: 110, totalPages: 3, hasPrevious: true, hasNext: false };
-    server.use(http.get("/api/forms/definitions", ({ request }) => { urls.push(new URL(request.url)); return HttpResponse.json(page); }),
-      http.get("/api/forms/definitions/facets", ({ request }) => { urls.push(new URL(request.url)); return HttpResponse.json({ active: 110, published: 0, drafts: 110, deactivated: 0 }); }));
+    server.use(http.get("/api/forms/definitions", ({ request }) => { urls.push(new URL(request.url)); return HttpResponse.json(page); }));
     const query = { page: 3, pageSize: 50, search: "A&B", sort: "-lastChangedAtUtc" as const, publicationFilter: "Drafts" as const };
     expect(await fetchFormDefinitions(query)).toEqual(page);
-    expect(await fetchFormFacets(query)).toEqual({ active: 110, published: 0, drafts: 110, deactivated: 0 });
-    expect(urls.map(url => Object.fromEntries(url.searchParams))).toEqual([{ ...query, page: "3", pageSize: "50" }, { search: query.search }]);
+    expect(urls.map(url => Object.fromEntries(url.searchParams))).toEqual([{ ...query, page: "3", pageSize: "50" }]);
   });
 
   it("recovers using the owned constructed path and keeps the original result revision", async () => {

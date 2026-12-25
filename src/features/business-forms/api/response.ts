@@ -150,7 +150,6 @@ const row = z.strictObject({ id: guid, name: nameText, prefix: z.string(), quest
 const checkedRow = row.refine(value => Object.values(value.name).some(name => !!name.trim()));
 const page = z.strictObject({ items: z.array(checkedRow), page: z.number().int().min(1), pageSize: z.number().int().min(1).max(100), totalCount: z.number().int().min(0),
   totalPages: z.number().int().min(0), hasPrevious: z.boolean(), hasNext: z.boolean(), deactivatedPendingCount: z.number().int().nonnegative().optional() });
-const facets = z.strictObject({ active: z.number().int().min(0), published: z.number().int().min(0), drafts: z.number().int().min(0), deactivated: z.number().int().min(0) });
 
 export class UnsupportedFormResponse extends Error {
   constructor() { super("Unsupported form response."); this.name = "UnsupportedFormResponse"; }
@@ -188,7 +187,6 @@ export function readFormDetail(value: unknown) {
 export function readFormCommit(value: unknown): FormDraftSaveResult { return adaptCommit(read(commit, value)); }
 export function readFormRecovery(value: unknown) { const data = read(recovered, value); return { ...data, result: adaptCommit(data.result) }; }
 export const readFormPage = (value: unknown): PagedResult<z.infer<typeof row>> & { readonly deactivatedPendingCount?: number } => read(page, value);
-export const readFormFacets = (value: unknown) => read(facets, value);
 export type FormDetail = ReturnType<typeof readFormDetail>;
 export type FormPublicationProjection = FormDetail["publication"];
 export type FormRecovery = ReturnType<typeof readFormRecovery>;

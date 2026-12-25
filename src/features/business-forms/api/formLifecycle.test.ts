@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fixtureDefinition, wireDefinition } from "@/test/visual/formFixtures";
-import { readFormDetail, readFormFacets, readFormPage } from "./response";
+import { readFormDetail, readFormPage } from "./response";
 const id = fixtureDefinition().id;
 const lifecycle = { deprecationState: null, deprecatedAtUtc: null, lastOpenSessionExpiresAtUtc: null, canDelete: false, deletionUnavailableReason: null, revision: 1, deactivatedAtUtc: null, deactivatedBy: null, responseCount: null, pendingApprovalCount: null, nextRecordNumber: null, nextVersionNumber: 2, canDeactivate: true, canReactivate: false, unavailableReason: null };
 const detail = () => ({ definition: wireDefinition(fixtureDefinition()), capabilities: { canSave: true, canPublish: true, canPreview: true }, audit: { createdAtUtc: "2026-10-20T12:00:00Z", modifiedAtUtc: null, lastChangedAtUtc: "2026-10-20T12:00:00Z", lastChangedBy: null }, publication: { activeVersion: { versionId: "01990000-0000-7000-8000-000000000099", versionNumber: 1, draftRevision: 1, cultures: ["es"] }, currentOperation: null, displayState: "Published" }, lifecycle });
@@ -18,10 +18,6 @@ describe("form lifecycle response contract", () => {
  });
  it.each([undefined, { ...lifecycle, responseCount: -1 }, { ...lifecycle, unavailableReason: "UnknownState" }])("rejects missing or invalid lifecycle metadata", value => {
   expect(() => readFormDetail({ ...detail(), lifecycle: value })).toThrow("Unsupported form response.");
- });
- it("requires four authoritative facet counts", () => {
-  expect(readFormFacets({ active: 7, published: 6, drafts: 1, deactivated: 2 })).toEqual({ active: 7, published: 6, drafts: 1, deactivated: 2 });
-  expect(() => readFormFacets({ all: 9, published: 6, drafts: 1 })).toThrow("Unsupported form response.");
  });
 });
 

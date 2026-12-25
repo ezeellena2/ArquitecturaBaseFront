@@ -68,11 +68,6 @@
       "name": "en/detail-reactivation-pending.json"
     },
     {
-      "length": 53,
-      "sha256": "facd999f068f323dc5759d8b85f5938e747a43ff35f81d6e5f8e721fa945e9a4",
-      "name": "en/facets.json"
-    },
-    {
       "length": 896,
       "sha256": "89a08669b8df056adbbf6b2038ab73a2d9bc7c56a855826afb981badc744a255",
       "name": "en/list-deactivated.json"
@@ -141,11 +136,6 @@
       "length": 1898,
       "sha256": "910e63ea1417e50112a0678b449b66e61f09da44d7d2ce2ba8aa199f313e41ff",
       "name": "es/detail-reactivation-pending.json"
-    },
-    {
-      "length": 53,
-      "sha256": "facd999f068f323dc5759d8b85f5938e747a43ff35f81d6e5f8e721fa945e9a4",
-      "name": "es/facets.json"
     },
     {
       "length": 896,

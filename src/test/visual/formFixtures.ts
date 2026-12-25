@@ -301,7 +301,6 @@ export function createFormFixtureStore(culture: FormCulture = "es", scenario = "
     if (scenario === "forms-publication-http-published" || scenario === "forms-publication-http-failed") {
       const failed = scenario.endsWith("failed");
       if (request.method !== "GET") return json({ code: "Forms.Draft.RevisionConflict" }, 409);
-      if (path.endsWith("/facets")) return json({ active: 1, published: failed ? 0 : 1, drafts: failed ? 1 : 0, deactivated: 0 });
       if (path === "/api/forms/definitions") return json(culture === "es" ? publishedEsList : publishedEnList);
       if (path.includes("/publications/")) return json(culture === "es" ? failedEsStatus : failedEnStatus);
       return json(failed ? culture === "es" ? failedEsDetail : failedEnDetail : culture === "es" ? publishedEsDetail : publishedEnDetail);
@@ -411,12 +410,6 @@ export function createFormFixtureStore(culture: FormCulture = "es", scenario = "
       definitions.set(definition.id, updated);
       lifecycles.set(definition.id, fixtureLifecycle(updated.revision, { deactivatedAtUtc: "2026-10-20T12:00:00Z", deactivatedBy: audit.lastChangedBy }));
       return json({ definitionId: definition.id, revision: updated.revision, lifecycle: lifecycleOf(updated) });
-    }
-    if (request.method === "GET" && path === "/api/forms/definitions/facets") {
-      const matches = [...definitions.values()].filter(d => administrativeName(d.name, culture).toLowerCase().includes((url.searchParams.get("search") ?? "").toLowerCase()));
-      const active = matches.filter(d => !lifecycleOf(d).deactivatedAtUtc);
-      const published=active.filter(d=>overview(d.id).activeVersion).length;
-      return json({ active: active.length, published, drafts: active.length-published, deactivated: matches.length-active.length });
     }
     if (request.method === "GET" && path === "/api/forms/definitions") {
       if (scenario === "forms-loading") return new Promise(() => {});

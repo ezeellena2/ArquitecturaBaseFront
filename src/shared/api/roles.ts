@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { api } from "./httpClient";
 
-/// Un rol con sus permisos y cuánta gente lo tiene (`GET /api/roles`, sección 10 del spec de la Fase 4).
+/// Un rol con sus permisos y cuánta gente lo tiene (`GET /api/roles/paged` y `GET /api/roles/{id}`, sección 10 del spec de la Fase 4).
 export interface RoleListItem {
   readonly id: string;
   readonly name: string;
@@ -36,10 +36,6 @@ export const userFilterOptionsQueryKey = ["user-filter-options"] as const;
 /// Frescura explícita de los catálogos livianos de roles (`roleOptionsQueryKey` y `userFilterOptionsQueryKey`), incluso cuando
 /// un arnés de pruebas reemplaza las opciones por defecto del `QueryClient`.
 export const roleCatalogStaleTime = 30_000;
-
-export function fetchRoles(): Promise<readonly RoleListItem[]> {
-  return api.get<readonly RoleListItem[]>("/api/roles");
-}
 
 export function fetchRoleOptions(): Promise<readonly RoleOption[]> {
   return api.get<readonly RoleOption[]>("/api/roles/options");

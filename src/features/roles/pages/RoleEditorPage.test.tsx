@@ -118,12 +118,17 @@ function roleById(roleList: readonly RoleListItem[]) {
   });
 }
 
+/// `GET /api/roles/paged` con todos los roles en una página.
+function rolesPage(items: readonly RoleListItem[]) {
+  return { items, page: 1, pageSize: 20, totalCount: items.length, totalPages: 1, hasPrevious: false, hasNext: false };
+}
+
 /// El arnés corre con `onUnhandledRequest: "error"`: cada test declara todo lo que su pantalla va a pedir.
 /// El editor pide su rol por id; volver al listado pide los roles, así que los dos handlers están siempre.
 function editorHandlers(roleList: readonly RoleListItem[] = roles) {
   return [
     http.get("/api/me", () => HttpResponse.json(manager)),
-    http.get("/api/roles", () => HttpResponse.json(roleList)),
+    http.get("/api/roles/paged", () => HttpResponse.json(rolesPage(roleList))),
     roleById(roleList),
     http.get("/api/permissions", () => HttpResponse.json(permissionGroups)),
   ];
@@ -268,10 +273,10 @@ describe("RoleEditorPage", () => {
     const listRequests = vi.fn();
     // Antes que los de siempre: en `server.use`, gana el primero que coincide.
     server.use(
-      http.get("/api/roles", () => {
+      http.get("/api/roles/paged", () => {
         listRequests();
 
-        return HttpResponse.json(roles);
+        return HttpResponse.json(rolesPage(roles));
       }),
       ...editorHandlers(),
     );
@@ -454,7 +459,7 @@ describe("RoleEditorPage", () => {
 
       server.use(
         http.get("/api/me", () => HttpResponse.json(manager)),
-        http.get("/api/roles", () => HttpResponse.json([admin, user, state.current, audit])),
+        http.get("/api/roles/paged", () => HttpResponse.json(rolesPage([admin, user, state.current, audit]))),
         http.get("/api/roles/:roleId", () => HttpResponse.json(state.current)),
         http.get("/api/permissions", () => HttpResponse.json(permissionGroups)),
         http.put("/api/roles/r3", async ({ request }) => {
@@ -475,7 +480,7 @@ describe("RoleEditorPage", () => {
 
       server.use(
         http.get("/api/me", () => HttpResponse.json(manager)),
-        http.get("/api/roles", () => HttpResponse.json([admin, user, state.current, audit])),
+        http.get("/api/roles/paged", () => HttpResponse.json(rolesPage([admin, user, state.current, audit]))),
         http.get("/api/roles/:roleId", () => HttpResponse.json(state.current)),
         http.get("/api/permissions", () => HttpResponse.json(permissionGroups)),
         http.put("/api/roles/r3", async ({ request }) => {

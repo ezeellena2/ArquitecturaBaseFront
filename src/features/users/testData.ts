@@ -101,7 +101,6 @@ export function adminHandlers(items: readonly UserListItem[] = [ana, beto]) {
   return [
     http.get("/api/me", () => HttpResponse.json(admin)),
     http.get("/api/users", () => HttpResponse.json(pageOf(items))),
-    http.get("/api/roles", () => HttpResponse.json(roles)),
     http.get("/api/roles/options", () => HttpResponse.json(roles.map(({ id, name, description, isSystemRole }) => ({ id, name, description, isSystemRole })))),
     http.get("/api/users/filter-counts", () => HttpResponse.json(counts)),
   ];

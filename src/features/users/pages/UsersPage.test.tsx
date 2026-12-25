@@ -8,7 +8,7 @@ import type { UserListItem } from "../api/users";
 import { renderRouteWithProviders } from "@/test/utils/renderWithProviders";
 import { cellUnder } from "@/test/utils/tableCells";
 import { queryClient } from "@/shared/api/queryClient";
-import { fetchRoleOptions, fetchRoles, roleOptionsQueryKey, rolesQueryKey, userFilterOptionsQueryKey } from "@/shared/api/roles";
+import { fetchRoleOptions, roleOptionsQueryKey, rolesQueryKey, userFilterOptionsQueryKey } from "@/shared/api/roles";
 import { server } from "@/test/mocks/server";
 
 vi.mock("react-oidc-context", async () => {
@@ -782,7 +782,7 @@ describe("UsersPage", () => {
     renderRouteWithProviders("/usuarios");
 
     // La caché de roles, como si se viniera de /roles.
-    await queryClient.fetchQuery({ queryKey: rolesQueryKey, queryFn: fetchRoles });
+    queryClient.setQueryData(rolesQueryKey, []);
     expect(queryClient.getQueryState(rolesQueryKey)?.isInvalidated).toBe(false);
 
     await userEvent.click(await screen.findByRole("button", { name: "Eliminar a ana@example.com" }));
@@ -832,7 +832,7 @@ describe("UsersPage", () => {
     releasePresentation();
     await waitFor(() => expect(filterOptionCalls).toBe(1));
 
-    await queryClient.fetchQuery({ queryKey: rolesQueryKey, queryFn: fetchRoles });
+    queryClient.setQueryData(rolesQueryKey, []);
     await queryClient.fetchQuery({ queryKey: roleOptionsQueryKey, queryFn: fetchRoleOptions });
     expect(queryClient.getQueryState(userFilterOptionsQueryKey)?.isInvalidated).toBe(false);
     expect(queryClient.getQueryState(roleOptionsQueryKey)?.isInvalidated).toBe(false);

@@ -32,7 +32,7 @@ La familia missingRequests lee forms-missing-requests-http con FORMS_MISSING_REQ
 
 La familia whatsappAssistant lee whatsapp-assistant-http con WHATSAPP_ASSISTANT_HTTP_CONTRACT_INPUT. WhatsAppAssistantHttpTests y su partial Suggestions emiten doce cuerpos físicos: seis estados de sugerencia manual, recibo, los dos hilos con/sin RecordsRead y tres respuestas Always reales (preview, hilo y recibo). Always conserva ProposalId null, puntero de FlowReply y notInstalled del enum de disponibilidad; no se crean cuerpos mientras falta el export. El consumidor conserva bytes y proyección privada; su ejecución espera el exportador final.
 
-forms-lifecycle-http exige treinta cuerpos es/en de FormDeactivationHttpTests, FormDeletionHttpTests y FormRetirementStatusHttpTests. lifecycleHttpContract usa FORM_LIFECYCLE_HTTP_CONTRACT_INPUT y verifica baja/reactivación, destinos no disponibles y estados de canal con conteos privados null; no infiere Deprecated de la ausencia. Se ejecuta después del export conjunto, sin reconstruir JSON ni completar capturas anteriores.
+forms-lifecycle-http exige veintiocho cuerpos es/en de FormDeactivationHttpTests, FormDeletionHttpTests y FormRetirementStatusHttpTests. lifecycleHttpContract usa FORM_LIFECYCLE_HTTP_CONTRACT_INPUT y verifica baja/reactivación, destinos no disponibles y estados de canal con conteos privados null; no infiere Deprecated de la ausencia. Se ejecuta después del export conjunto, sin reconstruir JSON ni completar capturas anteriores.
 
 ## La cohorte histórica de catálogos y la corrida completa
 

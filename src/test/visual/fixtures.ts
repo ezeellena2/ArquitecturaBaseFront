@@ -502,7 +502,6 @@ export function installVisualFixtures(language: "es" | "en", scenario: string | 
     if (path === "/api/forms/settings") return json({ maxFileSizeMiB: 25, dailyRereadsPerAsker: 5, similarDocumentsToSuggest: 3, proposedExpiryDays: 90, discardedRetentionDays: 90, revision: 0 });
     if (path === "/api/roles/paged") return json(pageOf(roles));
     if (path === "/api/roles/options") return json(roles.map(({ id, name, description, isSystemRole }) => ({ id, name, description, isSystemRole })));
-    if (path === "/api/roles") return json(roles);
     if (path.startsWith("/api/roles/")) return json(roles.find(role => role.id === path.split("/").at(-1)) ?? null);
     if (path === "/api/permissions") return json(permissions);
     if (path === "/api/users/filter-counts") return json(counts);

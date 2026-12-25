@@ -29,7 +29,7 @@ import { formatNumber } from "@/shared/lib/numberFormat";
 /// (OT1-C).
 const usualSort = "name";
 
-/// `/roles` usa el endpoint paginado; los selectores conservan el catálogo completo.
+/// `/roles` usa el endpoint paginado; los selectores piden las opciones livianas (`/api/roles/options`).
 ///
 /// El alta y la edición no se hacen acá: "Nuevo rol" y "Editar" llevan a la pantalla del rol (`/roles/nuevo` y
 /// `/roles/{id}`, `RoleEditorPage`). Eliminar sí sigue siendo una confirmación sobre el listado.
