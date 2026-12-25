@@ -13,7 +13,7 @@ de permisos, herramientas, datos, proveedores, recuperación, archivos y pruebas
 La implementación inicial sustituyó la forma original elegida por un formulario. El usuario
 rechazó ese resultado; las capturas chosen-board y las pruebas verdes no acreditan aprobación
 de su composición. La referencia visual vinculante son assistant-ui-empty/answer-*.png en
-design-lab/history/home-assistant-comparison-2026-10-04/evidence. Se restituye esa disposición
+[evidence/inicio-asistente](evidence/inicio-asistente/). Se restituye esa disposición
 en producto, con su editor y burbujas, manteniendo la integración funcional y los permisos.
 El [fundamento visual](visual-baseline.md#inicio-composición-assistant-ui-corregida--2026-10-04)
 detalla medidas/estados; el [registro](../verification/inicio-asistente-correccion-2026-10-04.md)
@@ -22,8 +22,7 @@ distingue pruebas, revisión y limitaciones.
 El pedido de implementación autorizó esta dirección. Antes de programar el producto se amplió el
 tablero elegido con primitivas assistant-ui reales y controles compartidos: estados durables,
 disponibilidad, permisos, historial y decisiones. Evidencia local es/en a 1440/390/320:
-`design-lab/history/home-assistant-comparison-2026-10-04/evidence/chosen-board-*.png`
-y `chosen-history/decision-*.png` en la misma carpeta. Se preservaron intactas al archivar el comparador.
+`chosen-board-*.png` y `chosen-history/decision-*.png`, borradas el 2026-12-25 con el comparador.
 El Artifact privado siguió inaccesible; no se acredita sincronización allí. Esta evidencia local
 continúa la elección ya aprobada, sin reabrir comparaciones.
 
@@ -55,7 +54,7 @@ reales del sistema. La banda Conversación rechazada no forma parte de la elecci
 
 El usuario rechazó el maquetado manual y pidió ver las cuatro bibliotecas mencionadas. La entrada
 anterior redirigía al comparador en `design-lab/home-assistant/libraries/`, puerto 5184.
-La comparación está archivada en `design-lab/history/home-assistant-comparison-2026-10-04`;
+La comparación se borró el 2026-12-25;
 la entrada vigente redirige al tablero elegido, sin selector de bibliotecas.
 Pestañas: assistant-ui, AI Elements, CopilotKit y ChatKit. `scene=empty/answer`, `lang=es/en`.
 La banda Conversación de la propuesta anterior se retira de esta comparación. Un borde discreto
@@ -90,12 +89,8 @@ Se probó también CDN fallido aislado con recuperación del selector y un únic
 previa redirige correctamente. La respuesta compartida muestra las cantidades como lista para
 mantenerlas legibles a 320 px en todos los renderers.
 
-[Recorrido y dependencias](../../design-lab/history/home-assistant-comparison-2026-10-04/README.md),
-[evidencia](../../design-lab/history/home-assistant-comparison-2026-10-04/evidence/verification.json),
-[assistant-ui](../../design-lab/history/home-assistant-comparison-2026-10-04/evidence/assistant-ui-answer-es-1440.png),
-[AI Elements](../../design-lab/history/home-assistant-comparison-2026-10-04/evidence/ai-elements-answer-es-1440.png),
-[CopilotKit](../../design-lab/history/home-assistant-comparison-2026-10-04/evidence/copilotkit-answer-es-1440.png) y
-[ChatKit](../../design-lab/history/home-assistant-comparison-2026-10-04/evidence/chatkit-answer-es-1440.png).
+El recorrido, las dependencias y las capturas de las cuatro bibliotecas se borraron el 2026-12-25; quedan
+recuperables en Git (`a7793eb2`, `design-lab/history/home-assistant-comparison-2026-10-04`).
 
 Las secciones siguientes conservan el diseño y la evidencia de la propuesta manual inicial,
 rechazada posteriormente; no se presentan como la alternativa elegida.

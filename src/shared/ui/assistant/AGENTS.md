@@ -2,7 +2,7 @@
 
 Compone primitivas @assistant-ui/react con Button/IconButton y ActionTooltip comunes.
 La referencia obligatoria es la composición original elegida, `assistant-ui-empty/answer-*.png`
-en design-lab/history/home-assistant-comparison-2026-10-04/evidence. No sustituirla por un formulario.
+en docs/design/evidence/inicio-asistente. No sustituirla por un formulario.
 El marco ocupa el área disponible; hilo de 704 px con padding de 16 px (contenido de 672 px),
 bienvenida/editor centrados en vacío, sugerencias debajo y editor al pie tras el primer turno.
 ComposerPrimitive.Input conserva su forma propia, label accesible, ayuda oculta y error asociado;
@@ -29,6 +29,6 @@ No habilitar edición, branching, regeneración ni cola por añadir controles ge
 
 Fuentes: [arquitectura](../../../../docs/architecture.md), [diseño](../../../../docs/design/inicio-asistente-propuesta.md).
 
-AssistantWorkspace compone panel plegable de 256 px y Dialog móvil compartido. AssistantConversationList usa ThreadList/Item/More nativos para una línea, grupos y menú con foco; ConversationActions contiene sólo callbacks de presentación. No gestionar aquí paginado HTTP, permisos, creación o borrado. Delete nativo del runtime no reemplaza la confirmación de la feature. La referencia elegida del panel está archivada en design-lab/history/home-assistant-conversations-2026-10-05; regresiones productivas en src/test/visual/screenshots/assistant-conversations-*.png.
+AssistantWorkspace compone panel plegable de 256 px y Dialog móvil compartido. AssistantConversationList usa ThreadList/Item/More nativos para una línea, grupos y menú con foco; ConversationActions contiene sólo callbacks de presentación. No gestionar aquí paginado HTTP, permisos, creación o borrado. Delete nativo del runtime no reemplaza la confirmación de la feature. La referencia elegida del panel quedó en Git (`a7793eb2`, `design-lab/history/home-assistant-conversations-2026-10-05`); regresiones productivas en src/test/visual/screenshots/assistant-conversations-*.png.
 
 `AssistantProposalCard` (IA1-A) es la propuesta bajo la respuesta que la trajo: la banda con el tipo y las acciones, el nombre y el cuerpo que aporta el módulo: sus datos en `DataList` y una colección en una tabla dentro de `assistant-proposal-table`, los dos de borde a borde, y `footer`, el pie del tono de la banda que la cierra (TC1-B y TC2-B, 2026-11-25); reemplazada o creada, se pliega a una línea con su estado y, si hay, el enlace a lo creado. La tarjeta se reserva para propuestas. Las evidencias de una respuesta nunca se muestran. Usa `Badge` y `Button`, no conoce sesión, HTTP ni módulos, y está en el catálogo local abierta y plegada.

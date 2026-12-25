@@ -1,5 +1,8 @@
 # Inicio con assistant-ui: verificación del front
 
+> Las capturas y el comparador citados abajo en `design-lab/history` se borraron el 2026-12-25: quedan recuperables en Git
+> (`a7793eb2`), y las de referencia, en [evidence/inicio-asistente](../design/evidence/inicio-asistente/).
+
 2026-10-04. Trabajo sobre main, sin ramas, commits ni push. Se conservaron los cambios anteriores.
 El registro conjunto está en [backend](../../../ArquitecturaBase/docs/reviews/2026-10-04-inicio-asistente.md).
 

@@ -91,10 +91,9 @@ Cada uno es la continuación de su guía: la guía tiene las invariantes y un re
 ## Carpetas cubiertas por su ámbito padre
 
 El [laboratorio de Inicio](../design-lab/home-assistant/AGENTS.md) conserva la procedencia del chat;
-el [panel interno de conversaciones archivado](../design-lab/history/home-assistant-conversations-2026-10-05/AGENTS.md) conserva la propuesta elegida y promovida el 2026-10-05. La implementación vive en la feature IA y shared/ui/assistant. [`chosen`](../design-lab/home-assistant/chosen/AGENTS.md) conserva el formulario
+el panel interno de conversaciones se eligió y se promovió el 2026-10-05: su implementación vive en la feature IA y shared/ui/assistant. [`chosen`](../design-lab/home-assistant/chosen/AGENTS.md) conserva el formulario
 rechazado y no acredita aprobación visual;
-el comparador cerrado y sus fuentes/evidencia se preservan en [`design-lab/history/home-assistant-comparison-2026-10-04`](../design-lab/history/home-assistant-comparison-2026-10-04/AGENTS.md).
-Ese archivo histórico no es una entrada activa ni depende del bundle productivo.
+el comparador cerrado se borró el 2026-12-25 y queda recuperable en Git (`a7793eb2`).
 
 El laboratorio de WhatsApp también conserva el antecedente
 [`?screen=ubicacion-lugar`](design/ubicacion-por-lugar.md): búsqueda externa por nombre y

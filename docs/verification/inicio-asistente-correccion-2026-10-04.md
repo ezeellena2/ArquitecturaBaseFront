@@ -1,5 +1,8 @@
 # Corrección de Inicio y recuperación de rutas
 
+> Las capturas y el comparador citados abajo en `design-lab/history` se borraron el 2026-12-25: quedan recuperables en Git
+> (`a7793eb2`), y las de referencia, en [evidence/inicio-asistente](../design/evidence/inicio-asistente/).
+
 2026-10-04. El usuario rechazó la implementación que convirtió el chat elegido en un formulario
 y reportó Failed to fetch dynamically imported module al abrir WhatsApp. Trabajo directo sobre
 main, sin ramas, commits ni push; cambios anteriores preservados.

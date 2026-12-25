@@ -17,8 +17,8 @@ Estado: **vigente**. Contrato visual versionado que comparten Codex y Claude. No
 - Biblioteca: [ArquitecturaBase UI](https://claude.ai/artifact/Ew763kqorVHSYeUqE8CZ7h) (Artifact privado, instalada en el lienzo).
 - Revisión registrada del Artifact: **2026-09-24** (veintiún tableros), más la página «Formularios por WhatsApp»
   (2026-10-08/10), con los ajustes G2/G5 elegidos en la versión 75 el 2026-10-16. Reconciliación general con el código: **2026-10-02**; las actualizaciones de formularios se registran en su [diseño](formularios-whatsapp.md) y no implican sincronización del Artifact.
-- Evidencia: [`src/test/visual/screenshots/`](../../src/test/visual/screenshots/), [`evidence/`](evidence/),
-  [`docs/verification/`](../verification/) y `design-lab/history/`.
+- Evidencia: [`src/test/visual/screenshots/`](../../src/test/visual/screenshots/), [`evidence/`](evidence/) y
+  [`docs/verification/`](../verification/).
 
 ## Cómo se usa esta base
 
@@ -797,7 +797,7 @@ Capturas, decisiones, alcance, piezas y estado: [formularios-whatsapp.md](formul
 
 ### Inicio: composición assistant-ui corregida — 2026-10-04
 
-- Contrato: capturas originales `assistant-ui-empty/answer` de `design-lab/history/home-assistant-comparison-2026-10-04/evidence`;
+- Contrato: capturas originales `assistant-ui-empty/answer` de [`evidence/inicio-asistente`](evidence/inicio-asistente/);
   no `chosen-board` ni la integración rechazada (que lo recomponía como formulario).
 - El marco ocupa el contenido de `Page` (viewport solo acá). Hilo/editor de 672 px en una columna de 704 px. Vacío:
   bienvenida y editor centrados, sugerencias debajo. Conversando: pregunta a la derecha, respuesta a la izquierda sin
