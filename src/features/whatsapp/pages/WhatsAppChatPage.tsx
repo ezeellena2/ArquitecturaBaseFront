@@ -45,9 +45,14 @@ function Inbox({ actor, timeZone }: { actor: string; timeZone: string }) {
   const selected = params.get("conversacion") || undefined;
   const setSelected = useCallback((id: string | undefined) => updateQuery({ conversacion: id }, { replace: false }), [updateQuery]);
   const back = useCallback(() => setSelected(undefined), [setSelected]);
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<ChatFilter>("all");
-  const [page, setPage] = useState(1);
+  // As in every list, what was searched, filtered and paged is in the address, with the names of the backend: reloading keeps
+  // it (AB-111). Another search or filter goes back to page 1.
+  const search = params.get("search") ?? "";
+  const filter: ChatFilter = params.get("unreadOnly") === "true" ? "unread" : params.get("needsPerson") === "true" ? "needsPerson" : "all";
+  const requestedPage = Number(params.get("page") ?? 1);
+  const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const setPage = (next: number) => updateQuery({ page: next === 1 ? undefined : String(next) });
+  const setFilter = (next: ChatFilter) => updateQuery({ unreadOnly: next === "unread" ? "true" : undefined, needsPerson: next === "needsPerson" ? "true" : undefined, page: undefined });
   const [refreshing, setRefreshing] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, ChatDraft>>({});
   // Every key typed in the reply passes through here: the rows and the history are memoized and get the same callbacks.
@@ -71,7 +76,7 @@ function Inbox({ actor, timeZone }: { actor: string; timeZone: string }) {
   useLiveQueryInvalidation(["whatsapp.chat", "whatsapp.read-state"], listRoot, {
     enabled: has("whatsapp.read") && !(list.error instanceof ApiError && list.error.status === 403),
   });
-  const changeSearch = useCallback((value: string) => { setSearch(value); setPage(1); }, []);
+  const changeSearch = useCallback((value: string) => updateQuery({ search: value, page: undefined }), [updateQuery]);
   // «Actualizar» has its own state: live notices also refresh in the background, and they are not the operator's action.
   async function refresh() {
     setRefreshing(true);
@@ -92,7 +97,7 @@ function Inbox({ actor, timeZone }: { actor: string; timeZone: string }) {
                   nothing: it would go back to page 1. */}
               <div className="flex items-center gap-2"><Picker trigger="button" label={t("show")} first={{ id: "all", label: t("all") }}
                 options={[{ id: "unread", label: t("unread") }, { id: "needsPerson", label: t("needsPerson.label") }]} value={filter}
-                onChange={next => { if (next !== filter) { setFilter(next === "unread" || next === "needsPerson" ? next : "all"); setPage(1); } }}/>
+                onChange={next => { if (next !== filter) setFilter(next === "unread" || next === "needsPerson" ? next : "all"); }}/>
                 {list.isPlaceholderData ? <span role="status" className="ml-auto inline-flex"><Spinner decorative /><span className="sr-only">{t("loading")}</span></span> : null}</div>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto" aria-label={t("conversations")}>
@@ -103,7 +108,7 @@ function Inbox({ actor, timeZone }: { actor: string; timeZone: string }) {
             </div>
             {/* PG1-A (A2, 2026-12-12): the server says only whether another page follows, without counting every contact. */}
             {list.data && (page > 1 || list.data.hasNext) ? <div className="flex items-center justify-between gap-2 border-t border-[var(--color-border)] p-2">
-              <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage(value => value - 1)}>{t("previous")}</Button><span className="text-xs">{page}</span><Button variant="outline" size="sm" disabled={!list.data.hasNext} onClick={() => setPage(value => value + 1)}>{t("next")}</Button>
+              <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage(page - 1)}>{t("previous")}</Button><span className="text-xs">{page}</span><Button variant="outline" size="sm" disabled={!list.data.hasNext} onClick={() => setPage(page + 1)}>{t("next")}</Button>
             </div> : null}
           </div>
           <div className={cn("min-h-0 min-w-0", selected ? "" : "max-xl:hidden")}>

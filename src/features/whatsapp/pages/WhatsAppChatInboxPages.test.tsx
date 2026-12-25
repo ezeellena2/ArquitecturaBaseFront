@@ -50,3 +50,52 @@ it("shows no pager when the first page is the only one", async () => {
   await screen.findByRole("button", { name: "Contacto 1" });
   expect(screen.queryByRole("button", { name: "Siguiente" })).not.toBeInTheDocument();
 });
+
+const asked = () => {
+  const queries: string[] = [];
+  server.use(http.get("/api/whatsapp/chats", ({ request }) => {
+    const query = new URL(request.url).searchParams;
+    queries.push([query.get("page"), query.get("search"), query.get("unreadOnly"), query.get("needsPerson")].join("|"));
+    return HttpResponse.json({ items: [chat(1)], page: Number(query.get("page")), pageSize: 20, hasNext: true });
+  }));
+  return queries;
+};
+
+// AB-111: reloading the page keeps the search, the filter and the page, as in every other list.
+it("reads the search, the filter and the page from the address", async () => {
+  const queries = asked();
+  renderRouteWithProviders("/whatsapp/chat?search=Contacto&unreadOnly=true&page=2");
+  await screen.findByRole("button", { name: "Contacto 1" });
+  expect(screen.getByRole("searchbox")).toHaveValue("Contacto");
+  expect(screen.getByRole("button", { name: "Mostrar Sin leer" })).toBeVisible();
+  expect(queries[0]).toMatch(/^2\|Contacto\|true\|/);
+});
+
+it("writes the filter, the search and the page in the address, back to page 1 on each change and keeping the open conversation", async () => {
+  asked();
+  server.use(http.get("/api/whatsapp/chats/:id/messages", () => new HttpResponse(null, { status: 404 })));
+  const { router } = renderRouteWithProviders("/whatsapp/chat?conversacion=chat-1");
+  const address = () => Object.fromEntries(new URLSearchParams(router.state.location.search));
+  await screen.findByRole("button", { name: "Contacto 1" });
+
+  await userEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  await waitFor(() => expect(address()).toEqual({ conversacion: "chat-1", page: "2" }));
+
+  await userEvent.click(screen.getByRole("button", { name: /^Mostrar/ }));
+  await userEvent.click(await screen.findByRole("option", { name: "Necesita una persona" }));
+  await waitFor(() => expect(address()).toEqual({ conversacion: "chat-1", needsPerson: "true" }));
+
+  await userEvent.type(screen.getByRole("searchbox"), "Con");
+  await waitFor(() => expect(address()).toEqual({ conversacion: "chat-1", needsPerson: "true", search: "Con" }));
+
+  await userEvent.click(screen.getByRole("button", { name: /^Mostrar/ }));
+  await userEvent.click(await screen.findByRole("option", { name: "Todos" }));
+  await waitFor(() => expect(address()).toEqual({ conversacion: "chat-1", search: "Con" }));
+});
+
+it("starts at page 1 when the address carries an invalid page", async () => {
+  const queries = asked();
+  renderRouteWithProviders("/whatsapp/chat?page=abc");
+  await screen.findByRole("button", { name: "Contacto 1" });
+  expect(queries[0]).toMatch(/^1\|/);
+});
