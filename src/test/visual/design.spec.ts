@@ -160,6 +160,21 @@ for (const width of [1440, 320]) {
   });
 }
 
+/// What answers around the centre of a control, measured every half pixel, next to what it draws.
+function answeringArea(control: Locator) {
+  return control.evaluate(element => {
+    const box = element.getBoundingClientRect();
+    const reach = (x: number, y: number) => {
+      let distance = 0;
+      const answers = () => document.elementFromPoint(box.x + box.width / 2 + x * (distance + 0.5), box.y + box.height / 2 + y * (distance + 0.5))?.closest("a, button") === element;
+      while (distance < 60 && answers()) distance += 0.5;
+      return distance;
+    };
+    const size = (width: number, height: number) => `${Math.round(width)} × ${Math.round(height)}`;
+    return { drawing: size(box.width, box.height), area: size(reach(-1, 0) + reach(1, 0), reach(0, -1) + reach(0, 1)) };
+  });
+}
+
 async function openScreen(page: Page, screen: string, language = "es", scenario?: string) {
   const parameters = new URLSearchParams({ screen, lang: language, ...(scenario ? { scenario } : {}) });
   await page.goto(`/src/test/visual/index.html?${parameters}`);
@@ -282,6 +297,35 @@ test("table scrolling stays inside the table on mobile", async ({ page }) => {
   await expect(page.getByRole("columnheader", { name: "Acciones" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+// AB-87 (2026-12-26): with a finger the icons of a row and the way back keep their drawing, and what grows is the area that
+// answers around it. With a mouse nothing grows. The area is measured point by point: Chromium moves a touch near a control
+// to that control, so a tap would pass with any size.
+for (const finger of [true, false]) {
+  test.describe(finger ? "with a finger" : "with a mouse", () => {
+    test.use({ hasTouch: finger });
+
+    for (const width of [390, 320]) {
+      test(`the icons of a row and the way back ${finger ? "answer around" : "answer only on"} their drawing at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 844 });
+        await openScreen(page, "/usuarios");
+        await page.locator('[data-slot="table-container"]').evaluate(element => { element.scrollLeft = element.scrollWidth; });
+        const row = page.getByRole("row").nth(1);
+        const icons = row.getByRole("button");
+        await expect(icons).toHaveCount(3);
+        const areas = await Promise.all((await icons.all()).map(answeringArea));
+        expect(areas.map(area => area.drawing)).toEqual(Array(3).fill("32 × 28"));
+        expect((await row.boundingBox())!.height).toBe(36);
+        // At both ends, 44 wide; the one in the middle keeps its width. The whole height of the row, without entering the next one.
+        expect(areas.map(area => area.area)).toEqual(finger ? ["44 × 36", "32 × 36", "44 × 36"] : Array(3).fill("32 × 28"));
+
+        await openScreen(page, "/roles/support");
+        const back = await answeringArea(page.getByRole("link", { name: "Volver a Roles y permisos", exact: true }));
+        expect(back).toEqual({ drawing: "24 × 24", area: finger ? "44 × 44" : "24 × 24" });
+      });
+    }
+  });
+}
 
 // RO3-D (2026-11-19): the permissions of a role are the same folding list on a phone and on a desktop, one column,
 // «Permiso», with a band per area and its permissions under it, named in full; on a phone each row is 44 px tall to

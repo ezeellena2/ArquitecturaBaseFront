@@ -57,16 +57,24 @@ const peligro = "hover:bg-[var(--color-danger)]/10 hover:text-[var(--color-dange
 const trabajando = "disabled:opacity-100";
 const tactil = "h-11 w-11";
 
+/// Con el dedo el dibujo queda igual y crece la zona que responde (AB-87, 2026-12-26): todo el alto de la fila y, en las
+/// puntas, 12 px hacia afuera, hasta 44 de ancho. Entra en el relleno de la celda, así que no pisa otra fila ni otro control.
+/// Con el mouse no crece: el botón se marcaría con el puntero afuera.
+const zonaDelDedo =
+  "pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1 " +
+  "pointer-coarse:first:after:-left-3 pointer-coarse:last:after:-right-3";
+
 /// Grupo segmentado: un solo borde alrededor y separadores entre los botones. Uno solo para todas las
 /// acciones, incluida la destructiva: separarla en una caja aparte fue una idea propia que el tablero no
 /// tiene, y en una fila de 44 px se lee como dos controles distintos en vez de uno.
-const grupo = "inline-flex overflow-hidden rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface)] divide-x divide-[var(--color-border)] [--color-content:var(--foreground)] [--color-content-muted:var(--muted-foreground)]";
+/// Recorta para redondear el fondo que toma un botón con el mouse encima; con el dedo no lo hay, y recortaría su zona.
+const grupo = "inline-flex overflow-hidden pointer-coarse:overflow-visible rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface)] divide-x divide-[var(--color-border)] [--color-content:var(--foreground)] [--color-content-muted:var(--muted-foreground)]";
 
 function BotonFila({ accion, touch }: { accion: RowButtonAction; touch: boolean }) {
   const reasonId = useId();
   const Icono = accion.icon;
   const disabledReason = !accion.pending && accion.disabledReason ? accion.disabledReason : null;
-  const clases = cn(boton, touch && tactil, accion.destructive && !disabledReason ? peligro : undefined, accion.pending ? trabajando : undefined);
+  const clases = cn(boton, touch ? tactil : zonaDelDedo, accion.destructive && !disabledReason ? peligro : undefined, accion.pending ? trabajando : undefined);
   const dibujo = (
     <span aria-hidden="true" className="inline-flex">
       <Icono className="size-4.5" />
@@ -107,7 +115,7 @@ function Grupo({ acciones, touch }: { acciones: RowAction[]; touch: boolean }) {
           const Icono = accion.icon;
           return (
             <ActionTooltip key={posicion} label={accion.label}>
-              <Link id={accion.controlId} to={accion.to} state={accion.state} aria-label={accion.accessibleName} onClick={accion.onSelect} className={cn(boton, touch && tactil, accion.destructive ? peligro : undefined)}>
+              <Link id={accion.controlId} to={accion.to} state={accion.state} aria-label={accion.accessibleName} onClick={accion.onSelect} className={cn(boton, touch ? tactil : zonaDelDedo, accion.destructive ? peligro : undefined)}>
                 <span aria-hidden="true" className="inline-flex">
                   <Icono className="size-4.5" />
                 </span>

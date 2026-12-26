@@ -64,12 +64,13 @@ export function Page({
           Mientras es adherida, sus controles compensan ese margen con el mismo valor en negativo. */}
       <header className="sticky top-0 z-20 flex min-h-12 flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-[var(--color-border)] bg-[var(--color-page-header)] px-5 py-2 sm:py-1.5 sm:**:-scroll-mt-14 max-sm:static">
         <span className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1 sm:flex-nowrap max-sm:basis-full">
+          {/* Con el dedo responde en 44 × 44, aunque dibuja 24 (AB-87). */}
           {backTo ? (
             <ActionTooltip label={backTo.label}>
             <Link
               to={backTo.to}
               aria-label={backTo.label}
-              className="inline-flex size-6 shrink-0 translate-y-0.75 items-center justify-center rounded-[var(--radius-control)] text-[var(--color-content-muted)] transition-colors hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-content)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand-500)]"
+              className="relative inline-flex size-6 shrink-0 translate-y-0.75 items-center justify-center rounded-[var(--radius-control)] text-[var(--color-content-muted)] transition-colors pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-content)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand-500)]"
             >
               <ChevronLeftIcon className="size-3.5" />
             </Link>
