@@ -156,7 +156,7 @@ describe("UserFormDialog", () => {
       // channel goes in the shared piece for choosing (DS1-A, 2026-11-22), named by its label and the one chosen.
       expect(dialog.queryByRole("separator")).not.toBeInTheDocument();
       expect(dialog.getByRole("button", { name: "Por dónde Por WhatsApp" })).toBeInTheDocument();
-      expect(dialog.getByRole("checkbox", { name: "La persona aceptó recibir mensajes por WhatsApp." })).not.toBeChecked();
+      expect(dialog.getByRole("checkbox", { name: "La persona aceptó recibir mensajes por WhatsApp en +54 351 555-1234." })).not.toBeChecked();
     });
 
     it("hides the number and the WhatsApp channel when WhatsApp is off", async () => {
@@ -367,11 +367,11 @@ describe("UserFormDialog", () => {
 
       // Por qué se pide va en la (i) al final de la casilla, y sigue siendo su descripción.
       const consent = dialog.getByRole("checkbox", {
-        name: "Laura aceptó recibir mensajes por WhatsApp.",
+        name: "Laura aceptó recibir mensajes por WhatsApp en +54 351 555-1234.",
       });
       expect(consent).toHaveAccessibleDescription("Sin esto, WhatsApp no permite escribirle primero.");
       expect(
-        dialog.getByRole("button", { name: "Más información sobre Laura aceptó recibir mensajes por WhatsApp." }),
+        dialog.getByRole("button", { name: "Más información sobre Laura aceptó recibir mensajes por WhatsApp en +54 351 555-1234." }),
       ).toHaveAccessibleDescription("Sin esto, WhatsApp no permite escribirle primero.");
       expect(dialog.queryByText("Sin esto, WhatsApp no permite escribirle primero.", { selector: "p" })).not.toBeInTheDocument();
 
@@ -463,7 +463,37 @@ describe("UserFormDialog", () => {
       await userEvent.click(dialog.getByRole("checkbox", { name: "Mandarle una invitación" }));
 
       expect(
-        dialog.getByRole("checkbox", { name: "La persona aceptó recibir mensajes por WhatsApp." }),
+        dialog.getByRole("checkbox", { name: "La persona aceptó recibir mensajes por WhatsApp en +54 351 555-1234." }),
+      ).toBeInTheDocument();
+    });
+  });
+
+  // AB-92: con un número mal cargado, la invitación y el código de ingreso le llegan a otra persona. La casilla lo repite para
+  // releerlo antes de invitar.
+  describe("the number in the consent", () => {
+    it("follows the number as it is corrected", async () => {
+      withCreate(whatsappLoginMethods);
+
+      const dialog = await openNewUser();
+      const number = dialog.getByRole("textbox", { name: "Número de WhatsApp" });
+      await userEvent.type(number, "351 555-1234");
+      await userEvent.click(dialog.getByRole("checkbox", { name: "Mandarle una invitación" }));
+      await userEvent.type(number, "{Backspace}5");
+
+      expect(
+        dialog.getByRole("checkbox", { name: "La persona aceptó recibir mensajes por WhatsApp en +54 351 555-1235." }),
+      ).toBeInTheDocument();
+    });
+
+    it("does not repeat the prefix of a number that was typed with it", async () => {
+      withCreate(whatsappLoginMethods);
+
+      const dialog = await openNewUser();
+      await userEvent.type(dialog.getByRole("textbox", { name: "Número de WhatsApp" }), "+598 94 123 456");
+      await userEvent.click(dialog.getByRole("checkbox", { name: "Mandarle una invitación" }));
+
+      expect(
+        dialog.getByRole("checkbox", { name: "La persona aceptó recibir mensajes por WhatsApp en +598 94 123 456." }),
       ).toBeInTheDocument();
     });
   });

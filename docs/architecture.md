@@ -121,8 +121,9 @@ Contrato: [WhatsApp](../../ArquitecturaBase/docs/features/whatsapp.md) (módulo 
   la pestaña relee. `VerifyDestinationDialog` (`email`/`whatsapp`) pide destino y código en el mismo diálogo, con título y
   aviso propios para verificar o vincular (`copy`); el `409` de otra cuenta tiene texto propio.
 - **Invitación:** `UserFormDialog` (alta) y `UserEditDialog` (edición, no crea identidades) van separados. Pide canal
-  (`Picker`, desde el 2026-11-22) y consentimiento; Por correo se apaga sin correo, con su motivo. Lo cargado por un admin
-  queda Sin verificar, con explicación alcanzable por teclado.
+  (`Picker`, desde el 2026-11-22) y consentimiento; Por correo se apaga sin correo, con su motivo. La casilla del
+  consentimiento repite el número al que sale (AB-92). Lo cargado por un admin queda Sin verificar, con explicación
+  alcanzable por teclado.
 
 ### Lo que subió a `shared`
 

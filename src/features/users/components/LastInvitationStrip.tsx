@@ -326,12 +326,12 @@ export function LastInvitationStrip({ user, invitation, receivedAt, whatsappEnab
   const usable = options.filter((option) => option.disabled !== true).map((option) => channelOf(option.value));
   const initialChannel = usable.includes(invitation.channel) ? invitation.channel : usable[0];
 
-  // "Laura aceptó…": con el nombre de pila, como la saluda la plantilla, igual que en el alta.
+  // "Laura aceptó…": con el nombre de pila, como la saluda la plantilla, y con el número al que sale, igual que en el alta.
   const firstName = user.displayName?.trim().split(/\s+/)[0] ?? "";
   const app = t("common:app.name");
   const consentLabel = firstName
-    ? t("invitation.consent", { name: firstName, app })
-    : t("invitation.consentWithoutName", { app });
+    ? t("invitation.consent", { name: firstName, phone: phone ?? "", app })
+    : t("invitation.consentWithoutName", { phone: phone ?? "", app });
 
   const failed = invitation.deliveryStatus === "Failed";
   const uncertain = invitation.deliveryStatus === "Uncertain";

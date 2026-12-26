@@ -11,6 +11,7 @@ import { displayNameMaxLength } from "@/shared/api/accountRules";
 import { getLoginMethods, loginMethodsQueryKey } from "@/shared/api/loginMethods";
 import { rolesQueryKey } from "@/shared/api/roles";
 import { useRestoreFocusOnClose } from "@/shared/hooks/useRestoreFocusOnClose";
+import { countryCallingCode } from "@/shared/lib/countries";
 import { Button } from "@/shared/ui/button";
 import { CheckboxField } from "@/shared/ui/CheckboxField";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
@@ -180,12 +181,16 @@ export function UserFormDialog({ onClose }: { onClose: () => void }) {
     channelOptions.push({ value: "WhatsApp", label: t("invitation.whatsApp"), disabled: !hasPhone });
   }
 
-  // "Laura aceptó…": con el nombre de pila, como la saluda la plantilla. Sin nombre, "La persona aceptó…".
+  // "Laura aceptó…": con el nombre de pila, como la saluda la plantilla. Sin nombre, "La persona aceptó…". Repite el número
+  // para releerlo antes de invitar: a un número mal cargado le llegan la invitación y el código de ingreso (AB-92).
   const firstName = draft.displayName.trim().split(/\s+/)[0] ?? "";
   const app = t("common:app.name");
+  const number = draft.number.trim();
+  const callingCode = countryCallingCode(country);
+  const phone = callingCode === null || number.startsWith("+") ? number : `${callingCode} ${number}`;
   const consentLabel = firstName
-    ? t("invitation.consent", { name: firstName, app })
-    : t("invitation.consentWithoutName", { app });
+    ? t("invitation.consent", { name: firstName, phone, app })
+    : t("invitation.consentWithoutName", { phone, app });
 
   return (
     <Dialog

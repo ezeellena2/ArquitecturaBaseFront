@@ -1002,12 +1002,12 @@ describe("UserEditDialog", () => {
 
         // Por qué se pide el consentimiento va en la (i) al final de la casilla, y sigue siendo su descripción.
         const consent = panel.getByRole("checkbox", {
-          name: "Laura aceptó recibir mensajes por WhatsApp.",
+          name: "Laura aceptó recibir mensajes por WhatsApp en +54 9 351 555-1234.",
         });
         expect(consent).not.toBeChecked();
         expect(consent).toHaveAccessibleDescription("Sin esto, WhatsApp no permite escribirle primero.");
         expect(
-          panel.getByRole("button", { name: "Más información sobre Laura aceptó recibir mensajes por WhatsApp." }),
+          panel.getByRole("button", { name: "Más información sobre Laura aceptó recibir mensajes por WhatsApp en +54 9 351 555-1234." }),
         ).toBeInTheDocument();
         expect(panel.queryByText("Sin esto, WhatsApp no permite escribirle primero.", { selector: "p" })).not.toBeInTheDocument();
 
