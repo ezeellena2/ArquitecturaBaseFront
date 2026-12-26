@@ -319,8 +319,8 @@ for (const finger of [true, false]) {
         const areas = await Promise.all((await icons.all()).map(answeringArea));
         expect(areas.map(area => area.drawing)).toEqual(Array(3).fill("32 × 28"));
         expect((await row.boundingBox())!.height).toBe(36);
-        // At both ends, 44 wide; the one in the middle keeps its width. The whole height of the row, without entering the next one.
-        expect(areas.map(area => area.area)).toEqual(finger ? ["44 × 36", "32 × 36", "44 × 36"] : Array(3).fill("32 × 28"));
+        // At both ends, 44 wide; the one in the middle keeps its width. 35 tall in a row of 36, without entering the next one.
+        expect(areas.map(area => area.area)).toEqual(finger ? ["44 × 35", "32 × 35", "44 × 35"] : Array(3).fill("32 × 28"));
 
         await openScreen(page, "/roles/support");
         const back = await answeringArea(page.getByRole("link", { name: "Volver a Roles y permisos", exact: true }));
@@ -355,6 +355,17 @@ for (const finger of [true, false]) {
           }
           return taken;
         }, await control.elementHandle())).toBe(0);
+      });
+    }
+
+    // Rows taller than 36 px: the area of the last one stays inside the table, which would otherwise scroll up and down.
+    for (const width of [768, 1024]) {
+      test(`the tools of an MCP connection do not scroll up and down at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await openScreen(page, `/configuracion/mcp/${mcpExampleId}`, "es", "mcp-default");
+        const table = page.locator('[data-slot="table-container"]').filter({ has: page.getByRole("button", { name: "Revisar el cambio de count_reports", exact: true }) });
+        await expect(table).toBeVisible();
+        expect(await table.evaluate(element => { element.scrollTop = 9; return element.scrollTop; })).toBe(0);
       });
     }
   });

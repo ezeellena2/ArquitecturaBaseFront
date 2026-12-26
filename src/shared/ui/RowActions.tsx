@@ -57,11 +57,13 @@ const peligro = "hover:bg-[var(--color-danger)]/10 hover:text-[var(--color-dange
 const trabajando = "disabled:opacity-100";
 const tactil = "h-11 w-11";
 
-/// Con el dedo el dibujo queda igual y crece la zona que responde (AB-87, 2026-12-26): todo el alto de la fila y, en las
-/// puntas, 12 px hacia afuera, hasta 44 de ancho. Entra en el relleno de la celda, así que no pisa otra fila ni otro control.
+/// Con el dedo el dibujo queda igual y crece la zona que responde (AB-87, 2026-12-26). De alto, 35: 4 px arriba
+/// y 3 abajo, porque con 4 la última fila podía salir de la tabla y hacerla desplazar. Es casi todo el alto de una fila de 36;
+/// en las más altas no llega a los bordes. De ancho, 12 px hacia afuera en las puntas: 44, o 56 si el ícono es uno solo.
+/// Entra en el relleno de la celda, así que no pisa otra fila ni otro control.
 /// Con el mouse no crece: el botón se marcaría con el puntero afuera.
 const zonaDelDedo =
-  "pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1 " +
+  "pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-top-1 pointer-coarse:after:-bottom-0.75 " +
   "pointer-coarse:first:after:-left-3 pointer-coarse:last:after:-right-3";
 
 /// Grupo segmentado: un solo borde alrededor y separadores entre los botones. Uno solo para todas las

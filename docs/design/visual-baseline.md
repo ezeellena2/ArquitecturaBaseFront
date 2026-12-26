@@ -573,8 +573,10 @@ filtros, a quién o a qué archivo van en `DataList`, como los datos de un regis
 - Tablas anchas: scroll contenido con indicación, menos columnas o apilado; nunca scroll horizontal de la página.
 - Objetivos táctiles de al menos 44 × 44 px en móvil, aunque el dibujo sea más compacto.
 - **En un botón compacto crece la zona que responde, no el dibujo** (AB-87, 2026-12-26). Con el dedo (`pointer: coarse`), los
-  íconos de una fila (`RowActions`) dibujan 32 × 28 y responden en todo el alto de la fila, con 44 de ancho en las puntas y 32 en
-  el medio. La flecha de volver de `Page` dibuja 24 y responde en 44 × 44. Con el mouse no cambia nada. El titular eligió no
+  íconos de una fila (`RowActions`) dibujan 32 × 28 y responden en 35 de alto: 4 px más arriba y 3 más abajo, para que la última
+  fila no haga desplazar la tabla. Es casi todo el alto de una fila de 36; en las más altas no llega a los bordes. De ancho, 44 en
+  las puntas, 32 en el medio y 56 si el ícono es uno solo. La flecha de volver de `Page` dibuja 24 y responde en 44 × 44, salvo
+  donde llega a las acciones que bajaron de renglón: ahí responden ellas. Con el mouse no cambia nada. El titular eligió no
   agrandar el dibujo: de 44, cada fila de Usuarios pasaba de 36 a 51 de alto. Siguen en 44 los que usan `size="touch"`. Quedan
   como están los `Button` y los `IconButton` de 30 y 26 px, sobre los 24 × 24 que pide WCAG 2.2 AA.
 - Español e inglés conservan la jerarquía sin longitudes fijas.
