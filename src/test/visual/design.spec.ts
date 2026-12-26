@@ -1,4 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { mcpExampleId } from "../fixtures/mcp";
+import { fixtureFormId } from "./formFixtures";
+import { responseFullFixtureIds } from "./formResponseFullFixtures";
 import { closingLine, expectColumnLines, expectRightAligned, expectWordsWhole } from "./tableColumns";
 
 for (const language of ["es", "en"] as const) {
@@ -322,6 +325,36 @@ for (const finger of [true, false]) {
         await openScreen(page, "/roles/support");
         const back = await answeringArea(page.getByRole("link", { name: "Volver a Roles y permisos", exact: true }));
         expect(back).toEqual({ drawing: "24 × 24", area: finger ? "44 × 44" : "24 × 24" });
+      });
+    }
+
+    // When the actions of the header do not fit beside the title they go to the line below, where the area of the way back
+    // reaches: what a button draws answers to that button, never to the way back.
+    for (const { screen, scenario, width, action } of [
+      { screen: `/configuracion/mcp/${mcpExampleId}`, scenario: "mcp-default", width: 430, action: "Descubrir herramientas" },
+      { screen: `/configuracion/mcp/${mcpExampleId}`, scenario: "mcp-default", width: 600, action: "Descubrir herramientas" },
+      { screen: `/formularios/${fixtureFormId}`, scenario: "forms-editor", width: 768, action: "Descartar" },
+      { screen: `/formularios/${responseFullFixtureIds.form}/respuestas/${responseFullFixtureIds.first}/completa`, scenario: "responses-full", width: 768, action: "Abrir conversación" },
+    ]) {
+      test(`«${action}» on the line below answers in all its height at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await openScreen(page, screen, "es", scenario);
+        const header = page.getByRole("main").locator("header").first();
+        const control = header.getByRole("button", { name: action, exact: true }).or(header.getByRole("link", { name: action, exact: true }));
+        await expect(control).toBeVisible();
+        const back = header.locator("a").first();
+        expect((await control.boundingBox())!.y).toBeGreaterThan((await back.boundingBox())!.y + 24);
+        expect(await back.evaluate((arrow, button) => {
+          const box = button!.getBoundingClientRect();
+          const radius = parseFloat(getComputedStyle(button!).borderTopLeftRadius);
+          // The tip of a rounded corner is not part of the drawing.
+          const outside = (x: number, y: number) => Math.hypot(Math.max(0, radius - x + box.left, radius - box.right + x), Math.max(0, radius - y + box.top, radius - box.bottom + y)) > radius;
+          let taken = 0;
+          for (let x = box.left + 0.5; x < box.right; x++) {
+            for (let y = box.top + 0.25; y < box.bottom; y += 0.5) if (!outside(x, y) && arrow.contains(document.elementFromPoint(x, y))) taken++;
+          }
+          return taken;
+        }, await control.elementHandle())).toBe(0);
       });
     }
   });

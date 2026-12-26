@@ -87,7 +87,9 @@ export function Page({
           {help ? <span className="inline-flex shrink-0 self-center"><InfoTip text={help} label={t("actions.moreInfo", { label: title })} /></span> : null}
           {status ? <span className={cn("flex shrink-0 items-center gap-2", statusInlineOnMobile ? "max-sm:contents" : "max-sm:basis-full")}>{status}</span> : null}
         </span>
-        {actions ? <span className={cn("ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 max-sm:w-full",
+        {/* `*:relative`: si bajan de renglón, cada control queda sobre la zona del dedo de la flecha y responde en todo su alto. No va
+            en el `span`: su espacio vacío también le ganaría a la flecha (AB-87). */}
+        {actions ? <span className={cn("ml-auto flex *:relative max-w-full shrink-0 flex-wrap items-center justify-end gap-2 max-sm:w-full",
           fullWidthActionsOnMobile && "max-sm:grid max-sm:grid-cols-2 max-sm:[&>:only-child]:col-span-2 max-sm:[&>:first-child:nth-last-child(3)]:col-span-2 max-sm:[&_[data-slot=button]]:min-h-11 max-sm:[&_[data-slot=button]]:w-full")}>{actions}</span> : null}
       </header>
 
