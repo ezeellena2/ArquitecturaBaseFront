@@ -1827,8 +1827,8 @@ vez, en el lienzo aparte [Ordenar las tablas por sus columnas](https://claude.ai
 
 Lo programado: `Column.sortable` obligatorio y `sortKind` (`text`, `number`, `date`, `yesNo`, `state`) en `DataTable`,
 `SortMenu`, `usePagination.toggleSort` y `setSort`, `useClientSort` y los sentidos en `common:sort`. «Ordenar por» todavía usa
-las piezas de menú de «Columnas»; pasarlo a la [pieza única para elegir](#elegir-de-una-lista)
-(`Picker`) queda [pendiente](../../../ArquitecturaBase/docs/plans/verificacion-y-produccion.md#adopción-visual-y-mensajes). Ordenan todas las tablas del relevamiento: Formularios, Diseñar formularios, la Biblioteca,
+las piezas de menú de «Columnas», y queda así (AB-36, 2026-12-26): si se toca esa lista, ahí mismo se pasa a la
+[pieza única para elegir](#elegir-de-una-lista) (`Picker`). Ordenan todas las tablas del relevamiento: Formularios, Diseñar formularios, la Biblioteca,
 Catálogos, Formularios que faltan, Documentos recibidos, la planilla, Datos de personas, Usuarios, Roles y los documentos
 de una propuesta.
 
