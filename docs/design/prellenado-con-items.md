@@ -61,6 +61,6 @@ celular (RG2-A); en WhatsApp, la opción dudosa vacía (C1-A6) y más de 10 íte
 
 ## Estado
 
-Elegido el 2026-12-01. Falta todo el código: se programa en las etapas 5 (WhatsApp, AB-157), 6 (la app, AB-158) y 8
-(documentos, AB-160) de C1, que empiezan después de la fase 1 de Soporte. Al programar, abrir los tableros y comparar la
-pantalla con ellos, no sólo con este documento.
+Elegido el 2026-12-01. Falta todo el código: se programa en las etapas 5 (WhatsApp), 6 (la app) y 8 (documentos) de C1, que
+desde el 2026-12-26 se siguen en AB-152. Al programar, abrir los tableros y comparar la pantalla con ellos, no sólo con este
+documento.
